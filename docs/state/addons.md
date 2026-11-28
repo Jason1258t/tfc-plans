@@ -8,12 +8,17 @@ page `/addons/<mod>`: card `tools/<mod>/addon.json` (+ jar, `icons/`) in git, de
 `addons_list` / `addon_check`. Texts moved from the former `src/lib/addons.ts` as is (signed Claude). What still waits for the host or a
 game check — [pending.md](pending.md).
 
-2026-11-28 (dev #398): **Frontier 0.1.0** is the visual foundation of the factoria MVP, not a released gameplay
-version. Adds frame, roof, core, market stall and planner models, original TFC-style textures, formed/facing states,
-Russian/English names and drops, plus 64×64 guest/supplier/broker skins. Build, resources_check and local dedicated-server
-placement pass; labeled technical renders are attached to #398. The full-pack client scene `frontier-assets` is prepared,
-but test1a requires Tailscale reauthentication, so client frames remain pending. Recipes, BE/GUI, multiblock validation,
-NPC presets and economy remain open in #398.
+2026-11-28 (dev #398, second visual batch): **Frontier 0.1.0** remains the visual foundation of the factoria MVP,
+not a released gameplay version. Adds the assembled 3×3×3 factoria render and cutaway, a formed roof texture, stall
+supports, unregistered job-board/payroll-chest/stock-ledger/room-key assets, and 13 skins (guests, suppliers, brokers
+and six workers). Gradle build and resources_check pass; the only warnings concern the three deliberately unregistered
+future block items. Labeled technical renders are attached to #398; no full-client check was performed in this batch.
+Recipes, BE/GUI, multiblock validation, NPC presets and economy remain open in #398.
+
+2026-11-28 (dev #398): **Frontier 0.1.0** adds frame, roof, core, market stall and planner models, original TFC-style
+textures, formed/facing states, Russian/English names and drops, plus the first three 64×64 guest/supplier/broker skins.
+Build, resources_check and local dedicated-server placement pass. The full-pack client scene `frontier-assets` is
+prepared, but test1a requires Tailscale reauthentication, so client frames remain pending.
 
 2026-11-27 (dev #422, user layout correction): **EE Extras 2.29.1** lowers the switch, emergency button and
 Create value box from y=0.8 to y=0.55 without changing horizontal positions. Switch/button scale increases from
