@@ -8,6 +8,17 @@ page `/addons/<mod>`: card `tools/<mod>/addon.json` (+ jar, `icons/`) in git, de
 `addons_list` / `addon_check`. Texts moved from the former `src/lib/addons.ts` as is (signed Claude). What still waits for the host or a
 game check — [pending.md](pending.md).
 
+2026-11-29 (dev #398, activation): Frontier now has a core block entity validating the fixed 23-part 3×3×3 scheme from
+`doc:71`: nine foundation frames, four corner pillars, the core and nine roof blocks. Neighbour updates, a 40-tick ticker,
+Shift+RMB and core removal all recalculate or clear `formed`; no manual `formed` assignment remains in the client scene.
+The standalone NeoForge server check `./gradlew runServer -PfrontierActivationTest` passes all six stages (incomplete,
+last block, broken corner, restored corner, manual recheck and removed core). Full-pack job `20261129-112508-0d83` reached
+the title screen after 1253 seconds but hit its 1500-second limit before the first scene tick, without a crash. The next
+retry exposed an eager `scene.origin()` call before world creation; `Scene.synced` now has a public lazy-box overload and
+the scene uses it. Corrected job `20261129-120309-c471` passes with frozen jars, no crash, all activation/break/rebuild
+checks and three 1280×720 shots. `factoria-activated.png` and `factoria-unformed.png` are attached separately to #398.
+GUI, recipes, NPC presets and economy stay open in #398.
+
 2026-11-29 (dev #398): the full-pack client scene `frontier-assets` passes in job `20261128-233552-f957` with the
 frozen main/devtest jars, no crash or unexpected failure, and three non-flat frames. The assembled factoria is visible
 from the reverse camera without the obstructing panels seen from the opposite side; that clean angle is now the required
