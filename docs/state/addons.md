@@ -8,6 +8,16 @@ page `/addons/<mod>`: card `tools/<mod>/addon.json` (+ jar, `icons/`) in git, de
 `addons_list` / `addon_check`. Texts moved from the former `src/lib/addons.ts` as is (signed Claude). What still waits for the host or a
 game check — [pending.md](pending.md).
 
+2026-11-29 (dev #398, third visual batch): Frontier adds a 176×190 core GUI background, supplier/broker stall
+variants, unregistered warehouse-rack/construction-table block models, schematic-order/building-blueprint/courier-route
+item sprites and five NPC skins (contractor, schematic trader, job seeker, farmer, artisan), for 18 skins total. Four
+GPL-3.0 MineColonies level-one NBT schematics are preserved as attributed non-runtime references for later TFC/Create
+adaptation; no All-Rights-Reserved models or textures were copied. All new blocks/items remain unregistered visual
+resources. Native dimensions, alpha and villager face UV pass; all seven new block/item models have labeled technical
+renders, plus market/warehouse/construction composites. `resources_check` reports zero errors and one expected soft
+warning group for unregistered future block items. Gradle `build devtestJar` and lint (zero errors) pass. No client
+scene or gameplay behaviour was added in this batch; #398 remains open for GUI behaviour, presets, schedules and economy.
+
 2026-11-29 (dev #398, activation): Frontier now has a core block entity validating the fixed 23-part 3×3×3 scheme from
 `doc:71`: nine foundation frames, four corner pillars, the core and nine roof blocks. Neighbour updates, a 40-tick ticker,
 Shift+RMB and core removal all recalculate or clear `formed`; no manual `formed` assignment remains in the client scene.
