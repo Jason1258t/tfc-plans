@@ -8,6 +8,12 @@ page `/addons/<mod>`: card `tools/<mod>/addon.json` (+ jar, `icons/`) in git, de
 `addons_list` / `addon_check`. Texts moved from the former `src/lib/addons.ts` as is (signed Claude). What still waits for the host or a
 game check — [pending.md](pending.md).
 
+2026-11-29 (dev #398): the full-pack client scene `frontier-assets` passes in job `20261128-233552-f957` with the
+frozen main/devtest jars, no crash or unexpected failure, and three non-flat frames. The assembled factoria is visible
+from the reverse camera without the obstructing panels seen from the opposite side; that clean angle is now the required
+`factoria-formed` shot. Four stall rotations also pass. Evidence and a separate clean frame are attached to #398. One
+intermediate run stalled after SCENE START without frames; the identical corrected camera passed on rerun.
+
 2026-11-28 (dev #398, second visual batch): **Frontier 0.1.0** remains the visual foundation of the factoria MVP,
 not a released gameplay version. Adds the assembled 3×3×3 factoria render and cutaway, a formed roof texture, stall
 supports, unregistered job-board/payroll-chest/stock-ledger/room-key assets, and 13 skins (guests, suppliers, brokers
