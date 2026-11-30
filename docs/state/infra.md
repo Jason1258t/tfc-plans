@@ -950,6 +950,15 @@ excludes the exact incompatible OptiCore pair and disables Voxy only in the soft
 
 ### Восстановление checkout очереди
 
+A stale checkout (behind origin/main or a previously diverged HEAD) is updated by one command — dev #429, host CLI
+`node scripts/stand-runtime.mjs --update`, Mac `npm run stand-queue -- update-runtime [--no-wait]`, MCP
+`stand_runtime update=true`. It checks `stand_jobs`/`current` itself: refuses an active job or print check and a dirty
+checkout or `index.lock`; stops the idle worker and holds the queue flock so cron cannot restart it mid-update; fetches
+origin/main and fast-forwards, but a diverged HEAD is preserved in `archive/stand-before-update-<time>` with `main`
+moved to origin/main; runs `npm ci` when `package-lock.json` changed; verifies the checkout and waits for the new
+`worker.head`. It never uses reset --hard. The manual procedure below stays as a fallback and for `--recover` of an old
+empty `index.lock`:
+
 Only when the worker is idle: inspect `stand_jobs` and its `current`; allow an active job to finish. Stop the idle
 queue process (not Minecraft) and hold the queue's flock while repairing, so cron cannot restart it mid-update.
 Fetch origin/main and inspect status/log first. For a clean diverged checkout preserve HEAD in a unique archive branch,
