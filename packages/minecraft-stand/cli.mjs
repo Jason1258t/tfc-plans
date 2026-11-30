@@ -12,7 +12,7 @@ import { serveQueue, recoverSocket } from './queue.mjs';
 import { workerRequest } from './queue-client.mjs';
 import { submitTarget, waitTarget, pullTarget } from './transport.mjs';
 const help =
-  'Команды: identity | validate <job.json> | freeze <spec.json> --store <dir> | transfer <sha256> --from <dir> --into <dir> | run <sha256> --store <dir> --work <dir> --out <dir> --worker <file> | serve --root <dir> --worker <file> [--socket <path>] | request --socket <path> < request.json | recover --root <dir> [--socket <path>] | submit <sha256> --store <dir> --target <target.json> --key <key> | wait <id> --target <target.json> [--timeout <sec>] [--out <dir>]';
+  'Команды: identity | validate <job.json> | capture <каталог> --store <dir> | freeze <spec.json> --store <dir> | transfer <sha256> --from <dir> --into <dir> | run <sha256> --store <dir> --work <dir> --out <dir> --worker <file> | serve --root <dir> --worker <file> [--socket <path>] | request --socket <path> < request.json | recover --root <dir> [--socket <path>] | submit <sha256> --store <dir> --target <target.json> --key <key> | wait <id> --target <target.json> [--timeout <sec>] [--out <dir>]';
 const abort = new AbortController();
 for (const event of ['SIGINT', 'SIGTERM'])
   process.on(event, () => abort.abort(new DOMException('Прогон отменён', 'AbortError')));
@@ -21,6 +21,7 @@ try {
   const required = {
     identity: [],
     validate: [],
+    capture: ['--store'],
     freeze: ['--store'],
     transfer: ['--from', '--into'],
     run: ['--store', '--work', '--out', '--worker'],
@@ -80,7 +81,10 @@ try {
   else if (command === 'validate') {
     const job = checkJob(await load(subject));
     result = { сообщение: 'Задание корректно', id: job.id, sha256: digest(job), шагов: job.steps.length };
-  } else if (command === 'freeze')
+  } else if (command === 'capture')
+    // Однократная регистрация дистрибутива (JDK, загрузчик, ассеты) прямо в хранилище worker.
+    result = await new ArtifactStore(flags['--store']).captureTree(path.resolve(subject), { signal: abort.signal });
+  else if (command === 'freeze')
     result = await freezeJob(await load(subject), new ArtifactStore(flags['--store']), {
       base: path.dirname(path.resolve(subject)),
       signal: abort.signal,

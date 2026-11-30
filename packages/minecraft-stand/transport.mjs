@@ -21,7 +21,9 @@ function sshSettings(target) {
 export function rsyncArgs(target, args) {
   return [
     '-a',
-    '--checksum',
+    // Имена blob — их SHA256: существующий файл уже верен, а повторное хеширование гигабайтов на каждой
+    // постановке не нужно. Байты всё равно проверяются при постановке (размер) и материализации (SHA256).
+    '--ignore-existing',
     '-e',
     sshSettings(target).map(quote).join(' '),
     ...args.map((arg) => (arg.startsWith('remote:') ? `minecraft-stand-transfer:${quote(arg.slice(7))}` : arg)),
@@ -122,7 +124,7 @@ export async function submitTarget(ref, source, target, { key, note = '', by = '
     throw new Error('Версия установленного runner не совпадает с заданием');
   if (target.kind === 'local') await transferJob(ref, source, new ArtifactStore(target.storeRoot), { signal });
   else {
-    const closure = [ref, ...(await jobClosure(job, source, { signal }))];
+    const closure = [ref, ...(await jobClosure(job, source, { signal, available: true }))];
     const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'minecraft-stand-send-'));
     try {
       const list = path.join(temp, 'files');

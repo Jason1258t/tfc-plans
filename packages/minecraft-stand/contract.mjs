@@ -1,6 +1,6 @@
 /** Версионированный паспорт прогона: worker, runner, сборка и кандидат независимы. */
 export const SCHEMA_VERSION = 1;
-export const TOOL_VERSION = '0.3.0';
+export const TOOL_VERSION = '0.4.0';
 const SHA = /^[a-f0-9]{64}$/;
 const fail = (message) => {
   throw new Error(`Контракт стенда: ${message}`);
@@ -48,7 +48,7 @@ export function checkRunInputs(value) {
 export function createResult({ runId, inputs, process: outcome, checks = [], artifacts = [], error = null }) {
   text(runId, 'runId');
   checkRef(inputs, 'inputs');
-  if (!outcome || !['exited', 'cancelled', 'error', 'timeout'].includes(outcome.status))
+  if (!outcome || !['exited', 'stopped', 'cancelled', 'error', 'timeout'].includes(outcome.status))
     fail('неизвестный исход процесса');
   if (outcome.status === 'exited' && !Number.isInteger(outcome.exitCode)) fail('нужен код завершения');
   for (const check of checks) {
@@ -60,7 +60,8 @@ export function createResult({ runId, inputs, process: outcome, checks = [], art
     text(artifact.path, 'artifact.path');
   }
   const verdict =
-    outcome.status !== 'exited' || outcome.exitCode !== 0 || checks.some((c) => c.status === 'failed')
+    !(outcome.status === 'stopped' || (outcome.status === 'exited' && outcome.exitCode === 0)) ||
+    checks.some((c) => c.status === 'failed')
       ? 'failed'
       : !checks.length || checks.some((c) => c.status === 'unknown')
         ? 'unknown'

@@ -43,7 +43,11 @@ export async function runJob(ref, { store, outputRoot, workRoot, worker, signal,
   for (const step of job.steps) {
     const backend = BACKENDS[step.backend];
     if (!backend?.kinds?.includes(step.kind)) throw new Error(`Backend ${step.backend} не поддерживает ${step.kind}`);
+    for (const name of backend.capabilities ?? [])
+      if (!job.resources.capabilities.includes(name))
+        throw new Error(`Backend ${step.backend} требует объявленную возможность ${name} в resources.capabilities`);
     backend.validate(step);
+    if (step.world && !backend.artifacts.world) throw new Error(`Backend ${step.backend} не принимает мир`);
     for (const check of step.checks) validateCheck(check);
     for (const name of step.artifacts)
       if (!Object.hasOwn(backend.artifacts, name))
@@ -121,7 +125,10 @@ export async function runJob(ref, { store, outputRoot, workRoot, worker, signal,
         output: resultDir,
         signal: overall,
         resources: job.resources,
+        worker,
         scenario: null,
+        // Ресурсы backend на время шага (экран и т.п.); release освобождает их при любом исходе.
+        state: {},
       };
       let activeSignal = overall;
       let outcome = null,
@@ -145,9 +152,10 @@ export async function runJob(ref, { store, outputRoot, workRoot, worker, signal,
           (step.world?.fromStep ? results.find((r) => r.step === step.world.fromStep)?.outputs.world : null);
         if (step.world?.fromStep && !world) throw new Error('Исходный шаг не сохранил мир');
         if (world) {
-          await fs.rm(path.join(game, 'world'), { recursive: true, force: true });
-          await store.materialize(world, path.join(game, 'world'), { signal: preparing });
-          await fs.rm(path.join(game, 'world', 'session.lock'), { force: true });
+          const into = path.join(game, backend.artifacts.world);
+          await fs.rm(into, { recursive: true, force: true });
+          await store.materialize(world, into, { signal: preparing });
+          await fs.rm(path.join(into, 'session.lock'), { force: true });
         }
         if (step.scenario) context.scenario = await store.json(step.scenario, { signal: preparing });
         await backend.prepare?.({ ...context, signal: preparing });
@@ -170,6 +178,13 @@ export async function runJob(ref, { store, outputRoot, workRoot, worker, signal,
         if (caught.name === 'TimeoutError') outcome.status = 'timeout';
 
         checks.push({ name: 'Выполнение шага', status: 'failed' });
+      } finally {
+        try {
+          await backend.release?.(context);
+        } catch (caught) {
+          stepError ??= `Освобождение ресурсов шага: ${caught.message}`;
+          checks.push({ name: 'Освобождение ресурсов шага', status: 'failed' });
+        }
       }
       await event('archive', { step: step.id });
       // Отмена выполнения не должна уничтожить диагностику: сохранение имеет собственный ограниченный бюджет.
