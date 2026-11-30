@@ -13,6 +13,7 @@ export async function runProcess({
   signal,
   output,
   scenario = {},
+  onReady = null,
   maxOutputBytes = 64 * 1024 * 1024,
 }) {
   signal?.throwIfAborted();
@@ -43,7 +44,9 @@ export async function runProcess({
     aborted = false,
     ready = false,
     failure = null,
-    abortReason = null;
+    abortReason = null,
+    scenarioStop = false,
+    closed = false;
   const tails = new Map([
     [out, ''],
     [err, ''],
@@ -71,7 +74,7 @@ export async function runProcess({
     stopped = true;
     if (scenario.stopCommand && child.stdin.writable) child.stdin.write(`${scenario.stopCommand}\n`);
     else kill('SIGTERM');
-    later(() => kill('SIGKILL'), 5000);
+    later(() => kill('SIGKILL'), (scenario.stopGraceSeconds ?? 5) * 1000);
   };
   try {
     if (!Number.isSafeInteger(child.pid)) throw new Error('Не удалось создать процесс');
@@ -110,7 +113,19 @@ export async function runProcess({
     if (!stopped && !ready && scenario.readyText && tail.includes(scenario.readyText)) {
       ready = true;
       for (const command of scenario.commands ?? []) child.stdin.write(`${command}\n`);
-      if (scenario.stopCommand || scenario.stopAfterReady) later(stop, (scenario.holdSeconds ?? 0) * 1000);
+      const planned = () => {
+        if (!stopped) scenarioStop = true;
+        stop();
+      };
+      // Backend сам решает, когда остановить (например, после кадров клиента).
+      if (onReady)
+        Promise.resolve()
+          .then(() => onReady({ stop: planned, exited: () => closed, signal }))
+          .catch((error) => {
+            failure ??= `Сценарий после готовности: ${error.message}`;
+            stop();
+          });
+      else if (scenario.stopCommand || scenario.stopAfterReady) later(planned, (scenario.holdSeconds ?? 0) * 1000);
     }
   };
   child.stdout.on('data', feed(out));
@@ -122,6 +137,7 @@ export async function runProcess({
       failure = error.message;
     });
     child.on('close', (code, sig) => {
+      closed = true;
       for (const timer of timers) clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
       // Лидер мог оставить дочерний Xvfb/Java: среда не должна пережить шаг.
@@ -132,9 +148,14 @@ export async function runProcess({
         ? abortReason?.name === 'TimeoutError'
           ? 'timeout'
           : 'cancelled'
-        : failure || sig
+        : failure
           ? 'error'
-          : 'exited';
+          : // Остановка сигналом по сценарию — ожидаемый исход, не код завершения игры.
+            scenarioStop && !scenario.stopCommand
+            ? 'stopped'
+            : sig
+              ? 'error'
+              : 'exited';
       resolve({
         process: { status, exitCode: code, signal: sig },
         checks: scenario.readyText ? [{ name: 'Готовность процесса', status: ready ? 'passed' : 'failed' }] : [],

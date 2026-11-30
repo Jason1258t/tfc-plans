@@ -28,14 +28,27 @@ export async function freezeJob(spec, store, { base = process.cwd(), signal } = 
   }
   checkJob(job);
   const ref = await store.putJSON(job);
-  await jobClosure(job, store, { signal });
+  // Закреплённые SHA256 дистрибутивов worker могут отсутствовать у отправителя: их проверит worker.
+  await jobClosure(job, store, { signal, available: true });
   return { job, ref };
 }
-export async function jobClosure(job, store, { signal } = {}) {
+/**
+ * Все байты задания. available=true — для отправителя: входы, которых у него нет (дистрибутивы, заранее
+ * зарегистрированные на worker через capture), пропускаются; полноту замыкания проверяет worker при постановке.
+ */
+export async function jobClosure(job, store, { signal, available = false } = {}) {
   checkJob(job);
   const refs = new Map();
+  const present = async (ref) => {
+    const st = await fs.lstat(store.file(ref)).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+      return null;
+    });
+    return Boolean(st?.isFile());
+  };
   for (const [owner, key, tree] of slots(job)) {
     const ref = owner[key];
+    if (available && !(await present(ref))) continue;
     refs.set(ref.sha256, ref);
     if (tree) {
       const manifest = await store.tree(ref, { signal });
@@ -45,19 +58,30 @@ export async function jobClosure(job, store, { signal } = {}) {
   // Проверяем потоковым копированием при передаче; здесь проверяем наличие без чтения больших JAR в память.
   for (const ref of refs.values()) {
     signal?.throwIfAborted();
-    const st = await fs.lstat(store.file(ref));
-    if (!st.isFile() || (ref.size !== undefined && st.size !== ref.size))
-      throw new Error(`Нет байтов входа ${ref.sha256}`);
+    const st = await fs.lstat(store.file(ref)).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+      return null;
+    });
+    if (st?.isFile() && (ref.size === undefined || st.size === ref.size)) continue;
+    if (available && !st) {
+      refs.delete(ref.sha256);
+      continue;
+    }
+    throw new Error(`Нет байтов входа ${ref.sha256}`);
   }
   return [...refs.values()];
 }
 export async function transferJob(ref, from, to, { signal } = {}) {
   const job = checkJob(await from.json(ref, { signal }));
-  const closure = [ref, ...(await jobClosure(job, from, { signal }))];
+  const closure = [ref, ...(await jobClosure(job, from, { signal, available: true }))];
   for (const input of closure) {
+    const existing = await fs.lstat(to.file(input)).catch(() => null);
+    if (existing?.isFile() && (input.size === undefined || existing.size === input.size)) continue;
     const copied = await to.putFile(from.file(input), { signal });
     if (copied.sha256 !== input.sha256 || (input.size !== undefined && copied.size !== input.size))
       throw new Error(`Изменились байты входа ${input.sha256}`);
   }
+  // Входы, которых не было у отправителя, должны уже лежать у получателя.
+  await jobClosure(job, to, { signal });
   return { job, ref };
 }

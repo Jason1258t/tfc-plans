@@ -1147,6 +1147,32 @@ runner mismatch, corrupt blob/path/symlink rejection, standalone CLI copied outs
 Existing `stand:smoke`, npm ci, lint and boundaries pass. Real Minecraft client/server and clean Linux worker
 acceptance, shared queue/transport and TFC/NeoForge/printing adapters remain open in #426.
 
+### Stand extraction: shared game backends (dev #426, stage 4, 2026-11-30)
+
+`@tfc/minecraft-stand` 0.4.0 adds real game backends on top of the same lifecycle, transport and queue: only the
+backend differs between kinds. `minecraft-server` writes `eula.txt` (the job must state `server.acceptEula: true`),
+fills `server.properties` with `online-mode=false` and a free port, sends scenario commands to the server console and
+stops it with its own `stop`. `minecraft-client` builds the launcher command from the pinned `versions/*.json` chain
+(official-launcher rules, the vanilla jar copied to `versions/<version>/<version>.jar` because the loader's
+`-DignoreList` excludes `${version_name}.jar`, offline profile without tokens), starts its own Xvfb on a free display
+number with a self-written Xauthority (no external `xauth`), joins the handed-over world and takes frames with the
+step's pinned Java; a uniform frame fails acceptance. Backends declare required worker capabilities (`display`) and
+release their resources after a step on any outcome; the world is handed over in each backend's own directory
+(`world`, `saves/stand`). A planned signal stop is a separate `stopped` outcome, so a client exit by SIGTERM is not a
+failure. `capture` registers large distributions (JDK, installed loader, client and assets) directly in the worker
+store; a job refers to their SHA256, the sender transfers only inputs it has, the worker verifies closure completeness,
+and rsync no longer re-hashes blobs already delivered.
+
+Verified: a local NeoForge 21.1.251 server → restart-on-saved-world chain passed in 23 s with the world really carried
+over. On the clean worker `test1a` (release `~/tfc-stand/standalone-426/runner-0.4.0-84c1cd499763`, queue `q040`; the run
+is served from the release directory and never pulls the tfc-plans checkout) one queued server → client job passed
+both steps: the server booted NeoForge 21.1.251, ran RCON-free console commands (including `setblock` of a gold block)
+and saved its world, the client then joined that saved world and produced two non-uniform frames (787 and 736 distinct
+colours) in which the block placed by the server step is visible. A client-only job over a world saved by an earlier
+run passed the same way (906 and 854 colours). Both kinds used one submission path, one store and one lifecycle. `oxlint`, package boundaries and the existing
+`stand:smoke` pass. Real TFC pack acceptance on the clean worker, the TFC/print adapters and migration of the legacy
+default paths remain open in #426.
+
 ### Stand extraction: queue, transport and MCP (dev #426, stage 3, 2026-11-28)
 
 `@tfc/minecraft-stand` 0.3.0 adds a standalone Unix-socket worker, persistent request keys, FIFO queue numbers,
