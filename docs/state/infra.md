@@ -1147,6 +1147,25 @@ runner mismatch, corrupt blob/path/symlink rejection, standalone CLI copied outs
 Existing `stand:smoke`, npm ci, lint and boundaries pass. Real Minecraft client/server and clean Linux worker
 acceptance, shared queue/transport and TFC/NeoForge/printing adapters remain open in #426.
 
+### Stand extraction: independent run and transfer (dev #426, stage 6, 2026-11-30)
+
+`@tfc/minecraft-stand` gains `archive`: a reproducible release tarball (fixed names, modes and timestamps, gzip -9), so
+the same code yields the same SHA256 on any machine and the exact released bytes can be compared with what a worker
+runs. `INSTALL.md` covers worker installation as an immutable versioned directory, the worker configuration
+(memory, capabilities, `display`), one-time `capture` of large distributions, client `target.json`, disk sizing and
+upgrade; `MIGRATION.md` states what moves to a separate project, what stays in tfc-plans (pack snapshot and overlays,
+adapter parameters, the legacy MCP path, the printing harness as a job input), the order of migration and the checks
+that prove it.
+
+Verified from a copy unpacked outside the repository, with no `node_modules` and no checkout: two `archive` runs produced
+byte-identical tarballs (`715be47c…`) and the unpacked release reported the same code SHA256 as the repository copy.
+The minimal NeoForge 21.1.251 server job (no TFC, no Firebase, `rcon` adapter) passed both directly and through a local
+queue started from that unpacked release, with the identical job SHA256 and identical base/candidate hashes in both
+passports; a deliberately failing job was retried with a new key and kept the same job SHA256 while getting a new queue
+id. The client/server chain itself was already proven in stage 4 on test1a. What is still missing for the transfer:
+accepting the real TFC pack through the adapters, then creating the separate repository and migrating the legacy MCP
+default path.
+
 ### Stand extraction: step adapters (dev #426, stage 5, 2026-11-30)
 
 `@tfc/minecraft-stand` 0.5.0 turns pack-specific behaviour into pluggable step adapters declared by the job

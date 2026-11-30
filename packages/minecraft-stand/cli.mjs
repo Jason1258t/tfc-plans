@@ -11,8 +11,9 @@ import { runJob } from './runner.mjs';
 import { serveQueue, recoverSocket } from './queue.mjs';
 import { workerRequest } from './queue-client.mjs';
 import { submitTarget, waitTarget, pullTarget } from './transport.mjs';
+import { releaseArchive } from './archive.mjs';
 const help =
-  'Команды: identity | validate <job.json> | capture <каталог> --store <dir> | freeze <spec.json> --store <dir> | transfer <sha256> --from <dir> --into <dir> | run <sha256> --store <dir> --work <dir> --out <dir> --worker <file> | serve --root <dir> --worker <file> [--socket <path>] | request --socket <path> < request.json | recover --root <dir> [--socket <path>] | submit <sha256> --store <dir> --target <target.json> --key <key> | wait <id> --target <target.json> [--timeout <sec>] [--out <dir>]';
+  'Команды: identity | archive --out <dir> | validate <job.json> | capture <каталог> --store <dir> | freeze <spec.json> --store <dir> | transfer <sha256> --from <dir> --into <dir> | run <sha256> --store <dir> --work <dir> --out <dir> --worker <file> | serve --root <dir> --worker <file> [--socket <path>] | request --socket <path> < request.json | recover --root <dir> [--socket <path>] | submit <sha256> --store <dir> --target <target.json> --key <key> | wait <id> --target <target.json> [--timeout <sec>] [--out <dir>]';
 const abort = new AbortController();
 for (const event of ['SIGINT', 'SIGTERM'])
   process.on(event, () => abort.abort(new DOMException('Прогон отменён', 'AbortError')));
@@ -20,6 +21,7 @@ try {
   const [command, ...args] = process.argv.slice(2);
   const required = {
     identity: [],
+    archive: ['--out'],
     validate: [],
     capture: ['--store'],
     freeze: ['--store'],
@@ -32,7 +34,7 @@ try {
     wait: ['--target'],
   }[command];
   if (!required) throw new Error(help);
-  const noSubject = ['identity', 'serve', 'request', 'recover'].includes(command);
+  const noSubject = ['identity', 'archive', 'serve', 'request', 'recover'].includes(command);
   const subject = noSubject ? null : args.shift();
   if (!noSubject && !subject) throw new Error(help);
   const allowed = [
@@ -78,7 +80,13 @@ try {
   const load = async (file) => JSON.parse(await fs.readFile(file, 'utf8'));
   let result;
   if (command === 'identity') result = await installedIdentity();
-  else if (command === 'validate') {
+  else if (command === 'archive') {
+    const result0 = await releaseArchive(path.dirname(path.resolve(process.argv[1])));
+    const file = path.resolve(flags['--out'], result0.name);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, result0.bytes);
+    result = { сообщение: 'Архив выпуска записан', файл: file, sha256: result0.sha256, файлов: result0.entries };
+  } else if (command === 'validate') {
     const job = checkJob(await load(subject));
     result = { сообщение: 'Задание корректно', id: job.id, sha256: digest(job), шагов: job.steps.length };
   } else if (command === 'capture')

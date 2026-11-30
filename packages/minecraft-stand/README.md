@@ -15,12 +15,17 @@ CLI и MCP `stand_submit declaration=…`.
 
 ```sh
 node cli.mjs identity
+node cli.mjs archive --out ./dist
 node cli.mjs validate job.json
 node cli.mjs capture ./jdk21 --store /var/lib/minecraft-stand/store
 node cli.mjs freeze spec.json --store ./sender
 node cli.mjs transfer <SHA256 задания> --from ./sender --into ./worker-store
 node cli.mjs run <SHA256 задания> --store ./worker-store --work ./work --out ./results --worker ./worker.json
 ```
+
+`archive` собирает воспроизводимый архив выпуска: имена, права и время в заголовках фиксированы, поэтому один и тот
+же код даёт одинаковый SHA256 на любой машине. Установка и обновление — [INSTALL.md](INSTALL.md), перенос в отдельный
+проект — [MIGRATION.md](MIGRATION.md).
 
 `identity` печатает версию и SHA256 установленного runner по его коду и package.json. Устанавливайте каждый выпуск
 в отдельный неизменяемый каталог; обновление каталога во время прогона не поддерживается. Worker и runner сейчас
