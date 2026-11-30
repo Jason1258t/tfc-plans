@@ -48,6 +48,28 @@ export function checkJob(job) {
     if (step.world?.input) checkRef(step.world.input, 'world.input');
     if (step.world?.fromStep && step.world?.input) invalid(`шаг ${step.id}: два источника мира`);
     if (step.scenario) checkRef(step.scenario, 'scenario');
+    // Адаптеры шага объявляются именем и параметрами; сам их набор проверяет установленный runner.
+    if (step.adapters !== undefined) {
+      if (!Array.isArray(step.adapters)) invalid(`шаг ${step.id}: adapters — массив`);
+      const names = new Set();
+      for (const adapter of step.adapters) {
+        if (typeof adapter?.name !== 'string' || !adapter.name) invalid(`шаг ${step.id}: adapters[].name`);
+        if (names.has(adapter.name)) invalid(`шаг ${step.id}: адаптер ${adapter.name} повторён`);
+        names.add(adapter.name);
+        if (
+          adapter.options !== undefined &&
+          (!adapter.options || typeof adapter.options !== 'object' || Array.isArray(adapter.options))
+        )
+          invalid(`шаг ${step.id}: ${adapter.name}.options — объект`);
+      }
+    }
+    if (step.rcon !== undefined) {
+      if (!step.rcon || typeof step.rcon !== 'object' || Array.isArray(step.rcon))
+        invalid(`шаг ${step.id}: rcon — объект`);
+      strings(step.rcon.commands ?? [], `шаг ${step.id}: rcon.commands`);
+      if ((step.rcon.commands ?? []).some((c) => /[\r\n]/.test(c)))
+        invalid(`шаг ${step.id}: rcon.commands — без перевода строки`);
+    }
     positive(step.timeoutSeconds, 'step.timeoutSeconds');
     if (!Array.isArray(step.checks) || !step.checks.length) invalid(`шаг ${step.id}: нужны проверки`);
     const checks = new Set();

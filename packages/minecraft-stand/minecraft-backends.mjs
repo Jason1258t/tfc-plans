@@ -143,6 +143,7 @@ export const minecraftServerBackend = {
       args: [
         `-Xmx${context.resources.memoryMiB}M`,
         ...jvmArgs(context.step, context),
+        ...(context.launchExtra ?? []),
         ...context.step.launch.args.map((a) => a.replaceAll('${game}', context.game)),
       ],
       cwd: context.game,
@@ -151,6 +152,13 @@ export const minecraftServerBackend = {
       output: context.output,
       // Сервер останавливается собственной командой и сохраняет мир сам.
       scenario: { stopCommand: 'stop', stopGraceSeconds: 120, ...scenario },
+      // Адаптеры шага (например, команды по RCON) выполняются после готовности, затем обычная остановка.
+      onReady: context.onReady
+        ? async (hooks) => {
+            await context.onReady(hooks);
+            hooks.stop();
+          }
+        : null,
     });
   },
 };
@@ -224,6 +232,7 @@ export const minecraftClientBackend = {
         '-Dstdout.encoding=UTF-8',
         '-Dstderr.encoding=UTF-8',
         ...state.launch.jvm,
+        ...(context.launchExtra ?? []),
         ...jvmArgs(step, context),
         state.launch.mainClass,
         ...state.launch.game,
@@ -252,6 +261,7 @@ export const minecraftClientBackend = {
           }
         }
         if (scenario.holdSeconds) await new Promise((resolve) => setTimeout(resolve, scenario.holdSeconds * 1000));
+        if (context.onReady && !exited() && !signal?.aborted) await context.onReady({ stop, exited, signal });
         stop();
       },
     });

@@ -1147,6 +1147,23 @@ runner mismatch, corrupt blob/path/symlink rejection, standalone CLI copied outs
 Existing `stand:smoke`, npm ci, lint and boundaries pass. Real Minecraft client/server and clean Linux worker
 acceptance, shared queue/transport and TFC/NeoForge/printing adapters remain open in #426.
 
+### Stand extraction: step adapters (dev #426, stage 5, 2026-11-30)
+
+`@tfc/minecraft-stand` 0.5.0 turns pack-specific behaviour into pluggable step adapters declared by the job
+(`adapters: [{ name, options }]`) instead of core edits: `fml` (loader threads and version check), `voxy` (disable
+distant terrain on software rendering), `fancymenu` (welcome screen), `world-preset` (creative quickPlay world from the
+pack's `defaultWorldPreset`, resolved exactly as TFC does), `rcon` (enables RCON, runs commands after readiness and keeps
+their replies) and `print` (turns the in-game printing scenario log into artefacts and acceptance checks). Adapters get
+only the hooks they need, contribute their own check types, and the installed set is part of the runner SHA256, so a
+run passport still states exactly what verified it. The job also gained the `file-contains` check.
+
+Verified on a local NeoForge 21.1.251 server: `fml` and `rcon` together — RCON commands returned real replies
+(`Changed the block at 0, -60, 5`), `server.properties` was extended, the loader config was rewritten by the adapter while
+keeping its other keys and comments, and all checks passed. `world-preset` was exercised on a real client jar: preset from
+`kubejs/data`, from TFC's config and from the client jar, with a clear refusal when absent. `print` was checked on a
+synthetic game log (start, machine-readable events, done marker, error). `oxlint`, package boundaries and `stand:smoke`
+pass. The TFC pack itself is still not run through this path, and the legacy `kind=…` MCP path is not migrated yet.
+
 ### Stand extraction: shared game backends (dev #426, stage 4, 2026-11-30)
 
 `@tfc/minecraft-stand` 0.4.0 adds real game backends on top of the same lifecycle, transport and queue: only the

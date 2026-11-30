@@ -8,6 +8,7 @@ import { installedIdentity } from './identity.mjs';
 import { validateCheck, evaluateChecks } from './checks.mjs';
 import { jobClosure } from './bundle.mjs';
 import { BACKENDS } from './backends.mjs';
+import { stepAdapters, adapterCheckTypes } from './adapters.mjs';
 
 const combine = (...signals) => AbortSignal.any(signals.filter(Boolean));
 const checkDuration = (seconds) => {
@@ -48,7 +49,9 @@ export async function runJob(ref, { store, outputRoot, workRoot, worker, signal,
         throw new Error(`Backend ${step.backend} требует объявленную возможность ${name} в resources.capabilities`);
     backend.validate(step);
     if (step.world && !backend.artifacts.world) throw new Error(`Backend ${step.backend} не принимает мир`);
-    for (const check of step.checks) validateCheck(check);
+    const adapters = stepAdapters(step);
+    const types = adapterCheckTypes(adapters);
+    for (const check of step.checks) validateCheck(check, types);
     for (const name of step.artifacts)
       if (!Object.hasOwn(backend.artifacts, name))
         throw new Error(`Backend ${step.backend}: неизвестный артефакт ${name}`);
@@ -127,6 +130,7 @@ export async function runJob(ref, { store, outputRoot, workRoot, worker, signal,
         resources: job.resources,
         worker,
         scenario: null,
+        adapters: [],
         // Ресурсы backend на время шага (экран и т.п.); release освобождает их при любом исходе.
         state: {},
       };
@@ -158,18 +162,45 @@ export async function runJob(ref, { store, outputRoot, workRoot, worker, signal,
           await fs.rm(path.join(into, 'session.lock'), { force: true });
         }
         if (step.scenario) context.scenario = await store.json(step.scenario, { signal: preparing });
+        // Адаптеры накладываются на материализованные входы до backend: он видит их значения как заданные.
+        context.adapters = stepAdapters(step);
+        context.checkTypes = adapterCheckTypes(context.adapters);
+        for (const adapter of context.adapters)
+          await adapter.adapter.prepare?.({ ...context, signal: preparing }, adapter.options);
+        // Готовность процесса: адаптер может выполнить свои действия до остановки шага.
+        const ready = context.adapters.filter((adapter) => adapter.adapter.onReady);
+        context.onReady = ready.length
+          ? async (hooks) => {
+              for (const adapter of ready)
+                await adapter.adapter.onReady(context, { ...hooks, options: adapter.options });
+            }
+          : null;
         await backend.prepare?.({ ...context, signal: preparing });
         preparing.throwIfAborted();
         await event('execute', { step: step.id });
         const executing = combine(overall, timed(step.timeoutSeconds));
         activeSignal = executing;
-        const backendResult = await backend.run({ ...context, signal: executing });
+        const backendResult = await backend.run({
+          ...context,
+          signal: executing,
+          launchExtra: context.adapters.flatMap((a) => a.adapter.launchArgs?.(context, a.options) ?? []),
+        });
         outcome = backendResult.process;
         stepError = backendResult.error ?? null;
         await event('check', { step: step.id });
+        const adapterChecks = [];
+        for (const adapter of context.adapters)
+          adapterChecks.push(...((await adapter.adapter.afterRun?.(context, adapter.options)) ?? []));
         checks = [
           ...(backendResult.checks ?? []),
-          ...(await evaluateChecks(step.checks, { game, output: resultDir, outcome })),
+          ...adapterChecks,
+          ...(await evaluateChecks(step.checks, {
+            game,
+            output: resultDir,
+            outcome,
+            types: context.checkTypes,
+            context,
+          })),
         ];
       } catch (caught) {
         stepError = caught.message;
@@ -179,6 +210,11 @@ export async function runJob(ref, { store, outputRoot, workRoot, worker, signal,
 
         checks.push({ name: 'Выполнение шага', status: 'failed' });
       } finally {
+        try {
+          for (const adapter of context.adapters) await adapter.adapter.release?.(context, adapter.options);
+        } catch (caught) {
+          stepError ??= `Освобождение адаптера: ${caught.message}`;
+        }
         try {
           await backend.release?.(context);
         } catch (caught) {
