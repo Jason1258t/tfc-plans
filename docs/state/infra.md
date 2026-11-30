@@ -1166,6 +1166,35 @@ id. The client/server chain itself was already proven in stage 4 on test1a. What
 accepting the real TFC pack through the adapters, then creating the separate repository and migrating the legacy MCP
 default path.
 
+### Stand extraction: clean worker and independent jobs (dev #426, stage 7, 2026-11-30)
+
+`@tfc/minecraft-stand` 0.5.0 was installed on the clean worker `test1a` as an immutable read-only directory
+`~/tfc-stand/standalone-426/runner-0.5.0-809e6333` (identity SHA256 `809e6333…`, release archive `715be47c…`);
+the directory has no `.git`, `git rev-parse` there fails, and no file in it was newer after the runs. The worker
+started from that release only.
+
+A minimal NeoForge 21.1.251 chain (`server` → `client`, no TFC, no Firebase) was frozen from local inputs, and the
+local base-pack file and server scenario were changed _after_ freezing. The frozen job (`b2bbf8a3…`) was submitted
+to a fresh worker store (cold): its checks that read those inputs (`file-contains` `verify7-original` on the
+base-pack config, `log-contains` `frozen-input` from the scenario) passed and the mutated values never appeared in
+the server log, so the run used the saved bytes. The same job was submitted again on the populated store (warm):
+the cold and warm passports name the same job, base-pack (`5c8975cc…`), candidate (`cf1bae94…`) and environment
+SHA256 and the same runner 0.5.0/`809e6333…`, both verdicts passed (only the frame colour counts differ, as
+expected from timing); the warm submit added no input blobs. A second job with a different base-pack
+(`66c36da4…`, ref `98bf1f22…`) ran on the same worker with its own checks (`verify7-other`, `other-input`) and
+left the first job's passport and artifacts unchanged.
+
+The worker itself was also run under the Landlock/seccomp fixture (`clean-worker`, no AF_INET/AF_INET6 sockets,
+reads limited to the case directory and the Node binary): the fixture job (`319c4ddb…`) passed, and its frozen
+candidate value `frozen-linux` was used while the local candidate was `mutated-after-freeze`. The release `identity`
+and file digest (`6509597b…`) were identical before and after all runs, and the passport names runner 0.5.0 /
+`809e6333…`, so a normal run neither updates the tool nor fetches its code.
+
+Not verified here: the real TFC pack through this path (adapter profile and printing), the separate repository and
+migration of the legacy MCP default path, Windows, and an OS-level network block for the NeoForge chain — the
+sandbox proves the worker needs no network or checkout, but the game chain uses loopback TCP and ran on the normal
+worker.
+
 ### Stand extraction: step adapters (dev #426, stage 5, 2026-11-30)
 
 `@tfc/minecraft-stand` 0.5.0 turns pack-specific behaviour into pluggable step adapters declared by the job
