@@ -11,8 +11,8 @@ game check — [pending.md](pending.md).
 2026-12-02 (dev #431): Destroy Extras gets unregistered visual resources for the future `fluid_interface`: a graphite
 laboratory computer with a copper frame, CRT panel, two glass top flasks and two rear power terminals. Separate
 `input_fluid_level` / `output_fluid_level` elements have a fixed bottom and a renderer-adjustable top. Both sides have
-hatches with an 8×8 opening matching Create 6.0.10 `fluid_pipe/core_x` (`[4,4,4]` → `[12,12,12]`). Includes four
-horizontal facings, item model, names and drop table, original ImageGen front-panel source and a reproducible asset
+flat 6⅔×6⅔ hatch covers, reduced 1.5× from the first version; a connected Create pipe hides the cover, so no separate
+open state is needed. Includes four horizontal facings, item model, names and drop table, original ImageGen front-panel source and a reproducible asset
 generator. `resources_check` reports no errors; inspected technical renders of every facing are attached to #431.
 No block registration, dynamic fluid renderer, power/fluid behaviour or client scene yet; the task remains open.
 
