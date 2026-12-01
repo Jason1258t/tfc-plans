@@ -1285,3 +1285,11 @@ The follow-up queue reconciliation timed out again. Before the next execution, r
 `689d2b92f830c17f1a7eaf3177f3b3439a4ed5d469080ac003e643815c9eb205`.
 No successful Linux execution is claimed. Real client/server/chain acceptance, NeoForge/TFC/printing adapters and
 migration of the legacy default paths remain open in #426.
+
+## Scheduled maintenance (dev #436, 2026-12-02)
+
+VPS systemd timers + oneshot services are the standard for short periodic maintenance jobs.
+`tfc-visits-cleanup.timer`: daily 02:00 UTC + ≤15 min, persistent catch-up; user `tfcpack`, existing Firebase
+service key, read-only filesystem, 128 MB / 15 min. Removes only expired `visits` (200/batch, ≤2000/run),
+keeps `visitDays`. No pack-server restart. Code, installer and reusable pattern:
+[server/maintenance/README.md](../../server/maintenance/README.md).

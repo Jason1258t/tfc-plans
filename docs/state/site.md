@@ -808,7 +808,9 @@ the step is centred.
   from view→next view/hide, idle capped at 30 min), actions, «искали и не нашли», frequent searches, people → visit
   timeline. Reads: one doc per day + visits of the period.
 - Retention: `visits.expireAt` = start + 90 days. TTL policy needs Blaze (deploy got 403 «billing disabled»), so
-  `/stats` deletes expired visits on open (`purgeExpired`, ≤ 200 per open; rules allow deleting any expired visit).
+  Daily VPS cleanup (dev #436): `tfc-visits-cleanup.timer` runs at 02:00 UTC + ≤15 min; deletes expired
+  visits in batches of 200, max 2000/run. `/stats` retains its additional cleanup on open (≤200).
+  Installation, dry run and reusable periodic-job pattern: [maintenance](../../server/maintenance/README.md).
   `events` excluded from indexing (`firestore.indexes.json`).
   Rules: visit written only by its uid; day docs — only known keys (increments themselves are not enforced).
 
