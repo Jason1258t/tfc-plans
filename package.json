@@ -22,6 +22,8 @@
     "items": "node scripts/mods.mjs",
     "freshness": "node scripts/freshness.mjs",
     "lint": "oxlint src scripts packages cli server",
+    "agent:docs": "node scripts/agent-docs-report.mjs",
+    "agents:sync": "node scripts/agents-sync.mjs",
     "ui:boundaries": "node scripts/ui/boundaries.mjs",
     "preview": "vite preview",
     "deploy": "firebase deploy --only firestore,auth && node scripts/deploy-site.mjs",

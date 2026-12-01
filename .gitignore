@@ -56,9 +56,10 @@ public/config-defaults.json
 # Старая папка jar сборки (теперь — кеш снимка вне репозитория, npm run pack:fetch); на случай, если осталась
 /mods/
 
-# Локальные настройки Claude Code
+# Локальные настройки Claude Code; skills — общие, agents — копия agents/ (npm run agents:sync)
 .claude/*
 !.claude/skills/
+!.claude/agents/
 
 # Папки инстанса (kubejs и т. п.) — импортируются npm run kubejs, в git не храним
 instance/

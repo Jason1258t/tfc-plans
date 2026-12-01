@@ -2,17 +2,15 @@
 
 Part of [STATE.md](../STATE.md). Everything here is deployed. UI labels are quoted in Russian as they appear in the code.
 
-## Electrolyzer and gas logistics (2026-11-16, dev #382)
+## Electrolyzer and gas logistics
 
 - The live chemistry guides `chem-electrolysis`, `chem-gas-logistics` and `chem-etchant` and the Destroy Extras addon
   page link the 0.11.1 route: machine and brine, separate hydrogen, chlorine and catholyte lines, valves, three tank
-  sizes and materials, stationary filling and cylinder transport. The guide links were exercised in the browser.
-- FTB Quests overlay `u20261116-122746-dfd6` refreshes four descriptions and adds five quests to «Химия». All 27
-  existing quests were compared against snapshot `20261115-150306-36f6`: their IDs, tasks, rewards and dependencies
-  are identical. A local dedicated stand loaded 788 quests on startup and reload with the released 0.11.1 jar.
-  The host still has to check the client book and manual Survival route on a test profile before approval.
+  sizes and materials, stationary filling and cylinder transport.
+- The «Химия» quest chapter contains the five quests and four refreshed descriptions of FTB Quests overlay
+  `u20261116-122746-dfd6`; the chapter's other 27 quests (ids, tasks, rewards, dependencies) are untouched by it.
 
-## Player key login (2026-11-06, dev #281)
+## Player key login
 
 - The nick dialog has an optional «Ключ игрока» field (the `tfc_…` pack-server key, same as `tfc login`). The pack
   server (`POST /site/login`, `server/pack-server/lib/site-login.mjs`) checks the key + the anonymous Firebase ID
@@ -26,327 +24,270 @@ Part of [STATE.md](../STATE.md). Everything here is deployed. UI labels are quot
   patch notes, files) opens the key dialog instead; «В библиотеку» on schematics asks for the key; a new datapack is
   temporary (`localStorage` `tfc-tm:datapacks-temp`, install toggle locked, ZIP download only; «Сохранить на сайте»
   after login); KubeJS scripts need the key.
-- Not covered: `server/file-server` (unused, `VITE_FILES_SERVER` empty) still accepts any anonymous token.
+- `server/file-server` (unused, `VITE_FILES_SERVER` empty) accepts any anonymous token — tracked as #438 (deploy only after a fix, or remove).
 
-## Polymer names (2026-11-04, dev #218)
+## Polymer names
 
-- Live guides `chem-polymers`, `chem-start` and `addon-destroy-extras` use full Russian names for polyethylene, polypropylene, polyvinyl chloride and styrene-butadiene rubber. The polymer article includes an abbreviation glossary and familiar everyday examples; its title is «Нефть, пластики и синтетическая резина». Existing reaction verification limits are preserved.
-- Pack overlay `pack-patches/polymer-names` supplies four Russian item translations, including the polypropylene typo fix. Keys were checked in the exact Destroy 0.4.6-eligibbs candidate jar used by the pending chemistry update. The live guide was checked in the browser; game translation delivery requires host acceptance.
+- Live guides `chem-polymers`, `chem-start` and `addon-destroy-extras` use full Russian names for polyethylene,
+  polypropylene, polyvinyl chloride and styrene-butadiene rubber. The polymer article includes an abbreviation
+  glossary and familiar everyday examples; its title is «Нефть, пластики и синтетическая резина».
+- Pack overlay `pack-patches/polymer-names` supplies four Russian item translations, including the polypropylene
+  typo fix.
 
-## Wiki navigation (2026-10-31, #179)
+## Wiki navigation
 
-- `/` is a visual directory of the site's main tools; player tasks moved to `/tasks`, with legacy root query links preserved. `/reference` is a card directory of «Мир и ресурсы», «Предметы и рецепты», «Еда и сельское хозяйство», «Электричество», «Мультиблоки» and «Все гайды». Inside a topic the existing sidebar/mobile section list remains, with «Все разделы» leading back to the cards; the old top-level reference tabs are gone.
-- Items, recipes and tags are reference material under `/reference?tab=items`, separate from datapack editing. Item cards link to obtaining/usage recipes and tags. Food and botany share «Еда и сельское хозяйство». Power and multiblock guides live inside their topics as well as in the common guide catalogue; addon authoring stays on `/addons`.
-- «Все гайды» → «Химия» (`section: chemistry`, `ChemistryGuidesSection.tsx`, 2026-11-03, dev #207): `chem-start` is the entry point with a what-can-be-made table, then `chem-vat`, `chem-electrolysis`, `chem-etchant`, `chem-acids`, `chem-oils`, `chem-polymers`. Articles state each branch's status and need Destroy Extras 0.3.0. Quantities in `chem-etchant` come from a stand run through real ports (`M10Test`); flows through Create pumps and any manual Survival pass are not checked.
-- 2026-11-04 (dev #223): `chem-fuels` documents CDG oil distillation, gasoline from real Destroy aromatic fractions and kerosene; `chem-start` and `chem-polymers` link to it and show the six-tray column outputs. Draft `7IHNTyYMc046lNeC0anS` adds Create mixing `tfc_plans:create/gasoline_from_destroy_aromatics`: 50 mB toluene ≥ 9 M + 50 mB ethylbenzene ≥ 1.9 M → 100 mB CDG gasoline. Recipe JSON, conflict check and mod-code support were checked; the full production cycle was not checked in game. Naphtha, gas oil, refinery gas and higher-grade gasoline/diesel are explicitly future plan 48, not working recipes.
-- Multiblocks have search, mod/purpose filters and four content views: «Обзор и постройка», «Материалы», «Работа», «Гайды». Existing 3D/layer viewers, guide content, game data and theme #178 are unchanged.
-- Legacy `/recipes`, `/tags`, `/map`, old reference tabs and guide links redirect with their query parameters intact. Browser checks covered those redirects, deep item search, browser Back, cards and multiblock views, keyboard Tab/Enter with visible focus, nested-`main`/horizontal-overflow checks, and desktop/mobile light/dark captures. The item search's column-flex sizing was corrected to its normal 32 px height.
+- `/` is a visual directory of the site's main tools; player tasks live at `/tasks`, with legacy root query links
+  preserved. `/reference` is a card directory of «Мир и ресурсы», «Предметы и рецепты», «Еда и сельское хозяйство»,
+  «Электричество», «Мультиблоки» and «Все гайды». Inside a topic the sidebar/mobile section list remains, with
+  «Все разделы» leading back to the cards; the old top-level reference tabs are gone.
+- Items, recipes and tags are reference material under `/reference?tab=items`, separate from datapack editing. Item
+  cards link to obtaining/usage recipes and tags. Food and botany share «Еда и сельское хозяйство». Power and
+  multiblock guides live inside their topics as well as in the common guide catalogue; addon authoring stays on
+  `/addons`.
+- «Все гайды» → «Химия» (`section: chemistry`, `ChemistryGuidesSection.tsx`): `chem-start` is the entry point with a
+  what-can-be-made table, then `chem-vat`, `chem-electrolysis`, `chem-etchant`, `chem-acids`, `chem-oils`,
+  `chem-polymers` and `chem-fuels` (CDG oil distillation, gasoline from real Destroy aromatic fractions and kerosene;
+  `chem-start` and `chem-polymers` link to it and show the six-tray column outputs). Articles state each branch's
+  status and need Destroy Extras 0.3.0. `chem-etchant` quantities come from a stand run through real ports
+  (`M10Test`); flows through Create pumps and any manual Survival route are unverified in game — host's check, #435.
+- A draft datapack (`7IHNTyYMc046lNeC0anS`) adds the Create mixing recipe
+  `tfc_plans:create/gasoline_from_destroy_aromatics`: 50 mB toluene ≥ 9 M + 50 mB ethylbenzene ≥ 1.9 M → 100 mB CDG
+  gasoline (the full production cycle is not verified in game — host's check, #435). Naphtha, gas oil, refinery
+  gas and higher-grade gasoline/diesel are not working recipes (future plan).
+- Multiblocks have search, mod/purpose filters and four content views: «Обзор и постройка», «Материалы», «Работа»,
+  «Гайды».
+- Legacy `/recipes`, `/tags`, `/map`, old reference tabs and guide links redirect with their query parameters intact.
 
-## TFC Studio branding (2026-10-31)
+## TFC Studio branding
 
-- The header, favicon, welcome copy, generated KubeJS attribution, HTML metadata and Open Graph artwork use the public name **TFC Studio** and the modular blueprint sign. Desktop uses the full sign; narrow screens and favicons use the compact sign. Repository, Firebase, package and URL identifiers are intentionally unchanged.
-- Full text rebranding also covers the README, CLI, workspace package descriptions, MCP/server descriptions and addon source metadata. Technical identifiers and historical Superpowers specs/plans intentionally retain their existing names; no addon jars were released for the metadata-only change.
-- Messengers cache the Open Graph image by URL (Telegram kept the old artwork even after `@WebpageBot` refreshed the text), so `og:image` carries `?v=N`: bump it whenever `public/og.png` changes.
-- Verified with Prettier, oxlint (zero errors), FSD and package boundary checks, TypeScript, a production build, and desktop/mobile light/dark browser captures of the tasks page. Favicon rendering was checked at 16, 24, 32 and 48 px; its outline follows the browser colour scheme.
+- The header, favicon, welcome copy, generated KubeJS attribution, HTML metadata and Open Graph artwork use the
+  public name **TFC Studio** and the modular blueprint sign. Desktop uses the full sign; narrow screens and favicons
+  use the compact sign. Repository, Firebase, package and URL identifiers are intentionally unchanged; the README,
+  CLI, workspace package descriptions, MCP/server descriptions and addon source metadata use the same name, while
+  historical Superpowers specs/plans keep their existing names.
+- Messengers cache the Open Graph image by URL (Telegram kept the old artwork even after `@WebpageBot` refreshed the
+  text), so `og:image` carries `?v=N`: bump it whenever `public/og.png` changes.
 
-## Calm minimalist theme (2026-10-31, #178)
+## Calm minimalist theme
 
-- The calmer TFC Studio theme is applied site-wide: quieter surfaces and borders, restrained accents, consistent semantic status colours and a solid loading skeleton instead of the animated shimmer.
-- Green marks positive and active work states, including task completion and «в работе». Changed schematic blocks use soft green highlighting rather than copper, keeping replacements distinct from warnings and errors.
-- 2026-10-31 (#182): semantic status colours and their soft backgrounds are more saturated in light and dark themes;
-  priorities use the same shared scale (grey, blue, amber, red), including the dots in «Разработка».
-- The shared 3D editor (`src/entities/schematic/ui/SchematicView3D/`) is unchanged. DOM, layout, routes and behaviour were not altered.
-- 2026-10-31 (#185) eye-comfort pass: main text ~11:1 instead of 13.8–15:1 (no white-on-black glow, no bright paper
-  glare), dark semantic colours slightly desaturated, the faintest grey text (`--text-3`) is ≥4.5:1 on every surface
-  incl. `--surface-3` (was 3.7–4.1 — «серое на сером» in counters, authors, meta). Inter switched to the optical-size
-  build (`opsz.css`), body line-height 1.5. Checked with an in-page contrast audit over 14 sections, both themes.
-- Verified with Prettier, oxlint (zero errors), TypeScript, FSD and package boundary checks, and a production build. Browser captures covered desktop/mobile and light/dark themes across the site; keyboard focus, task statuses and schematic replacement colours were also checked.
+- The TFC Studio theme is applied site-wide: quieter surfaces and borders, restrained accents, consistent semantic
+  status colours and a solid loading skeleton instead of the animated shimmer.
+- Green marks positive and active work states, including task completion and «в работе». Changed schematic blocks
+  use soft green highlighting rather than copper, keeping replacements distinct from warnings and errors.
+- Semantic status colours and their soft backgrounds are more saturated in light and dark themes; priorities use the
+  same shared scale (grey, blue, amber, red), including the dots in «Разработка».
+- Contrast targets: main text ~11:1 (no white-on-black glow, no bright paper glare), dark semantic colours slightly
+  desaturated, the faintest grey text (`--text-3`) ≥4.5:1 on every surface incl. `--surface-3` («серое на сером» in
+  counters, authors, meta is avoided). Inter uses the optical-size build (`opsz.css`); body line-height 1.5.
 
-## Concrete washing templates (2026-10-27)
+## Concrete washing templates
 
 - The recipe catalogue includes Create's 16 runtime-generated vanilla concrete washing recipes. The builder reads
   the powder → hardened block relations from the current Minecraft client bytecode using official class mappings,
-  checks Create's runtime generator, and preserves its recipe ids. No colour list is hardcoded. They are searchable
-  by concrete name/id and `create:splashing`, usable as datapack templates, and labelled «создаётся при запуске».
-- Only vanilla concrete washing is reconstructed so far; other runtime recipes (including Create wood cutting and
-  modded concrete powder registrations) are not reconstructed. Ordinary JSON recipes retain priority over the
-  generated layer; the existing KubeJS merge/filter logic applies to it.
-- The file editor validates paths before saving: recipes require `.json` and the 1.21.1 `recipe/` directory.
-  Existing invalid paths also get a specific warning in the pack's file list.
-- Verified against Minecraft 1.21.1 and Create 6.0.10 jars, the real catalogue search (all 16 active templates),
-  lint and TypeScript. Browser access was denied by the permission gate; not checked in game.
+  checks Create's runtime generator and preserves its recipe ids; no colour list is hardcoded. They are searchable
+  by concrete name/id and `create:splashing`, usable as datapack templates and labelled «создаётся при запуске».
+- Limitation: only vanilla concrete washing is reconstructed; other runtime recipes (including Create wood cutting
+  and modded concrete powder registrations) are not — tracked as #441. Ordinary JSON recipes retain priority
+  over the generated layer; the KubeJS merge/filter logic applies to it.
+- The file editor validates paths before saving: recipes require `.json` and the 1.21.1 `recipe/` directory; invalid
+  paths get a specific warning in the pack's file list.
 
-## Dev section improvements (2026-10-28, #114)
+## Dev section improvements
 
-- Game reports (`tfc report`): «Краш-репорты» and «Логи» moved from Documents into `/dev`; old report links redirect.
-  Stored files and report ids are unchanged. CLI/MCP generate `/dev?report=…` links.
+- Game reports (`tfc report`) live in `/dev` tabs «Краш-репорты» · «Логи» (`?section=crash|log`); old report links
+  redirect, stored files and report ids are unchanged. CLI/MCP generate `/dev?report=…` links. The tabs read
+  players' reports from the pack server (`pages/dev/model/reports.ts`: list on mount and on focus, download with
+  size check, delete) — `/dev` does not subscribe to Firestore `files`; «Файлы» does not list report docs
+  (`report.kind`).
+- `/dev` attachments live on the pack server: `features/task-files` gallery and list take a `FileSource` (default:
+  the Firestore store for players' tasks), `pages/dev/model/files.ts` uploads (XHR progress, SHA256), reads with
+  size/hash check, downloads and deletes; files come with the task, limit 50 MB. The `/dev` task list subscribes to
+  Firestore `files` only in the report tabs.
+- Dev tasks share attachments and screenshot galleries with player tasks via `features/task-files` (picker, drop,
+  clipboard paste, compression, progress/errors, download/delete, 25 MiB limit). Dev file ownership uses
+  `taskId = dev:<id>` in the site file store (currently Firestore; tracker data stays in SQLite). New-task files
+  upload after creation; deleting a task removes its files first, with file-list/upload readiness checks.
+- A dev task card can upload a ZIP as a report and link to `/dev/tasks/:task/reports/:file`; the `.report.zip`
+  suffix identifies the attachment. The site reads original paths, an image gallery and read-only text/code from the
+  archive in the browser; binary files can be downloaded individually.
+- The links section in a dev task card starts collapsed and shows the number of links.
+- Dev task descriptions use the live Markdown editor with preview and inline task toggles; there are bug/addon
+  description templates, editable checklist text with a progress count, and close protection for pending files and
+  unsent notes.
 - Task list keeps an in-memory cache across navigation and refreshes every 10 seconds while visible. Open tasks
   refresh without replacing unsaved edits. Sending operations show progress; errors retain the draft.
-- Description uses the shared live Markdown editor with bounded height. New descriptions have a 2400-character
-  limit on client and server; detailed plans go into attached documents. Existing long tasks and imports still work.
+- Description uses the shared live Markdown editor with bounded height. Descriptions have a 2400-character limit on
+  client and server (accepted — detailed plans go into attached documents).
 - Checklist and journal collapse; only the last five completed checklist entries are shown initially, with a toggle
-  for the rest. Journal has its own scroll area, keeping the form manageable.
+  for the rest. Journal has its own scroll area.
 
-## Dev task indicators (updated 2026-10-31, #182)
+## Dev task indicators
 
-- Every priority has a coloured dot using the theme's `--imp-*` scale: low grey, normal blue, high amber, urgent red;
-  its Russian label is available through a tooltip and accessibility text. The task editor shows the same indicator
-  beside «Важность».
+- Every priority has a coloured dot using the theme's `--imp-*` scale: low grey, normal blue, high amber, urgent
+  red; its Russian label is available through a tooltip and accessibility text. The task editor shows the same
+  indicator beside «Важность».
 - Checklist progress in task rows and the editor uses a circular indicator, percentage and completed/total count.
-  Empty checklists have no indicator. Verified with TypeScript, lint, layer boundaries and desktop/mobile browser
-  captures; isolated fixtures cover 0%, partial and complete progress in light/dark themes. No game changes.
+  Empty checklists have no indicator.
 
-## Structure (reworked 2026-10-13)
+## Structure
 
 - Header: Задачи · Документы (file storage) · Схемы · Датапаки · Справочник; on the right — pack-update bell.
-- Markdown plans (formerly «Документы») are the «Планы» section of the tasks page (`/tasks?view=docs`, left, above groups; old `/?view=docs` redirects).
-- Datapack editing stays at `/datapacks`; recipes and tags are reference material at `/reference?tab=items&sub=recipes|tags` (old `/recipes` and `/tags` redirect).
-- Recipe layouts (dev #173, plan doc 40): non-grid recipes render as a JEI-like station layout (inputs → station
-  icon + time/temperature/energy/tier → outputs with counts, chances, fluids; anvil rules, glassworking ops, Create
-  assembly as steps; knapping/sewing pattern). Parsing — `@tfc/core/recipeView` (per-mod rule registry; unknown types
-  with plain input/output fields — «по общим полям», others — JSON as before); rendering — `shared/pack-data/RecipeGrid`
-  (catalogue, `::craft` guide embeds, insert picker); MCP `recipe_get` prints the same layout. ~99 % of recipes covered;
-  202 special recipes (plate_cuisine, mineral_mix, ore excavation, special crafts) stay JSON. The 728 empty-type recipes
-  are all removal stubs.
+- Markdown plans (formerly «Документы») are the «Планы» section of the tasks page (`/tasks?view=docs`, left, above
+  groups; old `/?view=docs` redirects).
+- Datapack editing stays at `/datapacks`; recipes and tags are reference material at
+  `/reference?tab=items&sub=recipes|tags` (old `/recipes` and `/tags` redirect).
+- Recipe layouts: non-grid recipes render as a JEI-like station layout (inputs → station icon +
+  time/temperature/energy/tier → outputs with counts, chances, fluids; anvil rules, glassworking ops, Create
+  assembly as steps; knapping/sewing pattern). Parsing — `@tfc/core/recipeView` (per-mod rule registry; unknown
+  types with plain input/output fields — «по общим полям», the rest render as JSON); rendering —
+  `shared/pack-data/RecipeGrid` (catalogue, `::craft` guide embeds, insert picker); MCP `recipe_get` prints the same
+  layout. ~99 % of recipes are covered; 202 special recipes (plate_cuisine, mineral_mix, ore excavation, special
+  crafts) stay JSON; the 728 empty-type recipes are all removal stubs.
 - One recipe renderer for guides: `::craft` and `::addon-block` (addon articles, «Аддоны» tab) both use
   `shared/pack-data/RecipeGrid`; the addon card recipe (`tools/<mod>/addon.json`) is turned into a shaped recipe
-  (`toRecipe`) and addon item pictures are passed as `icons` (dev #180). Don't add separate recipe grids.
-- Map belongs to «Мир и ресурсы» (`/reference?tab=world&sub=map`). Full-page doc — `/doc/{id}` (old `/docs/{id}` and `/map?x=…` redirect).
+  (`toRecipe`) and addon item pictures are passed as `icons`. Don't add separate recipe grids.
+- Map belongs to «Мир и ресурсы» (`/reference?tab=world&sub=map`). Full-page doc — `/doc/{id}` (old `/docs/{id}` and
+  `/map?x=…` redirect).
 
-## Styles (CSS Modules migration completed 2026-10-28)
+## Styles (CSS Modules)
 
-**Migration status (28 October 2026).** The FSD and CSS Modules migration is complete: every page, including
-`pages/doc`, has a public slice API; component styles are local. `ReferenceShared.css` and `PowerShared.css` are
-removed. Header/sync, file and recipe-status badges, tables, nutrition cells, section menus and guide headers no
-longer publish transitional component classes. Theme utilities, generated Markdown and third-party markup remain
-global intentionally. `contentStyles` and `tableStyles` share neutral local patterns without extra DOM wrappers.
-
-The five entity lists subscribe on demand through `shared/api/liveList.ts`, share one source between consumers,
-and unsubscribe after the last consumer; StrictMode handoffs preserve the connection. The app hook only updates
-presence. The schematic engine is already in `entities/schematic`, with the heavy renderer separately imported
-from `entities/schematic/render`. `nbt.ts`, `schematicFile.ts` and `files.config.ts` deliberately retain their
-Node-compatible locations/imports.
-
-Closeout checks: TypeScript, lint (no errors), CSS module keys, FSD boundaries, changed-file formatting and production
-build. Before/after matrices covered desktop/mobile and light/dark: electricity/guides/addons (26 pairs), header
-and sync states (34), file badges (16), tables/nutrition (22), menus/tour targets (24), recipe statuses (8), statistics
-(12), responsive thresholds (14) and the document route (2). Deterministic layouts matched; the table suite had seven
-changed icon pixels in one frame and file-badge fixtures at most 0.001%. Entity-list page snapshots additionally
-reflected live task updates; differences were inspected instead of treated as style changes. Lifecycle checks covered
-first/last consumers, StrictMode, stale callbacks, errors and route handoffs. Large matrices used local fixtures/Firebase-off
-rather than shared test records. Safari/Firefox, full-height long-page captures and real offline/auth-UID changes were not
-exhaustively checked.
-
-- Plan and rules — skill `css-modules`: tokens/base in `src/app/theme`, repeated UI in `src/shared/ui`, page styles in
-  `X.module.css` (`localsConvention: 'camelCaseOnly'` in `vite.config.ts`). Tools: `scripts/ui/classes.mjs` (class
-  usages, dead/library classes, duplicates, module key check), `scripts/ui/shots.mjs` + `scenarios.json` (desktop and
-  mobile screenshots, before/after diff via installed Chrome).
-- Done: foundation — `src/index.css` split into `src/app/theme/` (tokens, base, legacy-ui, markdown, utilities) under
-  `@layer theme`; screenshots of all pages (desktop/mobile, light/dark) unchanged. Then the pilot page «Документы»
-  (`src/pages/files/FilesPage.module.css`, 2026-10-24, задача PfzufKyhwWCUYYhBs9K5) — first page on a module: own
-  classes local, the three others' overrides (`.search`, `.seg`, `.fbadge`) through `:global` until shared/ui exists.
-  Onboarding tour targets for that page moved to tags and roles (`main button` + text, `main [role=search]`), not
-  classes.
-- 2026-10-25 — page branches (each with before/after screenshots 0.000%): «Задачи» (whole page and its components,
-  23 files; tour targets moved to `data-tour`/roles, so «Что важнее?» is highlighted on mobile too), «Схемы» (page,
-  library, favourites, layers split into section modules; own `.search` — the global one flashed on load), «Справочник»
-  (page, 8 tabs, shared parts in `ReferenceShared.css`/`PowerShared.css`; own search classes now, no dependency on the
-  tasks page). Global through `:global` only where other pages use the class (`.toggle`, `.hide-sm`, `.imp-pill`);
-  states (`active`, `selected`, …) local.
-- 2026-10-25: `shared/ui` started — `Search` (replaces the global `.search`; used by the header id search, the recipe
-  catalogue and «Документы») and `Modal.module.css` (the window's background, card, head, body and foot left
-  `legacy-ui.css`; the onboarding looks for `[role="dialog"]`). `shared/ui` comes before page modules in the cascade
-  (`@layer ui`), so a page can still override.
-- 2026-10-25 (вторая волна): компоненты без страницы — шапка, значок файла, панель плана и панель агента (ветка
-  `css-components-a`), гайды, markdown-поле, LiveMarkdown и знакомство (`css-components-b`), выбор предмета, меню
-  разделов и мультиблоки (`css-components-c`), поиск по id предмета (`css-item-id-search`). Динамические варианты
-  (`guide-badge-*`, `nut-*`) переведены на `data-*`.
-- 2026-10-25 (третья волна): конструктор KubeJS и каталог рецептов (`css-kubejs-catalog`); `shared/ui` пополнился
-  `Button`, `Input`, `Select`, `Textarea`, `Tooltip` (модули), первые потребители — модалка, «Статистика»,
-  «Свежесть», редактор тегов.
-- 2026-10-25 (четвёртая волна): `Segmented` в `shared/ui` (значения строка/число/булево/null, значки, счётчики,
-  режим вкладок) заменил глобальный `.seg` в 15 местах — задачи, файлы, статистика, рецепты, теги, карта, вкладки
-  справочника, мультиблоки, каталог рецептов, панель плана, «Свежесть»; переопределения потребителей переехали с
-  `:global(.seg)` на свои классы. Тогда же: шапка/знакомство/панели/каталог/меню разделов — в `widgets/`, гайды и
-  вкладки справочника — в `features/`; `TaskDialog`, `SchematicsPage`, `SchematicLayers`, `DatapacksPage` разбиты на
-  части (самый большой файл — 394 строки вместо 1206).
-- 2026-10-26 (ночь, кнопки и поля): все кнопки переведены на `Button` (`shared/ui`) — страницы задач, схем, датапаков, карты, тегов, обновлений, документов, гайды, вкладки справочника, шапка, панель плана, знакомство, общие компоненты; `.btn` остался только на ссылках (`<a>`/`<Link>`), которым нужен режим ссылки у компонента. Где было сочетание `btn ghost danger`, добавлены локальные `.dangerGhost` в модулях страниц. Появилась `ErrorBox` (бывший `.error-box`). Дальше — `.input/.label` → `Input/Select/Textarea` и `.tag`/важность.
-- 2026-10-25 (ночь): кнопки и поля ввода переехали на компоненты `shared/ui` — `Button` заменил глобальный `.btn`
-  примерно на 150 местах во всех страницах и виджетах (по ветке на страницу, снимки 0,000%), `Input`/`Select`/
-  `Textarea` — `.input` (сначала «Задачи», дальше справочник и остальное). Плашка ошибки — `ErrorBox` (16 мест), `.error-box`
-  убран из темы. Компонент без каскадного слоя попадает в отдельный CSS-чанк, поэтому переопределения
-  `.foo :global(.btn)`/`:global(.input)` переводились на локальные классы или элементные селекторы. Заготовки для следующего шага влиты: `Tag`, `ImpDot`/`ImpPill`, `Label` и `ButtonLink` — ссылка, которая выглядит
-  кнопкой (`to`/`href`, `download`/`target`, варианты и размеры как у `Button`); на нём уже кнопка «Обновления» в шапке
-  и «На карте» в поле места. Глобальные `.btn`/`.input` пока в теме — их добирают по страницам.
-- 2026-10-26 (ночь, поля ввода): `.input` в справочнике и гайдах → `Input`/`Select`/`Textarea` (`refactor/input-reference`):
-  вкладки справочника (руды, еда и её подразделы, ботаника, электричество, набор нагрузки IE) и гайды (редактор,
-  справка, калькуляторы статей). Переопределения потребителей переехали с `:global(.input)`/`select.input` на
-  селекторы с тегом (`.filters > select`, `.row > input`, `.guideFieldWide > input`) и `.guideFields .guideOrder`:
-  `Field.module.css` лежит без каскадного слоя, поэтому на равной специфичности решал бы порядок чанков. `.input`
-  пока остался у `ItemPicker` (`shared/pack-data`) и на страницах, которые ещё не переведены.
-- 2026-10-26: `.label` → `Label` в трёх компонентах страницы задач (группа, место, сравнение); снимки до/после — без
-  визуальных отличий на desktop/mobile. Осталось 15 разметок.
-- 2026-10-26: `.label` → `Label` в редакторах датапаков и KubeJS-скриптов. Снимки страницы до/после — 0,000%; сценарий
-  редактора не прошёл, потому что в общей Firestore нет датапака, а создавать тестовую запись нельзя. Осталось 6
-  разметок.
-- 2026-10-26: `.label` → `Label` в настройках профиля и масштаба карты. Снимки до/после — 0,000% после повторного
-  baseline на одинаковых данных; исходный diff поймал обновление настроек мира из Firestore. Осталось 3 разметки.
-- 2026-10-26: `.label` → `Label` в редакторе нового тега; desktop/mobile — 0,000%. Остались 2 общих компонента.
-- 2026-10-26: `.label` → `Label` в NickDialog и KubejsConstructor; три состояния (новый тег, смена ника, KubeJS) desktop/mobile — 0,000%. В разметке `.label` больше нет, правило удалено; снимки всех затронутых состояний desktop/mobile — 0,000%, `:global(.label)` не найден.
-- 2026-10-26: бейджи ленты обновлений переведены на `Tag`, включая ссылку на аддон; `updates` desktop/mobile — 0,000%. Остаются три глобальных употребления: Freshness, каталог рецептов, список схем.
-- 2026-10-26: бейдж типа версии на странице «Свежесть» переведён на `Tag`, глобальное переопределение снято; `freshness` desktop/mobile — 0,000%. Осталось 2 прямых употребления `.tag`.
-- 2026-10-26: метка типа рецепта в каталоге переведена на `Tag`, responsive-правило стало локальным; desktop/mobile — 0,000%. Остался один `.tag` в списке блоков схем.
-- 2026-10-26: бейдж мода в списке замен схем переведён на `Tag`; открытая схема с заменами — desktop/mobile 0,000%. Разметка `.tag` нулевая, глобальное правило удалено; статус `в работе` переведён на локальный селектор, `:global(.tag)` не осталось. Одноимённые `.tag` в MealsTab остаются локальными CSS Modules.
-- 2026-11-15 (#378): the links section in development task cards starts collapsed and shows the number of links.
-- 2026-11-15 (#376): development task cards can upload a ZIP as a report and link to
-  `/dev/tasks/:task/reports/:file`. The `.report.zip` suffix identifies the attachment. The site reads original paths,
-  an image gallery and read-only text/code from the archive in the browser. Binary files can be downloaded individually.
-- 2026-11-14 (#360): `/dev` → «Краш-репорты»/«Логи» read players' reports from the pack server
-  (`pages/dev/model/reports.ts`: list on mount and on focus, download with size check, delete) — `/dev` no longer
-  subscribes to Firestore `files` at all. «Документы» still hides legacy report docs (`report.kind`) until they are purged.
-- 2026-11-14 (#357): `/dev` attachments live on the pack server — `features/task-files` gallery and list take a
-  `FileSource` (default: the Firestore store for players' tasks), `pages/dev/model/files.ts` uploads (XHR progress,
-  SHA256), reads with size/hash check, downloads and deletes; files come with the task, limit 50 MB. The task list on
-  `/dev` no longer subscribes to Firestore `files` (only the report tabs do).
-- 2026-10-28 (#112): dev tasks now share attachments and screenshot galleries with player tasks via
-  `features/task-files` (picker, drop, clipboard paste, compression, progress/errors, download/delete, 25 MiB limit).
-  Dev file ownership uses `taskId = dev:<id>` in the existing site file store (currently Firestore; tracker data stays
-  in SQLite). New-task files upload after creation; deleting a task removes its files first, with file-list/upload
-  readiness checks. Added live Markdown with preview and inline task toggles, bug/addon description templates,
-  editable checklist text and progress count, close protection for pending files and unsent notes.
-  Checked: TypeScript, lint, FSD boundaries, desktop/mobile browser; real file upload/read/reload/delete on #112
-  (test file removed), draft attachment and screenshot paste, size rejection, create failure preserves draft.
-- 2026-10-26: CSS-аудит страницы «Разработка» исправлен: удалён несуществующий `styles.when`, динамические классы статуса и записей журнала перечислены явно. `ui:classes --check` теперь проходит. Снимки dev/окна задачи/журнала — без визуальных изменений; небольшая разница только в обновившейся подписи «N мин. назад».
-- 2026-10-26: flex-spacer в подвале окна задачи разработки перенесён с глобального `.grow` в локальный `DevTaskDialog.module.css`; общее правило остаётся для остальных потребителей.
-- 2026-10-26: общий индикатор `.progress` переехал в `shared/ui/Progress`; его используют строка задачи и загрузка вложений. Глобальное правило удалено из темы.
-- 2026-10-26: значок предмета получил `ItemIcon.module.css`; стили React-компонента и Markdown-чипов локальны, глобальные `.item-icon/.smooth/.missing` удалены.
-- 2026-10-27: `shared/ui` пополнился `Card`/`CardHead` и `Table`/`TableWrap` (бывшие `.ref-card`/`.ref-card-head` и `.ref-table-wrap`/`.ref-table` из `ReferenceShared.css`); мигрированы все вкладки справочника, мультиблоки, IE-нагрузки, аддоны и гайды; снимки `reference.*` и `addons` desktop/mobile — 0,000%. `.ref-card` оставлен глобальным алиасом в `Card.module.css` до переезда `AddonVersions.tsx` (#98).
-- 2026-10-27: `PowerShared.css` разобран: правила одного владельца переехали в `PowerTab.module.css`, новый `AddonsTab.module.css`, `Guides.module.css` и новый `powerWidgets.module.css`; общие `.power-*` остались глобальными. Снимки `reference.power*`, `reference.guides.*` и `addons` desktop/mobile — 0,000%.
-- 2026-10-27: остатки глобальных классов разобраны: `.toggle` переехал в `utilities.css`, `.hide-sm` удалён из разметки справочника, где для него не было CSS, `.imp-pill` уже жил в `shared/ui/Importance`. Снимки задач, схем, обновлений и справочника desktop/mobile — 0,000% (schematics.dark — 0,009% из-за живых данных).
-- 2026-10-27: последний глобальный `.ref-card` у версий аддонов заменён на `shared/ui/Card`; алиасы
-  `.ref-card`/`.ref-card-head` удалены. Пустой `ReferenceShared.css` и все его импорты удалены. До/после: 18 пар снимков аддонов, версий
-  (светлая/тёмная тема) и шести разделов справочника desktop/mobile — 0,000%; длинные разделы проверены в пределах
-  видимой области. TypeScript, lint (без ошибок), CSS-классы, границы FSD и production build прошли.
-- 2026-10-28 closeout: no global CSS files remain outside `app/theme`. Shared helpers (`.empty`, `.row`, `.grow`,
-  `.hide-sm` and text helpers) remain in utilities; `legacy-ui.css` only owns the shared `fade-in` animation.
-  Mobile label hiding keeps its effective 600 px threshold; importance pills keep 560 px. Onboarding selectors
-  use tags/ARIA and selected menu state uses semantic attributes rather than global component classes.
-- 2026-10-26: `MultiblockFormed` перемещён в `features/reference-tabs`, его CSS — в `MultiblockFormed.module.css`;
-  renderer и зависимая цепочка уже перенесены в `entities/schematic`; рендер загружается отдельно через
-  `entities/schematic/render`.
+- Every page (including `pages/doc`) is a public FSD slice; all component styles are local CSS Modules. No global
+  CSS files remain outside `src/app/theme`. Page styles live in `X.module.css` (`localsConvention: 'camelCaseOnly'`
+  in `vite.config.ts`). Plan and rules — skill `css-modules`: tokens/base in `src/app/theme`, repeated UI in
+  `src/shared/ui`, page/domain styles stay in page modules.
+- `src/app/theme/` holds tokens, base, legacy-ui, markdown and utilities under `@layer theme`. Cross-page classes
+  live only in utilities — shared helpers (`.empty`, `.row`, `.grow`, `.hide-sm`, text helpers) and `.toggle`;
+  `legacy-ui.css` owns only the shared `fade-in` animation plus the modal window's background, card, head, body and
+  foot. Theme utilities, generated Markdown and third-party markup remain global intentionally.
+- `shared/ui` comes before page modules in the cascade (`@layer ui`), so a page can still override. Inventory:
+  `Button` (all buttons; the global `.btn`/`.input`/`.seg` classes are gone), `ButtonLink` (a link that looks like a
+  button: `to`/`href`, `download`/`target`, variants and sizes like `Button`; used by «Обновления» in the header and
+  «На карте» in the place field), `Input`/`Select`/`Textarea`, `Label`, `Search` (header id search, recipe catalogue,
+  «Документы»), `Segmented` (string/number/boolean/null values, icons, counters, tabs mode; replaced global `.seg`),
+  `Tooltip`, `Modal`, `Card`/`CardHead` and `Table`/`TableWrap` (former `.ref-card*`/`.ref-table*`; version lists use
+  `Card`; no global `.ref-card` classes remain), `ErrorBox` (former `.error-box`), `Progress` (task rows, attachment
+  uploads), `Tag` (update-feed, version-type and recipe-type badges; no global `.tag` rule — the same-named `.tag`
+  in MealsTab are local CSS Modules), `ImpDot`/`ImpPill` (`shared/ui/Importance`, former `.imp-pill`).
+- Pitfalls: a component module without a cascade layer lands in a separate CSS chunk, so `.foo :global(.btn)`-style
+  overrides are replaced by local classes or element selectors; `Field.module.css` has no cascade layer — at equal
+  specificity chunk order would decide, hence tag selectors (`.filters > select`, `.row > input`,
+  `.guideFieldWide > input`, `.guideFields .guideOrder`). Dynamic variants (`guide-badge-*`, `nut-*`) use `data-*`
+  attributes, not generated class names.
+- Breakpoints: mobile label hiding has an effective 600 px threshold; importance pills switch at 560 px.
+- Onboarding tour selectors use tags/ARIA and `data-tour`/roles — `main button` + text, `main [role=search]`,
+  `[role="dialog"]` for modals — never classes (so «Что важнее?» is highlighted on mobile too); selected menu state
+  uses semantic attributes rather than global component classes.
+- Tools: `npm run ui:classes -- --css <file>` (`scripts/ui/classes.mjs`: class usages, dead/library classes,
+  duplicates, module key check; `--check` passes) and `npm run ui:shots` (`scripts/ui/shots.mjs` + `scenarios.json`:
+  desktop/mobile screenshots, before/after diff via installed Chrome).
+- The five entity lists subscribe on demand through `shared/api/liveList.ts`, share one source between consumers and
+  unsubscribe after the last consumer; StrictMode handoffs preserve the connection; the app hook only updates
+  presence.
+- The schematic engine lives in `entities/schematic`, the heavy renderer imports separately from
+  `entities/schematic/render`; `MultiblockFormed` is in `features/reference-tabs` (`MultiblockFormed.module.css`).
+  `nbt.ts`, `schematicFile.ts` and `files.config.ts` deliberately keep their Node-compatible locations/imports.
+- `contentStyles`/`tableStyles` share neutral local patterns without extra DOM wrappers. `ReferenceShared.css` and
+  `PowerShared.css` no longer exist: their rules moved to owner modules (`PowerTab.module.css`, `AddonsTab.module.css`,
+  `Guides.module.css`, `features/guides/powerWidgets/powerWidgets.module.css`). Header/sync states, file and
+  recipe-status badges, tables, nutrition cells, section menus, guide headers and item icons
+  (`shared/pack-data/ItemIcon/ItemIcon.module.css`; global `.item-icon`/`.smooth`/`.missing` removed) publish no
+  component classes.
 
 ## Documents (file storage)
 
 `/docs` (`/files` points there): whole storage in one list — search by name, author, task and schematic, filter by
-kind, upload without a task, download, delete (schematic-library sources cannot be deleted from here).
+kind, upload without a task, download, delete. Rule: schematic-library sources cannot be deleted from here.
 
-- **Service reports** (2026-10-25, moved to `/dev` on 2026-10-28, #114): tabs «Краш-репорты» · «Логи»
-  (`?section=crash|log`). Reports are `files` docs with a `report` field (`FileReport` in `entities/file`), uploaded by
-  `tfc report` through the pack server; «Файлы» no longer lists them. Row: type label, size, author, time, file count,
-  note, inner file names, task link; buttons copy-for-agent (`Отчёт «…» — tfc-report:<id> — …/dev?report=<id>`),
-  download, delete. `?report=<id>` opens the right tab, highlights and scrolls to the row. Checked on the dev server
-  (desktop and 375 px) with three real test reports uploaded via a local pack server, then deleted.
+- Service reports live in `/dev` (tabs «Краш-репорты» · «Логи»), not in «Файлы». Reports are `files` docs with a
+  `report` field (`FileReport` in `entities/file`), uploaded by `tfc report` through the pack server. Row: type
+  label, size, author, time, file count, note, inner file names, task link; buttons copy-for-agent
+  (`Отчёт «…» — tfc-report:<id> — …/dev?report=<id>`), download, delete. `?report=<id>` opens the right tab,
+  highlights and scrolls to the row.
 
 ## Tasks and plans
 
 - Tasks: list, priority, Elo comparison («Что важнее?»: full ranking list, ⇅ between neighbour rows swaps their
-  ratings, equal ratings → the raised one gets +1; 2026-10-23), groups (drag in the left list to reorder — writes `order`; desktop only, HTML5 DnD), resource checklist, attachments and gallery, place on the map.
-- **Листинг пользователей** (2026-10-24, задача zPIOFYQZqIM0Qf72CgL3 «Листинг пользователей сайта»): справочник ников
-  users/{ник} — пишется при каждом заходе (firstSeen/lastSeen, uid). В левом меню задач — раздел «Люди»: участники с их
-  открытыми задачами, клик фильтрует список по человеку. «Исполнитель» в задаче — поле с подсказкой известных ников
-  (можно вписать любой) плюс «Взять себя»/«Отказаться». Позволяет назначить задачу любому игроку/агенту, а потом сказать
-  «запусти работу по назначенным задачам» (MCP tasks_list assignee=… уже умеет; users_list показывает участников).
-- **Окно задачи** (2026-10-24, задача QZr1Mq4EVCDWIgndD7Zg «Переработка окна создания задачи»): важность, статус,
-  группа, исполнитель и «Где» — одной компактной строкой без подписей (значки внутри полей). «Где» больше не занимает
-  отдельный блок: в строке меты видно поле «Где: x z или город», у заданного места — чип с координатами, ссылка на
-  карту значком; на узком экране важность уходит на свою строку и переносится по кнопкам. Порядок окна: название →
-  мета → описание → планы → файлы → «Ресурсы и чеклист» (чеклист последним). В новом окне тоже есть «Планы»: кнопка
-  «Новый план» ставит план в очередь (строка-предпросмотр «План: <название>», крестик отменяет), а кнопка в подвале
-  меняет подпись на «Создать с планом» — прежняя отдельная кнопка в подвале убрана, план выбирается в самом окне.
-  Проверено на дев-сервере 1440 и 390 px (создание и правка существующей задачи; создание задачи с планом — план
-  открылся, тестовые записи удалены).
-- **Разделитель списка как в исходнике** (2026-10-24, задача yLwV1gkgTGNWeLmVaJFo): план или описание, набранное
-  «1)», в просмотре рисуется со скобкой (у ol ставится data-delim по строке исходника, CSS-счётчик добавляет «)»),
-  «1.» — с точкой, вложенные — «2.1)». Правка живого редактора — в пакете cm-live-markdown 0.1.4 (маркер вне курсора
-  берёт разделитель из исходника, на это есть тесты в пакете); на сайте версия поднимается после публикации в npm.
-- **Letter lists «а) / б)»** (2026-10-29, dev #152): not CommonMark, so `Markdown` pre-processes the source — a letter
-  marker `X)` becomes `1)` of the same width (nesting by indent is unchanged), `ol[data-letters]` / `li[data-mark]`
-  take the letter from the original source line, CSS shows `attr(data-mark)`. Same rules as the editor: a list starts
-  at a block start with any letter or mid-paragraph with `a)` / `а)`; then any letter; not inside fenced code; only `)`
-  (so «т. е.» stays text). Task boxes `а) [ ]` toggle (TASK_BOX knows letters). Editor side — cm-live-markdown 0.1.7
-  (`letterLists` parser extension, Enter continues with the next letter and shifts the rest, Tab/Backspace/Ctrl+Enter;
-  10 new package checks, 47 total); published, the site uses `^0.1.7` (Enter checked in the browser on it).
-- **Task image gallery** (2026-10-24, task wLnZtM8UKnm1aNIlAyYn): saved images and images of a new-task draft are one
-  list, so a draft thumbnail also opens the full-screen view (no zoom cursor that does nothing any more; the view says
-  «не загружено — появится после создания задачи»). Hovering a thumbnail shows a cross that deletes the image after a
-  confirmation (the view's trash does the same); on touch screens the cross is always visible. Checked in the browser
-  on the dev server: draft open/Esc, draft delete with cancel and confirm, saved task with two images, cross on hover.
-- Sync status (2026-10-23, `src/shared/api/sync.ts` + `SyncBadge`): Firestore uses a persistent local cache, so a browser
-  that can't reach the server (seen: reCAPTCHA/App Check failing on a PC) silently shows its own copy. Subscriptions
-  now listen with metadata: header badge «нет связи» (fromCache > 6 s or `navigator.onLine` false, with unsent count),
-  «отправка» (pending > 1.5 s), «ошибка сохранения» (rejected write, dismissable); a clock on a task card while its
-  write is pending. Checked on the dev server via `disableNetwork`/`enableNetwork`; the PC root cause isn't diagnosed.
-- Copy-for-agent button on each task row (2026-10-23, `TaskRow`, small, faint until row hover): copies
+  ratings, equal ratings → the raised one gets +1), groups (drag in the left list to reorder — writes `order`;
+  desktop only, HTML5 DnD), resource checklist, attachments and gallery, place on the map.
+- **Листинг пользователей**: справочник ников `users/{ник}` — пишется при каждом заходе (firstSeen/lastSeen, uid).
+  В левом меню задач — раздел «Люди»: участники с их открытыми задачами, клик фильтрует список по человеку.
+  «Исполнитель» в задаче — поле с подсказкой известных ников (можно вписать любой) плюс «Взять себя»/«Отказаться».
+  Позволяет назначить задачу любому игроку/агенту, а потом сказать «запусти работу по назначенным задачам»
+  (MCP `tasks_list assignee=…` уже умеет; `users_list` показывает участников).
+- **Окно задачи**: важность, статус, группа, исполнитель и «Где» — одной компактной строкой без подписей (значки
+  внутри полей). «Где» видно в строке меты («Где: x z или город»); у заданного места — чип с координатами и ссылка
+  на карту значком; на узком экране важность уходит на свою строку и переносится по кнопкам. Порядок окна:
+  название → мета → описание → планы → файлы → «Ресурсы и чеклист» (чеклист последним). Кнопка «Новый план» ставит
+  план в очередь (строка-предпросмотр «План: <название>», крестик отменяет), кнопка в подвале меняет подпись на
+  «Создать с планом».
+- **Разделитель списка как в исходнике**: план или описание, набранное «1)», в просмотре рисуется со скобкой
+  (у ol ставится data-delim по строке исходника, CSS-счётчик добавляет «)»), «1.» — с точкой, вложенные — «2.1)».
+  В живом редакторе маркер вне курсора берёт разделитель из исходника (пакет cm-live-markdown).
+- **Letter lists «а) / б)»**: not CommonMark, so `Markdown` pre-processes the source — a letter marker `X)` becomes
+  `1)` of the same width (nesting by indent is unchanged), `ol[data-letters]` / `li[data-mark]` take the letter from
+  the original source line, CSS shows `attr(data-mark)`. A list starts at a block start with any letter or
+  mid-paragraph with `a)` / `а)`; then any letter; not inside fenced code; only `)` (so «т. е.» stays text). Task
+  boxes `а) [ ]` toggle (TASK_BOX knows letters). Editor side — cm-live-markdown `letterLists`: Enter continues with
+  the next letter and shifts the rest, Tab/Backspace/Ctrl+Enter work.
+- **Task image gallery**: saved images and images of a new-task draft are one list, so a draft thumbnail also opens
+  the full-screen view (the view says «не загружено — появится после создания задачи»). Hovering a thumbnail shows
+  a cross that deletes the image after a confirmation (the view's trash does the same); on touch screens the cross
+  is always visible.
+- Sync status (`src/shared/api/sync.ts` + `SyncBadge`): Firestore uses a persistent local cache, so a browser that
+  can't reach the server (e.g. failing App Check) silently shows its own copy; the site signals it (badges below).
+  Subscriptions listen with metadata: header badge «нет связи» (fromCache > 6 s or `navigator.onLine` false, with
+  unsent count), «отправка» (pending > 1.5 s), «ошибка сохранения» (rejected write, dismissable); a clock on a task
+  card while its write is pending. To reproduce without a real outage: Firestore `disableNetwork` / `enableNetwork`.
+  The host's PC that cannot pass App Check is undiagnosed (tracked as #435).
+- Copy-for-agent button on each task row (`TaskRow`, small, faint until row hover): copies
   `Задача «title» — id <id> — <origin>/?task=<id>`. MCP `resolve` (task_get/artifact_get etc.) extracts the id from
   such a string or a `?task=`/`?doc=` link.
-- Plans (Markdown docs) with items and a Gemini agent; `- [ ]` checkboxes toggle by click in view mode (plans and task
-  descriptions).
-- **Images in plans** (2026-10-23): paste / drop / «Картинка» button → `prepareFile` (WebP ≤ 2560 px, as task
-  attachments) → firestore-files with the plan's `taskId` (so they also show in the task gallery; deleting there breaks
-  the plan image). Markdown `![подпись](file:<id>)`, placeholder `uploading:<key>` while loading (`src/lib/planImages.ts`);
-  `Markdown` renders `file:` images everywhere. Works in both the textarea and the live editor.
-  Cleanup (2026-10-23): uploads carry meta `artifactId` (owner plan). On closing the plan (unmount / `pagehide`) files
-  this editor saw and whose links are gone are deleted — not on every autosave, so Ctrl+Z can't resurrect a link to a
-  deleted file. On opening, owned files without links older than 10 min are swept (crash, removal by another player).
-  Deleting a plan deletes its images. Links in other plans and task descriptions keep a file (copied text); schematic
-  descriptions and guides are not checked. If a plan with an image copied elsewhere is deleted, that image loses its
-  owner and is never cleaned.
-- **Live editor probe** (Obsidian-style, task «В редактор планов попытаться сделать "обсидиан"», 2026-10-23): CodeMirror 6
-  `LiveMarkdown` (lazy chunk ~100 KB gzip — `markdown()` is avoided, it pulls HTML/CSS/JS highlighting, +70 KB) replaces
-  the plan textarea only with flag `?live=1` (localStorage `tfc_live_md`, `?live=0` off). Hides marks outside the
-  cursor: headings, emphasis, links, items `[[id]]` (chips), checkboxes (clickable), bullets, quotes, hr, images; Enter
-  continues lists. Checked in the browser: typing, items, checkboxes, undo, item picker, agent-free paths, phone width,
-  light/dark. Not tried: real IME and mobile keyboards. Plan doc on the task.
-  - Stage 3 (2026-10-23): tables render as a block widget (`StateField`, React `Markdown` inside) outside the cursor;
-    click → raw row. Commands (now in the package): Tab/Shift+Tab nest/outdent list items with their children
-    (ordered renumbering of the first item; Shift+Tab at top level removes the marker), Tab/Shift+Tab move between
-    table cells, Backspace right after a marker removes it (CM's default turned it into spaces), Ctrl+B/I/E,
-    Ctrl+Shift+X, Ctrl+K link, Ctrl+Enter checkbox.
-  - **Package `cm-live-markdown`** (2026-10-23, task W3i4MxesJZIwoBcyI50w): the editor lives in the user's repo
-    https://github.com/Jason1258t/cm-live-markdown (sibling folder `../cm-live-markdown`): core `liveMarkdown(options)`
-    without React, `cm-live-markdown/react` wrapper, `@codemirror/*` as peers, 29 node checks of the commands on CM
-    states, demo (`npm run demo`), Russian README. Site side — `src/components/LiveMarkdown.tsx` only passes options:
-    item token `[[id|4]]` (redrawn by `refreshLivePreview` after `loadItems`), images `file:`/`uploading:` via
-    `imageSrc`, tables via our `Markdown`, Russian phrases; colours/fonts — `--lmd-*` variables in `markdown.css`.
-    From the npm registry `^0.1.2` (published 2026-10-23; the account has 2FA — `npm publish --otp=…` is the user's
-    step, and npm stages the release until it is approved on npmjs.com, leaving a `0.0.0-stage` placeholder version).
-    New release: bump in the package, tag, push, user publishes, then `npm i cm-live-markdown@^x` here. Fixed on the way (0.1.2): the image widget replaced its own root on «not found», CM read it as typing and
-    wrote «Картинка не найдена: …» into the text instead of `![…](file:…)`.
-  - Live formatting (2026-10-28, dev #130): prepared cm-live-markdown 0.1.5 — a standalone line
-    `--- Label ---` renders a labeled divider; a standalone `--` renders an em dash outside the cursor.
-    Source stays unchanged; code, links, tables and custom tokens are excluded from dash replacement.
-    Browser demo checked: divider with/without surrounding blank lines, click to reveal source, dash, code/link
-    exclusions, existing horizontal rule. Package build/typecheck, 33 existing checks, oxlint and formatting passed.
-    Published to npm by the owner; the site now uses ^0.1.5. Site typecheck, lint and deployment checks passed.
-  - Plain brackets (2026-10-29, dev #141, cm-live-markdown 0.1.6): Lezer parses any `[text]` as a shortcut reference
-    link, so the editor hid the brackets and styled it as a link. Now `[text]`, `[text][]`, `[text][label]` and
-    `![alt]` without a URL and without a matching `[label]: url` definition are plain text (brackets visible, inline
-    formatting inside still works; Ctrl+click ignores them) — matches react-markdown's view. Escapes (`\[`, `\*`…) hide
-    the backslash outside the cursor. 4 new package checks (37), demo and site editor checked in the browser.
-    `npm publish` 404 = expired npm login (`npm whoami` → 401): `npm login` first.
-  - Nested list markers (2026-10-23): ordered items show outline numbers «3.1.», «3.2.1.», bullets repeat the dot per
-    level «• •» — in `Markdown` (CSS counters, `ol start` → `counter-reset` in the component; applies to every Markdown
-    view on the site) and in `LiveMarkdown` (widget from the syntax tree). Source stays plain `1.` / `-`.
-  - Save race fixed in `ArtifactPane` (also for the textarea): a finished autosave used to clear «dirty» even if newer
-    edits were pending, so the old text was pulled back from Firestore for ~0.6 s and could merge with new typing
-    (deleted list items «came back»). `LiveMarkdown` also ignores its own echoed value.
-  - Enabled for everyone (2026-10-23), flag removed. Rule: the editor only where editing is switched on explicitly —
-    read-only views stay `Markdown` (plans still open in «Просмотр», guides open read-only). `MarkdownField` (lazy
-    `LiveMarkdown` in a bordered field) is used in: plan «Текст», task description «Править» (autosave after 800 ms,
-    like plans), guide editor form, schematic description, pack update notes, recipe hints. `onMediaChange` reports
-    image srcs; `useTextImages` shares upload + cleanup for plans (meta `artifactId`) and task descriptions (meta
-    `descTaskId`, files also carry `taskId` → shown in the task gallery). Task deletion keeps images of plans that were
-    detached earlier. Packaging the editor — site task «Выделить живой Markdown-редактор в отдельный пакет».
+- Plans (Markdown docs) with items and a Gemini agent; `- [ ]` checkboxes toggle by click in view mode (plans and
+  task descriptions).
+- **Images in plans**: paste / drop / «Картинка» button → `prepareFile` (WebP ≤ 2560 px, as task attachments) →
+  firestore-files with the plan's `taskId` (so they also show in the task gallery; deleting there breaks the plan
+  image). Markdown `![подпись](file:<id>)`, placeholder `uploading:<key>` while loading (`src/lib/planImages.ts`);
+  `Markdown` renders `file:` images everywhere; works in both the textarea and the live editor. Uploads carry meta
+  `artifactId` (owner plan). On closing the plan (unmount / `pagehide`) files this editor saw and whose links are
+  gone are deleted — not on every autosave, so Ctrl+Z can't resurrect a link to a deleted file. On opening, owned
+  files without links older than 10 min are swept (crash, removal by another player). Deleting a plan deletes its
+  images. Links in other plans and task descriptions keep a file (copied text). Limitation: if a plan with an image
+  copied elsewhere is deleted, that image loses its owner and is never cleaned — tracked as #440.
+- **Live editor** (CodeMirror 6 `LiveMarkdown`, enabled wherever editing is switched on explicitly — read-only views
+  stay `Markdown`: plans open in «Просмотр», guides open read-only; the plan textarea is live only with `?live=1`
+  in the URL, stored in `localStorage` as `tfc_live_md`, `?live=0` turns it off). Lazy chunk ~100 KB gzip (`markdown()` is
+  avoided — it pulls HTML/CSS/JS highlighting, +70 KB). Hides marks outside the cursor: headings, emphasis, links,
+  items `[[id]]` (chips), checkboxes (clickable), bullets, quotes, hr, images; Enter continues lists. Tables render
+  as a block widget (`StateField`, React `Markdown` inside) outside the cursor; click → raw row. Commands:
+  Tab/Shift+Tab nest/outdent list items with their children (ordered renumbering of the first item; Shift+Tab at top
+  level removes the marker), Tab/Shift+Tab move between table cells, Backspace right after a marker removes it,
+  Ctrl+B/I/E, Ctrl+Shift+X, Ctrl+K link, Ctrl+Enter checkbox. Nested list markers: ordered items show outline
+  numbers «3.1.», «3.2.1.», bullets repeat the dot per level «• •» — in `Markdown` (CSS counters, `ol start` →
+  `counter-reset`; applies to every Markdown view on the site) and in `LiveMarkdown` (widget from the syntax tree);
+  the source stays plain `1.` / `-`. Real IME and mobile keyboards are untested — host's check, #435.
+- `MarkdownField` (lazy `LiveMarkdown` in a bordered field) is used in: plan «Текст», task description «Править»
+  (autosave after 800 ms, like plans), guide editor form, schematic description, pack update notes, recipe hints.
+  `onMediaChange` reports image srcs; `useTextImages` shares upload + cleanup for plans (meta `artifactId`) and task
+  descriptions (meta `descTaskId`, files also carry `taskId` → shown in the task gallery). Task deletion keeps
+  images of plans that were detached earlier.
+- Autosave never clears «dirty» while newer edits are pending (`ArtifactPane`, also the textarea) — otherwise the
+  old text is pulled back from Firestore for ~0.6 s and could merge with new typing (deleted list items «came
+  back»). `LiveMarkdown` ignores its own echoed value.
+- **Package `cm-live-markdown`**: the editor lives in its own repo https://github.com/Jason1258t/cm-live-markdown
+  (sibling folder `../cm-live-markdown`): core `liveMarkdown(options)` without React, `cm-live-markdown/react`
+  wrapper, `@codemirror/*` as peers, demo (`npm run demo`), Russian README. Site side —
+  `src/components/LiveMarkdown/` only passes options: item token `[[id|4]]` (redrawn by `refreshLivePreview` after
+  `loadItems`), images `file:`/`uploading:` via `imageSrc`, tables via our `Markdown`, Russian phrases;
+  colours/fonts — `--lmd-*` variables in `markdown.css`. The site uses `^0.1.7`, which has: a standalone line
+  `--- Label ---` renders a labeled divider and a standalone `--` renders an em dash outside the cursor (source
+  unchanged; code, links, tables and custom tokens are excluded from dash replacement); `[text]`, `[text][]`,
+  `[text][label]` and `![alt]` without a URL and without a matching `[label]: url` definition stay plain text
+  (brackets visible, inline formatting inside still works; Ctrl+click ignores them — matches react-markdown's view);
+  escapes (`\[`, `\*`…) hide the backslash outside the cursor.
+- Release process: bump in the package, tag, push, then the user publishes — the npm account has 2FA
+  (`npm publish --otp=…` is the user's step; npm stages the release until it is approved on npmjs.com, leaving a
+  `0.0.0-stage` placeholder version) — then `npm i cm-live-markdown@^x` here. `npm publish` 404 = expired npm login
+  (`npm whoami` → 401): `npm login` first.
 
 ## Create schematics (.nbt)
 

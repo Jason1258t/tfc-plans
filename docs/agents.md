@@ -147,6 +147,49 @@ DeepSeek`) adds the git tools and the dev log. Checked: both
 servers connected, Firestore read through `groups_list`, `git_state` lists the worktrees. Skills: DSH loads
 `.claude/skills` by name.
 
+**ZCode** (desktop app; config `~/.zcode/cli/config.json`, user scope) — checked 2026-12-01. Servers go to `mcp.servers.<name>`
+in ZCode's own canonical shape; the schema is strict and a server with a wrong field is **silently dropped** (no error):
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "tfc-pack": {
+        "type": "stdio",
+        "command": "/abs/home/.local/share/fnm/aliases/default/bin/node",
+        "args": ["/abs/path/to/tfc-taskmanager/scripts/mcp/server.mjs"],
+        "env": {
+          "TFC_FIRESTORE_KEY": "/abs/home/.config/tfc/mcp-firestore.json",
+          "TFC_AGENT_NICK": "ZCode"
+        },
+        "timeoutMs": 60000
+      },
+      "tfc-plans-dev": {
+        "type": "stdio",
+        "command": "/abs/home/.local/share/fnm/aliases/default/bin/node",
+        "args": ["/abs/path/to/tfc-taskmanager/scripts/mcp-dev/server.mjs"],
+        "env": { "TFC_AGENT_NICK": "ZCode" },
+        "timeoutMs": 60000
+      }
+    }
+  }
+}
+```
+
+- `command` is a **string**, the rest in `args`; the env block is `env` (not `environment`). An OpenCode-shaped entry
+  (`mcp.servers.servers`, `command: ["node", …]`) is what ZCode imported from this repo's `opencode.json` on first
+  open — both servers stayed disconnected until rewritten by hand.
+- **Absolute `node` path**: ZCode is a GUI app and does not see the terminal's fnm/nvm `PATH`; a bare `node` fails with
+  ENOENT. The fnm `default` alias follows whatever version fnm considers default (Node 24 at the time of writing).
+- `~` in paths is not expanded — absolute paths only. Saving the file is picked up by the running session without a
+  restart (the tools appear as `mcp__tfc-pack__*`, `mcp__tfc-plans-dev__*`).
+- Skills: ZCode scans `.zcode/skills/` and `.agents/skills/`, **not `.claude/skills/`** — the repo's `.agents/skills`
+  symlink to `.claude/skills` is what makes them load. Subagents: `<project>/.zcode/agents/*.md`, built once at session
+  start (the `agents/` folder in the repo is copied there by `npm run agents:sync`); a definition added later is seen
+  only by a new session.
+- Without the servers connected: the same tools from a shell with `TFC_AGENT_NICK=ZCode` exported
+  (`node scripts/mcp-call.mjs …`), otherwise writes are signed «Агент?».
+
 **Others** — any harness with stdio MCP: same command, args and env; skills load if it scans `.claude/skills` or
 `.agents/skills`, otherwise AGENTS.md tells it to open `SKILL.md` by hand.
 

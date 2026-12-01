@@ -24,8 +24,8 @@ Input — one of:
   against the pack and jars and say which hold.
 
 First `tasks_list query=<words>` (and group «Разработка» if the user points to «задачи ниже»): the task and its docs
-are the brief. Also `docs/plans/*.md` on the topic (`nuclear.md`, `electricity.md`, …) and `docs/state/pending.md` —
-earlier decisions are not reopened without a reason.
+are the brief. Also `docs/plans/*.md` on the topic (`nuclear.md`, `electricity.md`, …), and `dev_list query=<words>`
+for open work on it — earlier decisions are not reopened without a reason.
 
 **Read every doc attached to the task in full before any research.** `task_get` shows only the first `doc_chars`
 (4000) of each doc — that is a preview, not the doc. For each doc: `artifact_get id=<doc>` from line 0 and keep paging
@@ -54,7 +54,7 @@ What the pack already has, cheap first, one call per question:
 | where in the world (rocks, veins)                                   | `map_rocks`, `reference_get section=ores`                                                                                               |
 | pack KubeJS touching it                                             | `kubejs_search query="<id1>                                                                                                             | <id2>  | …" context=0` — one regex |
 | site datapacks / site KubeJS                                        | `datapacks_list`, `kubejs_site_list` once each                                                                                          |
-| our addons                                                          | `addons_list` once; `docs/state/addons.md`                                                                                              |
+| our addons                                                          | `addons_list` once; `docs/state/addons.md` for quirks and where each addon's README is                                                  |
 | configs that switch features (worldgen, explosions)                 | `config_get mod=<id>`                                                                                                                   |
 | players' guides on the topic                                        | `guide_search query=…`                                                                                                                  |
 | code-level: who implements an API, event, capability                | `class_find`, `class_hierarchy`, `code_refs`, `event_listeners`                                                                         |
@@ -123,14 +123,14 @@ Go through each — a short verdict and the evidence:
 
 ## 4. Routes
 
-For each piece of the integration pick the cheapest route (docs/addons.md «Когда нужен аддон»):
+For each piece of the integration pick the cheapest route (the base routes — skill `addon-dev` §2):
 
 | Route                 | When                                                                      | How                                                                              |
 | --------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | **Config**            | switch off worldgen, explosions; tune rates                               | `config_propose` after install (keys from the jar's config classes)              |
 | **KubeJS / datapack** | recipes, tags, removals, TFC data (veins, heat, melting)                  | pack KubeJS → `npm run tfc -- admin propose`; site datapack — section «Датапаки» |
 | **Mixin addon**       | change a number or condition in someone's code                            | small addon like `ee-overheat`; breaks on target updates                         |
-| **Own addon**         | new block/mechanic, or a borrowed mechanic                                | `tools/<mod>` per docs/addons.md, separate session per addon                     |
+| **Own addon**         | new block/mechanic, or a borrowed mechanic                                | `tools/<mod>` per skill `addon-dev`, separate session per addon                  |
 | **Don't install**     | duplicates the pack, closed license blocks distribution, version mismatch | say what would change the answer                                                 |
 
 ## 5. The plan text (Russian)
@@ -191,4 +191,4 @@ report has a row. A section left out on purpose gets a row too («вне тем�
 Candidate jars are covered by `candidate_get` + `jar=candidate:<file>`. If a question about a candidate still needs
 `unzip`/`javap` by hand (a section that's missing, a wrong count), finish the analysis by the workaround, then propose
 a separate session per AGENTS.md «If a needed tool is missing» (branch `feat/mcp-<short>`, docs/mcp.md «Adding a
-tool») — unless one is already proposed or done (check docs/state/mcp.md).
+tool») — unless one is already proposed or done (check `dev_list query=<tool>`).

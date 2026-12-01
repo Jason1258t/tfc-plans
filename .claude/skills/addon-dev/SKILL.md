@@ -5,7 +5,7 @@ description: Develop a pack addon (NeoForge mod under tools/) — decide addon v
 
 # Addon development: task → route → API by bytecode → scaffold → resources → dev server → release
 
-Details live in [docs/addons.md](../../../docs/addons.md) (environment, versions, devtest, EE device blocks, graphics);
+Details live in [docs/addons.md](../../../docs/addons.md) (environment, versions from the pack, EE device / AC / cable / wire API, Sable ships, `addon.json` fields);
 `tools/AGENTS.md` has the short rules. This skill is the order of work. Releasing (card, icons, site page) — skill
 `addon-release`; merge/deploy/push — skill `ship`. Everything players see (lang, page, commits, report) — Russian.
 
@@ -22,7 +22,7 @@ Details live in [docs/addons.md](../../../docs/addons.md) (environment, versions
 
 ## 2. Is it an addon at all?
 
-Pick the lightest route (docs/addons.md «Когда нужен аддон»):
+Pick the lightest route (this table is the one home of the routing rule):
 
 | Need                                              | Route                                                                                   |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -63,7 +63,10 @@ and command, jar names in `release.sh`.
   cache `~/.cache/tfc-plans/pack/mods` (`npm run pack:fetch`), the same from any worktree; `MODS=<dir>` overrides.
 - JDK 21: scripts set `JAVA_HOME=$HOME/.gradle/local-tools/jdk21/Contents/Home`; `./gradlew build` (first run
   downloads NeoForge ~400 MB; maven handshake errors — retry).
-- `test-server.sh`: own `rcon.port`/`server-port` — taken: 25596–25599, 25571–25572 (grep `tools/*/test-server.sh`).
+- `test-server.sh`: each addon sets its own `rcon.port` / `server-port` (some as `PORT` + 100). Take them from that
+  addon's script, never from memory — several addons overlap: `grep -nE 'RCON_PORT|PORT=|rcon\.port|server-port'
+tools/<mod>-mod/test-server.sh`. Before starting, check the port is free: `lsof -iTCP:<port> -sTCP:LISTEN`; taken —
+  another agent's server is running, pass another port (most scripts take `RCON_PORT` / `PORT`) or wait.
 
 ## 5. Code and resources
 
@@ -118,7 +121,8 @@ your worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It builds
 
 - README of the addon: what it does, how it works, what's verified.
 - Release — skill `addon-release` (version, `./release.sh`, `addon.json`, guide `addon-<mod>`, `addon_check`).
-- Update `docs/state/addons.md` (version, what changed, how verified) and the table row in `docs/addons.md` (new
-  addon — new row); new findings about a target mod's internals — the relevant section of docs/addons.md.
+- Docs — only what changed in _how to use or build_ it: the addon's README; a cross-addon rule or a newly found
+  fact about a target mod's internals (EE, Create, Aeronautics…) — the relevant section of `docs/addons.md`. The
+  version's story is not a doc: it is the site («Версии») and the dev task (AGENTS.md → «Documentation»).
 - Commit `Аддоны: <мод> <версия> — …`, skill `ship`; site task → `done` with a short Russian note; what waits for the
-  host or an in-game check → `docs/state/pending.md`.
+  host or an in-game check — the dev task (`dev_note` / `dev_finish`).

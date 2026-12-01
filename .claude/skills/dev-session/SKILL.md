@@ -18,8 +18,9 @@ Finish/deploy — skill `ship`; this skill only hands it off. Players' tasks and
   ([docs/agents.md](../../../docs/agents.md)). It refuses a task another agent is working on —
   ask the user, don't pass `takeover` on your own.
 - `tfc-plans-dev` `worktree_add name=<short>` (type `feat`/`refactor`/`fix`, default `feat`) → worktree
-  `.claude/worktrees/<short>`, branch `<type>/<short>`. Work only inside it. Its answer names the preview entry
-  (Claude app: `preview_start name=wt-<short>`; `dev-alt` shows `main`, not the worktree).
+  `.claude/worktrees/<short>`, branch `<type>/<short>`. Work only inside it. Its answer names the dev-server port of
+  the worktree (`npm run dev -- --port <port> --strictPort`; Claude Code app: `preview_start name=wt-<short>` — its
+  `dev-alt` shows `main`, not the worktree).
 
 ## 2. Work
 
@@ -27,6 +28,10 @@ Finish/deploy — skill `ship`; this skill only hands it off. Players' tasks and
 - Verified milestone — `dev_check id=<id> done=[<item numbers>]`, numbers from `dev_get`; they never shift.
 - Findings and progress — `dev_note`; a bigger plan — `dev_doc_put task=<id>`. Found a separate problem along the way —
   a new dev task.
+- **Docs go with the change** (AGENTS.md → «Documentation»): the change touched a command, path, rule or way of working —
+  the doc that describes it says so in the same commit. It did not — nothing to write. The task is the only place for
+  what was done, when and how it was verified; never add that to a doc. `npm run agent:docs` — size of the agent files
+  against their budgets; one is over — a separate optimization task.
 
 ### Checklist items
 
@@ -55,8 +60,8 @@ checklist item — field `item`.
 
 ## 3. Finish
 
-- Stop the dev server you started from the worktree (Claude: `preview_stop`) — a running Vite breaks the worktree
-  removal in `ship`.
+- Stop the dev server you started from the worktree (Claude Code app: `preview_stop`; otherwise kill the `vite`
+  process whose cwd is the worktree) — a running Vite breaks the worktree removal in `ship`.
 - `tfc-plans-dev` `commit worktree=<short> message="Раздел: что сделано"` (one line, Russian).
 - Skill `ship` — `tfc-plans-dev` `ship worktree=<short>` for the preview, then `confirm=true`; it merges `--no-ff`,
   pushes `origin/main`, removes the worktree and branch. (Deploy needed → ship skill’s raw steps.)

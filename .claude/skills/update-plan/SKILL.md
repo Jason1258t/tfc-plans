@@ -58,8 +58,8 @@ Cheap first, one call per question, not per item:
 | where its items are used elsewhere (for item-removing changelogs)                           | `recipes_using input=<item>` — only for named items                                                                                                                                                          |
 | site code that reads the mod's data or draws its items (reference builders, icon renderers) | `grep -rln -i "<id1>\|<id2>" src scripts` once — e.g. `scripts/mods/reference.mjs` reads `data/createliquidfuel/compat`, `scripts/mcp/models/create_submarine.mjs` draws one item by the mod's renderer code |
 
-Also look at `docs/state/pending.md`: an open host step involving the mod (e.g. a config change waiting to be applied)
-must be ordered before or merged into the update.
+Also look at the dev tracker (`dev_list query=<mod>`): an open host step involving the mod (e.g. a config change
+waiting to be applied) must be ordered before or merged into the update.
 
 ## 3. Risk groups
 
