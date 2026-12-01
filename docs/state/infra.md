@@ -34,7 +34,7 @@ rebuild --pull` runs `npm ci` there (lock changed). Not checked: the VPS itself 
   incl. both MCP servers), `@tfc/cli`, `@tfc/pack-server`, own `package.json` and dependencies
   (adm-zip, esbuild, postject, smol-toml → scripts); site = root package (`react-router` now declared). Cross-package
   imports via `@tfc/<package>/<module>`; `scripts/repo-boundaries.mjs` (`npm run boundaries`, CI, `ship` gate) checks
-  it. Exceptions `граница-ок`: pack-server `worker.mjs` → scripts, (VPS installs
+  it. Exceptions `граница-ок`: pack-server `worker.mjs` → scripts (VPS installs
   by folder copy). `npm run lint` now covers `cli/` and `server/` too. Checked: tsc, oxlint, boundaries (incl. a
   negative probe), esbuild bundle of `tfc` (same inputs), `@tfc/scripts/pack` resolution for `tfc build`, MCP over
   stdio, KubeJS data identical to `main`. Not checked: the VPS (`npm ci` on rebuild — lock changed).
