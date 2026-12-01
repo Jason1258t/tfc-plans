@@ -14,7 +14,16 @@ npm run guides -- pull <folder> | push <file.md|folder>   # guides ↔ Markdown 
 npm run pack:fetch [-- --kubejs] [--data|--data-only]     # current pack from the pack server → ~/.cache/tfc-plans/pack (and data)
 npm run pack:publish -- <data folder> --dry-run           # what would be published (Hosting diff, config, packUpdates)
 npm run freshness [-- --if-older 6h --soft]              # mod freshness (Modrinth + CurseForge) → public/pack-freshness.json
+npm run agent:docs                                  # size of every agent file against its budget; journal in docs/state (--ci: budgets only)
+npm run agents:sync                                 # validate agents/*.md and copy them to .zcode/agents and .claude/agents (--check: CI)
+npm run boundaries                                  # package boundaries: no ../other-package imports, dependencies declared per package
+npm run stand:smoke                                 # stand regression without Minecraft or SSH (CI)
+npm run stand-queue -- submit|wait|list|log|cancel    # the stand queue on test1a (usually through MCP stand_submit / stand_wait)
+npm run client-stand -- prepare|run|clean            # full Minecraft client with the pack on a virtual display (via the queue: MCP pack_client)
+npm run addon-stand -- run|result|scenes             # addon acceptance on the full pack (via MCP: addon_stand)
 ```
+
+Stands — which tool for which check: [state/stand.md](state/stand.md).
 
 Pack data on Hosting (`scripts/data-roots.mjs`) is published only by the pack server (`publish-data.mjs`, which also runs
 `pack-release.mjs`); both build a fresh Hosting version (`hosting-rest.mjs`: `createVersion` + `populateFiles` of
@@ -24,13 +33,14 @@ lost 47 site files on 2026-10-23); `npm run deploy:site` (`deploy-site.mjs`) kee
 --if-older 6h --soft` (network or key problems only warn). `CURSE_FORGE_API_KEY` in `.env.local` (no `VITE_` — never
 in the bundle).
 
-## Packages (npm workspaces, dev task #138)
+## Packages (npm workspaces)
 
 Table of packages — AGENTS.md. Each has its own `package.json` (own dependencies) and may later become its own repo
-(`git subtree split --prefix=<folder>`, as was done for addons).
+(`git subtree split --prefix=<folder>`, as was done for addons; the stand core `packages/minecraft-stand` is the next — #430).
 
 - Another package's code — only as `@tfc/<package>/<module>`, by `exports` in its `package.json`: core `./src/*.ts`,
-  scripts `./*.mjs`, cli and pack-server `./lib/*.mjs`. A new external dependency goes into the `package.json` of the
+  scripts `./*.mjs`, cli and pack-server `./lib/*.mjs`, minecraft-stand `./*.mjs` (it has no `AGENTS.md` yet — its README,
+  INSTALL and MIGRATION are its docs). A new external dependency goes into the `package.json` of the
   package that imports it (the site's — the root one).
 - Check: `npm run boundaries` (`scripts/repo-boundaries.mjs`; also run by CI and the `ship` tool).
 - A deliberate exception — comment `граница-ок: <почему>` on or above the import line (now: pack-server `worker.mjs` →
