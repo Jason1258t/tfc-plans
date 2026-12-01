@@ -13,3 +13,6 @@ export {
   type FileReport,
 } from './files';
 export { useFiles } from './store';
+
+export { httpFileAccess } from './fileStorage/http';
+export type { FileAccess, FileRecord, UploadOptions, StoredFile } from './fileStorage/types';

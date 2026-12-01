@@ -7,8 +7,7 @@
     "packages/*",
     "scripts",
     "cli",
-    "server/pack-server",
-    "server/file-server"
+    "server/pack-server"
   ],
   "bin": {
     "tfc": "cli/tfc.mjs"
