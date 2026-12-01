@@ -26,7 +26,7 @@ Part of [STATE.md](../STATE.md). Everything here is deployed. UI labels are quot
   patch notes, files) opens the key dialog instead; «В библиотеку» on schematics asks for the key; a new datapack is
   temporary (`localStorage` `tfc-tm:datapacks-temp`, install toggle locked, ZIP download only; «Сохранить на сайте»
   after login); KubeJS scripts need the key.
-- Not covered: `server/file-server` (unused, `VITE_FILES_SERVER` empty) still accepts any anonymous token.
+- Media now uses the pack server `/files` with the same player authorization as `/dev`; the unused standalone file-server was removed (dev #438).
 
 ## Polymer names (2026-11-04, dev #218)
 

@@ -31,10 +31,10 @@ rebuild --pull` runs `npm ci` there (lock changed). Not checked: the VPS itself 
   from the site). Pack server builders copy: `git submodule update --init --depth 1 tools` after pull (an old plain
   `tools/` folder is removed first). Not checked: the VPS itself.
 - **Stage 2 done (2026-10-29), in place (host's choice, no move to `apps/`):** workspaces `@tfc/scripts` (`scripts/`,
-  incl. both MCP servers), `@tfc/cli`, `@tfc/pack-server`, `@tfc/file-server`, own `package.json` and dependencies
+  incl. both MCP servers), `@tfc/cli`, `@tfc/pack-server`, own `package.json` and dependencies
   (adm-zip, esbuild, postject, smol-toml → scripts); site = root package (`react-router` now declared). Cross-package
   imports via `@tfc/<package>/<module>`; `scripts/repo-boundaries.mjs` (`npm run boundaries`, CI, `ship` gate) checks
-  it. Exceptions `граница-ок`: pack-server `worker.mjs` → scripts, file-server `auth.mjs` → pack-server (VPS installs
+  it. Exceptions `граница-ок`: pack-server `worker.mjs` → scripts, (VPS installs
   by folder copy). `npm run lint` now covers `cli/` and `server/` too. Checked: tsc, oxlint, boundaries (incl. a
   negative probe), esbuild bundle of `tfc` (same inputs), `@tfc/scripts/pack` resolution for `tfc build`, MCP over
   stdio, KubeJS data identical to `main`. Not checked: the VPS (`npm ci` on rebuild — lock changed).
@@ -93,13 +93,17 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
 - Package **firestore-files@0.1.0** (user's separate repo) — attachments and schematic sources.
 - Package **cm-live-markdown** (user's separate repo, npm `^0.1.6`) — the live Markdown editor
   (details in [site.md](site.md)).
-- Storage behind an interface (`src/lib/fileStorage`): Firestore (default) or own server `server/file-server` (Node
-  without deps, systemd + Caddy, Firebase token and App Check verification, SSE). Migration —
-  `scripts/files-migrate.mjs` (firestore / https / dir, ids preserved, sha256 check). Tested locally (site through the
-  server: list, upload, read, delete, refusal without App Check; migration Firestore → dir → server → test collection →
-  dir without diffs). `install.sh` not run on Ubuntu.
-- **Decided not to migrate for now** (2026-10-19): 9 files, 68 KB; Firestore reads are spent mostly by tasks and guides.
-  Migrate if we hit the 1 GB database or need files over 25 MB.
+- Media access (`src/entities/file/fileStorage`): one `FileAccess` contract for upload, metadata, read, object URL,
+  download, remove and release. Lists stay with their domain (site SSE, dev task response, report list). HTTP uses
+  common size/SHA256 verification and a byte-limited cache; failed reads are retryable.
+- Default site storage is the pack server: `/files`, `/files/events`, `/files/:id[/content]`, content/metadata under
+  `<DATA_DIR>/media/files`. It uses the same player authorization and optional App Check as `/dev`; no separate service
+  or port. Limits: `MEDIA_FILE_MAX_BYTES` (25 MiB), `MEDIA_MAX_BYTES` (5 GiB), `MIN_FREE_BYTES`. Back up `media/` with the
+  entire data directory. `VITE_FILES_STORAGE=firestore` explicitly selects the compatibility adapter; no automatic
+  migration or deletion. The unused standalone file-server and `files-migrate.mjs` were removed (dev #438).
+- Existing dev attachments keep `dev.db`, `dev-files/<sha256>`, ids, API, task cascade and audit notes. Their client
+  implements the same media contract. Report downloads use the same verified reader. CLI schematic sources read/write
+  the server's media; old Firestore schematic sources remain readable as a compatibility path.
 
 ## Pack server (`server/pack-server`, stage 2)
 
@@ -795,7 +799,7 @@ task delete. Site `/dev` uploads and shows them through the pack server (no Fire
 Checked on a local pack server: upload/duplicate/bad hash/bad type/size/no key/download/delete/admin id/task cascade,
 MCP put (file, folder zip, repeat) and get (unzip, images, ownership refusal), `verdictToTask`, the migration twice
 (10/10 verified, repeat idempotent), and `/dev` in the browser (image + file upload, gallery, download, delete, new task
-with a draft file). Not covered: player crash/log reports on `/dev` («Краш-репорты»/«Логи») stay in Firestore.
+with a draft file). Reports were moved separately in dev #360.
 
 ## Multi-agent setup (2026-10-23)
 
