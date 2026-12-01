@@ -478,7 +478,7 @@ A profile whose classpath has **no vanilla client jar** (the old «full profile�
 `version.json`, takes protocol 0 and applies its pre-1.20.2 `SkinManager` / `PlayerTabOverlay` patches. The launcher and
 `client-stand` add that jar — there the flag is not needed.
 
-## Open
+## Not covered
 
-- Board-specific measurement profiles for addon scenes (per-board voltages and timings as scene parameters) — tracked
-  as #442.
+- Board-specific measurement profiles for addon scenes (per-board voltages and timings as scene parameters instead
+  of numbers in the scene code) — tracked as #442. Everything else that is not done on the stand is in #430.

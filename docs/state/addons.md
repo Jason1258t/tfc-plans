@@ -9,7 +9,7 @@ tfc-addons; the step-by-step story of a change — the dev tracker. Nothing date
 | What           | Where                                                                                                                                                                                        |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | sources        | repo [tfc-addons](https://github.com/Jason1258t/tfc-addons) — the `tools/` submodule here; one folder `tools/<name>-mod/` per addon                                                          |
-| card           | `tools/<mod>/addon.json` (id, version, jar, sha256, `side`, `blocks` for the page) — field meanings in [docs/addons.md](../addons.md#поля-addonjson)                                         |
+| card           | `tools/<mod>/addon.json` (id, version, jar, sha256, `side`, `blocks` for the page) — field meanings in [docs/addons.md](../addons.md#поля-addon-json)                                        |
 | jar            | pack-server blob by sha256 (not in git); the current one is copied to `/addons/` on the site                                                                                                 |
 | version record | Firestore `addonVersions/{mod}@{ver}`: changelog for players, status draft/released/withdrawn, `checked` + note, jar {file, sha256, size}; players edit text fields on the «Версии» tab      |
 | page           | `/addons/<mod>` — Firestore guide `addon-<mod>` (section `addon`, widget `::addon-block`), editable on the site                                                                              |
