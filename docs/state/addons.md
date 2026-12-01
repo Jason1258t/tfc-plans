@@ -9,10 +9,12 @@ page `/addons/<mod>`: card `tools/<mod>/addon.json` (+ jar, `icons/`) in git, de
 game check — [pending.md](pending.md).
 
 2026-12-02 (dev #431): Destroy Extras gets unregistered visual resources for the future `fluid_interface`: a graphite
-laboratory computer with a copper frame, CRT panel, two colour-coded top tubes and two right-side power terminals.
-Includes four horizontal facings, item model, names and drop table, original ImageGen front-panel source and a reproducible
-asset generator. `resources_check` reports no errors; technical renders of all facings and the top are attached to #431.
-No block registration, power/fluid behaviour or client scene yet; the task remains open for the mechanic.
+laboratory computer with a copper frame, CRT panel, two glass top flasks and two rear power terminals. Separate
+`input_fluid_level` / `output_fluid_level` elements have a fixed bottom and a renderer-adjustable top. Both sides have
+hatches with an 8×8 opening matching Create 6.0.10 `fluid_pipe/core_x` (`[4,4,4]` → `[12,12,12]`). Includes four
+horizontal facings, item model, names and drop table, original ImageGen front-panel source and a reproducible asset
+generator. `resources_check` reports no errors; inspected technical renders of every facing are attached to #431.
+No block registration, dynamic fluid renderer, power/fluid behaviour or client scene yet; the task remains open.
 
 2026-11-29 (dev #398, third visual batch): Frontier adds a 176×190 core GUI background, supplier/broker stall
 variants, unregistered warehouse-rack/construction-table block models, schematic-order/building-blueprint/courier-route
