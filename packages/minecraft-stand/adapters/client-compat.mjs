@@ -56,8 +56,7 @@ export const voxy = {
   async prepare({ game }, options) {
     const file = path.join(game, 'config', 'voxy-config.json');
     const current = await readOr(file, null);
-    if (current === null) return;
-    const config = JSON.parse(current);
+    const config = current === null ? {} : JSON.parse(current);
     await write(
       file,
       JSON.stringify(

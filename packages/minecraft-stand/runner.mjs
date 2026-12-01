@@ -171,8 +171,7 @@ export async function runJob(ref, { store, outputRoot, workRoot, worker, signal,
         const ready = context.adapters.filter((adapter) => adapter.adapter.onReady);
         context.onReady = ready.length
           ? async (hooks) => {
-              for (const adapter of ready)
-                await adapter.adapter.onReady(context, { ...hooks, options: adapter.options });
+              for (const adapter of ready) await adapter.adapter.onReady({ ...context, ...hooks }, adapter.options);
             }
           : null;
         await backend.prepare?.({ ...context, signal: preparing });

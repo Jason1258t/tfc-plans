@@ -39,6 +39,9 @@ export async function runProcess({
     fs.closeSync(err);
     throw error;
   }
+  const hookAbort = new AbortController();
+  const hookSignal = AbortSignal.any([signal, hookAbort.signal].filter(Boolean));
+  let readyComplete = false;
   let stopped = false,
     bytes = 0,
     aborted = false,
@@ -70,7 +73,7 @@ export async function runProcess({
     }
   };
   const stop = () => {
-    if (stopped) return;
+    if (stopped || closed) return;
     stopped = true;
     if (scenario.stopCommand && child.stdin.writable) child.stdin.write(`${scenario.stopCommand}\n`);
     else kill('SIGTERM');
@@ -120,7 +123,10 @@ export async function runProcess({
       // Backend сам решает, когда остановить (например, после кадров клиента).
       if (onReady)
         Promise.resolve()
-          .then(() => onReady({ stop: planned, exited: () => closed, signal }))
+          .then(() => onReady({ stop: planned, exited: () => closed, signal: hookSignal }))
+          .then(() => {
+            readyComplete = true;
+          })
           .catch((error) => {
             failure ??= `Сценарий после готовности: ${error.message}`;
             stop();
@@ -138,6 +144,7 @@ export async function runProcess({
     });
     child.on('close', (code, sig) => {
       closed = true;
+      hookAbort.abort(new DOMException('Процесс завершился', 'AbortError'));
       for (const timer of timers) clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
       // Лидер мог оставить дочерний Xvfb/Java: среда не должна пережить шаг.
@@ -158,7 +165,12 @@ export async function runProcess({
               : 'exited';
       resolve({
         process: { status, exitCode: code, signal: sig },
-        checks: scenario.readyText ? [{ name: 'Готовность процесса', status: ready ? 'passed' : 'failed' }] : [],
+        checks: [
+          ...(scenario.readyText ? [{ name: 'Готовность процесса', status: ready ? 'passed' : 'failed' }] : []),
+          ...(ready && onReady
+            ? [{ name: 'Действия после готовности завершены', status: readyComplete ? 'passed' : 'failed' }]
+            : []),
+        ],
         error: failure,
       });
     });

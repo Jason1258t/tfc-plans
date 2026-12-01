@@ -5,6 +5,7 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { relativeFile } from '../files.mjs';
 
 const MARK = '[CT] ';
@@ -46,14 +47,37 @@ export const printCheck = {
   checkTypes: {
     'print-events': (context, check) => {
       const events = context.state.print?.events ?? [];
-      const wanted = check.status === undefined ? events : events.filter((event) => event.status === check.status);
+      const wanted = events.filter(
+        (event) =>
+          (check.status === undefined || event.status === check.status) &&
+          (check.event === undefined || event.ev === check.event) &&
+          (check.site === undefined || event.site === check.site) &&
+          (check.label === undefined || event.label === check.label),
+      );
       return wanted.length >= (check.min ?? 1);
     },
   },
   validate(step, options) {
+    if (step.kind !== 'server') throw new Error('print: только серверный шаг');
+    const names = (step.adapters ?? []).map((a) => a.name);
+    if (names.includes('rcon') && names.indexOf('rcon') > names.indexOf('print'))
+      throw new Error('print: адаптер rcon должен запускать сценарий до ожидания печати');
     if (options.log !== undefined) relativeFile(options.log);
     if (options.minEvents !== undefined && (!Number.isSafeInteger(options.minEvents) || options.minEvents < 0))
       throw new Error('print.minEvents: неотрицательное целое');
+  },
+  async onReady({ game, signal, exited }, options) {
+    const file = path.join(game, relativeFile(options.log ?? DEFAULT_LOG));
+    while (true) {
+      signal?.throwIfAborted();
+      const source = await fs.readFile(file, 'utf8').catch((error) => {
+        if (error.code === 'ENOENT') return '';
+        throw error;
+      });
+      if (parsePrintLog(source).done) return;
+      if (exited()) throw new Error('Процесс завершился до окончания печати');
+      await delay(500, undefined, { signal });
+    }
   },
   async afterRun({ game, output, state }, options) {
     const file = path.join(game, relativeFile(options.log ?? DEFAULT_LOG));
@@ -72,6 +96,15 @@ export const printCheck = {
       {
         name: 'Сценарий печати завершился',
         status: parsed.done ? 'passed' : 'failed',
+      },
+      ...(parsed.events.some(
+        (event) => event.ev === 'error' || (event.ev === 'report' && (event.mismatch !== 0 || event.stall)),
+      )
+        ? [{ name: 'Печать без ошибок и расхождений', status: 'failed' }]
+        : []),
+      {
+        name: 'Печать содержит итоговый отчёт',
+        status: parsed.events.some((event) => event.ev === 'report') ? 'passed' : 'failed',
       },
       ...(parsed.failed ? [{ name: 'Сценарий печати сообщил об ошибке', status: 'failed' }] : []),
     ];

@@ -1,6 +1,7 @@
 /** Версионированный паспорт прогона: worker, runner, сборка и кандидат независимы. */
 export const SCHEMA_VERSION = 1;
-export const TOOL_VERSION = '0.5.0';
+import metadata from './package.json' with { type: 'json' };
+export const TOOL_VERSION = metadata.version;
 const SHA = /^[a-f0-9]{64}$/;
 const fail = (message) => {
   throw new Error(`Контракт стенда: ${message}`);

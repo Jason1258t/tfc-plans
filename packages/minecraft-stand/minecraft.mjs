@@ -1,5 +1,6 @@
 /** Описания версий Minecraft → команда запуска, как у официального лаунчера; без сети и без TFC. */
 import fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { relativeFile } from './files.mjs';
 
@@ -11,6 +12,14 @@ const VERSION_ID = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$/;
 export function checkVersionId(id, label = 'version') {
   if (typeof id !== 'string' || !VERSION_ID.test(id)) throw new Error(`${label}: недопустимый id версии`);
   return id;
+}
+
+/** Офлайн UUID по алгоритму Minecraft: FTB Chunks не принимает нулевой профиль. */
+export function offlineUuid(player) {
+  const bytes = createHash('md5').update(`OfflinePlayer:${player}`).digest();
+  bytes[6] = (bytes[6] & 15) | 48;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return bytes.toString('hex');
 }
 
 /** Правила version.json для ОС worker; features — только объявленные стендом. */
@@ -116,7 +125,7 @@ export async function clientLaunch({ game, version, natives, player = 'StandTest
     assets_index_name: chain.find((v) => v.assetIndex)?.assetIndex.id ?? root.assets,
     auth_player_name: player,
     // Офлайн-профиль: фиксированный UUID, никаких токенов и обращений к сервисам аутентификации.
-    auth_uuid: '00000000000000000000000000000000',
+    auth_uuid: offlineUuid(player),
     auth_access_token: '0',
     auth_xuid: '0',
     clientid: '0',

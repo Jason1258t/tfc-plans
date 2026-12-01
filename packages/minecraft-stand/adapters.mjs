@@ -14,9 +14,15 @@
 import { fml, voxy, fancymenu } from './adapters/client-compat.mjs';
 import { worldPreset } from './adapters/world-preset.mjs';
 import { rcon } from './adapters/rcon.mjs';
+import { awaitLog } from './adapters/await-log.mjs';
+import { mods } from './adapters/mods.mjs';
+import { tfcClient } from './adapters/tfc-client.mjs';
 import { printCheck } from './adapters/print.mjs';
 
 export const ADAPTERS = Object.freeze({
+  'await-log': awaitLog,
+  mods,
+  'tfc-client': tfcClient,
   fml,
   voxy,
   fancymenu,

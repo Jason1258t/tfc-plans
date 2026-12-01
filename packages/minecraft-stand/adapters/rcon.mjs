@@ -5,6 +5,8 @@
 import fs from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createScenario, scenarioWanted } from './rcon-scenario.mjs';
 import { randomBytes } from 'node:crypto';
 
 const COMMAND_TIMEOUT = 60_000;
@@ -25,6 +27,8 @@ export function rconCommand({ port, password, host = '127.0.0.1', command, timeo
     const socket = net.connect({ port, host });
     let buffered = Buffer.alloc(0);
     let sent = false;
+    const parts = [];
+    let replyBytes = 0;
     let settled = false;
     const finish = (error, value) => {
       if (settled) return;
@@ -40,23 +44,33 @@ export function rconCommand({ port, password, host = '127.0.0.1', command, timeo
     signal?.addEventListener('abort', abort, { once: true });
     if (signal?.aborted) return abort();
     socket.once('error', (error) => finish(error));
+    socket.once('close', () => finish(new Error('RCON закрыл соединение до полного ответа')));
     socket.once('connect', () => socket.write(packet(1, 3, password)));
     socket.on('data', (chunk) => {
       buffered = Buffer.concat([buffered, chunk]);
       while (buffered.length >= 12) {
         const length = buffered.readInt32LE(0);
+        if (length < 10 || length > 4 * 1024 * 1024) return finish(new Error('Некорректная длина пакета RCON'));
         if (buffered.length < length + 4) return;
+        const id = buffered.readInt32LE(4);
         const type = buffered.readInt32LE(8);
         const body = buffered.subarray(12, length + 2).toString('utf8');
         buffered = buffered.subarray(length + 4);
         // Тип 2 — ответ авторизации (первый может быть пустым); тип 0 — ответ на команду.
-        if (type === 2) {
+        if (id === -1) return finish(new Error('RCON отказал в авторизации'));
+        if (type === 2 && id === 1) {
           if (sent) continue;
           sent = true;
           socket.write(packet(2, 2, command));
-        } else if (type === 0) {
-          finish(null, body);
+        } else if (sent && id === 7) {
+          finish(null, parts.join(''));
           return;
+        } else if (sent && type === 0 && id === 2) {
+          // Как прежний runRcon: ответ на неизвестный тип приходит после всех частей ответа команды.
+          if (!parts.length) socket.write(packet(7, 200, ''));
+          replyBytes += Buffer.byteLength(body);
+          if (replyBytes > 16 * 1024 * 1024) return finish(new Error('Ответ RCON слишком большой'));
+          parts.push(body);
         }
       }
     });
@@ -108,6 +122,10 @@ export const rcon = {
     if (options.password !== undefined && (typeof options.password !== 'string' || !options.password))
       throw new Error('rcon.password: непустая строка');
     if (options.commands !== undefined) stringList(options.commands, 'rcon.commands');
+    if (options.failOn !== undefined) stringList(options.failOn, 'rcon.failOn');
+    for (const expression of options.failOn ?? []) new RegExp(expression);
+    if (options.failFast !== undefined && typeof options.failFast !== 'boolean')
+      throw new Error('rcon.failFast: логическое значение');
     const commands = step.rcon?.commands ?? options.commands ?? [];
     stringList(commands, 'rcon.commands');
     if (step.rcon !== undefined && (typeof step.rcon !== 'object' || Array.isArray(step.rcon)))
@@ -128,13 +146,29 @@ export const rcon = {
       replies: [],
     };
   },
-  async onReady(context) {
+  async onReady(context, options = {}) {
     const { state, output, signal } = context;
     // Остановку шага делает backend: адаптер только выполняет свои команды до неё.
     if (!state.rcon?.commands.length) return;
     const lines = [];
-    for (const command of state.rcon.commands) {
+    const scenario = scenarioWanted(state.rcon.commands, options) ? createScenario(state.rcon.commands, options) : null;
+    for (const original of state.rcon.commands) {
+      signal?.throwIfAborted();
+      if (scenario?.report().stopped) break;
+      const pause = /^sleep (\d+(?:\.\d+)?)$/.exec(original);
+      if (pause) {
+        await delay(Math.min(Number(pause[1]), 86400) * 1000, undefined, { signal });
+        continue;
+      }
+      const before = scenario?.before(original) ?? original;
+      if (before.stop) break;
+      if (typeof before === 'object') {
+        lines.push(`> ${original}`, before.local);
+        continue;
+      }
+      const command = before;
       let reply;
+      let transportError = null;
       try {
         reply = await rconCommand({
           port: state.rcon.port,
@@ -143,10 +177,18 @@ export const rcon = {
           signal,
         });
       } catch (error) {
+        transportError = error.message;
         reply = `ОШИБКА: ${error.message}`;
+        scenario?.finish(transportError);
       }
+      if (!transportError) scenario?.after(command, reply);
       state.rcon.replies.push(reply);
       lines.push(`> ${command}`, reply);
+    }
+    if (scenario) {
+      scenario.finish(null);
+      state.rcon.scenario = scenario.report();
+      await fs.writeFile(path.join(output, 'scenario.json'), JSON.stringify(state.rcon.scenario, null, 2) + '\n');
     }
     await fs.mkdir(output, { recursive: true });
     await fs.writeFile(path.join(output, 'rcon.txt'), `${lines.join('\n')}\n`);
@@ -155,7 +197,12 @@ export const rcon = {
   afterRun({ state }) {
     const text = state.rcon?.text;
     if (text === undefined) return [];
-    return [{ name: 'Ответы RCON', status: text.includes('ОШИБКА:') ? 'failed' : 'passed' }];
+    return [
+      {
+        name: 'Ответы RCON',
+        status: text.includes('ОШИБКА:') || state.rcon.scenario?.ok === false ? 'failed' : 'passed',
+      },
+    ];
   },
 };
 
