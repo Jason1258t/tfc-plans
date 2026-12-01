@@ -137,27 +137,15 @@ npm run mods         # собрать данные модов из этих jar 
 
 ## Вложения
 
-Файлы задач (картинки, датапаки, скрипты) лежат в Firestore кусками — через пакет
-[`firestore-files`](https://github.com/Jason1258t/firestore-files): Firebase Storage на бесплатном тарифе недоступен.
-Коллекция, лимит (25 МБ) и правила доступа задаются в [`packages/core/src/files.config.ts`](packages/core/src/files.config.ts);
-блок `files` в `firestore.rules` генерируется из него:
-
-```bash
-npm run rules:files     # после правки конфига
-npm run deploy:rules
-```
-
-`scripts/migrate-files.mjs` перезаливает файлы, загруженные до перехода на пакет (добавляет контрольную сумму);
-повторный запуск ничего не делает, `--dry-run` — только показать.
-
-Хранилище спрятано за интерфейсом [`src/lib/fileStorage`](src/lib/fileStorage/types.ts), компоненты ходят только в
-`src/lib/files.ts`. Вторая реализация — свой сервер файлов для Ubuntu, [`server/file-server`](server/file-server/README.md)
-(установка, HTTPS, бэкап). Сайт переходит на него, если в `.env.local` задан `VITE_FILES_SERVER`. Файлы переносятся
-с сохранением id в любую сторону: Firestore, сервер, папка.
-
-```bash
-FILES_ADMIN_TOKEN=... node scripts/files-migrate.mjs --from firestore --to https://files.example.com [--dry-run]
-```
+Медиа доступны через единый интерфейс [`FileAccess`](src/entities/file/fileStorage/types.ts): загрузка, чтение,
+скачивание и удаление. По умолчанию файлы сайта хранятся на сервере сборки (`/files`, список обновляется через SSE).
+Вложения разработки и отчёты используют тот же механизм доступа, сохраняя свои связи и списки.
+Отдельный файл-сервер устанавливать не нужно. Доступ — по ключу игрока либо входу сайта с правом игрока и App Check.
+Файлы сайта лежат в `<DATA_DIR>/media/files`; их нужно включать в бэкап папки данных.
+`VITE_FILES_STORAGE=firestore` явно включает совместимую реализацию Firestore. Автоматического переноса данных нет.
+В этом режиме пакет [`firestore-files`](https://github.com/Jason1258t/firestore-files) хранит содержимое кусками.
+Его конфиг и правила — [`packages/core/src/files.config.ts`](packages/core/src/files.config.ts);
+после изменения правил режима совместимости: `npm run rules:files`, затем `npm run deploy:rules`.
 
 ## Датапаки
 

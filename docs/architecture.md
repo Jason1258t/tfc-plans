@@ -34,7 +34,7 @@ Table of packages — AGENTS.md. Each has its own `package.json` (own dependenci
   package that imports it (the site's — the root one).
 - Check: `npm run boundaries` (`scripts/repo-boundaries.mjs`; also run by CI and the `ship` tool).
 - A deliberate exception — comment `граница-ок: <почему>` on or above the import line (now: pack-server `worker.mjs` →
-  scripts, file-server `auth.mjs` → pack-server; both because the servers are installed on the VPS by copying a folder,
+  scripts, because the server is installed on the VPS by copying a folder,
   without npm).
 
 ## Data: where it comes from
@@ -147,8 +147,7 @@ src/features/guides/  GuidesSection, GuideEditor/History/Help, CalcBlock (```cal
 packages/core/    @tfc/core (npm workspace): code both the site and Node run — nbt, schematicFile(+BlockFixes),
                   datapackFiles, addonVersions, projection, recipeFilter, recipeRefs, recipeView, liquidFuel, hash, freshness,
                   files.config (attachments config; Firestore or own server); rules — packages/core/AGENTS.md
-server/file-server/  file server for Ubuntu (Node, no deps); migration — scripts/files-migrate.mjs
-server/pack-server/  pack server (snapshots, keys); on the VPS — docs/pack-server.md
+server/pack-server/  pack server (snapshots, keys, site media, dev attachments, reports); on the VPS — docs/pack-server.md
 cli/              `tfc` PC app (npm run tfc -- …): sync/publish; docs/tfc-app.md, cli/README.md
 tools/            pack addons — docs/addons.md; card tools/<mod>/addon.json + jar + icons/ → public/addons/ and
                   /addons/index.json for tfc (scripts/addons-index.mjs, pre dev/build); site — lib/addons.ts (glob of

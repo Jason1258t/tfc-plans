@@ -12,8 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_RECAPTCHA_SITE_KEY?: string;
   readonly VITE_APPCHECK_DEBUG?: string;
   readonly VITE_APPCHECK_DEBUG_TOKEN?: string;
-  /** адрес своего сервера файлов (server/file-server); пусто — вложения в Firestore */
-  readonly VITE_FILES_SERVER?: string;
+  /** Реализация медиа: сервер сборки по умолчанию, firestore — совместимость */
+  readonly VITE_FILES_STORAGE?: 'server' | 'firestore';
   /** Сервер задач разработки (по умолчанию — сервер сборки) */
   readonly VITE_DEV_API?: string;
 }

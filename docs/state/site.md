@@ -26,7 +26,7 @@ Part of [STATE.md](../STATE.md). Everything here is deployed. UI labels are quot
   patch notes, files) opens the key dialog instead; «В библиотеку» on schematics asks for the key; a new datapack is
   temporary (`localStorage` `tfc-tm:datapacks-temp`, install toggle locked, ZIP download only; «Сохранить на сайте»
   after login); KubeJS scripts need the key.
-- Not covered: `server/file-server` (unused, `VITE_FILES_SERVER` empty) still accepts any anonymous token.
+- Media now uses the pack server `/files` with the same player authorization as `/dev`; the unused standalone file-server was removed (dev #438).
 
 ## Polymer names (2026-11-04, dev #218)
 
@@ -808,7 +808,9 @@ the step is centred.
   from view→next view/hide, idle capped at 30 min), actions, «искали и не нашли», frequent searches, people → visit
   timeline. Reads: one doc per day + visits of the period.
 - Retention: `visits.expireAt` = start + 90 days. TTL policy needs Blaze (deploy got 403 «billing disabled»), so
-  `/stats` deletes expired visits on open (`purgeExpired`, ≤ 200 per open; rules allow deleting any expired visit).
+  Daily VPS cleanup (dev #436): `tfc-visits-cleanup.timer` runs at 02:00 UTC + ≤15 min; deletes expired
+  visits in batches of 200, max 2000/run. `/stats` retains its additional cleanup on open (≤200).
+  Installation, dry run and reusable periodic-job pattern: [maintenance](../../server/maintenance/README.md).
   `events` excluded from indexing (`firestore.indexes.json`).
   Rules: visit written only by its uid; day docs — only known keys (increments themselves are not enforced).
 

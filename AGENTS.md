@@ -30,7 +30,6 @@ One repo, several packages, each with its own `package.json`. Details, `exports`
 | `@tfc/scripts`     | `scripts/`           | data builders, MCP `tfc-pack` and `tfc-plans-dev`, deploy | core, cli, pack-server |
 | `@tfc/cli`         | `cli/`               | the `tfc` app                                             | core, pack-server      |
 | `@tfc/pack-server` | `server/pack-server` | pack server (VPS, no npm dependencies)                    | —                      |
-| `@tfc/file-server` | `server/file-server` | file server (VPS, no npm dependencies)                    | —                      |
 | addons             | `tools/` (submodule) | repo tfc-addons, see below                                | —                      |
 
 - Another package's code — only as `@tfc/<package>/<module>`, never `../other-folder/…`; a new external dependency goes

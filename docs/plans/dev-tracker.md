@@ -43,7 +43,7 @@ stand evidence of #311 could not be attached). Now everything is on the pack ser
   extension allowlist (images, text/logs/configs/code, archives, nbt/schematics/jar, pdf, audio/video), `.log.N` too.
   Content is always served as a download with `CSP: sandbox` and `nosniff`.
 - `GET /dev/tasks/:id` returns `files` too — the site and `dev_get` need no extra request.
-- Site: `src/pages/dev/model/files.ts` → `FileSource` of `features/task-files` (the shared gallery and attachment list
+- Site: `src/pages/dev/model/files.ts` → common `FileAccess` (dev #438), then `FileSource` of `features/task-files` (the shared gallery and attachment list
   take a source; without one they use the Firestore store as before for players' tasks).
 - MCP: `dev_file_get`, `dev_file_put` (`scripts/mcp-dev/files.mjs`); `addon_stand task=` attaches `evidence/` +
   `verdict.json` as one zip.
