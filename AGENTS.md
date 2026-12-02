@@ -15,8 +15,8 @@ schematics, datapacks, recipes, reference, world map, pack updates.
   [docs/pack-server.md](docs/pack-server.md); `tfc` app — [docs/tfc-app.md](docs/tfc-app.md); feature plans —
   `docs/plans/`; human docs — README.md.
 - **Folder rules — read before editing there** (not every harness loads them itself): editing `src/` — read
-  `src/AGENTS.md`; likewise `packages/core/AGENTS.md`, `scripts/AGENTS.md`, `scripts/mcp/AGENTS.md`, `cli/AGENTS.md`,
-  `server/AGENTS.md`, `tools/AGENTS.md`.
+  `src/AGENTS.md`; likewise `packages/core/AGENTS.md`, `packages/minecraft-stand/AGENTS.md`, `scripts/AGENTS.md`,
+  `scripts/mcp/AGENTS.md`, `cli/AGENTS.md`, `server/AGENTS.md`, `tools/AGENTS.md`.
 
 ## Packages (npm workspaces)
 
@@ -53,7 +53,8 @@ feat/<short> main`; prefixes `feat/`, `refactor/`, `fix/` + latin kebab-case), a
 - **Addons are their own repo** — the `tools/` submodule; workflow and release order — `tools/AGENTS.md`. `ship` refuses a
   `tools` pointer not on its `origin/main` and uncommitted work in `tools/`.
 - **Lint and format before commit**: `npm run lint` (zero errors), `npx prettier --write <changed files>`; `ship` and CI
-  (`.github/workflows/ci.yml`) refuse otherwise. Commit message `Раздел: что сделано`, one line; merge `Слияние feat/<short>: что сделано`.
+  (`.github/workflows/ci.yml`) refuse otherwise. Commit message `Раздел: что сделано`, one line; merge
+  `Слияние feat/<short>: что сделано`. Co-author trailer — the one your harness uses.
 - Firestore rules change with the code: deploy `firestore:rules` first, then hosting.
 - **Game facts (mod mechanics, KubeJS filters, map projection) — from jars via MCP, never from memory**; say what was
   checked in code and what wasn't. You can't run the game: no routine «в игре не проверялось» unless it matters.
@@ -61,7 +62,8 @@ feat/<short> main`; prefixes `feat/`, `refactor/`, `fix/` + latin kebab-case), a
   internal names unless needed for an action.
 - Addon work — skill `addon-dev` (it has the required visual report and the per-harness image tools); one session = one
   feature. **Delegation:** a role with a subagent (`agents/`) → the subagent; a broad read-only search → the harness's
-  read-only subagent.
+  read-only subagent. A session drifting into several unrelated features — finish it and start a new one instead of
+  growing the context.
 - **Repeatable work is a skill/MCP candidate**: did it by hand and will do again — log a dev task saying what the tool
   should do.
 
