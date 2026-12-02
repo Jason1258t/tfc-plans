@@ -75,6 +75,36 @@
   font-weight: 400;
 }
 
+/* Сообщение о большом тексте, ушедшем .md-файлом, и предупреждение о лимите описания:
+   заметная плашка, а не просто отключённая кнопка сохранения */
+.notice,
+.overLimit {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.notice > span,
+.overLimit > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.notice {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.overLimit {
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--text);
+}
+
 /* Галерея скриншотов и вложения — столбцом с зазором, иначе кнопки
    «Добавить изображения» и «Прикрепить файл» слипаются вплотную */
 .files {
