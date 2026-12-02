@@ -119,3 +119,14 @@ export function usePendingIds(name: string): ReadonlySet<string> {
     return EMPTY;
   });
 }
+
+/**
+ * Свежая ли последняя загрузка коллекции — с сервера, а не из локального кэша. Пока снимок из кэша, список
+ * может быть неполным: по нему нельзя судить, что на файл никто не ссылается.
+ */
+export function useCollectionFresh(name: string): boolean {
+  return useSyncExternalStore(subscribe, () => {
+    for (const c of collections.values()) if (c.name === name) return !c.fromCache;
+    return false;
+  });
+}

@@ -7,7 +7,7 @@ import { useFiles } from '@/entities/file';
 import { useTasks } from '@/entities/task';
 import { artifactsStore } from '@/entities/artifact';
 import { filesEnabled } from '@/entities/file';
-import { removeOrphanImages } from '@/lib/planImages';
+import { markArtifactDeleted, removeOrphanImages } from '@/lib/planImages';
 import { cx, timeAgo } from '@/shared/lib';
 import type { Artifact } from '@/entities/artifact';
 import { AgentPanel } from '../AgentPanel';
@@ -146,8 +146,13 @@ function Editor({ artifact, variant, onClose, onToggleSize, onOpenTask, onDelete
   const remove = async () => {
     if (!confirm(`Удалить план «${artifact.title}»?`)) return;
     await artifactsStore.remove(artifact.id);
-    // Картинки плана уходят вместе с ним (кроме скопированных в другие планы и задачи)
-    removeOrphanImages({ kind: 'plan', id: artifact.id }, '', { files, artifacts, tasks });
+    markArtifactDeleted(artifact.id);
+    // Картинки плана уходят вместе с ним — но только если на них не осталось ссылок в других планах и задачах
+    removeOrphanImages(
+      { kind: 'plan', id: artifact.id },
+      { files, artifacts, tasks },
+      { drop: [artifact.content, content] },
+    );
     onDeleted?.();
   };
 

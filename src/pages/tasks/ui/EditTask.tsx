@@ -7,7 +7,7 @@ import { useFiles } from '@/entities/file';
 import { useItems } from '@/shared/pack-data';
 import { extractResources, geminiEnabled, geminiErrorText } from '@/shared/api';
 import { mergeResources } from '@/lib/resources';
-import { removeFile } from '@/entities/file';
+import { markArtifactDeleted, markTaskDeleted, removeOrphanImages } from '@/lib/planImages';
 import { timeAgo } from '@/shared/lib';
 import { Button, Modal } from '@/shared/ui';
 import { Attachments, Gallery, useFileIntake } from '@/features/task-files';
@@ -64,11 +64,23 @@ export function EditTask({
     ].filter(Boolean);
     const extra = extras.length ? ` вместе с ${extras.join(' и ')}` : '';
     if (!confirm(`Удалить задачу «${task.title}»${extra}? Это нельзя отменить.`)) return;
-    if (linked.length) await artifactsStore.remove(linked.map((a) => a.id));
-    // Картинки планов, отвязанных от задачи раньше, остаются с планом
-    const goneFiles = taskFiles.filter((f) => !f.artifactId || linked.some((a) => a.id === f.artifactId));
-    await Promise.all(goneFiles.map((f) => removeFile(f)));
+    if (linked.length) {
+      await artifactsStore.remove(linked.map((a) => a.id));
+      linked.forEach((a) => markArtifactDeleted(a.id));
+    }
+    // Файлы задачи уходят вместе с ней — но только если на них не осталось ссылок в планах и задачах:
+    // картинка, скопированная в другой план, живёт, пока на неё ссылаются
+    removeOrphanImages(
+      { kind: 'task', id: task.id },
+      { files, artifacts, tasks },
+      {
+        drop: [task.description ?? '', ...linked.map((a) => a.content)],
+        extra: taskFiles.map((f) => f.id),
+        vanished: { artifacts: linked.map((a) => a.id), tasks: [task.id] },
+      },
+    );
     await tasksStore.remove(task.id);
+    markTaskDeleted(task.id);
     onClose();
   };
 

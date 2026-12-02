@@ -257,9 +257,15 @@ kind, upload without a task, download, delete. Rule: schematic-library sources c
   `Markdown` renders `file:` images everywhere; works in both the textarea and the live editor. Uploads carry meta
   `artifactId` (owner plan). On closing the plan (unmount / `pagehide`) files this editor saw and whose links are
   gone are deleted — not on every autosave, so Ctrl+Z can't resurrect a link to a deleted file. On opening, owned
-  files without links older than 10 min are swept (crash, removal by another player). Deleting a plan deletes its
-  images. Links in other plans and task descriptions keep a file (copied text). Limitation: if a plan with an image
-  copied elsewhere is deleted, that image loses its owner and is never cleaned — tracked as #440.
+  files without links older than 10 min are swept (crash, removal by another player).
+- **When an image file is deleted**: the rule is «no references left» — before deleting, the site searches all plans
+  and task descriptions; the file goes only if **no** plan and **no** task refers to it. The `artifactId` /
+  `descTaskId` in the metadata is the «native» owner — a hint which files to check, not a condition for deletion
+  (the pure rule is in `src/lib/planImageRefs.ts`). An image copied into another plan or task description survives
+  deletion of the source plan and disappears together with the last reference; deleting a task works the same way.
+  The sweep on opening also picks up files whose owner was deleted; it runs only when the list of plans and tasks is
+  loaded fresh from the server — from the cache it may be incomplete. Accepted: guide bodies are not searched (the
+  guide editor has no image upload) — a link to a file in a guide is not protected from deletion.
 - **Live editor** (CodeMirror 6 `LiveMarkdown`, enabled wherever editing is switched on explicitly — read-only views
   stay `Markdown`: plans open in «Просмотр», guides open read-only; the plan textarea is live only with `?live=1`
   in the URL, stored in `localStorage` as `tfc_live_md`, `?live=0` turns it off). Lazy chunk ~100 KB gzip (`markdown()` is
@@ -275,8 +281,8 @@ kind, upload without a task, download, delete. Rule: schematic-library sources c
 - `MarkdownField` (lazy `LiveMarkdown` in a bordered field) is used in: plan «Текст», task description «Править»
   (autosave after 800 ms, like plans), guide editor form, schematic description, pack update notes, recipe hints.
   `onMediaChange` reports image srcs; `useTextImages` shares upload + cleanup for plans (meta `artifactId`) and task
-  descriptions (meta `descTaskId`, files also carry `taskId` → shown in the task gallery). Task deletion keeps
-  images of plans that were detached earlier.
+  descriptions (meta `descTaskId`, files also carry `taskId` → shown in the task gallery). Deleting a task deletes
+  its files unless another plan or task still refers to them.
 - Autosave never clears «dirty» while newer edits are pending (`ArtifactPane`, also the textarea) — otherwise the
   old text is pulled back from Firestore for ~0.6 s and could merge with new typing (deleted list items «came
   back»). `LiveMarkdown` ignores its own echoed value.
