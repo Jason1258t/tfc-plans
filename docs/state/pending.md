@@ -5,12 +5,12 @@
   and emergency buttons directly to the vertical centre of their side faces. Old wall-disconnect items craft back to ordinary switches;
   placed legacy switches remain compatible. Server and full-pack client evidence is attached to #422.
 
-- Host: install **Destroy Extras 0.12.1** on server and clients (`tfc pull addons destroy_extras@0.12.1`), then publish
-  the snapshot (dev #415). The bath now accepts working fluid on every side and prioritises spent-fluid extraction.
-  Four upright boards share one mask slot. Client scene `etching-bath` remains dev #417: test1a lost SSH connectivity;
-  verify fluid/board rendering and all addon items in creative search after it returns. Frozen final jars:
-  `~/.cache/tfc-plans/addon-stand/etching-bath-20261125-101604`. Server checks and the labeled interim shell render
-  are attached to #415. The old 0.12.0 candidate was never released; do not use it.
+- Host: install **Destroy Extras 0.12.2** on server and clients (`tfc pull addons destroy_extras@0.12.2`), then publish
+  the snapshot (dev #415). The bath shows each board slot, design, working solution (actual/minimum Fe(III)) and spent
+  capacity independently, even without the complete set. The guide now requires saving a mask design in the EE editor
+  and describes universal ports since 0.12.1. The repeated full-pack server route produced 2020 mB at Fe(III) 0.0312,
+  an L1 board and 250 mB spent solution. The player-specific idle cause has not been reproduced; this does not verify
+  a Create pump network. Protocols and client acceptance details are attached to #415.
 
 - Host: install **IE Extras 1.2.1** on the server and clients with `tfc pull addons ie_extras@1.2.1` and publish the pack
   snapshot (dev #387). Existing Beamhouses do not need to be rebuilt.

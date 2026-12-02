@@ -167,6 +167,20 @@ Resources passed and six connector orientations plus all three items have techni
 Remote client acceptance is blocked by #404; local client loaded resources but never started the requested scene,
 so no client frames or visual-acceptance claim. Prepared `signal-wires` scene remains available.
 
+2026-12-02 (dev #415): repeated the full **Destroy Extras 0.12.1** route on the full-pack dedicated server:
+actual electrolyzer gas ports → Vat wall → 2000 mB water + 7 iron dust → Vat floor → bath → L1 board.
+Final liquid: 2020 mB, Fe(III) 0.0312 (minimum 0.024); the bath consumed 250 mB and produced the board and
+250 mB spent solution. Job `20261201-205123-b8b3` passed; full RCON transcript and saved world are attached to #415.
+Transfers use fluid capabilities at real ports; this does not verify a Create pump network. The rebuilt 0.12.1 JAR
+has identical uncompressed entries to the published SHA `1294886b…`. The player-specific idle cause is still unknown.
+`chem-etchant` now explains saving a mask design in the EE editor and universal bath ports since 0.12.1.
+Destroy Extras 0.12.2 adds independent diagnostics for four board positions, mask, solution volume/Fe(III), and spent
+capacity without requiring a complete set. Full-pack client job `20261202-093216-94b4` passed with frozen main
+SHA `f17ebe14…`: 56 bath checks, the real chemistry route, and client synchronization of weak-solution/missing-design/
+missing-board states. Five frames were inspected (electrolyzer, Vat, bath input, completed board, goggles diagnostics)
+and attached to #415. The first client failure was a devtest isolation error (250 mB not cleared between cases),
+fixed only in devtest. Build, resources and code review passed. Release 0.12.2 keeps existing bath data.
+
 2026-11-25 (dev #415): **Destroy Extras 0.12.1** rebuilds etching-bath interaction around Create fluid-container
 helpers and a registered mechanical-arm interaction point. Four upright board positions share one mask slot;
 finished boards stay in place for removal. L1 masks are consumed, L2/L3 designs remain reusable. Every side fills the

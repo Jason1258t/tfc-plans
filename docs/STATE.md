@@ -18,8 +18,8 @@ When finishing work: update the topic file, and this index only if a line below 
 
 ## In progress / waiting (details — [pending.md](state/pending.md))
 
-- Host: install **Destroy Extras 0.12.1** on server and players, publish the snapshot (dev #415). Client visuals and
-  creative search await test1a connectivity (dev #417).
+- Host: install **Destroy Extras 0.12.2** on server and players, publish the snapshot (dev #415).
+  Independent bath diagnostics and the repeated full chemistry route are recorded in `state/addons.md`.
 
 - Host: Create Deco bricks (dev #222), draft `GHltHxk6T0WJ2gbyAOGi`: pull into a test world, check umber and
   cracked brick crafting, then confirm.
