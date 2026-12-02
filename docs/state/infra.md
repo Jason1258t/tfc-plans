@@ -64,12 +64,18 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
 - Deploys serialize build → Hosting upload through a lock in the shared git directory with a private temporary dist.
   A second run refuses at the lock; `--dry-run` takes no lock; a stale lock (dead process or older than 30 min) clears
   itself. Before the build it requires `HEAD` to contain the commit in the last `commit=<sha>` release message
-  (`--allow-older` to roll back); a foreign site deploy whose commit isn't in this build stops the run. The lock covers
-  worktrees on one machine, not independent hosts.
-- Release conflicts: Hosting has no conditional release — `release()` in `scripts/hosting-rest.mjs` (async retry) takes
-  `base` and checks the release list before and after its own release; a foreign release raises `ReleaseConflict`, and
-  `deploy()` / `deploy-site.mjs` rebuild on top of it (up to 5 times; releases of their own earlier attempts don't
-  count). Three writers within seconds can still lose the middle one's non-shared files — tracked as #437.
+  (`--allow-older` to roll back); a foreign site deploy whose commit isn't in this build stops the run.
+- **Only the lease holder writes a Hosting release** (`scripts/release-lease.mjs`, Firestore doc `locks/hosting-release`):
+  the pack server's publish and a site deploy from any machine wait for it (up to 10 min), the holder refreshes it while
+  it works and checks it right before the release; a lease of a dead process on the same machine or without renewal for
+  3 min is taken over. The lock above covers worktrees of one copy on one machine, the lease — all writers anywhere.
+  `--dry-run` takes neither.
+- Release conflicts stay as the safety net (a lost lease, an older copy): Hosting has no conditional release, so
+  `release()` in `scripts/hosting-rest.mjs` takes `base`, marks the version FINALIZED and checks the live release as the
+  last request before its own, then verifies that the live release is its own. A foreign release raises
+  `ReleaseConflict`, and `deploy()` / `deploy-site.mjs` rebuild on top of the **live** release (up to 5 times; their own
+  earlier attempts don't count). Rebuilding on the release that merely sat before the writer's own lost the third
+  writer's files.
 - Mods inside jars (`META-INF/jarjar/*.jar` with `neoforge.mods.toml` and assets/data) are read like top-level jars
   (the Create Aeronautics bundle yields the `aeronautics`, `simulated`, `offroad` mods); the pack manifest still lists
   only top-level jars. Dyed symmetric sails are blocks without items (only `white_symmetric_sail` has an item model) —
@@ -201,7 +207,8 @@ real folder is the host's check, #435.
   points the server at the stub, a fake service key with a local `token_uri` gives tokens. Covers propose / pull / undo /
   approve / conflicts / staging; no production write, no Firestore reads.
 - **Hosting publish logic** — a fake Hosting API behind `TFC_HOSTING_API` (`hosting-rest.mjs`): release conflicts,
-  rebuild retries, files carried over by hash.
+  rebuild retries, files carried over by hash; several writers at once show what the lease prevents (the lease document
+  itself is created in Firestore and deleted after — `TFC_RELEASE_LEASE_DOC` points it at a test id).
 - **Pack patches** — `node --check` on every patched script, then `apply.py` on a fresh snapshot copy: each
   replacement must match exactly once.
 
