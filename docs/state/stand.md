@@ -321,7 +321,9 @@ Agents queue stand runs instead of holding the stand from their session and poll
 or Minecraft `latest.log`. Active client runs carry the queue job id in `stand.json` (RAM runs included), so reads
 never select an unrelated run; terminal jobs use saved results, server jobs their active run or archived logs. Reads
 check real paths, reject escapes, read at most the last 2 MiB and return at most 400 lines with bounded grep input;
-missing/deleted logs are reported explicitly.
+missing/deleted logs are reported explicitly. With the standalone profile, `source=client` reads the live process
+console; `source=latest` becomes available after the step archives its game log. An unavailable log is reported as
+such, never as an empty successful read.
 
 ### Worker checkout: update and recovery
 
