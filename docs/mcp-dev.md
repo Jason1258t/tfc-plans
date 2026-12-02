@@ -14,22 +14,16 @@ attachments from the task record and explicitly reports lookup failures.
   `ship` is a dry-run preview unless `confirm=true`; it also runs `oxlint` + `prettier --check` on the branch changed
   files (binaries from the main checkout `node_modules`; `TFC_LINT_TOOLS` overrides) and refuses on failure.
 
-| Tool                            | Does                                                                                                                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `git_state(worktree)`           | main branch/cleanliness, ahead-behind `origin/main`, worktree list; with `worktree` — that worktree branch/status                                                        |
-| `worktree_add(name, type)`      | create `.claude/worktrees/<name>` + branch `<type>/<name>` from `main`                                                                                                   |
-| `worktree_preview(worktree)`    | Claude app preview entry `wt-<name>` in the main `.claude/launch.json` (`--prefix`, port from 5190); `worktree_add` does it too; entries of removed worktrees are pruned |
-| `commit(worktree, message)`     | `git add -A` + commit in a worktree (refuses on `main`, no identity)                                                                                                     |
-| `ship(worktree, note, confirm)` | merge `--no-ff` into `main` → `git push origin main` → remove worktree + branch; preview unless `confirm=true`                                                           |
-| `worktree_remove(worktree)`     | remove a worktree; branch deleted only if merged                                                                                                                         |
+Tools: `git_state`, `worktree_add`, `worktree_preview`, `commit`, `ship`, `worktree_remove`. What their
+descriptions don't say: `worktree_add` also writes the Claude app preview entry into the main checkout's
+`.claude/launch.json` (port from 5190; `worktree_preview` — for an existing worktree; entries of removed worktrees
+are pruned); `commit` stages everything (`git add -A`) and refuses on `main`; `ship` merges `--no-ff` into `main`,
+pushes `origin/main`, removes the worktree and the branch; `worktree_remove` deletes the branch only if merged.
 
 The session workflow (task → worktree → commit → ship) — skill `dev-session` (`.claude/skills/dev-session/SKILL.md`);
 finish/deploy — skill `ship`.
 
 ## Dev task attachments
-
-Stored on the pack server since dev #357 (metadata in `dev.db`, content in `<DATA_DIR>/dev-files/<sha256>`;
-`server/pack-server/lib/dev-files.mjs`), not in Firestore — zero Firestore reads.
 
 - `dev_get(id, notes)` lists attachment ids, names, MIME types, sizes and authors alongside the task.
 - `dev_file_get(task, id)` verifies that the file belongs to the dev task, downloads it to
