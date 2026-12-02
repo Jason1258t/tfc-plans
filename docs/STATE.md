@@ -12,28 +12,28 @@ never into a doc.
 
 ## Topic files (`docs/state/`)
 
-| File                         | Size  | Read when                                                                                                                                    |
-| ---------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| [site.md](state/site.md)     | 74 KB | any work on the site — sections, styles, schematics, the reference, guides, map, analytics. Large: find the section first (`grep -n "^## "`) |
-| [stand.md](state/stand.md)   | 40 KB | running a check on the pack or an addon without the game: which tool for which check, host `test1a`, the queue, scenes, addon acceptance     |
-| [infra.md](state/infra.md)   | 20 KB | data builders, file storage, the pack server (VPS), config edits, proposed pack updates, dev tracker, multi-agent setup                      |
-| [addons.md](state/addons.md) | 19 KB | what each addon is, how it is checked, its quirks, ports                                                                                     |
-| [cli.md](state/cli.md)       | 15 KB | the `tfc` program: how its commands behave — pull, addons, reports, launcher integration, datapacks, upgrade, install                        |
-| [icons.md](state/icons.md)   | 3 KB  | item icons: the 3D renderer, hidden items                                                                                                    |
+- [site.md](state/site.md) — 74 KB — any work on the site: sections, styles, schematics, the reference, guides, map,
+  analytics. Large: find the section first (`grep -n "^## "`).
+- [stand.md](state/stand.md) — 40 KB — running a check on the pack or an addon without the game: which tool for which
+  check, host `test1a`, the queue, scenes, addon acceptance.
+- [infra.md](state/infra.md) — 20 KB — data builders, file storage, the pack server (VPS), config edits, proposed pack
+  updates, dev tracker, multi-agent setup.
+- [cli.md](state/cli.md) — 15 KB — the `tfc` program: how its commands behave — pull, addons, reports, launcher
+  integration, datapacks, upgrade, install.
+- [addons.md](state/addons.md) — 9 KB — what each addon is, how it is checked, its quirks, ports.
+- [icons.md](state/icons.md) — 3 KB — item icons: the 3D renderer, hidden items.
 
 ## References (`docs/`) and rules
 
-| Need                                                                      | Open                                                       |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| code map, data pipeline, packages, Firestore                              | [architecture.md](architecture.md) (19.5 KB)               |
-| MCP `tfc-pack`: connection, data sources, limits, adding a tool           | [mcp.md](mcp.md) (39.5 KB — read by section)               |
-| MCP `tfc-plans-dev`: worktrees, ship, the dev tracker, attachments        | [mcp-dev.md](mcp-dev.md) (4 KB)                            |
-| addons: a device for Electro Energetics, Sable ships, `addon.json` fields | [addons.md](addons.md) (29 KB)                             |
-| running another harness here, per-harness setup                           | [agents.md](agents.md) (13 KB)                             |
-| datapacks: authoring and delivery levels                                  | [agents-datapacks.md](agents-datapacks.md) (8 KB)          |
-| what a recipe must fit                                                    | [recipe-canon.md](recipe-canon.md) (7 KB)                  |
-| for people: the `tfc` app, the pack server                                | [tfc-app.md](tfc-app.md), [pack-server.md](pack-server.md) |
-| feature plans with statuses (read as background)                          | `docs/plans/`                                              |
+- code map, data pipeline, packages, Firestore — [architecture.md](architecture.md) (15 KB)
+- MCP `tfc-pack`: connection, data sources, limits, adding a tool — [mcp.md](mcp.md) (39.5 KB — read by section)
+- MCP `tfc-plans-dev`: worktrees, ship, the dev tracker, attachments — [mcp-dev.md](mcp-dev.md) (3 KB)
+- addons: a device for Electro Energetics, Sable ships, `addon.json` fields — [addons.md](addons.md) (27 KB)
+- running another harness here, per-harness setup — [agents.md](agents.md) (13 KB)
+- datapacks: authoring and delivery levels — [agents-datapacks.md](agents-datapacks.md) (8 KB)
+- what a recipe must fit — [recipe-canon.md](recipe-canon.md) (7 KB)
+- for people: the `tfc` app, the pack server — [tfc-app.md](tfc-app.md), [pack-server.md](pack-server.md)
+- feature plans with statuses (read as background) — `docs/plans/`
 
 Rules are in `AGENTS.md` (root and per folder), procedures in `.claude/skills/`, subagents in `agents/`.
 

@@ -44,20 +44,20 @@ questions matter (rarity of ores, energy, danger, server load) — before readin
 
 What the pack already has, cheap first, one call per question:
 
-| Question                                                            | Tool                                                                                                                                    |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| mods of the area (by name/id)                                       | `mods_list query=…`; per mod `mod_get <id>` (items, recipe types, configs)                                                              |
-| items and fluids of the area (uranium, nitric acid, plastic, steam) | `items_search query=…` — English word or id first (`acid`, `uranium`); Russian matches the exact word form («кислота» misses «кислоты») |
-| how they're made / used, with KubeJS status                         | `recipes_for` / `recipes_using` (tags with `#`) — for key items only                                                                    |
-| tags that tie mods (`c:ingots/…`, `c:dusts/…`, fluids)              | `tag_members`, `tags_of`                                                                                                                |
-| ores, metals, smelting chains, fuels, energy formulas               | `reference_get section=ores                                                                                                             | metals | chains                    | fuels | liquid | power` |
-| where in the world (rocks, veins)                                   | `map_rocks`, `reference_get section=ores`                                                                                               |
-| pack KubeJS touching it                                             | `kubejs_search query="<id1>                                                                                                             | <id2>  | …" context=0` — one regex |
-| site datapacks / site KubeJS                                        | `datapacks_list`, `kubejs_site_list` once each                                                                                          |
-| our addons                                                          | `addons_list` once; `docs/state/addons.md` for quirks and where each addon's README is                                                  |
-| configs that switch features (worldgen, explosions)                 | `config_get mod=<id>`                                                                                                                   |
-| players' guides on the topic                                        | `guide_search query=…`                                                                                                                  |
-| code-level: who implements an API, event, capability                | `class_find`, `class_hierarchy`, `code_refs`, `event_listeners`                                                                         |
+- mods of the area (by name/id) — `mods_list query=…`; per mod `mod_get <id>` (items, recipe types, configs)
+- items and fluids of the area (uranium, nitric acid, plastic, steam) — `items_search query=…` — English word or id
+  first (`acid`, `uranium`); Russian matches the exact word form («кислота» misses «кислоты»)
+- how they're made / used, with KubeJS status — `recipes_for` / `recipes_using` (tags with `#`) — for key items only
+- tags that tie mods (`c:ingots/…`, `c:dusts/…`, fluids) — `tag_members`, `tags_of`
+- **ores, metals, smelting chains, fuels, energy formulas** —
+  `reference_get section=ores; metals; chains; fuels; liquid; power`
+- where in the world (rocks, veins) — `map_rocks`, `reference_get section=ores`
+- **pack KubeJS touching it** — `kubejs_search query="<id1>; <id2>; …" context=0` — one regex
+- site datapacks / site KubeJS — `datapacks_list`, `kubejs_site_list` once each
+- our addons — `addons_list` once; `docs/state/addons.md` for quirks and where each addon's README is
+- configs that switch features (worldgen, explosions) — `config_get mod=<id>`
+- players' guides on the topic — `guide_search query=…`
+- code-level: who implements an API, event, capability — `class_find`, `class_hierarchy`, `code_refs`, `event_listeners`
 
 Write down what's **missing** (no consumer for uranium, no acid, no plastic) — that's what the integration is for —
 and what's **already there** (a second radiation, a second electricity model, a second steel would duplicate it).
@@ -84,18 +84,25 @@ Pages, changelogs and reports say what the author or a chatbot claims; the plan 
    `class_find`/`code_refs`/`mixins` without `jar` stay pack-only.
 3. What to get from it:
 
-| Question                                                                                                                         | Where in the jar                                                                                                                                 |
-| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| mod id, version, Minecraft/NeoForge ranges, required deps and their ranges vs the pack (Create, Flywheel, Ponder, Architectury…) | `candidate_get` summary (from `META-INF/neoforge.mods.toml` + jar-in-jar); NeoForge ranges vs the server — `mods_check neoforge=…` for pack mods |
-| license and redistribution (the pack server hands jars to players)                                                               | `license` in the toml, LICENSE file, the project page; closed license → «уточнить у автора»                                                      |
-| client/server side                                                                                                               | `side` of deps, `displayTest`, client-only classes                                                                                               |
-| content: blocks, items, fluids, entities                                                                                         | summary counts; names — `section=content query=block` (or `item`, `fluid_type`, …) (en / ru)                                                     |
-| recipes and recipe types — data or hardcoded                                                                                     | `section=recipes` (by type), a file — `jar_read`; recipe type registries — `class_find jar=candidate:…`                                          |
-| tags it provides and expects (`c:` vs own)                                                                                       | `section=tags` (marks tags the pack already has); expected tags — `jar_grep query='"tag": "c:'`                                                  |
-| worldgen (ores, structures, biomes) — can it be switched off                                                                     | `section=worldgen` (biome modifiers with biomes/features), switches — `section=config`                                                           |
-| configs: what's tunable (explosions, fallout, rates)                                                                             | `section=config` → `decompile class=<config class> jar=candidate:…`                                                                              |
-| mixins and their targets — clashes with pack mods                                                                                | `section=mixins` (targets mixed by pack mods first); then `mixins target=<class>` on the pack                                                    |
-| extension points for our addon (registries, events, data-driven fuels)                                                           | public API packages, events it posts                                                                                                             |
+- mod id, version, Minecraft/NeoForge ranges, required deps and their ranges vs the pack (Create, Flywheel, Ponder,
+  Architectury…) — `candidate_get` summary (from `META-INF/neoforge.mods.toml` + jar-in-jar); NeoForge ranges vs the
+  server — `mods_check neoforge=…` for pack mods
+- license and redistribution (the pack server hands jars to players) — `license` in the toml, LICENSE file, the project
+  page; closed license → «уточнить у автора»
+- client/server side — `side` of deps, `displayTest`, client-only classes
+- content: blocks, items, fluids, entities — summary counts; names — `section=content query=block` (or `item`,
+  `fluid_type`, …) (en / ru)
+- recipes and recipe types — data or hardcoded — `section=recipes` (by type), a file — `jar_read`; recipe type
+  registries — `class_find jar=candidate:…`
+- tags it provides and expects (`c:` vs own) — `section=tags` (marks tags the pack already has); expected tags —
+  `jar_grep query='"tag": "c:'`
+- worldgen (ores, structures, biomes) — can it be switched off — `section=worldgen` (biome modifiers with
+  biomes/features), switches — `section=config`
+- configs: what's tunable (explosions, fallout, rates) — `section=config` →
+  `decompile class=<config class> jar=candidate:…`
+- mixins and their targets — clashes with pack mods — `section=mixins` (targets mixed by pack mods first); then
+  `mixins target=<class>` on the pack
+- extension points for our addon (registries, events, data-driven fuels) — public API packages, events it posts
 
 Mark every fact by source: «по jar», «по странице мода», «по отчёту (не проверено)».
 
@@ -125,13 +132,16 @@ Go through each — a short verdict and the evidence:
 
 For each piece of the integration pick the cheapest route (the base routes — skill `addon-dev` §2):
 
-| Route                 | When                                                                      | How                                                                              |
-| --------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **Config**            | switch off worldgen, explosions; tune rates                               | `config_propose` after install (keys from the jar's config classes)              |
-| **KubeJS / datapack** | recipes, tags, removals, TFC data (veins, heat, melting)                  | pack KubeJS → `npm run tfc -- admin propose`; site datapack — section «Датапаки» |
-| **Mixin addon**       | change a number or condition in someone's code                            | small addon like `ee-overheat`; breaks on target updates                         |
-| **Own addon**         | new block/mechanic, or a borrowed mechanic                                | `tools/<mod>` per skill `addon-dev`, separate session per addon                  |
-| **Don't install**     | duplicates the pack, closed license blocks distribution, version mismatch | say what would change the answer                                                 |
+- ****Config**** — switch off worldgen, explosions; tune rates; `config_propose` after install (keys from the jar's
+  config classes)
+- ****KubeJS / datapack**** — recipes, tags, removals, TFC data (veins, heat, melting); pack KubeJS →
+  `npm run tfc -- admin propose`; site datapack — section «Датапаки»
+- ****Mixin addon**** — change a number or condition in someone's code; small addon like `ee-overheat`; breaks on target
+  updates
+- ****Own addon**** — new block/mechanic, or a borrowed mechanic; `tools/<mod>` per skill `addon-dev`, separate session
+  per addon
+- ****Don't install**** — duplicates the pack, closed license blocks distribution, version mismatch; say what would
+  change the answer
 
 ## 5. The plan text (Russian)
 
