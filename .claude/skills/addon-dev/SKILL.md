@@ -5,7 +5,7 @@ description: Develop a pack addon (NeoForge mod under tools/) — decide addon v
 
 # Addon development: task → route → API by bytecode → scaffold → resources → dev server → release
 
-Details live in [docs/addons.md](../../../docs/addons.md) (environment, versions, devtest, EE device blocks, graphics);
+Details live in [docs/addons.md](../../../docs/addons.md) (environment, versions from the pack, EE device / AC / cable / wire API, Sable ships, `addon.json` fields);
 `tools/AGENTS.md` has the short rules. This skill is the order of work. Releasing (card, icons, site page) — skill
 `addon-release`; merge/deploy/push — skill `ship`. Everything players see (lang, page, commits, report) — Russian.
 
@@ -22,7 +22,7 @@ Details live in [docs/addons.md](../../../docs/addons.md) (environment, versions
 
 ## 2. Is it an addon at all?
 
-Pick the lightest route (docs/addons.md «Когда нужен аддон»):
+Pick the lightest route (this table is the one home of the routing rule):
 
 | Need                                              | Route                                                                                   |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -63,7 +63,10 @@ and command, jar names in `release.sh`.
   cache `~/.cache/tfc-plans/pack/mods` (`npm run pack:fetch`), the same from any worktree; `MODS=<dir>` overrides.
 - JDK 21: scripts set `JAVA_HOME=$HOME/.gradle/local-tools/jdk21/Contents/Home`; `./gradlew build` (first run
   downloads NeoForge ~400 MB; maven handshake errors — retry).
-- `test-server.sh`: own `rcon.port`/`server-port` — taken: 25596–25599, 25571–25572 (grep `tools/*/test-server.sh`).
+- `test-server.sh`: each addon sets its own `rcon.port` / `server-port` (some as `PORT` + 100). Take them from that
+  addon's script, never from memory — several addons overlap: `grep -nE 'RCON_PORT|PORT=|rcon\.port|server-port'
+tools/<mod>-mod/test-server.sh`. Before starting, check the port is free: `lsof -iTCP:<port> -sTCP:LISTEN`; taken —
+  another agent's server is running, pass another port (most scripts take `RCON_PORT` / `PORT`) or wait.
 
 ## 5. Code and resources
 
@@ -71,9 +74,11 @@ and command, jar names in `release.sh`.
   checking.
 - Models/textures in the target mod's style: look at its similar blocks (`model_render`, `texture_get`), reuse its
   textures by reference (`"texture": "<mod>:block/…"`) where they fit. For new item textures, follow
-  [Item textures](references/item-textures.md): use available image generation with pack references, then prepare
-  and inspect the game asset. Default pack style: simple pixel-art shapes matching the parent mod/host block,
-  few flat shades and functional details; avoid rounded illustrative forms, decorative highlights and noise.
+  [Item textures](references/item-textures.md): use available image generation with pack references (Codex — its
+  `imagegen` skill and image generation tool; Kimi — its image-generation or 3D-modeling skill, the 3D workflow when
+  the asset calls for a model or a texture bake), then prepare and inspect the game asset. Default pack style: simple
+  pixel-art shapes matching the parent mod/host block, few flat shades and functional details; avoid rounded
+  illustrative forms, decorative highlights and noise.
   `art/gen_assets.py` is for deterministic assembly, technical patterns and conversion,
   not the default way to invent item artwork. Blockstates cover every property combination/orientation.
 - `data/<mod>/loot_table/blocks/*.json`, `minecraft:mineable/<tool>` tag (+ TFC/needs-tool tags if relevant),
@@ -91,11 +96,12 @@ and command, jar names in `release.sh`.
   edge cases: no dependency (`NO_<MOD>=1`), restart with `KEEP=1`, old world migration (`OLD_JAR=…`), every orientation.
   Make the check fail once on purpose to prove it catches something.
 - Client side in the full pack (models, GUI, JEI/EMI, renders): a devtest scene on `tools/stand-scene`
-  (docs/state/infra.md «Scene scaffold»; addon needs a `devtestJar` task), then `addon_stand addon=<path to the mod in
-your worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It builds both jars with Gradle, checks them,
-  freezes them with SHA256 and accepts only a clean `SCENE END PASS` with real frames; never zip devtest classes by
-  hand. Negative controls and must-have frames go into `tools/<mod>/stand.json` (`expectFail`, `shots`). Look at the
-  frames yourself too: a PASS proves the checks, not that the picture shows the right thing.
+  (docs/state/stand.md «Scenes (addon client checks)»; addon needs a `devtestJar` task), then
+  `addon_stand addon=<path to the mod in your worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It
+  builds both jars with Gradle, checks them, freezes them with SHA256 and accepts only a clean `SCENE END PASS` with
+  real frames; never zip devtest classes by hand. Negative controls and must-have frames go into
+  `tools/<mod>/stand.json` (`expectFail`, `shots`). Look at the frames yourself too: a PASS proves the checks, not
+  that the picture shows the right thing.
 - **Visual report for new assets (required):** capture every added block in a full-pack client scene. Show orientations,
   active states, or connections when they change what players see. For added items, include a labeled gallery of every
   item using client inventory screenshots or renders of the final item models. Inspect the frames and attach the report
@@ -104,7 +110,8 @@ your worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It builds
   the task. Resource checks and server logs cannot substitute for the visual report.
 - Saved data across a restart, or the client in a world the server built: declare a chain in
   `tools/<mod>/stand.json` (`chains` — server step with `save: true` → server step with `world: <that step>` →
-  client step with `world`; example `ee-extras-mod` `rectifier-restart`, docs/state/infra.md «Chains»), run
+  client step with `world`; example `ee-extras-mod` `rectifier-restart`, docs/state/stand.md «Chains: server save
+  → restart → client»), run
   `addon_stand addon=<path> chain=<name>` → `addon_stand job=<id> task=<dev id>`. Same frozen jars on every step (the
   stand's own SHA256 is checked each time), full RCON replies in `evidence/<step>/rcon.txt`, worlds in
   `evidence/<step>/world`. Don't export worlds by a devtest command or rsync them by hand.
@@ -118,7 +125,8 @@ your worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It builds
 
 - README of the addon: what it does, how it works, what's verified.
 - Release — skill `addon-release` (version, `./release.sh`, `addon.json`, guide `addon-<mod>`, `addon_check`).
-- Update `docs/state/addons.md` (version, what changed, how verified) and the table row in `docs/addons.md` (new
-  addon — new row); new findings about a target mod's internals — the relevant section of docs/addons.md.
+- Docs — only what changed in _how to use or build_ it: the addon's README; a cross-addon rule or a newly found
+  fact about a target mod's internals (EE, Create, Aeronautics…) — the relevant section of `docs/addons.md`. The
+  version's story is not a doc: it is the site («Версии») and the dev task (AGENTS.md → «Documentation»).
 - Commit `Аддоны: <мод> <версия> — …`, skill `ship`; site task → `done` with a short Russian note; what waits for the
-  host or an in-game check → `docs/state/pending.md`.
+  host or an in-game check — the dev task (`dev_note` / `dev_finish`).

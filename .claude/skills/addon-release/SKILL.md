@@ -21,8 +21,7 @@ Work in a worktree (AGENTS.md). Game facts — from jars via MCP; nothing is che
 
 1. Version: `mod_version` in `gradle.properties` (or `VERSION=` in `build.sh` for the javac-only mods),
    `version` in `src/main/resources/META-INF/neoforge.mods.toml` if it's not `${file.jarVersion}`.
-2. Dev-server checks per docs/addons.md («Как проверять без игры»), then `./release.sh` (or `./build.sh`) in the mod
-   folder. It leaves exactly one jar in `tools/<mod>/` and redraws `icons/`.
+2. Dev-server checks per skill `addon-dev` §6, then `./release.sh` (or `./build.sh`) in the mod folder. It leaves exactly one jar in `tools/<mod>/` and redraws `icons/`.
 3. Resources changed → MCP `resources_check addon=<worktree>/tools/<mod>`, look at `model_render`.
 
 ## 2. Upload and changelog
@@ -48,12 +47,10 @@ Work in a worktree (AGENTS.md). Game facts — from jars via MCP; nothing is che
 
 ## 4. Page (guide `addon-<mod>`)
 
-- `guide_get addon-<mod>` → edit → `guide_put` with the revision (signed Claude, version history kept). New addon —
-  `guide_put` with `baseRevision: "new"` and header `section: addon`, `title` = card name, `checked` (`server` when
-  verified on the dev server, `code`, `none`).
 - Structure: `## Блоки и предметы` — for each card block `::addon-block id=<id>` on its own line, then the description
-  as text (terminals, numbers, how to use); `## Проверено` / `## Не проверено` — bullets starting with the version and
-  date («2.4 (2026-10-25) на сервере разработки: …»), newest first. Not checked in game — say so.
+  as text (terminals, numbers, how to use); `## Проверено` / `## Не проверено` — what is and isn't verified in the
+  current version (which checks, where); no date-stamped history — that is the «Версии» tab. Not checked in game — say so.
+- `guide_put` is signed with your agent nick (`TFC_AGENT_NICK`), version history kept.
 - Players may have edited the page: keep their text, add yours.
 
 ## 5. Check
@@ -61,8 +58,8 @@ Work in a worktree (AGENTS.md). Game facts — from jars via MCP; nothing is che
 - MCP `addon_check id=<mod> root=<worktree>` — must show no **Ошибки** (it also checks the card sha256 against the jar
   and the version record: changelog written, jar uploaded, status). Warnings: fix or explain in the report.
   «Сведения» list jar items not named on the page — make sure each is described (often under a group entry).
-- `npx tsc -b` if site code changed; browser on the worktree preview (Claude: `wt-<short>`): `/addons` and `/addons/<mod>` render, icons load, widgets
-  have no errors.
+- `npx tsc -b` if site code changed; in a browser on the worktree's dev server (the port `worktree_add` printed):
+  `/addons` and `/addons/<mod>` render, icons load, widgets have no errors.
 
 ## Beta (while a big step is in development)
 
@@ -82,12 +79,16 @@ To let the host and testers try an unfinished step without giving it to everyone
 
 ## 6. Ship
 
-- Update `docs/state/addons.md` (version, what changed, how verified) and the `docs/addons.md` table row.
+- **Version step** — skill `release`: by what the player gets (new block / new use → minor; fixes, models, numbers →
+  patch), never by how much code changed. Write the changelog line first; if it reads «исправлено…» — it's a patch.
+- **Docs:** the version's story goes to the site (`addonVersions`) and a GitHub Release in tfc-addons (`<mod>-<version>`)
+  — not to `docs/`. Update a doc only if **how to use or build the addon** changed (a command, a port, a flag, a
+  quirk) — in the addon's own `tools/<mod>/README.md`; a cross-addon rule — in `docs/addons.md`. What waits for the host
+  or an in-game check — the dev task (`dev_note` / `dev_finish`), not a doc file.
 - Addon repo first: in `tools/` commit (`Аддон <мод> <версия>: …`), `git -C tools push origin HEAD:main` (fast-forward;
   otherwise merge `origin/main` into your branch there, re-check, push). Then in the tfc-plans worktree commit the
-  new `tools` pointer with the docs (`Аддоны: <мод> <версия> — …`), then the `ship` skill: merge →
+  new `tools` pointer (`Аддоны: <мод> <версия> — …`), then the `ship` skill: merge →
   `npm run deploy:site` from `main` (prebuild copies the jar and icons) → push. `ship` refuses a pointer that is not
   on tfc-addons `origin/main`. `addon_check` afterwards reports «на сайте <версия> — задеплоено».
 - Report: the host installs it with `tfc pull addons` (or the jar from `/addons/<mod>`) on the server and players;
-  a broken version — status «отозвана» on the site (tfc rolls back to the previous released one);
-  add to docs/state/pending.md what waits for the host or an in-game check.
+  a broken version — status «отозвана» on the site (tfc rolls back to the previous released one).

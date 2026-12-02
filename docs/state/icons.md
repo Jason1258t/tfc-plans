@@ -1,36 +1,32 @@
 # State: item icons
 
-Part of [STATE.md](../STATE.md). Renderer details — [docs/mcp.md](../mcp.md#client-resources-models-textures-checks).
+Part of [STATE.md](../STATE.md). Renderer details — [mcp.md](../mcp.md#client-resources-models-textures-checks).
 
-- Since 2026-10-21 an item with an element model gets the model itself at inventory angle as its icon
-  (`scripts/mods/icons3d.mjs` → shared generator `scripts/mcp/render.mjs`, content-hash cache in `.cache/…/icons3d`),
-  field `g` in `items.json`; `t` (texture) stays — multiblock and schematic cube faces use it. 8183 3D / JEI-like icons.
-- 2026-10-21 evening: view rotation as in game (all icons used to be mirrored — furnace mouth left; checked against the
-  Minecraft Wiki: mouth right); Sophisticated Backpacks (model parts and default colours from code); fluid buckets
-  (fluid colour/texture from TFC, Firmalife, Aged Alcohol, TFC-IE, Alloy Ext, More Propulsion, IE classes;
-  `scripts/mcp/fluids.mjs`), empty TFC vessels and molds, TFC armour without trim (leather — default colour); IE tools
-  — visible OBJ parts per their callbacks; `builtin/entity` (`scripts/mcp/entityModels.mjs`) — chests (incl. TFC),
-  beds, shulkers, banners, heads, shield, conduit, pot, Functional Storage drawers.
-- 2026-10-22 (feat/icons-rest): `paletted_permutations` atlas textures (TFC bookshelves in 3D; lumber, twigs, boats,
-  water wheels, TFC signs now coloured per wood — used to be the grey template), dragon and piglin heads, IE multiblocks
-  (basic_split), IE conveyors (all 6), CC turtles, framed FS drawers, IE core sample and potion bucket, IE
-  high_power_biodiesel and phenolic_resin buckets, Cuisine Delight skillet.
-- 2026-10-22 (feat/icons-hidden): «drawn by code» rules split into per-mod modules (`scripts/mcp/models/`, registry; a
-  failing handler leaves the item as a texture); Create Submarine barometer drawn as an aquarium. Hidden items not in
-  game (`scripts/mods/visibility/`, field `h`): 48 Create Connected catalysts (FeatureToggle conditions: required mods —
-  Dragons Plus, Garnished, Dye Depot etc. — not in the pack; 5 visible: empty, melting, washing, smoking, haunting) and
-  30 TFC technical items (ore pan, poured glass, stone anvils…).
-- 2026-10-23 (fix/addon-recipes): vanilla textures overridden by mods (`assets/minecraft/textures` in TFC, Firmalife,
-  Cold Sweat — leather, dyes, mutton, compass, smithing templates, corals) now win over client.jar, as in game; vanilla
-  models are still not overridden. 80 `minecraft/*` icons change, `items.json` unchanged (local build). Reaches the
-  site only after a pack-server rebuild. Same fix: addon item images in recipe cells no longer stretched to 32×96 by
-  the guide's `img[src^='/addons/']` rule.
-- Not ported: IE feedthrough. Not checked in game. Functional Storage drawers by code lie «on their side» (front
-  vertical): rechecked in DrawerISTER/FunctionalStorageISTER and DrawerBlock (default state facing=down,
-  subfacing=north — model unrotated), no reference found online — compare in game. IE coke oven and blast furnace front
-  is not visible in the icon by code (OBJ front face is south).
-- KubeJS items (`icons-kubejs/`) are still textures; models from `kubejs/assets` and resource packs are not used by site
-  icons (MCP `model_render` uses them): e.g. Firmalife buckets are wooden in game.
-- 2026-10-22: icons are rendered on the pack server too (VPS): Minecraft/NeoForge resources downloaded when there is no
-  platform jar (`scripts/mods/platform-assets.mjs`); publish never removes renders if a build drew none. Details —
-  [infra.md](infra.md), plan — [plans/vps-publish.md](../plans/vps-publish.md).
+Icons are built by the pack server from the snapshot jars (`npm run mods` locally) and reach the site only after a
+pack-server rebuild and publish.
+
+- **3D icons.** An item with an element model gets the model itself at inventory angle as its icon
+  (`scripts/mods/icons3d.mjs` → shared generator `scripts/mcp/render.mjs`, content-hash cache), field `g` in
+  `items.json`; the texture field `t` stays — multiblock and schematic cube faces use it. The view is rotated as in the
+  game (mouth of a furnace on the right); if the pack server has no platform jar, Minecraft/NeoForge resources are
+  downloaded (`scripts/mods/platform-assets.mjs`). A build that drew no renders keeps the existing `icons/*/render/` on
+  the site.
+- **What is drawn how.** Model parts and default colours from code: Sophisticated Backpacks, fluid buckets (colour and
+  texture from the fluid's class — `scripts/mcp/fluids.mjs`), empty TFC vessels and moulds, TFC armour without trim, IE
+  tools (visible OBJ parts per their callbacks). `builtin/entity` models — chests (incl. TFC), beds, shulkers, banners,
+  heads, shield, conduit, pot, Functional Storage drawers (`scripts/mcp/entityModels.mjs`). `paletted_permutations`
+  atlases give TFC bookshelves, lumber, twigs, boats, water wheels and signs their wood colour. Per-mod «drawn by code»
+  rules live in `scripts/mcp/models/` (a registry, one module per mod; a failing handler leaves the item a texture).
+- **Overrides.** Vanilla textures overridden by mods (`assets/minecraft/textures` in TFC, Firmalife, Cold Sweat —
+  leather, dyes, mutton, compass, smithing templates, corals) win over `client.jar`, as in the game; vanilla **models**
+  are not overridden. Addon item images in recipe cells are not stretched to 32×96.
+- **Hidden items** (`scripts/mods/visibility/`, field `h` in `items.json`; 78 in the library): 48 Create Connected
+  catalysts whose required mods are not in the pack (FeatureToggle conditions — Dragons Plus, Garnished, Dye Depot…;
+  5 stay visible: empty, melting, washing, smoking, haunting) and 30 TFC technical items (ore pan, poured glass, stone
+  anvils…). Per-mod rules, soft failure, conditions from bytecode — no `if` on mod names in the engine.
+- **KubeJS items** (`icons-kubejs/`) are flat textures: models from `kubejs/assets` and resource packs are not used for
+  site icons, although MCP `model_render` reads them (Firmalife buckets are wooden in the game, plain on the site) —
+  tracked as #447.
+- **Known to differ from the game** — tracked as #447: Functional Storage drawers drawn by code lie «on their side»
+  (front vertical); the front of the IE coke oven and blast furnace is not visible in the icon (the OBJ front face
+  points south). IE feedthrough is not ported.
