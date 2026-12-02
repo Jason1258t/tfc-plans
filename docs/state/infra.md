@@ -264,3 +264,6 @@ and site deployment. Missing deployment tools/access produce a linked dev task n
 destination, commands and verification. Cancellation stops the entire process cgroup, archives changes and commits,
 then removes its worktree. See [worker operations](../../server/opencode-worker/README.md) for installation,
 configuration, exact API and resource thresholds. Site dialog integration is outside this version.
+The worker prompt identifies the actual host and the colocated master-owned Minecraft Stand. The independent SDK
+source clone is `/var/lib/ocworker/agent/projects/minecraft-stand`, selectable as project `minecraft-stand`.
+Live stand access from the dedicated user is tracked in dev #468; code/fixture checks do not imply live acceptance.
