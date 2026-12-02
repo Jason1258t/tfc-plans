@@ -50,6 +50,8 @@ is `ship`, which delegates its step 3 here. Everything players see is Russian.
 
 - Live URL `https://tfc-plans-fd2c.web.app` loads; spot-check an item/recipe is still there (pack data not rolled back).
 - `packUpdates` / freshness in order.
+- GitHub Release `site-YYYY-MM-DD` for the deployed commit — skill `release` («Cutting a release»); publishing needs the
+  host's «да».
 
 ## 6. Failures and access problems
 
