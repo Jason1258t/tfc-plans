@@ -9,7 +9,7 @@ schematics, datapacks, recipes, reference, world map, pack updates.
 - Site https://tfc-plans-fd2c.web.app · repo https://github.com/Jason1258t/tfc-plans · Firebase `tfc-plans-fd2c`
   (Firestore eur3, anonymous auth, App Check reCAPTCHA Enterprise, AI Logic/Gemini).
 - **State:** [docs/STATE.md](docs/STATE.md) is a short index — read it; open `docs/state/<topic>.md` only for the topic
-  at hand. Update the topic file when done.
+  at hand. State files describe **how things are now** — no dates, no change log (that lives in the dev tracker).
 - More, on demand: code map and data pipeline — [docs/architecture.md](docs/architecture.md); MCP tools —
   [docs/mcp.md](docs/mcp.md); addons — [docs/addons.md](docs/addons.md) (+ `tools/AGENTS.md`); pack server —
   [docs/pack-server.md](docs/pack-server.md); `tfc` app — [docs/tfc-app.md](docs/tfc-app.md); feature plans —
@@ -18,23 +18,22 @@ schematics, datapacks, recipes, reference, world map, pack updates.
   `src/AGENTS.md`; likewise `packages/core/AGENTS.md`, `scripts/AGENTS.md`, `scripts/mcp/AGENTS.md`, `cli/AGENTS.md`,
   `server/AGENTS.md`, `tools/AGENTS.md`.
 
-## Packages (npm workspaces, dev task #138)
+## Packages (npm workspaces)
 
-One repo, several packages, each with its own `package.json`. Details, `exports` and deliberate exceptions —
-[docs/architecture.md](docs/architecture.md) «Packages».
+| Package                | Folder                     | What                                                            |
+| ---------------------- | -------------------------- | --------------------------------------------------------------- |
+| site (root)            | `src/`, root configs       | the site (Vite, Firebase)                                       |
+| `@tfc/core`            | `packages/core`            | formats and pure functions for site **and** Node                |
+| `@tfc/scripts`         | `scripts/`                 | data builders, MCP servers, deploy                              |
+| `@tfc/cli`             | `cli/`                     | the `tfc` app                                                   |
+| `@tfc/pack-server`     | `server/pack-server`       | pack server (VPS, no npm dependencies)                          |
+| `@tfc/minecraft-stand` | `packages/minecraft-stand` | test stand core (jobs, queue, backends); being split out (#430) |
+| addons                 | `tools/` (submodule)       | repo tfc-addons — `tools/AGENTS.md`                             |
 
-| Package            | Folder               | What                                                      | Takes from             |
-| ------------------ | -------------------- | --------------------------------------------------------- | ---------------------- |
-| site (root)        | `src/`, root configs | the site (Vite, Firebase)                                 | core                   |
-| `@tfc/core`        | `packages/core`      | formats and pure functions the site **and** Node run      | —                      |
-| `@tfc/scripts`     | `scripts/`           | data builders, MCP `tfc-pack` and `tfc-plans-dev`, deploy | core, cli, pack-server |
-| `@tfc/cli`         | `cli/`               | the `tfc` app                                             | core, pack-server      |
-| `@tfc/pack-server` | `server/pack-server` | pack server (VPS, no npm dependencies)                    | —                      |
-| addons             | `tools/` (submodule) | repo tfc-addons, see below                                | —                      |
-
-- Another package's code — only as `@tfc/<package>/<module>`, never `../other-folder/…`; a new external dependency goes
-  into the `package.json` of the package that imports it. Check: `npm run boundaries`.
-- `npm install` / `npm ci` — always in the repo root; never inside a package folder.
+Dependencies flow site → core, scripts → core/cli/pack-server/minecraft-stand, cli → core/pack-server. Another
+package's code — only as `@tfc/<package>/<module>`; `npm run boundaries` checks it. `npm install` / `npm ci` — only in
+the repo root, never inside a package; a new dependency goes into the `package.json` of the package that imports it.
+`exports` and exceptions — [docs/architecture.md](docs/architecture.md) «Packages».
 
 ## Language
 
@@ -43,49 +42,43 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
 
 ## Workflow
 
-- Done = **verified, merged into `main`, deployed, pushed** — no separate question needed. Use the **`ship` skill**
-  for merge → deploy → push → cleanup.
-- **Every session works in its own git worktree** — several agents (of any kind) run in parallel and clobber each
-  other otherwise. Before the first edit: `git worktree add .claude/worktrees/<short> -b feat/<short> main`, then work
-  only inside it. Branches: `feat/`, `refactor/`, `fix/` + latin kebab-case. The main folder
-  `/Users/ivan/vscodeProjects/tfc-taskmanager` stays on `main`: never edit or switch branches there. Without a worktree
-  — read and answer only. Before editing shared agent files (`AGENTS.md`, skills, `docs/mcp.md`) check
-  `git worktree list` / `git log main..<branch>` of other worktrees for the same files.
-- **Addons are their own repo** — [tfc-addons](https://github.com/Jason1258t/tfc-addons), checked out as the `tools/`
-  git submodule (all `tools/<mod>` paths stay the same). `tfc-plans-dev` `worktree_add` fills it; after a plain
-  `git worktree add` run `git submodule update --init tools` (the site build does it too and stops if it can't).
-  Editing an addon: branch inside `tools/` (`git -C tools switch -c feat/<short> origin/main`), commit there, push and
-  get it into `main` of tfc-addons, then commit the new `tools` pointer here. `ship` refuses a pointer that is not on
-  tfc-addons `origin/main` and uncommitted/unpushed work in `tools/`.
-- **Lint and format are mandatory** before commit: `npm run lint` (zero errors) and format your changed files
-  with `npx prettier --write <files>` (or `npm run format -- <files>`). The `ship` tool (tfc-plans-dev) refuses to merge if the
-  branch changed files fail `oxlint` or `prettier --check`; CI (`.github/workflows/ci.yml`) repeats `oxlint`, `tsc` and a changed-file `prettier --check` on every push to `main`.
-- **Work log — dev tracker on the pack server** (site page «Разработка» `/dev`, MCP `tfc-plans-dev` `dev_*`; not
-  Firestore). Start every session with the skill **`dev-session`**: find or create the task, `dev_start`, at the end
-  `dev_finish` with a short Russian report. Checklist items, reading and small edits, links between tasks — in that skill
-  too. A task already `doing` under another agent — don't take it, ask the user. Found a separate problem along the way
-  — a new dev task. Players' tasks and pack plans (update/integration plans) stay on the site (`tfc-pack` `task_*`).
-- Deploy only from clean `main` after the merge, never from a feature branch (use the dev server to check).
-- Commit message: `Раздел: что сделано`, one line; merge commit `Слияние feat/<short>: что сделано`. Co-author
-  trailer — the one your harness uses.
+- Done = **verified, merged into `main`, deployed, pushed** — use the **`ship` skill**. Deploy only from clean `main`.
+- **One worktree per session** (agents run in parallel); the main folder stays on `main` — never edit or switch
+  branches there; without a worktree, read and answer only. Start with the **`dev-session` skill**: task in the dev
+  tracker (`tfc-plans-dev` `dev_*`), `worktree_add` (by hand: `git worktree add .claude/worktrees/<short> -b
+feat/<short> main`; prefixes `feat/`, `refactor/`, `fix/` + latin kebab-case), at the end `dev_finish` with a short
+  Russian report. A task already
+  `doing` under another agent — ask the user, don't take it. Before editing shared agent files (`AGENTS.md`, skills,
+  `docs/mcp.md`) check other worktrees for the same files (`git worktree list`, `git log main..<branch>`).
+- **Addons are their own repo** — the `tools/` submodule; workflow and release order — `tools/AGENTS.md`. `ship` refuses a
+  `tools` pointer not on its `origin/main` and uncommitted work in `tools/`.
+- **Lint and format before commit**: `npm run lint` (zero errors), `npx prettier --write <changed files>`; `ship` and CI
+  (`.github/workflows/ci.yml`) refuse otherwise. Commit message `Раздел: что сделано`, one line; merge `Слияние feat/<short>: что сделано`.
 - Firestore rules change with the code: deploy `firestore:rules` first, then hosting.
-- Report to the user (not a frontend dev): what changed for players, what was checked and how, what wasn't. No internal
-  function names unless needed for an action.
-- **Addon visual report is required.** Attach screenshots of every added block in a client scene to its dev task. For
-  added items, attach an inventory or item-render gallery that shows each item. If the client stand cannot produce
-  screenshots, attach labeled model renders as interim evidence and record the missing client check.
-- **Original addon textures:** Codex uses its `imagegen` skill and image generation tool. Kimi uses its relevant
-  image-generation or 3D-modeling skill, using the 3D workflow when the asset calls for a model or a texture bake.
-  Follow `addon-dev` for pack references and runtime asset checks.
-- Game facts (mod mechanics, KubeJS filters, map projection) — **verify in jars** (MCP first), not from memory. Say what
-  was checked in code and what wasn't. The agent can't run the game, so don't append a routine «в игре не проверялось»
-  note unless the in-game status is actually load-bearing for the answer.
-- Cheap delegation: broad "where is X / how does Y work" searches → a read-only subagent if your harness has one; when
-  one session is about to span several unrelated features, finish and start a new session instead of growing the
-  context.
-- **Repeatable work is a skill/MCP candidate.** Any action that may recur and needs a new skill or script prepared
-  (a scratch script, a manual multi-step procedure, research you would redo) is a candidate for a skill or an MCP tool.
-  Finish the task, then log the candidate as a dev task: what was done by hand and what the tool should do.
+- **Game facts (mod mechanics, KubeJS filters, map projection) — from jars via MCP, never from memory**; say what was
+  checked in code and what wasn't. You can't run the game: no routine «в игре не проверялось» unless it matters.
+- **Report to the user** (not a frontend dev): what changed for players, what was checked and how, what wasn't; no
+  internal names unless needed for an action.
+- Addon work — skill `addon-dev` (it has the required visual report and the per-harness image tools); one session = one
+  feature. **Delegation:** a role with a subagent (`agents/`) → the subagent; a broad read-only search → the harness's
+  read-only subagent.
+- **Repeatable work is a skill/MCP candidate**: did it by hand and will do again — log a dev task saying what the tool
+  should do.
+
+## Documentation
+
+**Changed something — change the doc that describes it, in the same commit.** A doc that contradicts the code is a bug.
+
+- Rules — `AGENTS.md`; procedures — `.claude/skills/`; how the project is built — `docs/`; state of a topic —
+  `docs/state/<topic>.md`; **history — only the dev tracker.** No dates, "was verified" or changelogs in a doc: a fact
+  that is still true is stated without its date.
+- **One fact, one place.** Found it elsewhere — edit there or link; a copy drifts. A tool's own `description` / `--help`
+  is its primary doc — add only what the tool cannot say about itself.
+- **Over budget — an optimization task, not one more paragraph.** `npm run agent:docs` gives every agent file's size
+  against its budget (CI fails on it). Over: `dev_create` with what accumulated, why, its token cost and where it moves.
+- **A limitation is a decision.** Something that does not work stays in a doc only as «accepted — <why>» or «tracked as
+  #N». Neither — open the task first (`dev_create`: what fails, what it costs, 2–3 ways to resolve).
+- **Versions** — skill `release`: bump by what the user gets (patch / minor / major), never by the amount of code.
 
 ## Where code goes
 
@@ -97,9 +90,13 @@ Code that the site **and** Node (`scripts/`, MCP, `cli/`, `server/`) both run li
 ## Skills
 
 Step-by-step procedures in `.claude/skills/<name>/SKILL.md` (standard `SKILL.md` format; `.agents/skills` is a symlink
-to the same folder for Codex and other agents that look there): `ship`, `addon-dev`, `addon-release`,
-`integration-plan`, `update-plan`, `recipe-dev`, `dev-session`, `deploy`, `css-modules`. If your harness doesn't load skills, open the `SKILL.md` and follow it. Edit skills
-only in `.claude/skills/`.
+to the same folder for Codex and other agents that look there): `dev-session`, `ship`, `deploy`, `release`, `addon-dev`,
+`addon-release`, `integration-plan`, `update-plan`, `recipe-dev`, `css-modules`. If your harness doesn't load skills, open
+the `SKILL.md` and follow it. Edit skills only in `.claude/skills/`.
+
+**Subagents** (definitions in `agents/`, one file per role, copied into the harness's agent folder by
+`npm run agents:sync`): `mods-addons` — mod/addon code analysis, decompilation, development, build, debugging; the
+others — see `agents/README.md`. Use them for their role instead of doing it in the main context.
 
 ## Commands
 
@@ -143,17 +140,12 @@ New editable fixes go to site cards via `datapack_put`; the rest, including depl
 [docs/agents-datapacks.md](docs/agents-datapacks.md). An agent cannot verify in game: **do not declare a version tested
 or run live `confirm` without the host's explicit confirmation.**
 
-## Whole-pack test server
+## Whole-pack test stand
 
-Run full-pack NeoForge checks on Ubuntu `test1a` via Tailscale to keep the Mac free for development.
-See [test stand access and commands](docs/state/infra.md#remote-whole-pack-stand-dev-275) for the remote checkout,
-snapshot and overlay transfer, and the smoke test. Full Minecraft client with the pack on a virtual display there:
-`npm run client-stand -- prepare` once, then `npm run client-stand -- run` (title screen PNG, logs, summary) —
-[client stand](docs/state/infra.md#remote-minecraft-client-stand--scripted-dev-284). AutoLab, Docker, and Ollama on that host are outside the stand.
-Both stands take jobs from a queue there: MCP `stand_submit` (`kind=server|client`) → `stand_wait id=…` — one call until
-the result, never poll the log or `sleep`-loop over SSH; in Claude Code run that wait in the background
-(`node scripts/mcp-call.mjs tfc-pack stand_wait '{"id":"…"}' --timeout 1800`) —
-[stand queue](docs/state/infra.md#stand-queue-on-test1a-dev-310).
+Server and client checks of the full pack run on Ubuntu `test1a` through a queue: MCP `stand_submit`
+(`kind=server|client`) → `stand_wait id=…` — one call until the result, never poll the log over SSH. Commands, ports,
+what to use when, pitfalls — [docs/state/stand.md](docs/state/stand.md). AutoLab, Docker and Ollama on that host are
+not ours.
 
 ## Browser checks
 

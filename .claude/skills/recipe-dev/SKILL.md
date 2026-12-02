@@ -98,4 +98,4 @@ recipes with ids in that namespace.
   and `confirm`; the write itself does not update the pinned version.
 
 - Commit `Рецепты: <что> — …`; skill `ship`. Site task → `done` with a short Russian note; anything waiting for the
-  host or an in-game check → `docs/state/pending.md`.
+  host or an in-game check — the dev task (`dev_note` / `dev_finish`).

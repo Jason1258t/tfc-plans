@@ -27,6 +27,10 @@ jobs:
         run: node scripts/ui/boundaries.mjs
       - name: Package boundaries (@tfc/*)
         run: node scripts/repo-boundaries.mjs
+      - name: Subagents (definitions valid, copies in sync)
+        run: node scripts/agents-sync.mjs --check
+      - name: Agent docs (size ratchet)
+        run: node scripts/agent-docs-report.mjs --ci
       - name: Format check (changed files)
         run: |
           if [ -n "${{ github.event.pull_request.base.sha }}" ]; then
