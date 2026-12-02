@@ -1,3 +1,4 @@
+import { httpFileAccess } from '@/entities/file';
 import { useCallback, useEffect, useState } from 'react';
 import { BASE, DevError, headers } from './api';
 
@@ -67,24 +68,18 @@ export function useReports() {
   return { reports: reports ?? [], loading: reports === null && !error, error, reload };
 }
 
-export async function downloadReport(r: Report) {
-  const blob = await (await call('GET', `/${encodeURIComponent(r.id)}/content`)).blob();
-  if (blob.size !== r.size) throw new Error(`Файл «${r.name}» пришёл не целиком: ${blob.size} байт из ${r.size}`);
-  const u = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = u;
-  a.download = r.name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 10_000);
-}
+const access = httpFileAccess<Omit<Report, 'id' | 'name' | 'type' | 'size' | 'sha256' | 'createdAt'>>({
+  baseUrl: BASE,
+  maxFileSize: 25 * 1024 * 1024,
+  headers,
+  recordPath: (id) => `/reports/${id}`,
+  decodeRecord: (body) => (body as { report: Report }).report,
+  error: (message, status) => new DevError(`Отчёты: ${message}`, status),
+});
+
+export const downloadReport = access.download;
 
 export async function removeReport(r: Report) {
-  try {
-    await call('DELETE', `/${encodeURIComponent(r.id)}`);
-  } catch (e) {
-    if (!(e instanceof DevError && e.status === 404)) throw e;
-  }
+  await access.remove(r);
   if (cached) cached = cached.filter((x) => x.id !== r.id);
 }

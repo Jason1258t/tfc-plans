@@ -24,11 +24,11 @@ Part of [STATE.md](../STATE.md). Human docs: [pack-server.md](../pack-server.md)
   inits an empty `tools/` and stops if there are no cards (an empty list would drop addons from the site). Pack server
   builders copy: `git submodule update --init --depth 1 tools` after pull (an old plain `tools/` folder is removed
   first).
-- Workspaces `@tfc/scripts` (`scripts/`, incl. both MCP servers), `@tfc/cli`, `@tfc/pack-server`, `@tfc/file-server` —
+- Workspaces `@tfc/scripts` (`scripts/`, incl. both MCP servers), `@tfc/cli`, `@tfc/pack-server` —
   own `package.json` and dependencies (adm-zip, esbuild, postject, smol-toml → scripts); site = root package
   (`react-router` declared there). Cross-package imports only as `@tfc/<package>/<module>`;
   `scripts/repo-boundaries.mjs` (`npm run boundaries`, CI, `ship` gate) checks it. Exceptions `граница-ок`: pack-server
-  `worker.mjs` → scripts, file-server `auth.mjs` → pack-server (VPS installs by folder copy). `npm run lint` covers
+  `worker.mjs` → scripts (the server is installed on the VPS by folder copy). `npm run lint` covers
   `cli/` and `server/` too.
 - Cross-repo left: addon `release.sh` calls tfc-plans `scripts/mcp/render.mjs` — accepted for now: the addon repo is
   not self-contained until render is a `tfc` command.
@@ -90,20 +90,27 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
 
 ## File storage
 
-- Package **firestore-files@0.1.0** (user's separate repo) — attachments and schematic sources. Package
-  **cm-live-markdown** (user's separate repo, npm `^0.1.6`) — the live Markdown editor (details in [site.md](site.md)).
-- Storage behind an interface (`src/lib/fileStorage`): Firestore (default) or own server `server/file-server` (Node
-  without deps, systemd + Caddy, Firebase token and App Check verification, SSE). Migration —
-  `scripts/files-migrate.mjs` (firestore / https / dir, ids preserved, sha256 check).
-- The site runs on the Firestore storage; the file server is code that is not deployed (`install.sh` has never run on
-  Ubuntu) — tracked as #438. Not migrated on purpose: 9 files, 68 KB, and Firestore reads are spent mostly by tasks
-  and guides; migrate if we hit the 1 GB database or need files over 25 MB.
+- Package **firestore-files** (its own repo) — attachments and schematic sources in Firestore as chunks; config —
+  `packages/core/src/files.config.ts` (the `files` block of `firestore.rules` is generated from it:
+  `npm run rules:files`). Package **cm-live-markdown** (its own repo) — the live Markdown editor ([site.md](site.md)).
+- **Attachments, dev-task files and reports are stored on the pack server** as content-addressed files
+  (`<DATA_DIR>/media/files`, `server/pack-server/lib/media-storage.mjs`); lists stay with their domain (site SSE, the dev
+  task response, the report list). HTTP reads use common size/SHA256 checks and a byte-limited cache; a failed read is
+  retryable. Same player authorization and optional App Check as `/dev`; no separate service or port. Limits:
+  `MEDIA_FILE_MAX_BYTES` (25 MiB), `MEDIA_MAX_BYTES` (5 GiB), `MIN_FREE_BYTES`. **Back up `media/` with the whole data
+  directory.** The site switches storages through `src/entities/file/fileStorage` (`VITE_FILES_STORAGE=firestore` selects
+  the Firestore compatibility adapter; old Firestore schematic sources stay readable; nothing migrates or is deleted
+  automatically). The standalone file server and `files-migrate.mjs` are gone.
+- Periodic maintenance on the VPS — systemd timers + oneshot services, the pattern and the installer —
+  [server/maintenance/README.md](../../server/maintenance/README.md). `tfc-visits-cleanup.timer`: daily 02:00 UTC
+  (+ jitter, persistent catch-up), removes expired `visits` (200 per batch, ≤ 2000 per run), keeps `visitDays`; no
+  pack-server restart.
 
 ## Pack server
 
 - Stores the pack as snapshots — files by sha256 (identical jar once), snapshot = path list, current snapshot and
   rollback; keys `player`/`admin` (stored hashed, first admin key created by `install.sh`), path whitelist, bans on
-  `server.properties`, player lists/data, logs. Node without deps, systemd + Caddy next to the file server (Caddy
+  `server.properties`, player lists/data, logs. Node without deps, systemd + Caddy (Caddy
   blocks in `conf.d/`).
 - Installed at `https://tfc-pack.duckdns.org:28788` (VPS Ubuntu 24.04, 1 core, 2 GB RAM, 30 GB; SSH from Mac —
   `ssh tfc`, root). Code — `/opt/tfc-plans` (git clone), service `tfc-pack` (127.0.0.1:8788), data

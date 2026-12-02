@@ -1,16 +1,11 @@
 import { getToken } from 'firebase/app-check';
-import { appCheck, auth, authReady, db, requirePlayer, track } from '@/shared/api';
+import { appCheck, auth, authReady, db, PACK_SERVER_URL, requirePlayer, track } from '@/shared/api';
 import filesConfig from '@tfc/core/files.config';
 import { firestoreAdapter } from './fileStorage/firestore';
 import { serverAdapter } from './fileStorage/server';
 import type { FileAdapter, StoredFile } from './fileStorage/types';
 
-/**
- * Вложения задач и исходники схем. Хранилище — за интерфейсом FileAdapter (entities/file/fileStorage):
- * - по умолчанию Firestore кусками, пакет firestore-files (Firebase Storage на бесплатном тарифе недоступен);
- * - если задан VITE_FILES_SERVER — свой сервер файлов (server/file-server).
- * Здесь — тонкая обёртка с API, к которому привыкли компоненты.
- */
+/** Файлы сайта — на сервере сборки; Firestore остаётся явной совместимой реализацией. */
 /**
  * artifactId / descTaskId — картинка вставлена в текст плана / описания задачи: он ей владелец,
  * удаляется вместе с последней ссылкой (planImages)
@@ -39,9 +34,9 @@ export interface FileReport {
 }
 export type FileMeta = StoredFile<Meta>;
 
-const serverUrl = import.meta.env.VITE_FILES_SERVER?.trim();
+const useFirestore = import.meta.env.VITE_FILES_STORAGE === 'firestore';
 
-/** Заголовки для сервера файлов: ID-токен анонимного входа и токен App Check — по ним сервер отсекает чужих */
+/** Заголовки для сервера файлов: ID-токен с правом игрока и токен App Check */
 async function serverHeaders(): Promise<Record<string, string>> {
   const h: Record<string, string> = {};
   const idToken = await auth?.currentUser?.getIdToken();
@@ -53,16 +48,16 @@ async function serverHeaders(): Promise<Record<string, string>> {
   return h;
 }
 
-const store: FileAdapter<Meta> | null = serverUrl
-  ? serverAdapter<Meta>({
-      baseUrl: serverUrl,
-      maxFileSize: filesConfig.maxFileSize,
-      ready: () => authReady,
-      headers: serverHeaders,
-    })
-  : db
-    ? firestoreAdapter<Meta>(db, filesConfig, () => authReady)
-    : null;
+const store: FileAdapter<Meta> | null = !db
+  ? null
+  : !useFirestore
+    ? serverAdapter<Meta>({
+        baseUrl: PACK_SERVER_URL,
+        maxFileSize: filesConfig.maxFileSize,
+        ready: () => authReady,
+        headers: serverHeaders,
+      })
+    : firestoreAdapter<Meta>(db, filesConfig, () => authReady);
 
 export const filesEnabled = Boolean(store);
 export const MAX_FILE_SIZE = filesConfig.maxFileSize;

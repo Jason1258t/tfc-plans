@@ -74,9 +74,11 @@ tools/<mod>-mod/test-server.sh`. Before starting, check the port is free: `lsof 
   checking.
 - Models/textures in the target mod's style: look at its similar blocks (`model_render`, `texture_get`), reuse its
   textures by reference (`"texture": "<mod>:block/…"`) where they fit. For new item textures, follow
-  [Item textures](references/item-textures.md): use available image generation with pack references, then prepare
-  and inspect the game asset. Default pack style: simple pixel-art shapes matching the parent mod/host block,
-  few flat shades and functional details; avoid rounded illustrative forms, decorative highlights and noise.
+  [Item textures](references/item-textures.md): use available image generation with pack references (Codex — its
+  `imagegen` skill and image generation tool; Kimi — its image-generation or 3D-modeling skill, the 3D workflow when
+  the asset calls for a model or a texture bake), then prepare and inspect the game asset. Default pack style: simple
+  pixel-art shapes matching the parent mod/host block, few flat shades and functional details; avoid rounded
+  illustrative forms, decorative highlights and noise.
   `art/gen_assets.py` is for deterministic assembly, technical patterns and conversion,
   not the default way to invent item artwork. Blockstates cover every property combination/orientation.
 - `data/<mod>/loot_table/blocks/*.json`, `minecraft:mineable/<tool>` tag (+ TFC/needs-tool tags if relevant),

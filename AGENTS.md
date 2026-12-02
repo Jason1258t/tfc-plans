@@ -27,13 +27,13 @@ schematics, datapacks, recipes, reference, world map, pack updates.
 | `@tfc/scripts`         | `scripts/`                 | data builders, MCP servers, deploy                              |
 | `@tfc/cli`             | `cli/`                     | the `tfc` app                                                   |
 | `@tfc/pack-server`     | `server/pack-server`       | pack server (VPS, no npm dependencies)                          |
-| `@tfc/file-server`     | `server/file-server`       | file server — not deployed (#438)                               |
 | `@tfc/minecraft-stand` | `packages/minecraft-stand` | test stand core (jobs, queue, backends); being split out (#430) |
 | addons                 | `tools/` (submodule)       | repo tfc-addons — `tools/AGENTS.md`                             |
 
 Dependencies flow site → core, scripts → core/cli/pack-server/minecraft-stand, cli → core/pack-server. Another
-package's code — only as `@tfc/<package>/<module>`; `npm run boundaries` checks it. `exports` and exceptions —
-[docs/architecture.md](docs/architecture.md) «Packages».
+package's code — only as `@tfc/<package>/<module>`; `npm run boundaries` checks it. `npm install` / `npm ci` — only in
+the repo root, never inside a package; a new dependency goes into the `package.json` of the package that imports it.
+`exports` and exceptions — [docs/architecture.md](docs/architecture.md) «Packages».
 
 ## Language
 

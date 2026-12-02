@@ -28,7 +28,7 @@ Stands — which tool for which check: [state/stand.md](state/stand.md).
 Pack data on Hosting (`scripts/data-roots.mjs`) is published only by the pack server (`publish-data.mjs`, which also runs
 `pack-release.mjs`); both build a fresh Hosting version (`hosting-rest.mjs`: `createVersion` + `populateFiles` of
 all paths, the other side's files carried over by hash, list check before FINALIZED — never `versions:clone`, which
-lost 47 site files on 2026-10-23); `npm run deploy:site` (`deploy-site.mjs`) keeps it from the live release; plain
+drops the other side's files); `npm run deploy:site` (`deploy-site.mjs`) keeps it from the live release; plain
 `firebase deploy --only hosting` is blocked by predeploy (`ALLOW_FULL_HOSTING_DEPLOY=1`). `prebuild`/`predev` run `freshness.mjs
 --if-older 6h --soft` (network or key problems only warn). `CURSE_FORGE_API_KEY` in `.env.local` (no `VITE_` — never
 in the bundle).
@@ -39,13 +39,11 @@ Table of packages — AGENTS.md. Each has its own `package.json` (own dependenci
 (`git subtree split --prefix=<folder>`, as was done for addons; the stand core `packages/minecraft-stand` is the next — #430).
 
 - Another package's code — only as `@tfc/<package>/<module>`, by `exports` in its `package.json`: core `./src/*.ts`,
-  scripts `./*.mjs`, cli and pack-server `./lib/*.mjs`, minecraft-stand `./*.mjs` (it has no `AGENTS.md` yet — its README,
-  INSTALL and MIGRATION are its docs). A new external dependency goes into the `package.json` of the
+  scripts `./*.mjs`, cli and pack-server `./lib/*.mjs`, minecraft-stand `./*.mjs` (rules — `packages/minecraft-stand/AGENTS.md`). A new external dependency goes into the `package.json` of the
   package that imports it (the site's — the root one).
 - Check: `npm run boundaries` (`scripts/repo-boundaries.mjs`; also run by CI and the `ship` tool).
 - A deliberate exception — comment `граница-ок: <почему>` on or above the import line (now: pack-server `worker.mjs` →
-  scripts, file-server `auth.mjs` → pack-server; both because the servers are installed on the VPS by copying a folder,
-  without npm).
+  scripts, because the server is installed on the VPS by copying a folder, without npm).
 
 ## Data: where it comes from
 
@@ -134,8 +132,8 @@ packages/core/    @tfc/core — код для сайта и Node: nbt, schematic
                   copycatPairs, building/, files.config; правила — packages/core/AGENTS.md
 packages/minecraft-stand/  @tfc/minecraft-stand — ядро стенда (контракт задания, хранилище, runner, backend, очередь,
                   транспорт, адаптеры); правила — packages/minecraft-stand/AGENTS.md, как пользоваться — state/stand.md
-server/pack-server/  pack server (снимки, ключи, очередь заданий, dev-трекер); на VPS — docs/pack-server.md
-server/file-server/  file server (не задеплоен — #438); миграция — scripts/files-migrate.mjs
+server/pack-server/  pack server: снимки, ключи, медиа сайта (вложения, отчёты), dev-трекер, очередь заданий;
+                  периодические задания — server/maintenance/; на VPS — docs/pack-server.md
 cli/              `tfc` PC app; docs/tfc-app.md, cli/README.md
 tools/            аддоны сборки (сабмодуль tfc-addons) — docs/addons.md, tools/AGENTS.md; карточка tools/<mod>/addon.json
                   + jar + icons/ → public/addons/ и /addons/index.json (scripts/addons-index.mjs, pre dev/build)

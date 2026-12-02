@@ -24,7 +24,6 @@ Part of [STATE.md](../STATE.md). Everything here is deployed. UI labels are quot
   patch notes, files) opens the key dialog instead; «В библиотеку» on schematics asks for the key; a new datapack is
   temporary (`localStorage` `tfc-tm:datapacks-temp`, install toggle locked, ZIP download only; «Сохранить на сайте»
   after login); KubeJS scripts need the key.
-- `server/file-server` (unused, `VITE_FILES_SERVER` empty) accepts any anonymous token — tracked as #438 (deploy only after a fix, or remove).
 
 ## Polymer names
 
@@ -198,8 +197,9 @@ Part of [STATE.md](../STATE.md). Everything here is deployed. UI labels are quot
 `/docs` (`/files` points there): whole storage in one list — search by name, author, task and schematic, filter by
 kind, upload without a task, download, delete. Rule: schematic-library sources cannot be deleted from here.
 
-- Service reports live in `/dev` (tabs «Краш-репорты» · «Логи»), not in «Файлы». Reports are `files` docs with a
-  `report` field (`FileReport` in `entities/file`), uploaded by `tfc report` through the pack server. Row: type
+- Service reports live in `/dev` (tabs «Краш-репорты» · «Логи»), not in «Файлы». Reports are stored on the pack server
+  (`<DATA_DIR>/reports.db` + `reports/<sha256>`, `lib/reports.mjs`), uploaded by `tfc report`; the site reads them
+  through the pack server (`FileReport` in `entities/file`). Row: type
   label, size, author, time, file count, note, inner file names, task link; buttons copy-for-agent
   (`Отчёт «…» — tfc-report:<id> — …/dev?report=<id>`), download, delete. `?report=<id>` opens the right tab,
   highlights and scrolls to the row.
@@ -734,9 +734,10 @@ target isn't found in 2.5 s — the step is centred.
 - `/stats` — hidden route (not in the menu): period today/7/30, tiles, visits per day, sections (views, people,
   time from view→next view/hide, idle capped at 30 min), actions, «искали и не нашли», frequent searches, people →
   visit timeline. Reads: one doc per day + visits of the period.
-- Retention: `visits.expireAt` = start + 90 days. The TTL policy needs the Blaze plan (403 «billing disabled») —
-  tracked as #436; until then `/stats` deletes expired visits on open (`purgeExpired`, ≤ 200 per open; rules allow
-  deleting any expired visit). `events` excluded from indexing (`firestore.indexes.json`). Rules: visit written
+- Retention: `visits.expireAt` = start + 90 days. No Firestore TTL policy (it needs the Blaze plan): a systemd timer on
+  the pack server removes expired visits daily at 02:00 UTC (200 per batch, ≤ 2000 per run, `visitDays` kept —
+  [server/maintenance/README.md](../../server/maintenance/README.md)); `/stats` also purges ≤ 200 expired visits on open
+  (`purgeExpired`; rules allow deleting any expired visit). `events` excluded from indexing (`firestore.indexes.json`). Rules: visit written
   only by its uid; day docs — only known keys (increments themselves are not enforced).
 
 ## World map and pack updates

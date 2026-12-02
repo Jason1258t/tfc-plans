@@ -20,7 +20,9 @@ Finish/deploy — skill `ship`; this skill only hands it off. Players' tasks and
 - `tfc-plans-dev` `worktree_add name=<short>` (type `feat`/`refactor`/`fix`, default `feat`) → worktree
   `.claude/worktrees/<short>`, branch `<type>/<short>`. Work only inside it. Its answer names the dev-server port of
   the worktree (`npm run dev -- --port <port> --strictPort`; Claude Code app: `preview_start name=wt-<short>` — its
-  `dev-alt` shows `main`, not the worktree).
+  `dev-alt` shows `main`, not the worktree). By hand: `git worktree add .claude/worktrees/<short> -b <type>/<short>
+main`, then `git submodule update --init tools` — `worktree_add` fills the submodule itself; the site build does it
+  too and stops if it can't.
 
 ## 2. Work
 

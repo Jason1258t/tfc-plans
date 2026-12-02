@@ -276,7 +276,9 @@ Agents queue stand runs instead of holding the stand from their session and poll
 - **Mac side** — `scripts/stand-queue-remote.mjs` (`npm run stand-queue -- submit|wait|list|log|cancel`), MCP
   `stand_submit` / `stand_wait` / `stand_log` / `stand_jobs`; `pack_client` goes through the queue (submit + wait).
   `stand_wait` is a long-poll on the host (`stand-queue.mjs wait`, checks the job file every second) over an async
-  ssh, so the MCP server keeps answering other calls. Results → `~/.cache/tfc-plans/stand-queue/<id>`.
+  ssh, so the MCP server keeps answering other calls. Harness call timeout shorter than the job — wait from the shell
+  in the background: `node scripts/mcp-call.mjs tfc-pack stand_wait '{"id":"…"}' --timeout 1800`. Results →
+  `~/.cache/tfc-plans/stand-queue/<id>`.
   `TFC_QUEUE_REPO` (host code dir) and `TFC_QUEUE_DIR` (queue dir relative to `~`) allow a test copy of the worker:
   rsync `scripts/` to another dir, symlink `node_modules` to the print-worker clone, `serve --no-print --no-pull` with
   `TFC_STAND_QUEUE` and the print-worker env; move the copy's default stand ports off 25616/25617 or the live print
