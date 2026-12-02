@@ -96,11 +96,12 @@ tools/<mod>-mod/test-server.sh`. Before starting, check the port is free: `lsof 
   edge cases: no dependency (`NO_<MOD>=1`), restart with `KEEP=1`, old world migration (`OLD_JAR=…`), every orientation.
   Make the check fail once on purpose to prove it catches something.
 - Client side in the full pack (models, GUI, JEI/EMI, renders): a devtest scene on `tools/stand-scene`
-  (docs/state/infra.md «Scene scaffold»; addon needs a `devtestJar` task), then `addon_stand addon=<path to the mod in
-your worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It builds both jars with Gradle, checks them,
-  freezes them with SHA256 and accepts only a clean `SCENE END PASS` with real frames; never zip devtest classes by
-  hand. Negative controls and must-have frames go into `tools/<mod>/stand.json` (`expectFail`, `shots`). Look at the
-  frames yourself too: a PASS proves the checks, not that the picture shows the right thing.
+  (docs/state/stand.md «Scenes (addon client checks)»; addon needs a `devtestJar` task), then
+  `addon_stand addon=<path to the mod in your worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It
+  builds both jars with Gradle, checks them, freezes them with SHA256 and accepts only a clean `SCENE END PASS` with
+  real frames; never zip devtest classes by hand. Negative controls and must-have frames go into
+  `tools/<mod>/stand.json` (`expectFail`, `shots`). Look at the frames yourself too: a PASS proves the checks, not
+  that the picture shows the right thing.
 - **Visual report for new assets (required):** capture every added block in a full-pack client scene. Show orientations,
   active states, or connections when they change what players see. For added items, include a labeled gallery of every
   item using client inventory screenshots or renders of the final item models. Inspect the frames and attach the report
@@ -109,7 +110,8 @@ your worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It builds
   the task. Resource checks and server logs cannot substitute for the visual report.
 - Saved data across a restart, or the client in a world the server built: declare a chain in
   `tools/<mod>/stand.json` (`chains` — server step with `save: true` → server step with `world: <that step>` →
-  client step with `world`; example `ee-extras-mod` `rectifier-restart`, docs/state/infra.md «Chains»), run
+  client step with `world`; example `ee-extras-mod` `rectifier-restart`, docs/state/stand.md «Chains: server save
+  → restart → client»), run
   `addon_stand addon=<path> chain=<name>` → `addon_stand job=<id> task=<dev id>`. Same frozen jars on every step (the
   stand's own SHA256 is checked each time), full RCON replies in `evidence/<step>/rcon.txt`, worlds in
   `evidence/<step>/world`. Don't export worlds by a devtest command or rsync them by hand.

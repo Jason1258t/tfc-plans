@@ -132,5 +132,5 @@ Show the plan to the user **before** writing anything to the site (writes go to 
 ## 7. Missing or wrong tool answers
 
 If you had to fall back to grep/unzip/a script (e.g. a jar the tool couldn't download, a changelog the platform doesn't give),
-finish the plan with the workaround and propose a separate session per AGENTS.md «If a needed tool is missing»
-(branch `feat/mcp-<short>`, docs/mcp.md «Adding a tool»).
+finish the plan with the workaround and propose a separate session that adds the tool (branch `feat/mcp-<short>`,
+docs/mcp.md «Adding a tool»).
