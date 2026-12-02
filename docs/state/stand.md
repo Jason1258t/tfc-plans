@@ -1,9 +1,10 @@
 # State: test stands — whole-pack server, client, queue, addon acceptance
 
 How the Minecraft stands work now, for an agent that has to run a check without running the game. Wider infra index —
-[docs/state/infra.md](infra.md); the standalone stand core `packages/minecraft-stand` is documented separately
-([README](../../packages/minecraft-stand/README.md), [INSTALL](../../packages/minecraft-stand/INSTALL.md),
-[MIGRATION](../../packages/minecraft-stand/MIGRATION.md)). Part of [STATE.md](../STATE.md).
+[docs/state/infra.md](infra.md); the standalone stand core is documented in its own repository
+([README](https://github.com/Jason1258t/minecraft-stand),
+[INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md),
+[MIGRATION](https://github.com/Jason1258t/minecraft-stand/blob/main/MIGRATION.md)). Part of [STATE.md](../STATE.md).
 
 ## Which tool for which check
 
@@ -52,7 +53,7 @@ tfc_host=master@100.109.147.20
   separate port pairs.
 - AutoLab, its Docker containers and Ollama on `test1a` are outside the stand — accepted: other projects on that host.
 
-Direct one-off server run on `test1a` (what the queue worker automates per job):
+Legacy direct server setup without `TFC_STAND_PROFILE` (the configured queue uses the standalone package below):
 
 ```bash
 tfc_ssh "$tfc_host" 'mkdir -p ~/tfc-stand/repo ~/.cache/tfc-plans/pack'
@@ -263,16 +264,15 @@ kind=client scene=<name>`, `pack_client scene=<name>`). With `--scene` the run n
 Agents queue stand runs instead of holding the stand from their session and polling its log: `stand_wait` answers
 «done» in one call.
 
-- **Worker** — `scripts/stand-queue.mjs serve` on `test1a`, kept alive by cron every minute through `flock`
-  (`scripts/stand-queue.sh`). Runs from the print-worker clone `~/tfc-stand/print-worker/repo` (main; `git pull` on
-  start, exits by itself when `origin/main` moves while idle, cron restarts it within a minute). One run at a time
-  (client 8G + server 6G don't fit 14 GB together). Agent jobs first; when idle, one background print-check batch
-  (`print-worker.mjs --once`) at most every 10 min. A long print batch is not interrupted — an agent job waits behind
-  it, `stand_jobs` says so. A worker restart mid-run marks that job `error`.
-- **Before each job** the worker compares `.tfc-fetch.json` with `GET /pack/current` (print-worker key) and runs
-  `pack-fetch.mjs` when the snapshot moved. Server runs: snapshot + NeoForge staged in `/dev/shm`
-  (`scripts/stand-shm.mjs`, shared with the print worker). Client runs: `client-stand.mjs run … --stdin-watch`
-  (cancel closes stdin → clean exit).
+- **TFC frontend** — `scripts/stand-queue.mjs serve`, kept alive by cron through `flock`
+  (`scripts/stand-queue.sh`) in `~/tfc-stand/print-worker/repo`. With `TFC_STAND_PROFILE` it does not pull Git or
+  exit on upstream changes; execution goes to the installed `minecraft-stand.service` below. Agent jobs come before
+  background print batches (`print-worker.mjs --once`, at most every 10 min); those also use the same SDK queue.
+  A running print batch is not interrupted. The SDK serializes game processes and allocates separate ports/displays.
+- **Before each job**, the frontend verifies its pinned manifest/cache and fetches missing snapshot bytes. It freezes
+  a declarative job, submits it to the SDK and waits. The SDK owns the process lifecycle, cancellation and archives;
+  the frontend converts the results to the existing TFC layout. Without a configured profile, the legacy direct
+  staging/client implementation remains available.
 - **Mac side** — `scripts/stand-queue-remote.mjs` (`npm run stand-queue -- submit|wait|list|log|cancel`), MCP
   `stand_submit` / `stand_wait` / `stand_log` / `stand_jobs`; `pack_client` goes through the queue (submit + wait).
   `stand_wait` is a long-poll on the host (`stand-queue.mjs wait`, checks the job file every second) over an async
@@ -309,12 +309,10 @@ Agents queue stand runs instead of holding the stand from their session and poll
   mods; files copied from seeds are separate copies. A complete verified cache plus the saved manifest works without
   contacting the pack server; missing blobs still require it. Transient GET connection errors get bounded retries with
   an endpoint/cause in the error. Exact-path cache seeding verifies SHA256 and copies independent files.
-- Stand code (runtime) is frozen per job, including main: the default is the published main; `stand_submit
-runtime=worktree` freezes and uploads the current worktree automatically (workspace packages resolve inside that
-  bundle). Chained steps and retries inherit the runtime bytes. The source dependency lock must match the installed
-  dependencies; input/runtime changes are an explicit error before execution. SSH submit loads the queue worker
-  environment, so its pack credentials are available when pinning; both metadata and payload hashes are checked before
-  reuse.
+- With `TFC_STAND_PROFILE`, every job pins the installed SDK identity and profile. Ordinary `runtime=main` does
+  not snapshot or pull Git. `runtime=worktree` additionally freezes the TFC frontend (workspace imports inside the
+  bundle, external SDK from installed dependencies); the lock must match the host. Chains/retries inherit that
+  profile and explicit bundle. SSH submission loads the frontend environment for snapshot pinning.
 - `run-inputs.json` in the results records the pack manifest, the runtime SHA256 and custom input hashes.
 
 ### Logs
@@ -323,7 +321,9 @@ runtime=worktree` freezes and uploads the current worktree automatically (worksp
 or Minecraft `latest.log`. Active client runs carry the queue job id in `stand.json` (RAM runs included), so reads
 never select an unrelated run; terminal jobs use saved results, server jobs their active run or archived logs. Reads
 check real paths, reject escapes, read at most the last 2 MiB and return at most 400 lines with bounded grep input;
-missing/deleted logs are reported explicitly.
+missing/deleted logs are reported explicitly. With the standalone profile, `source=client` reads the live process
+console; `source=latest` becomes available after the step archives its game log. An unavailable log is reported as
+such, never as an empty successful read.
 
 ### Worker checkout: update and recovery
 
@@ -336,8 +336,9 @@ mid-update; fetches `origin/main` and fast-forwards; runs `npm ci` when `package
 checkout and waits for the new `worker.head`. Never `reset --hard` on unreviewed changes. `--recover` handles an old
 empty `.git/index.lock`: it refuses a busy queue/live worker, a recent/nonempty/active lock and local
 changes/commits/divergence, and saves the stale lock to `queue/stale-index-lock-<time>` before fast-forwarding.
-Submission/status calls check checkout and upstream SHAs, divergence, branch, tracked changes and the loaded worker
-SHA; a failed ff-only update stops startup; local commits are never discarded automatically.
+With `TFC_STAND_PROFILE`, submission/status calls check installed SDK health and identity without Git; the checkout
+checks above are explicit frontend maintenance. Without a profile, submission also checks checkout/upstream SHAs,
+divergence, branch, tracked changes and loaded worker SHA. Local commits are never discarded automatically.
 
 ### Retry semantics
 
@@ -447,31 +448,48 @@ building, checking, freezing, submitting and judging an addon check in the full 
 
 ## Standalone package `@tfc/minecraft-stand`
 
-`packages/minecraft-stand` is a Node-only package (no external npm dependencies, no Firebase/git/TFC settings)
-extracting the stand core: job validation and passports, the immutable input store (`freeze`/`capture`/`transfer`),
-the run lifecycle (backend, checks, archives, cleanup), real `minecraft-server` / `minecraft-client` backends on one
-lifecycle, pluggable step adapters (`fml`, `voxy`, `fancymenu`, `world-preset`, `rcon`, `print`), a standalone
-Unix-socket queue (request keys, FIFO, retries, cancellation) and a shared local/SSH transport. Job format, commands,
-worker installation and migration are the package's own docs — [README](../../packages/minecraft-stand/README.md),
-[INSTALL](../../packages/minecraft-stand/INSTALL.md), [MIGRATION](../../packages/minecraft-stand/MIGRATION.md).
+The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand).
+`@tfc/scripts` installs the public 0.6.1 release archive, pinned by npm integrity. The SDK has no npm dependencies,
+Firebase, Git or TFC configuration requirement. Job schema, capture/freeze/transfer, checks, lifecycle, local/SSH
+transport and worker queue are documented there. Distribution registration is explicit, not an automatic NeoForge installer.
 
-The tfc-plans side:
+On test1a:
 
-- Installed on `test1a` as an immutable read-only release directory `~/tfc-stand/standalone-426/runner-0.5.0-809e6333`
-  (identity SHA256 `809e6333…`, no `.git` inside): a run is served from the release only — it never pulls the
-  tfc-plans checkout and never updates the tool. The worker is file-isolated, not a container; a run needs no network
-  or checkout, but the game chain itself uses loopback TCP.
-- Mac/MCP: `stand_submit declaration=<spec.json> requestKey=<key>`, `retry=<stand-id>`; job ids starting with
-  `stand-…` route `stand_wait`/`stand_log`/cancel to the standalone worker; `stand_jobs standalone=true` lists it.
-  Settings: `TFC_STAND_TARGET` points to the client `target.json`, `TFC_STAND_CACHE` overrides its local cache.
-- Legacy `kind=…` jobs keep their old behavior — the existing queue is an explicit `legacy-args` adapter. New jobs
-  save `passport.json` (worker/runner identities, base pack, candidate; the hash is verified before execution) and
-  `result.json`; `stand_wait` downloads both, even for cancellation without game artifacts. Legacy jobs carry no
-  structured checks, so exit 0 maps to `unknown` in the new protocol; old jobs get no retroactive passport.
-- Tracked as #430: accepting the real TFC pack through this path (printing schematics through it is not connected);
-  creating the separate repo; migrating the legacy MCP default path; Windows; an OS-level network block for the game
-  chain. Also tracked as #430: the queue keys `linux-cold` / `linux-warm` must be reconciled before the next
-  standalone run.
+- Installed read-only at `~/.local/lib/minecraft-stand/0.6.1-9c3080d5`; code identity
+  `9c3080d57048c587060f0bf70cb77d2ee1a1ce7ad184af63e5cf2093088ea28d`, archive SHA256
+  `4a27a0f1ab4856e94f2510db517ed2ee37aa1c9a0ea7754c5c0df3936fd1496b`.
+- User service `minecraft-stand.service` owns `~/tfc-stand/standalone-430/v061/queue`; this is data, not a checkout.
+  Node 24, Java 21 and Xvfb are registered explicitly. Do not copy/move an existing queue blindly: saved jobs contain
+  absolute output paths. Preserve the path for history, or migrate every stored path while stopped. Only immutable
+  CAS blobs may be shared; mutable run directories are separate.
+- `TFC_STAND_PROFILE=~/tfc-stand/standalone-profile.json` is exported by the TFC frontend's environment file (use the
+  expanded absolute path). JSON pins `runnerRoot`, `identity`, `storeRoot`, `outputRoot`, `target` socket/store and
+  `environment` references for Java/Minecraft/NeoForge. Register distributions once with the SDK's capture/transfer
+  commands, then submit every run through its queue. Health checks verify the running identity.
+- Ordinary submissions do not require or pull a Git checkout. `scripts/stand-profile.mjs` translates TFC arguments;
+  `scripts/stand-execute.mjs` freezes inputs and adapts results. The old server/client parameters, TFC IDs, chains,
+  world-job, cancellation and result layout remain available. Passports retain the real SDK identity/declaration SHA.
+  Explicit `runtime=worktree` freezes only the TFC frontend; its external SDK stays pinned.
+
+On the sender, set `TFC_STAND_TARGET`, or create `~/.config/tfc/minecraft-stand-target.json`: local socket/store or SSH
+host, host-key options and absolute installed Node/SDK/socket/store paths. No pack token belongs in that target.
+`TFC_STAND_CACHE` overrides the sender cache. Restart MCP after updating its scripts. `stand-…` IDs route wait/log/cancel
+to the standalone transport; existing TFC IDs retain their original route. Both interfaces target the same worker.
+
+SDK updates are explicit: download/check the archive, install read-only, wait for an idle queue, select the matching
+profile/target and restart the service. Frontend updates use `stand_runtime update=true`, which refuses active work
+and protects the queue with its lock. Neither operation automatically publishes or replaces a release.
+
+Dev #430 contains the full TFC acceptance passports, logs and PNGs: two fresh menu frames; creative/survival schematic
+printing and restart with zero mismatches; server save and visible client entry into that TFC world. A negative
+printing run also demonstrates failed acceptance despite process exit 0. The optional `tfc-client` adapter applies
+Registrate guard and menu checks, handles the incompatible OptiCore/Sodium pair, creates the Euphoria `shaderpacks`
+directory and first-run Voxy setting. RCON checks complete multipart replies; deadlines/cancellation/early exits are
+part of acceptance.
+
+Support boundaries: Linux full-pack worker and macOS sender; native Windows worker support is not accepted (#451).
+Full NeoForge external-network isolation with required loopback is not accepted (#450); earlier Landlock/seccomp
+worker evidence does not establish that game-chain property. Automated provisioning is tracked in #460.
 
 ## Profiles that need a flag
 
@@ -483,4 +501,4 @@ A profile whose classpath has **no vanilla client jar** (the old «full profile�
 ## Not covered
 
 - Board-specific measurement profiles for addon scenes (per-board voltages and timings as scene parameters instead
-  of numbers in the scene code) — tracked as #442. Everything else that is not done on the stand is in #430.
+  of numbers in the scene code) — tracked as #442. Native Windows and game-chain network isolation are tracked separately in #451/#450.

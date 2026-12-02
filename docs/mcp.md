@@ -465,23 +465,27 @@ Tools: `addon_devserver`, `pack_devserver`, `pack_client`, `stand_submit`, `stan
 - Pinned inputs: `stand_submit` pins the current pack manifest **at submission**, not when its turn starts;
   `snapshot=<id>` selects an exact existing snapshot; `after`, `worldJob` and `retryOf` inherit it, conflicting
   references are refused. The worker keeps a separate cache per manifest SHA256, checks every file and refuses
-  changed/missing bytes — it never falls back to the newer current snapshot. Diverged/dirty/unknown runtime is
-  refused.
+  changed/missing bytes — it never falls back to the newer current snapshot. A configured standalone worker must
+  be ready and match the pinned release identity.
 - `worldJob=<id>` (also a standalone scene: `addon_stand addon=… scene=… worldJob=<saved job>`) reuses a saved
   world: the source must be terminal, successful and contain `world/level.dat`; the original world is never
   edited.
-- Stand runner code changes — `stand_submit runtime=worktree`: source files from the caller's worktree are frozen
-  and uploaded with the job; the dependency lock must match the installed host dependencies — dependency changes
-  ship first. Default `runtime=main` freezes the host's verified main. Neither mode switches the shared remote
-  checkout: a stale checkout is fixed by `stand_runtime update=true` — one safe command; neither it nor
-  `--recover` on the host resets commits or discards local changes.
-- Standalone worker: `stand_submit declaration=<spec.json> requestKey=<key>` submits a self-contained job graph
-  to an installed standalone worker. Configure the adapter once with
-  `TFC_STAND_TARGET=/absolute/path/target.json`; `TFC_STAND_CACHE` overrides its cache. A repeated `requestKey`
-  with identical inputs returns the same queue id; changed inputs with that key are refused (default key — the
-  frozen job SHA256; an intentional new attempt — `stand_submit retry=<stand-id> requestKey=<new-key>` after a
-  terminal failed/cancelled job). The standalone core currently has only the prepared-distribution JVM backend;
-  the real TFC pack has not been accepted through it yet — tracked as #430.
+- TFC adapter changes — `stand_submit runtime=worktree`: frontend source files from the caller's worktree are
+  frozen and uploaded; dependencies must match the installed host lock — dependency changes ship first. SDK code
+  comes from its pinned external release. With `TFC_STAND_PROFILE`, ordinary `runtime=main` submissions and runtime
+  health checks use the installed standalone worker without freezing or pulling Git. Frontend maintenance remains
+  explicit: `stand_runtime update=true` refuses active jobs and preserves local commits/changes. SDK updates require
+  installing and selecting a new release.
+- Standalone worker: `stand_submit declaration=<spec.json> requestKey=<key>` submits a self-contained client/server
+  graph. Configure `TFC_STAND_TARGET=/absolute/path/target.json` or `~/.config/tfc/minecraft-stand-target.json`;
+  `TFC_STAND_CACHE` overrides its cache. Repeated identical keys return the same id; conflicting inputs are refused.
+  The default key is the frozen job SHA256. Use `stand_submit retry=<stand-id> requestKey=<new-key>` for a terminal
+  failed/cancelled job with unchanged inputs. `stand-…` IDs select that transport for wait/log/cancel;
+  `stand_jobs standalone=true` lists it. Existing TFC IDs retain their routing and result layout.
+- The external [minecraft-stand](https://github.com/Jason1258t/minecraft-stand) release supports prepared JVM,
+  Minecraft server and visible client backends, TFC and printing adapters. The TFC frontend profile routes the old
+  `kind=server|client` interface to that worker. Acceptance evidence is in dev #430; installation and support
+  boundaries are in [state/stand.md](state/stand.md#standalone-package-tfcminecraft-stand).
 
 ## Limits
 

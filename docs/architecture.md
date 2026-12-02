@@ -36,10 +36,16 @@ in the bundle).
 ## Packages (npm workspaces)
 
 Table of packages — AGENTS.md. Each has its own `package.json` (own dependencies) and may later become its own repo
-(`git subtree split --prefix=<folder>`, as was done for addons; the stand core `packages/minecraft-stand` is the next — #430).
+(`git subtree split --prefix=<folder>`, as was done for addons).
+
+`@tfc/minecraft-stand` is an external dependency of `@tfc/scripts`, pinned to the
+[0.6.1 GitHub release](https://github.com/Jason1258t/minecraft-stand/releases/tag/v0.6.1) with archive integrity in the
+lockfile. Its source, distribution and CI live in that separate repository. TFC-specific argument/profile translation
+stays in `scripts/stand-profile.mjs`; `scripts/stand-execute.mjs` freezes inputs, submits to the installed worker and
+adapts results for existing consumers. Ordinary execution does not load the runner from a TFC Git checkout.
 
 - Another package's code — only as `@tfc/<package>/<module>`, by `exports` in its `package.json`: core `./src/*.ts`,
-  scripts `./*.mjs`, cli and pack-server `./lib/*.mjs`, minecraft-stand `./*.mjs` (rules — `packages/minecraft-stand/AGENTS.md`). A new external dependency goes into the `package.json` of the
+  scripts `./*.mjs`, cli and pack-server `./lib/*.mjs`. A new external dependency goes into the `package.json` of the
   package that imports it (the site's — the root one).
 - Check: `npm run boundaries` (`scripts/repo-boundaries.mjs`; also run by CI and the `ship` tool).
 - A deliberate exception — comment `граница-ок: <почему>` on or above the import line (now: pack-server `worker.mjs` →
@@ -141,8 +147,6 @@ src/lib/          kubejsFix, datapack, kubejsScripts, materials, reference, meal
 packages/core/    @tfc/core — код для сайта и Node: nbt, schematicFile(+BlockFixes), datapackFiles, addonVersions,
                   projection, recipeFilter/Refs/View, liquidFuel, hash, freshness, ftbQuests(+Edit), snbt, printCheck,
                   copycatPairs, building/, files.config; правила — packages/core/AGENTS.md
-packages/minecraft-stand/  @tfc/minecraft-stand — ядро стенда (контракт задания, хранилище, runner, backend, очередь,
-                  транспорт, адаптеры); правила — packages/minecraft-stand/AGENTS.md, как пользоваться — state/stand.md
 server/pack-server/  pack server: снимки, ключи, медиа сайта (вложения, отчёты), dev-трекер, очередь заданий;
                   периодические задания — server/maintenance/; на VPS — docs/pack-server.md
 cli/              `tfc` PC app; docs/tfc-app.md, cli/README.md

@@ -15,22 +15,24 @@ schematics, datapacks, recipes, reference, world map, pack updates.
   [docs/pack-server.md](docs/pack-server.md); `tfc` app — [docs/tfc-app.md](docs/tfc-app.md); feature plans —
   `docs/plans/`; human docs — README.md.
 - **Folder rules — read before editing there** (not every harness loads them itself): editing `src/` — read
-  `src/AGENTS.md`; likewise `packages/core/AGENTS.md`, `packages/minecraft-stand/AGENTS.md`, `scripts/AGENTS.md`,
+  `src/AGENTS.md`; likewise `packages/core/AGENTS.md`, `scripts/AGENTS.md`,
   `scripts/mcp/AGENTS.md`, `cli/AGENTS.md`, `server/AGENTS.md`, `tools/AGENTS.md`.
 
 ## Packages (npm workspaces)
 
-| Package                | Folder                     | What                                                            |
-| ---------------------- | -------------------------- | --------------------------------------------------------------- |
-| site (root)            | `src/`, root configs       | the site (Vite, Firebase)                                       |
-| `@tfc/core`            | `packages/core`            | formats and pure functions for site **and** Node                |
-| `@tfc/scripts`         | `scripts/`                 | data builders, MCP servers, deploy                              |
-| `@tfc/cli`             | `cli/`                     | the `tfc` app                                                   |
-| `@tfc/pack-server`     | `server/pack-server`       | pack server (VPS, no npm dependencies)                          |
-| `@tfc/minecraft-stand` | `packages/minecraft-stand` | test stand core (jobs, queue, backends); being split out (#430) |
-| addons                 | `tools/` (submodule)       | repo tfc-addons — `tools/AGENTS.md`                             |
+| Package            | Folder               | What                                             |
+| ------------------ | -------------------- | ------------------------------------------------ |
+| site (root)        | `src/`, root configs | the site (Vite, Firebase)                        |
+| `@tfc/core`        | `packages/core`      | formats and pure functions for site **and** Node |
+| `@tfc/scripts`     | `scripts/`           | data builders, MCP servers, deploy               |
+| `@tfc/cli`         | `cli/`               | the `tfc` app                                    |
+| `@tfc/pack-server` | `server/pack-server` | pack server (VPS, no npm dependencies)           |
+| addons             | `tools/` (submodule) | repo tfc-addons — `tools/AGENTS.md`              |
 
-Dependencies flow site → core, scripts → core/cli/pack-server/minecraft-stand, cli → core/pack-server. Another
+`@tfc/minecraft-stand` is an external pinned release from [its own repo](https://github.com/Jason1258t/minecraft-stand),
+used by scripts; setup and support boundaries — [docs/state/stand.md](docs/state/stand.md).
+
+Dependencies flow site → core, scripts → core/cli/pack-server and the external stand, cli → core/pack-server. Another
 package's code — only as `@tfc/<package>/<module>`; `npm run boundaries` checks it. `npm install` / `npm ci` — only in
 the repo root, never inside a package; a new dependency goes into the `package.json` of the package that imports it.
 `exports` and exceptions — [docs/architecture.md](docs/architecture.md) «Packages».
