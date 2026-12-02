@@ -20,6 +20,8 @@ interface Props {
   renderFileLink?: (file: TaskFile) => ReactNode;
   /** Своё хранилище; без него — общее хранилище файлов сайта */
   source?: FileSource;
+  /** Кнопку добавления и перетаскивание берёт на себя родитель (FileZone) */
+  hidePicker?: boolean;
 }
 
 /** Список вложений, кроме картинок — те показываются галереей */
@@ -39,6 +41,7 @@ function AttachmentsView({
   error,
   renderFileLink,
   source,
+  hidePicker,
 }: Props & { source: FileSource }) {
   const uploads = useUploads(taskId).filter((u) => !u.image);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -71,17 +74,27 @@ function AttachmentsView({
   return (
     <div
       className={cx(styles.attach, dragging && styles.dragging)}
-      onDragOver={(e) => {
-        if (!e.dataTransfer.types.includes('Files')) return;
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragging(false);
-        if (e.dataTransfer.files.length) onAdd([...e.dataTransfer.files]);
-      }}
+      onDragOver={
+        hidePicker
+          ? undefined
+          : (e) => {
+              if (!e.dataTransfer.types.includes('Files')) return;
+              e.preventDefault();
+              setDragging(true);
+            }
+      }
+      onDragLeave={
+        hidePicker ? undefined : (e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragging(false)
+      }
+      onDrop={
+        hidePicker
+          ? undefined
+          : (e) => {
+              e.preventDefault();
+              setDragging(false);
+              if (e.dataTransfer.files.length) onAdd([...e.dataTransfer.files]);
+            }
+      }
     >
       {!empty && (
         <ul className={styles.attachList}>
@@ -164,21 +177,25 @@ function AttachmentsView({
           ))}
         </ul>
       )}
-      <button type="button" className={styles.attachDrop} onClick={() => inputRef.current?.click()}>
-        <Paperclip size={15} />
-        {dragging ? 'Отпустите, чтобы прикрепить' : 'Прикрепить файл или перетащить сюда'}
-        <span className="faint small">до {formatSize(source.maxSize)}</span>
-      </button>
-      <input
-        ref={inputRef}
-        type="file"
-        multiple
-        hidden
-        onChange={(e) => {
-          if (e.target.files) onAdd([...e.target.files]);
-          e.target.value = '';
-        }}
-      />
+      {!hidePicker && (
+        <>
+          <button type="button" className={styles.attachDrop} onClick={() => inputRef.current?.click()}>
+            <Paperclip size={15} />
+            {dragging ? 'Отпустите, чтобы прикрепить' : 'Прикрепить файл или перетащить сюда'}
+            <span className="faint small">до {formatSize(source.maxSize)}</span>
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files) onAdd([...e.target.files]);
+              e.target.value = '';
+            }}
+          />
+        </>
+      )}
       {shownError && <ErrorBox>{shownError}</ErrorBox>}
     </div>
   );
