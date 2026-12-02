@@ -121,7 +121,9 @@ Part of [STATE.md](../STATE.md). Everything here is deployed. UI labels are quot
 - Task list keeps an in-memory cache across navigation and refreshes every 10 seconds while visible. Open tasks
   refresh without replacing unsaved edits. Sending operations show progress; errors retain the draft.
 - Description uses the shared live Markdown editor with bounded height. Descriptions have a 2400-character limit on
-  client and server (accepted — detailed plans go into attached documents).
+  client and server (accepted — detailed plans go into attached documents). Going over the limit shows an explicit
+  warning with «Вынести описание в .md-файл» instead of only disabling the save button; text pasted into the
+  description from 800 characters becomes a `.md` attachment, and a notice says so.
 - Checklist and journal collapse; only the last five completed checklist entries are shown initially, with a toggle
   for the rest. Journal has its own scroll area.
 

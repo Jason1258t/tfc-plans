@@ -1,5 +1,5 @@
 import { Ban, FileText, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ClipboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { toggleTaskLine } from '@/components/Markdown';
 import { MarkdownField } from '@/components/MarkdownField';
@@ -42,6 +42,8 @@ interface Props {
 }
 
 const BODY_LIMIT = 2400;
+/** Вставленный текст от этой длины уходит .md-файлом, а не в описание */
+const PASTE_FILE_MIN = 800;
 
 const NOTE_KIND = { note: '', status: 'статус', report: 'отчёт' } as const;
 const NOTE_CLASS: Record<DevNote['kind'], string | undefined> = {
@@ -56,6 +58,8 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
   const [note, setNote] = useState('');
   const [newItem, setNewItem] = useState('');
   const [showCompleted, setShowCompleted] = useState(false);
+  /** Сообщение о том, что большой текст ушёл .md-файлом */
+  const [notice, setNotice] = useState<string | null>(null);
 
   const task = useDevTaskDialog(id, nick, editBody || !!note.trim());
   const files = useDevTaskFiles({
@@ -73,6 +77,46 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
 
   /** Несохранённое: правки полей, файлы черновика, запись в журнал */
   const unsaved = task.dirty || files.pending.length > 0 || !!note.trim();
+
+  /** Насколько описание длиннее лимита — только при создании: сервер проверяет лимит там же */
+  const overLimit = id === null ? draft.body.length - BODY_LIMIT : 0;
+
+  /** Текст → .md-файл вложением: описание остаётся коротким, подробности — файлом */
+  const attachMarkdown = (text: string, prefix: string) => {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
+    const name = `${prefix}-${stamp}.md`;
+    files.add([new File([text], name, { type: 'text/markdown' })]);
+    return name;
+  };
+
+  /** Вставка большого текста в описание: он сразу уходит .md-файлом, о чём сообщаем */
+  const pasteBody = (e: ClipboardEvent<HTMLDivElement>) => {
+    // Картинки — не наше дело: их принимает общий обработчик вложений
+    if (e.clipboardData.files.length) return;
+    const text = e.clipboardData.getData('text/plain');
+    // Лимит действует только при создании задачи — как и на сервере
+    const fits = id === null ? draft.body.length + text.length <= BODY_LIMIT : true;
+    if (!text || (text.length < PASTE_FILE_MIN && fits)) return;
+    e.preventDefault();
+    const name = attachMarkdown(text, 'подробности');
+    setNotice(
+      `Вставленный текст (${text.length} симв.) сохранён .md-файлом «${name}» — он в разделе «Вложения».` +
+        (id === null ? ` Описание ограничено ${BODY_LIMIT} символами.` : ''),
+    );
+  };
+
+  /** Описание целиком → .md-файл: так задачу можно создать, а подробности остаются во вложении */
+  const moveBodyToFile = () => {
+    if (!draft.body.trim()) return;
+    const name = attachMarkdown(draft.body, 'описание');
+    task.set('body', '');
+    setNotice(
+      `Описание сохранено .md-файлом «${name}» — оно в разделе «Вложения». ` +
+        `Напишите короткое описание до ${BODY_LIMIT} символов.`,
+    );
+  };
 
   const save = async () => {
     const res = await task.save();
@@ -196,6 +240,14 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
       {id !== null && !task.full && !task.error && <p className={styles.muted}>Загружаю…</p>}
       {(id === null || task.full) && (
         <div className={styles.body}>
+          {notice && (
+            <div className={styles.notice} role="status">
+              <span>{notice}</span>
+              <Button size="sm" variant="ghost" icon aria-label="Скрыть сообщение" onClick={() => setNotice(null)}>
+                ×
+              </Button>
+            </div>
+          )}
           <Input
             className={styles.title}
             value={draft.title}
@@ -278,11 +330,22 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
           </div>
 
           <section>
-            {id === null && (
+            {id === null && overLimit <= 0 && (
               <p className={styles.muted}>
                 Кратко: цель и результат, примерно один экран (до {BODY_LIMIT} символов). Подробный план прикрепите
                 документом после создания задачи. {draft.body.length}/{BODY_LIMIT}
               </p>
+            )}
+            {overLimit > 0 && (
+              <div className={styles.overLimit} role="alert">
+                <span>
+                  Описание длиннее лимита на {overLimit} симв. ({draft.body.length} из {BODY_LIMIT}) — создать задачу не
+                  получится. Сократите описание или вынесите подробности .md-файлом.
+                </span>
+                <Button size="sm" onClick={moveBodyToFile} disabled={task.busy}>
+                  Вынести описание в .md-файл
+                </Button>
+              </div>
             )}
             {!draft.body && (
               <div className={styles.templates}>
@@ -324,13 +387,21 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
               </Button>
             </div>
             {editBody ? (
-              <MarkdownField
-                value={draft.body}
-                onChange={(value) => task.set('body', value)}
-                rows={8}
-                maxRows={16}
-                placeholder="Markdown: зачем, что сделать, как проверить"
-              />
+              <>
+                <div onPasteCapture={pasteBody}>
+                  <MarkdownField
+                    value={draft.body}
+                    onChange={(value) => task.set('body', value)}
+                    rows={8}
+                    maxRows={16}
+                    placeholder="Markdown: зачем, что сделать, как проверить"
+                  />
+                </div>
+                <p className={styles.muted}>
+                  Большой текст (от {PASTE_FILE_MIN} символов) при вставке сохраняется .md-файлом в «Вложениях» — так
+                  описание остаётся коротким.
+                </p>
+              </>
             ) : draft.body ? (
               <DevMarkdown
                 source={draft.body}
