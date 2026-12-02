@@ -247,3 +247,20 @@ the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup 
   directory, so a session started in a subfolder (`tools/…`) needs the global config with absolute paths.
 - Codex, Gemini CLI, Cursor: not set up — accepted: each is configured when someone starts using it; the shapes
   are in [agents.md](../agents.md).
+
+## Autonomous OpenCode Worker
+
+The independent worker lives in `server/opencode-worker/` (Node 24, built-in SQLite, no runtime dependencies).
+It has its own queue and clone on `test1a`, separate from Minecraft Stand. User `ocworker`, code
+`/opt/opencode-worker`, tools `/opt/ocw-tools`, state `/var/lib/ocworker/control`, home
+`/var/lib/ocworker/agent`, clone `/var/lib/ocworker/projects/tfc-plans`. User service `ocw` owns HTTP and resource
+monitoring; each attempt has a separate `ocw-*.service` in `ocw.slice`. User-manager delegation includes I/O.
+
+CLI `ocw` and authenticated loopback HTTP on port 8790 expose add/list/current/logs/cancel/retry/history/status,
+resource status and pause/resume. Task input is the existing copied `Dev-задача #… — dev_get id=… — URL` text;
+localhost URLs are references, never network destinations. Until a provider credential exists, execution is blocked
+while enqueue and cancellation remain available. Agent sessions use the project's standard skills including ship
+and site deployment. Missing deployment tools/access produce a linked dev task naming the source commit/artifact,
+destination, commands and verification. Cancellation stops the entire process cgroup, archives changes and commits,
+then removes its worktree. See [worker operations](../../server/opencode-worker/README.md) for installation,
+configuration, exact API and resource thresholds. Site dialog integration is outside this version.
