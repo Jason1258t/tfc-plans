@@ -901,11 +901,12 @@ falls back to the newer current snapshot. `run-inputs.json` in results records t
 manifest digest, arguments and input-file SHA256. Chain/retry retains the original source bundle as well.
 
 For an addon, use `addon_stand`: build, freeze and upload are automatic; no git/SSH steps on test1a.
-For **stand runner code changes** use `stand_submit kind=client|server runtime=worktree`: source files from the caller's
-worktree (including uncommitted changes) are frozen, uploaded and kept with that job. The worker verifies file hashes;
-workspace imports resolve inside the bundle. Dependency lock must match the installed host dependencies; dependency
-changes must be shipped first. Default `runtime=main` freezes the host's verified main for that specific job. Neither
-mode switches the shared remote checkout. CLI: `npm run stand-queue -- submit client --runtime worktree --note "…"`.
+For **TFC adapter changes** use `stand_submit kind=client|server runtime=worktree`: frontend source files from the
+caller's worktree (including uncommitted changes) are frozen, uploaded and verified by SHA256. Workspace imports
+resolve inside that bundle; the external SDK resolves to the installed, pinned release. The dependency lock must match
+the installed host dependencies; dependency changes must be shipped first. With `TFC_STAND_PROFILE`, normal
+`runtime=main` submits to the standalone worker without freezing or pulling a Git checkout. Chains/retries retain the
+pinned profile and any explicit frontend bundle. CLI: `npm run stand-queue -- submit client --runtime worktree --note "…"`.
 Normal `stand_wait` observation timeout only returns a cursor; it never resubmits.
 
 Remote file transfers pass IPv4/hostname/IPv6 as SSH `HostName`, separately from rsync's path grammar, preserving host-key
@@ -914,6 +915,10 @@ checks and quoted paths. Terminal `stand_wait` returns full logs/summary/PNG/wor
 Client menu acceptance requires two fresh rendered TitleScreen frames without an overlay, plus a confirmed capture.
 The FancyMenu lifecycle marker is retained as an earlier diagnostic timestamp. Error/dialog screens, stale render
 markers and a Mojang overlay cannot pass; scenes still require `SCENE END PASS`.
+
+With `TFC_STAND_PROFILE`, `stand_jobs` / `runtime` report the installed worker's health and release identity, without
+Git access. Updating the TFC frontend remains an explicit maintenance operation; updating the SDK requires installing
+and selecting another pinned release. The following checkout diagnostics apply to the frontend maintenance/old mode.
 
 `stand_jobs` / `runtime` diagnose `index.lock` (age, uid, size, git processes). A stale checkout (behind origin/main,
 or a diverged HEAD) is updated by one command — `stand_runtime update=true` (CLI
@@ -925,14 +930,16 @@ fast-forwards, or preserves a diverged HEAD in `archive/stand-before-update-*` a
 the queue flock itself, refuses busy/dirty/diverged/unknown states, active git or a recent/nonempty lock, archives the
 old lock and fast-forwards only. Neither command resets commits or discards local changes.
 
-### Standalone declarative worker (dev #426)
+### Standalone worker (dev #426, #430)
 
 `stand_submit declaration=<spec.json> requestKey=<key>` freezes local input directories/scenario files, transfers only
 content-addressed blobs and submits the graph to an installed standalone worker. Configure the application adapter
 once with `TFC_STAND_TARGET=/absolute/path/target.json`; the target declares local socket/store paths or SSH host,
-options and absolute installed Node/CLI/socket/store paths. See `packages/minecraft-stand/README.md`.
-Submission never updates the tool or reads/pulls the worker checkout. The existing `kind=server|client` path remains
-the legacy TFC queue until its profiles are migrated; declaration mode rejects legacy run parameters.
+options and absolute installed Node/CLI/socket/store paths. Without the environment variable, the adapter reads
+`~/.config/tfc/minecraft-stand-target.json`. See [the standalone README](https://github.com/Jason1258t/minecraft-stand).
+Submission never updates the tool or reads/pulls the worker checkout. The existing `kind=server|client` interface uses
+`TFC_STAND_PROFILE` on test1a: parameters and TFC IDs remain compatible, execution uses the same pinned standalone
+worker. Declaration mode rejects the old run parameters.
 
 A repeated `requestKey` with identical inputs returns the same queue ID; changed inputs/metadata with that key are
 refused. The default key is the frozen job SHA256. For an intentional new attempt use
@@ -945,5 +952,9 @@ per-step results/PNG/logs at completion. An observation timeout does not restart
 step, wrapper reads the lifecycle event log. `stand_jobs standalone=true` lists that worker;
 `stand_jobs cancel=stand-…` cancels its queued or running job. Legacy IDs keep their existing routing.
 
-The standalone core currently has the prepared-distribution JVM backend. Automatic NeoForge preparation, visible
-client acceptance and TFC/printing adapters are still being extracted; a JVM fixture is not Minecraft acceptance.
+Release [0.6.1](https://github.com/Jason1258t/minecraft-stand/releases/tag/v0.6.1) includes prepared-distribution JVM,
+Minecraft server and visible client backends. Dev #430 verified the published TFC pack: two rendered menu frames,
+creative/survival schematic printing and restart, server save and a client entering that saved TFC world. Passports,
+logs and PNGs are attached to the task. Distribution registration is explicit; automatic NeoForge download/install is
+not claimed. Native Windows execution (#451) and full-pack network isolation with loopback (#450) remain separate work.
+See [the installed profile and evidence](state/infra.md#standalone-tfc-acceptance-and-extraction-dev-430).

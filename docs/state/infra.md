@@ -1297,3 +1297,51 @@ VPS systemd timers + oneshot services are the standard for short periodic mainte
 service key, read-only filesystem, 128 MB / 15 min. Removes only expired `visits` (200/batch, ≤2000/run),
 keeps `visitDays`. No pack-server restart. Code, installer and reusable pattern:
 [server/maintenance/README.md](../../server/maintenance/README.md).
+
+## Standalone TFC acceptance and extraction (dev #430)
+
+The runner is maintained in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand), outside this repository.
+`@tfc/scripts` installs the public 0.6.1 release archive, pinned by npm integrity. Installed code identity:
+`9c3080d57048c587060f0bf70cb77d2ee1a1ce7ad184af63e5cf2093088ea28d`; archive SHA256:
+`4a27a0f1ab4856e94f2510db517ed2ee37aa1c9a0ea7754c5c0df3936fd1496b`.
+The release is read-only at `~/.local/lib/minecraft-stand/0.6.1-9c3080d5` on test1a; user service
+`minecraft-stand.service` owns its queue. Node 24, Java 21 and Xvfb are registered explicitly. SDK installation and
+execution require neither a TFC checkout nor Firebase. TFC snapshot fetching remains in the application adapter.
+
+The service retains `~/tfc-stand/standalone-430/v061/queue` and its content-addressed store. This is data, not a source
+checkout. Do not move an existing queue by copying its root blindly: saved jobs contain absolute output paths. Retain
+that path for history, or explicitly migrate every stored path while the worker is stopped. Do not share mutable
+work directories; only immutable CAS blobs may be reused.
+
+`~/tfc-stand/standalone-profile.json` is the TFC frontend configuration. `TFC_STAND_PROFILE` points to it; the profile
+pins `runnerRoot`, code `identity`, `storeRoot`, `outputRoot`, `target` socket/store and `environment` references for
+Java, Minecraft and NeoForge. Register distributions once via the SDK capture/transfer commands described in its
+INSTALL.md. All execution then goes through the worker queue. The frontend keeps the old `server|client` arguments,
+TFC IDs, chain/world-job, cancellation and result layout; passports preserve the actual SDK identity and declaration
+SHA256. `runtime=worktree` freezes only the TFC frontend, using the installed external SDK. Ordinary submissions and
+health checks do not pull or require Git. Updating either installed release or frontend is explicit maintenance.
+
+For declarative MCP jobs configure `TFC_STAND_TARGET`, or `~/.config/tfc/minecraft-stand-target.json` on the sender.
+The target uses absolute installed Node/SDK/socket/store paths and SSH host-key options; it contains no pack token.
+SDK releases are verified before changing that target/profile. Restart the MCP server after updating its scripts.
+
+Real acceptance used published snapshot `20261117-180033-6dff`, manifest SHA256
+`283e8d5ce472bfddc661acf3f578a41609c4e33fc132500b810df41dc1fe3029`: all 2641 base files matched. Dev task #430 stores
+complete passports/logs/PNGs, including:
+
+- `stand-df9d9609-70bc-4eb6-a0e2-34974b305155`: menu, confirmed guard application, two fresh rendered frames;
+  attachment `Q7Hzo7sZfCK0GAM31iaI`.
+- `stand-84de506f-9463-4a31-8896-c7dbace4f0c6`: creative and survival schematic printing on a flat world, restart,
+  four reports with zero mismatches; a separate TFC terrain server saved its world, then the full client entered it
+  and captured the visible world; attachment `iUmO5ImVhN25wpPY7f3m`.
+
+The former negative terrain-print attempt correctly failed acceptance despite process exit 0 and skipped its child;
+this remains attached as evidence of fail-closed checks. Menu acceptance also checks Registrate guard, exact render
+markers and overlay absence. The TFC adapter creates `shaderpacks` for Euphoria's directory scan, disables the exact
+incompatible OptiCore/Sodium pair, and creates the first-run Voxy setting. RCON reads multipart responses before
+checking assertions; adapter cancellation/deadlines and early exits cannot silently pass.
+
+Verified platforms: Linux worker with the full pack; macOS sender and local adapter fixtures. Native Windows worker
+support is not accepted (#451). Full NeoForge external-network isolation while retaining required loopback is not
+accepted (#450); earlier Landlock/seccomp worker evidence does not establish that game-chain property. Distribution
+installation is explicit, not an automatic NeoForge installer. These boundaries do not block the tested Linux setup.
