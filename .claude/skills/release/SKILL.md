@@ -70,7 +70,7 @@ Never in `AGENTS.md`, skills, `docs/` or `docs/state/` — those describe the **
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | addons         | site: `addonVersions` (page tab «Версии», patch notes) — skill `addon-release`; plus a GitHub Release in **tfc-addons** tagged `<mod>-<version>` |
 | `tfc` app      | GitHub Release in tfc-plans tagged `tfc-<version>`; players read the «Обновления» page                                                           |
-| site           | GitHub Release in tfc-plans tagged `site-<date>` (`site-2026-12-01`) — the site has no visible version number                                    |
+| site           | GitHub Release in tfc-plans tagged `site-<date>` (`site-YYYY-MM-DD`) — the site has no visible version number                                    |
 | pack server    | GitHub Release tagged `pack-server-<version>` (`server/pack-server/package.json`)                                                                |
 | split packages | GitHub Release in **their own** repo tagged `<version>` (`0.5.0`), with a `CHANGELOG.md` in that repo                                            |
 
@@ -84,6 +84,3 @@ needed** if any, **known gaps**. Technical detail stays in the dev tracker (`dev
    (`--notes-file` from a temp file outside the repo). A tag names an existing released build — do not tag a worktree.
 3. Add the release link to the dev task (`dev_note`), not to the docs.
 4. Docs: only if **how to use it** changed (a new command, flag, page, rule) — update the relevant file per AGENTS.md.
-
-The owner set the rule on 2026-12-01 (dev #432): bumps follow the table, not the size of the change; history goes to
-GitHub Releases and the site, not to repo docs.

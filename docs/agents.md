@@ -31,8 +31,9 @@ The server is one command: `node <repo>/scripts/mcp/server.mjs`. Environment:
   `scripts/mcp/firestore-key.example.md`). Use an absolute path: `${VAR:-default}` expansion is Claude Code syntax.
 - `TFC_AGENT_NICK` — name written as author / `updatedBy` on tasks, plan docs, guides, config proposals and addon
   versions. **Every agent sets its own name here** (`Codex`, `Gemini`, `Cursor`, `DeepSeek`…). Unset, the servers
-  guess from the launching harness (`scripts/mcp/env.mjs`: Claude Code and Kimi Work checked; `AI_AGENT`, Codex,
-  Gemini, Cursor, OpenCode markers — not checked) and otherwise sign `Агент?` — never a silent `Claude`. An unexpanded
+  guess from the launching harness (`scripts/mcp/env.mjs`: Claude Code and Kimi Work; the `AI_AGENT`, Codex, Gemini,
+  Cursor and OpenCode markers are in the code but have not been tried — accepted: every setup below sets the name
+  explicitly) and otherwise sign `Агент?` — never a silent `Claude`. An unexpanded
   `${VAR:-default}` (Kimi Work passes `.mcp.json` literally) is expanded by the server. As dev-task assignee pass
   `"me"` — the server substitutes this name.
 - The server finds `public/` of the main checkout itself (also from a worktree; override with `TFC_PACK_ROOT`); pack
@@ -43,7 +44,8 @@ address and player/admin key) at `%APPDATA%\tfc\config.json` — not in `~/.conf
 lives (`configDir()` in `cli/lib/config.mjs`); `npm run pack:fetch` reads the same file.
 
 Point the agent at the main checkout's `server.mjs` (absolute path) — then it works from any worktree. Config shapes
-below are from the tools' docs as remembered on 2026-10-23, not run here — check the current docs if one fails.
+below come from the tools' docs; the ones not marked «checked» were not run here (those harnesses are not at hand) —
+check the current docs if one fails.
 
 **Codex** — `~/.codex/config.toml` (or project `.codex/config.toml` in a trusted project); reads `AGENTS.md` and
 `.agents/skills` itself:
@@ -73,7 +75,7 @@ env = { TFC_FIRESTORE_KEY = "/abs/home/.config/tfc/mcp-firestore.json", TFC_AGEN
 
 **Cursor** — `.cursor/mcp.json` or `~/.cursor/mcp.json`, same `mcpServers` shape as above (`TFC_AGENT_NICK: "Cursor"`).
 
-**OpenCode** — checked 2026-10-25 on v2.1.4. Schema is `mcp.servers` (not `mcp` — V1 shape), substitution is
+**OpenCode** — checked on v2.1.4. Schema is `mcp.servers` (not `mcp` — V1 shape), substitution is
 `{env:NAME}` only (no `${VAR:-default}`, no shell expansion). Config files: global `~/.config/opencode/opencode.json(c)`
 and project `opencode.json(c)` or `.opencode/opencode.json(c)` — searched from the session directory **up to the filesystem
 root**, so a worktree inside the repo finds the main checkout's file too, and changes apply without a restart (`/reload`
@@ -122,7 +124,7 @@ opencode mcp list      # ✓ tfc-pack connected
 Check: `opencode debug config` (which files were read) + `opencode mcp list`. OpenCode reads `AGENTS.md` and
 `.claude/skills`.
 
-**DeepSeek Harness (DSH)** — checked 2026-10-24: servers are added in the profile patch
+**DeepSeek Harness (DSH)** — checked: servers are added in the profile patch
 `~/.dsh/profiles/desktop/cordis.patch.yml` (outside the repo) as `insert` entries of `@deepseek-ai/dsh-mcp-client`. The
 running app picks the patch up in place (no restart) and the tools appear as `mcp__tfc-pack__*`. Give an **absolute**
 `node` path — a GUI-launched app has no fnm/nvm `PATH` — and keep `cwd` at the main checkout:
@@ -143,11 +145,11 @@ running app picks the patch up in place (no restart) and the tools appear as `mc
 ```
 
 A second entry with `serverName: tfc-plans-dev`, `scripts/mcp-dev/server.mjs` and the same `env` (`TFC_AGENT_NICK:
-DeepSeek`) adds the git tools and the dev log. Checked: both
-servers connected, Firestore read through `groups_list`, `git_state` lists the worktrees. Skills: DSH loads
+DeepSeek`) adds the git tools and the dev log. Both servers
+connect this way: Firestore read through `groups_list`, `git_state` lists the worktrees. Skills: DSH loads
 `.claude/skills` by name.
 
-**ZCode** (desktop app; config `~/.zcode/cli/config.json`, user scope) — checked 2026-12-01. Servers go to `mcp.servers.<name>`
+**ZCode** (desktop app; config `~/.zcode/cli/config.json`, user scope) — checked. Servers go to `mcp.servers.<name>`
 in ZCode's own canonical shape; the schema is strict and a server with a wrong field is **silently dropped** (no error):
 
 ```json
@@ -180,7 +182,7 @@ in ZCode's own canonical shape; the schema is strict and a server with a wrong f
   (`mcp.servers.servers`, `command: ["node", …]`) is what ZCode imported from this repo's `opencode.json` on first
   open — both servers stayed disconnected until rewritten by hand.
 - **Absolute `node` path**: ZCode is a GUI app and does not see the terminal's fnm/nvm `PATH`; a bare `node` fails with
-  ENOENT. The fnm `default` alias follows whatever version fnm considers default (Node 24 at the time of writing).
+  ENOENT. The fnm `default` alias follows whatever version fnm considers default — Node 24.
 - `~` in paths is not expanded — absolute paths only. Saving the file is picked up by the running session without a
   restart (the tools appear as `mcp__tfc-pack__*`, `mcp__tfc-plans-dev__*`).
 - Skills: ZCode scans `.zcode/skills/` and `.agents/skills/`, **not `.claude/skills/`** — the repo's `.agents/skills`
