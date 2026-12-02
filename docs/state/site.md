@@ -105,9 +105,15 @@ Part of [STATE.md](../STATE.md). Everything here is deployed. UI labels are quot
   clipboard paste, compression, progress/errors, download/delete, 25 MiB limit). Dev file ownership uses
   `taskId = dev:<id>` in the site file store (currently Firestore; tracker data stays in SQLite). New-task files
   upload after creation; deleting a task removes its files first, with file-list/upload readiness checks.
-- A dev task card can upload a ZIP as a report and link to `/dev/tasks/:task/reports/:file`; the `.report.zip`
-  suffix identifies the attachment. The site reads original paths, an image gallery and read-only text/code from the
-  archive in the browser; binary files can be downloaded individually.
+- The attachments of a dev task are one big field (`features/task-files`: `FileZone` + `TaskFiles`): drop a file
+  anywhere in it — images go to the gallery, the rest to the file list. A ZIP dropped there is renamed to
+  `*.report.zip` and opens in the report viewer `/dev/tasks/:task/reports/:file`; the `.report.zip` suffix identifies
+  the attachment. The site reads original paths, an image gallery and read-only text/code from the archive in the
+  browser; binary files can be downloaded individually.
+- The dev task window (`pages/dev/ui/DevTaskDialog`) keeps its logic in two hooks — `pages/dev/model`
+  `useDevTaskDialog.ts` (load, draft, save, checklist, notes) and `useDevTaskFiles.ts` (attachments). Fields: status,
+  kind, area and priority in one row, assignee and branch in the next. The footer holds «Удалить» and «Отменить
+  задачу» (status «Отменена» — the task stays in the closed list and can be brought back by the status field).
 - The links section in a dev task card starts collapsed and shows the number of links.
 - Dev task descriptions use the live Markdown editor with preview and inline task toggles; there are bug/addon
   description templates, editable checklist text with a progress count, and close protection for pending files and
