@@ -53,32 +53,8 @@ tfc_host=master@100.109.147.20
   separate port pairs.
 - AutoLab, its Docker containers and Ollama on `test1a` are outside the stand — accepted: other projects on that host.
 
-Legacy direct server setup without `TFC_STAND_PROFILE` (the configured queue uses the standalone package below):
-
-```bash
-tfc_ssh "$tfc_host" 'mkdir -p ~/tfc-stand/repo ~/.cache/tfc-plans/pack'
-git archive HEAD | tfc_ssh "$tfc_host" 'tar -xf - -C ~/tfc-stand/repo'   # fresh export dir if the revision removes files
-rsync -a --delete -e 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlias=192.168.0.101' \
-  ~/.cache/tfc-plans/pack/ "$tfc_host:.cache/tfc-plans/pack/"   # npm run pack:fetch on the Mac first for a newer snapshot
-tfc_ssh "$tfc_host" 'bash -se' <<'REMOTE'
-export JAVA_HOME="$HOME/.local/opt/tfc-stand/java"
-export PATH="$HOME/.local/opt/tfc-stand/node/bin:$PATH"
-cd ~/tfc-stand/repo
-npm ci --ignore-scripts --no-audit --no-fund
-cache="$HOME/.cache/tfc-plans"
-loader=$(node -p 'require(process.argv[1]).loader' "$cache/pack/.tfc-fetch.json")
-ram=$(mktemp -d /dev/shm/tfc-stand.XXXXXX)   # tmpfs staging: the HDD is slow on random reads
-trap 'rm -rf -- "$ram"' EXIT
-mkdir "$ram/stand"
-cp -a "$cache/pack" "$ram/pack"
-cp -a "$cache/stand/$loader" "$ram/stand/"
-TFC_PACK_CACHE="$ram/pack" TFC_STAND_DIR="$ram/stand" npm run stand -- --port 25617 --cmd list
-REMOTE
-```
-
-Copy any logs or worlds you need out of the run dir before the shell exits (the trap removes it). For an overlay or a
-replacement jar, copy it to a separate directory on the host and pass its remote path to `--overlay` / `--mod`. Use
-the output summary for KubeJS and startup diagnostics.
+For legacy direct runs without `TFC_STAND_PROFILE`, use `npm run stand` / `npm run client-stand` on a prepared host.
+The configured queue uses the standalone package below; it owns staging, ports and cleanup.
 
 ## Whole-pack server stand (`scripts/pack-stand.mjs`)
 
@@ -449,15 +425,14 @@ building, checking, freezing, submitting and judging an addon check in the full 
 ## Standalone package `@tfc/minecraft-stand`
 
 The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand).
-`@tfc/scripts` installs the public 0.6.1 release archive, pinned by npm integrity. The SDK has no npm dependencies,
-Firebase, Git or TFC configuration requirement. Job schema, capture/freeze/transfer, checks, lifecycle, local/SSH
-transport and worker queue are documented there. Distribution registration is explicit, not an automatic NeoForge installer.
+`@tfc/scripts` pins the public 0.6.2 archive by npm integrity. The SDK needs no npm dependencies, Firebase, Git or TFC
+configuration. Register distributions explicitly; contracts and installation are in its own docs.
 
 On test1a:
 
-- Installed read-only at `~/.local/lib/minecraft-stand/0.6.1-9c3080d5`; code identity
-  `9c3080d57048c587060f0bf70cb77d2ee1a1ce7ad184af63e5cf2093088ea28d`, archive SHA256
-  `4a27a0f1ab4856e94f2510db517ed2ee37aa1c9a0ea7754c5c0df3936fd1496b`.
+- Installed read-only at `~/.local/lib/minecraft-stand/0.6.2-63a9d267`; code identity
+  `63a9d2671817466e84335d010e98ac8165926d6c6eac1c5daff27cba661f36f6`, archive SHA256
+  `0ab3c6d0712c516f0feb69334ab6a01b2eb21dd2009c319e4c476b28ef462ce5`.
 - User service `minecraft-stand.service` owns `~/tfc-stand/standalone-430/v061/queue`; this is data, not a checkout.
   Node 24, Java 21 and Xvfb are registered explicitly. Do not copy/move an existing queue blindly: saved jobs contain
   absolute output paths. Preserve the path for history, or migrate every stored path while stopped. Only immutable
@@ -472,24 +447,24 @@ On test1a:
   Explicit `runtime=worktree` freezes only the TFC frontend; its external SDK stays pinned.
 
 On the sender, set `TFC_STAND_TARGET`, or create `~/.config/tfc/minecraft-stand-target.json`: local socket/store or SSH
-host, host-key options and absolute installed Node/SDK/socket/store paths. No pack token belongs in that target.
+host, host-key options and absolute installed Node/SDK/socket/store paths.
 `TFC_STAND_CACHE` overrides the sender cache. Restart MCP after updating its scripts. `stand-…` IDs route wait/log/cancel
-to the standalone transport; existing TFC IDs retain their original route. Both interfaces target the same worker.
+to the standalone transport; existing TFC IDs retain their original route.
 
 SDK updates are explicit: download/check the archive, install read-only, wait for an idle queue, select the matching
 profile/target and restart the service. Frontend updates use `stand_runtime update=true`, which refuses active work
 and protects the queue with its lock. Neither operation automatically publishes or replaces a release.
 
-Dev #430 contains the full TFC acceptance passports, logs and PNGs: two fresh menu frames; creative/survival schematic
-printing and restart with zero mismatches; server save and visible client entry into that TFC world. A negative
-printing run also demonstrates failed acceptance despite process exit 0. The optional `tfc-client` adapter applies
-Registrate guard and menu checks, handles the incompatible OptiCore/Sodium pair, creates the Euphoria `shaderpacks`
-directory and first-run Voxy setting. RCON checks complete multipart replies; deadlines/cancellation/early exits are
-part of acceptance.
+For plain world entry, readiness requires `TFC WORLD FRAME` after a completed world render, no screen/overlay and
+a loaded player/level. The adapter requires two fresh markers; login or a colourful loading screen cannot pass.
+`--load` bounds the interval from login to that visible-world marker.
 
-Support boundaries: Linux full-pack worker and macOS sender; native Windows worker support is not accepted (#451).
-Full NeoForge external-network isolation with required loopback is not accepted (#450); earlier Landlock/seccomp
-worker evidence does not establish that game-chain property. Automated provisioning is tracked in #460.
+Acceptance evidence is in dev #430. `tfc-client` applies Registrate guard, menu/world checks, the OptiCore/Sodium
+workaround, Euphoria's `shaderpacks` directory and Voxy settings. RCON reads multipart replies; deadlines, cancellation
+and early exits are checked.
+
+Support: Linux worker and macOS sender. Native Windows (#451) and full NeoForge external-network isolation with
+loopback (#450) are not accepted; earlier worker-only Landlock/seccomp evidence does not establish game isolation.
 
 ## Profiles that need a flag
 

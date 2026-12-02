@@ -441,12 +441,11 @@ reads. Site page — «Разработка» (`/dev`). Connection — the `tfc`
 ### Stand rules
 
 Tools: `addon_devserver`, `pack_devserver`, `pack_client`, `stand_submit`, `stand_wait`, `stand_log`,
-`stand_jobs`, `stand_runtime`, `addon_stand`. Commands, the host, the queue, scenes and chains in detail —
+`stand_jobs`, `stand_runtime`, `addon_stand`. Host, queue, scenes and chains —
 [state/stand.md](state/stand.md).
 
 - Queue: `stand_submit` returns the job id and queue place at once; `stand_wait` — one call until the result,
-  never poll the log (`stand_log` for a targeted read). An observation timeout only returns a cursor — it never
-  resubmits or cancels the job. A failed request with an unknown outcome must be reconciled against
+  never poll the log (`stand_log` for a targeted read). Observation timeouts return a cursor without resubmitting or cancelling. A failed request with an unknown outcome must be reconciled against
   `stand_jobs`, never bypassed by manual submission.
 - Verdicts: `addon_stand job=<id>` judges strictly — `SCENE END PASS`, frozen jars loaded, unexpected/expected
   fail lines, every shot a non-uniform PNG — and writes `verdict.json` + `evidence/`; `task=<dev id>` logs the
