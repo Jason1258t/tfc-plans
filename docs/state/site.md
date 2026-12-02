@@ -62,8 +62,7 @@ Part of [STATE.md](../STATE.md). Everything here is deployed. UI labels are quot
 - The header, favicon, welcome copy, generated KubeJS attribution, HTML metadata and Open Graph artwork use the
   public name **TFC Studio** and the modular blueprint sign. Desktop uses the full sign; narrow screens and favicons
   use the compact sign. Repository, Firebase, package and URL identifiers are intentionally unchanged; the README,
-  CLI, workspace package descriptions, MCP/server descriptions and addon source metadata use the same name, while
-  historical Superpowers specs/plans keep their existing names.
+  CLI, workspace package descriptions, MCP/server descriptions and addon source metadata use the same name.
 - Messengers cache the Open Graph image by URL (Telegram kept the old artwork even after `@WebpageBot` refreshed the
   text), so `og:image` carries `?v=N`: bump it whenever `public/og.png` changes.
 

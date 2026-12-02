@@ -82,5 +82,7 @@ needed** if any, **known gaps**. Technical detail stays in the dev tracker (`dev
 1. Version already bumped per the table above, changelog text written (`addon_version_put` for an addon).
 2. For a GitHub Release: the commit is on `main` and pushed → `gh release create <tag> --target main --title … --notes-file <file>`
    (`--notes-file` from a temp file outside the repo). A tag names an existing released build — do not tag a worktree.
+   **Publishing a GitHub Release needs the host's explicit «да» for that release** — a release is public the moment it
+   exists; drafting the notes needs no permission.
 3. Add the release link to the dev task (`dev_note`), not to the docs.
 4. Docs: only if **how to use it** changed (a new command, flag, page, rule) — update the relevant file per AGENTS.md.
