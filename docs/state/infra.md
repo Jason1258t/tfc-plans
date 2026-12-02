@@ -267,3 +267,6 @@ configuration, exact API and resource thresholds. Site dialog integration is out
 The worker prompt identifies the actual host and the colocated master-owned Minecraft Stand. The independent SDK
 source clone is `/var/lib/ocworker/agent/projects/minecraft-stand`, selectable as project `minecraft-stand`.
 Live stand access from the dedicated user is tracked in dev #468; code/fixture checks do not imply live acceptance.
+OpenCode may use a per-process HTTP CONNECT proxy from the protected `worker.env` (`HTTP_PROXY`, `HTTPS_PROXY`,
+`NO_PROXY`). Queue management and the host keep their normal routing. Proxy credentials are redacted from attempt
+logs. The configured NVIDIA model is MiniMax M3.1 Flash; provider/model availability is checked independently of login.
