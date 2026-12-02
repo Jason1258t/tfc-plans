@@ -14,6 +14,8 @@ interface Props {
   onAdd: (files: File[]) => void;
   /** Своё хранилище; без него — общее хранилище файлов сайта */
   source?: FileSource;
+  /** Кнопку добавления и перетаскивание берёт на себя родитель (FileZone) */
+  hidePicker?: boolean;
 }
 
 /** Картинка сетки: загруженная (в базе) или из черновика новой задачи */
@@ -30,7 +32,7 @@ function StoreGallery(props: Props) {
   return <GalleryView {...props} source={useStoreSource(props.taskId)} />;
 }
 
-function GalleryView({ taskId, pending, onRemovePending, onAdd, source }: Props & { source: FileSource }) {
+function GalleryView({ taskId, pending, onRemovePending, onAdd, source, hidePicker }: Props & { source: FileSource }) {
   const files = source.files;
   const uploads = useUploads(taskId).filter((u) => u.image);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -82,18 +84,28 @@ function GalleryView({ taskId, pending, onRemovePending, onAdd, source }: Props 
   return (
     <div
       className={cx(styles.gallery, dragging && styles.dragging)}
-      onDragOver={(e) => {
-        if (!e.dataTransfer.types.includes('Files')) return;
-        e.preventDefault();
-        setDragging(true);
-      }}
-      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setDragging(false);
-        if (e.dataTransfer.files.length) onAdd([...e.dataTransfer.files]);
-      }}
+      onDragOver={
+        hidePicker
+          ? undefined
+          : (e) => {
+              if (!e.dataTransfer.types.includes('Files')) return;
+              e.preventDefault();
+              setDragging(true);
+            }
+      }
+      onDragLeave={
+        hidePicker ? undefined : (e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragging(false)
+      }
+      onDrop={
+        hidePicker
+          ? undefined
+          : (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setDragging(false);
+              if (e.dataTransfer.files.length) onAdd([...e.dataTransfer.files]);
+            }
+      }
     >
       {hasAny && (
         <div className={styles.galleryGrid}>
@@ -124,22 +136,26 @@ function GalleryView({ taskId, pending, onRemovePending, onAdd, source }: Props 
           ))}
         </div>
       )}
-      <button type="button" className={styles.galleryAdd} onClick={() => inputRef.current?.click()}>
-        <ImagePlus size={15} />
-        {dragging ? 'Отпустите, чтобы добавить' : 'Добавить изображения'}
-        <span className="faint small hide-sm">или Ctrl+V — вставить скриншот</span>
-      </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        onChange={(e) => {
-          if (e.target.files) onAdd([...e.target.files]);
-          e.target.value = '';
-        }}
-      />
+      {!hidePicker && (
+        <>
+          <button type="button" className={styles.galleryAdd} onClick={() => inputRef.current?.click()}>
+            <ImagePlus size={15} />
+            {dragging ? 'Отпустите, чтобы добавить' : 'Добавить изображения'}
+            <span className="faint small hide-sm">или Ctrl+V — вставить скриншот</span>
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files) onAdd([...e.target.files]);
+              e.target.value = '';
+            }}
+          />
+        </>
+      )}
       {open >= 0 && (
         <Lightbox
           shots={shots}
