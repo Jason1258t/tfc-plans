@@ -281,8 +281,8 @@ Support: Linux worker and macOS sender. Native Windows is #451.
 
 ### Game-chain network isolation (netns, `scripts/stand-netns.mjs`)
 
-Network isolation uses a second SDK worker on `test1a` (evidence in #450). Accepted: the production service
-retains its existing network until deliberately switched. `bwrap --unshare-net` isolates the game chain: `lo` is the
+The production SDK worker on `test1a` isolates game execution by default; the TFC frontend and input preparation
+keep host networking. The production profile requires per-run inside/outside evidence (dev #479). `bwrap --unshare-net` isolates the game chain: `lo` is the
 only interface (bwrap raises it itself), no routes outside loopback, external TCP and DNS fail, loopback TCP (RCON, server, client) works; unix
 sockets (queue, X11) are unaffected. Why bwrap: Ubuntu strips capabilities from children of unprivileged user
 namespaces (`apparmor_restrict_unprivileged_userns=1`) — a bare `unshare -n` fails, and the user manager silently

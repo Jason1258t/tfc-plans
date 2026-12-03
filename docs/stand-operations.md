@@ -118,9 +118,29 @@ explicit SDK updates. TFC frontend updates are separate: see [Frontend update an
 
 ## Isolated network worker
 
-`node scripts/stand-netns.mjs worker --proof <file> -- <cmd>` re-runs `<cmd>` under bwrap, appends the probe
-(interfaces, routes, external TCP, DNS, loopback; fail → exit 86) and stays the parent. Setup: `systemd-run --user --unit=minecraft-stand-netns` on `~/tfc-stand/standalone-450/netns/` (own
-queue/socket/output, same runner identity and CAS store) + a frontend copy (own `TFC_STAND_QUEUE`,
-`TFC_STAND_PROFILE=<netns profile>`, `serve --no-print --no-pull`); the profile freezes into each job at `add` — fix
-it before submitting. Evidence per run: the inside probe, an outside check of the live game process
-(`/proc/<pid>/ns/net` differs from the host, `net/dev` = lo), SDK passports and logs.
+The production `minecraft-stand.service` starts under `bwrap --unshare-net` through
+`~/.local/lib/tfc-stand-netns/stand-netns.mjs`. The service drop-in
+`~/.config/systemd/user/minecraft-stand.service.d/network.conf` replaces only `ExecStart`; the pinned SDK release,
+queue, CAS store and Unix socket stay the same. Update the wrapper and its sibling `stand-network-evidence.mjs`
+from clean shipped `main`, never from an agent worktree. Restart only with both the TFC queue/current and SDK queue
+idle; a queued SDK job is also busy. `ExecStartPre` recovery remains outside the namespace.
+
+The default applies to the **game executor**: only loopback is available for RCON and local server/client traffic.
+The TFC frontend, snapshot/CAS transfer and distribution registration keep host networking. Tests that actually
+require an external service need a separately selected networked worker; a failed isolation probe must never cause
+an automatic networked retry. Global firewall, Tailscale, Docker and other host services are unchanged.
+
+`node scripts/stand-netns.mjs worker --proof <file> -- <cmd>` checks interfaces, routes, external TCP, DNS and
+loopback before starting `<cmd>` (failure → exit 86). The stable production proof is
+`~/tfc-stand/standalone-430/v061/proof/netns-proof.txt` plus its `.json` sidecar. The outside parent samples its live
+Java descendants every 500 ms, checks `/proc/<pid>/ns/net` differs from the host and matches the inside probe, and
+checks interfaces and IPv4/IPv6 routes are loopback-only. A violation or observation error stops the worker.
+
+Each SDK result directory receives `network-isolation.json` with the inside probe and outside Java observations.
+It is copied into TFC results alongside the unmodified SDK passport and logs. The production TFC profile has
+`networkIsolation: "required"`: absent/invalid evidence (including no observed Java) fails TFC acceptance, rather
+than claiming an isolated run. Very short JVM processes may finish between samples; these are not accepted without
+an observation. This is network isolation, not filesystem or Unix-socket isolation.
+
+The temporary `minecraft-stand-netns.service` from the acceptance setup is stopped; its
+`~/tfc-stand/standalone-450/netns/` queue and proof remain as archived evidence, not an active spare executor.
