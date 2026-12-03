@@ -137,6 +137,8 @@ Java descendants every 500 ms, checks `/proc/<pid>/ns/net` differs from the host
 checks interfaces and IPv4/IPv6 routes are loopback-only. A violation or observation error stops the worker.
 
 Each SDK result directory receives `network-isolation.json` with the inside probe and outside Java observations.
+Observations accumulate across steps of the same SDK run, including gaps without a live JVM; recovery attempts
+keep separate evidence files.
 It is copied into TFC results alongside the unmodified SDK passport and logs. The production TFC profile has
 `networkIsolation: "required"`: absent/invalid evidence (including no observed Java) fails TFC acceptance, rather
 than claiming an isolated run. Very short JVM processes may finish between samples; these are not accepted without
