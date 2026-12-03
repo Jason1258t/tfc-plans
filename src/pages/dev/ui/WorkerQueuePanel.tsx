@@ -1,9 +1,11 @@
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNick } from '@/entities/user';
-import { timeAgo } from '@/shared/lib';
+import { cx, timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Tag } from '@/shared/ui';
-import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
+import { AREAS, devApi, KINDS, label, type DevTask, type WorkerSnapshot } from '../model/api';
+import { fmtCount, fmtGiB, fmtSince, fmtTokens, RESOURCE_MODE } from '../model/workerFormat';
+import { useWorkerSnapshot, workerStale } from '../model/useWorkerSnapshot';
 import styles from './WorkerQueuePanel.module.css';
 
 interface Props {
@@ -14,14 +16,26 @@ interface Props {
   onOpen: (id: number) => void;
 }
 
+const OUTCOME: Record<string, string> = { completed: 'готово', failed: 'сбой', cancelled: 'отменена' };
+
+/** Название задачи для снимка: в нём только номера, заголовки берём из загруженного списка */
+const useTitles = (tasks: DevTask[]) => {
+  const titles = useMemo(() => new Map(tasks.map((t) => [t.id, t.title])), [tasks]);
+  return (devId: number) => `#${devId}${titles.get(devId) ? ` ${titles.get(devId)}` : ''}`;
+};
+
 /**
  * Панель очереди воркера: все queued-задачи трекера в порядке выполнения. Порядок хранит сервер
  * (queued_at), ↑/↓ пересортировывают его целиком, воркер забирает задачи по этому порядку — сверху вниз.
+ * Рядом — живой снимок воркера (он публикует его на сервер сборки): текущая задача с прогрессом попытки,
+ * ждущие записи, недавние попытки, ресурсы и пауза.
  */
 export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   const nick = useNick();
+  const { snapshot, loaded } = useWorkerSnapshot();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const title = useTitles(tasks);
 
   const queue = useMemo(
     () =>
@@ -52,6 +66,8 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
 
   return (
     <div>
+      {snapshot ? <WorkerStatus snapshot={snapshot} title={title} onOpen={onOpen} /> : null}
+      {!snapshot && loaded && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
       <p className={styles.hint} role="status">
         Порядок выполнения: воркер берёт задачи сверху вниз. Снять с очереди — «Надо», задача вернётся в общий список.
       </p>
@@ -104,5 +120,92 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         </ul>
       )}
     </div>
+  );
+}
+
+/** Живой снимок воркера: свежесть, текущая задача с прогрессом попытки, ждущие, недавние, ресурсы */
+function WorkerStatus({
+  snapshot,
+  title,
+  onOpen,
+}: {
+  snapshot: WorkerSnapshot;
+  title: (devId: number) => string;
+  onOpen: (id: number) => void;
+}) {
+  const stale = workerStale(snapshot);
+  const { resources, current, waiting, history } = snapshot;
+  const tokens = fmtTokens(current?.progress?.tokens);
+  const tools = fmtCount(current?.progress?.toolCalls);
+  const running = fmtSince(current?.startedAt);
+  return (
+    <section className={cx(styles.snapshot, stale && styles.stale)} aria-label="Состояние воркера">
+      <p className={styles.snapshotHead}>
+        <b>Воркер</b>
+        {snapshot.host && <span>на {snapshot.host}</span>}
+        <span className={stale ? styles.noLink : styles.fresh}>
+          {stale ? `нет связи, снимок ${timeAgo(snapshot.publishedAt)}` : `снимок ${timeAgo(snapshot.publishedAt)}`}
+        </span>
+        {snapshot.paused && <Tag>Пауза — новые задачи не запускаются</Tag>}
+        {snapshot.model && (
+          <span className={styles.muted}>
+            модель {snapshot.model}
+            {snapshot.modelReady === false ? ' — ключ недоступен' : snapshot.modelReady ? '' : ' — не проверена'}
+          </span>
+        )}
+      </p>
+      {snapshot.error && <p className={styles.workerError}>Ошибка воркера: {snapshot.error}</p>}
+      {resources && (
+        <p className={styles.line}>
+          Ресурсы: {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
+          {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
+          {resources.minecraft ? ' · идёт Minecraft' : ''}
+        </p>
+      )}
+      {current ? (
+        <p className={styles.line}>
+          Выполняет{' '}
+          <button className={styles.ref} onClick={() => onOpen(current.devId)}>
+            {title(current.devId)}
+          </button>
+          {current.attempt && ` · попытка ${current.attempt.number}`}
+          {running && `, ${running}`}
+          {tokens && ` · токены ${tokens}`}
+          {tools && ` · вызовы инструментов: ${tools}`}
+        </p>
+      ) : (
+        <p className={styles.line}>Сейчас ничего не выполняет.</p>
+      )}
+      {!!waiting?.length && (
+        <p className={styles.line}>
+          Ждут:{' '}
+          {waiting.map((w, i) => (
+            <span key={w.queueId}>
+              {i > 0 && ', '}
+              <button className={styles.ref} onClick={() => onOpen(w.devId)}>
+                #{w.devId}
+              </button>
+              {w.status === 'blocked' ? ' (ждёт ресурсов)' : ''}
+            </span>
+          ))}
+        </p>
+      )}
+      {!!history?.length && (
+        <p className={styles.line}>
+          Недавние попытки:{' '}
+          {history.slice(0, 5).map((h, i) => (
+            <span key={`${h.queueId}-${h.number}`}>
+              {i > 0 && ' · '}
+              <button className={styles.ref} onClick={() => onOpen(h.devId)}>
+                #{h.devId}
+              </button>{' '}
+              — {OUTCOME[h.outcome] ?? h.outcome}
+              {h.error ? ` (${h.error.slice(0, 60)})` : ''}
+              {h.finishedAt ? `, ${timeAgo(h.finishedAt)}` : ''}
+            </span>
+          ))}
+        </p>
+      )}
+    </section>
   );
 }

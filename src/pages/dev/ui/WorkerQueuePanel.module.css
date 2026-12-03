@@ -8,6 +8,68 @@
   color: var(--text-3);
 }
 
+/* Живой снимок воркера над списком очереди */
+.snapshot {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.snapshot.stale {
+  opacity: 0.75;
+}
+
+.snapshotHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.fresh {
+  color: var(--text-3);
+}
+
+.noLink {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--text-3);
+}
+
+.workerError {
+  margin: 0;
+  color: var(--danger);
+}
+
+.line {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.ref {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ref:hover {
+  text-decoration: underline;
+}
+
 .list {
   list-style: none;
   margin: 0;
