@@ -16,9 +16,9 @@ Main folder: `MAIN=/Users/ivan/vscodeProjects/tfc-taskmanager` (always on `main`
 - **Dev server started from this worktree is stopped** (Claude: `preview_stop`; otherwise kill the `vite` process
   whose cwd is the worktree). A running Vite recreates `node_modules/.vite` while the worktree is being deleted, and
   the worktree removal fails with «Directory not empty».
-- Checks relevant to the change passed: `npx tsc -b` (TS), `npm run lint` (oxlint, zero errors), `prettier --check`
-  on changed files (`npx prettier --write <files>` to fix). The `ship` tool runs `oxlint` + `prettier --check` on the branch changed
-  files and refuses on failure.
+- `npm run check -- --base main` passed (the shared CI suite, including documentation budgets and types).
+  Format changed files with `npx prettier --write <files>` first. Both `commit` and `ship` refuse on check failures.
+  Merge current main into the worktree before shipping; the gate refuses a stale branch.
 - Addon changes (`tools/` submodule, repo tfc-addons): committed and pushed **there** and on its `origin/main` before
   shipping here; the `ship` tool checks the `tools` pointer and refuses otherwise. After the merge it updates
   `tools/` in the main folder (`git submodule update --init tools`).

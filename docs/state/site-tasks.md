@@ -4,11 +4,19 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 
 ## Dev section improvements
 
+- The worker queue has its own tab «Очередь воркера» (`?section=queue`, `ui/WorkerQueuePanel`): every `queued`
+  task in execution order — the order is the server's `queued_at`, ↑/↓ buttons send the full new order to
+  `POST /dev/queue`, each row offers «Снять с очереди» (back to `todo`). The autonomous OpenCode Worker pulls
+  tasks in this order; a task is put into the queue by the «Передать воркеру» button in the task card.
 - Game reports (`tfc report`) live in `/dev` tabs «Краш-репорты» · «Логи» (`?section=crash|log`); old report links
   redirect, stored files and report ids are unchanged. CLI/MCP generate `/dev?report=…` links. The tabs read
   players' reports from the pack server (`pages/dev/model/reports.ts`: list on mount and on focus, download with
   size check, delete) — `/dev` does not subscribe to Firestore `files`; «Файлы» does not list report docs
   (`report.kind`).
+- Stand reports have their own tab «Отчёты стенда» (`?section=stand`): name, time, author, decision summary,
+  acceptance verdict and ZIP download with logs, frames and scenario scripts. Search includes the decision and job ID;
+  report links select and highlight their row. This is a downloaded copy of the worker catalogue, refreshed automatically;
+  rows offer copying the link and downloading the archive. Reports use the pack server, without Firestore reads.
 - `/dev` attachments live on the pack server: `features/task-files` gallery and list take a `FileSource` (default:
   the Firestore store for players' tasks), `pages/dev/model/files.ts` uploads (XHR progress, SHA256), reads with
   size/hash check, downloads and deletes; files come with the task, limit 50 MiB. No global Firestore `files`

@@ -1,4 +1,4 @@
-import { Ban, FileText, Plus, Trash2 } from 'lucide-react';
+import { Ban, Bot, FileText, Plus, Trash2, Undo2 } from 'lucide-react';
 import { useEffect, useState, type ClipboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { toggleTaskLine } from '@/components/Markdown';
@@ -18,10 +18,13 @@ import {
   type DevNote,
   type DevStatus,
   type DevTask,
+  type WorkerSnapshot,
 } from '../../model/api';
+import { fmtCount, fmtDuration, fmtSince, fmtTokens } from '../../model/workerFormat';
 import { isDevReport, reportTitle } from '../../model/reportArchive';
 import { useDevTaskDialog } from '../../model/useDevTaskDialog';
 import { useDevTaskFiles } from '../../model/useDevTaskFiles';
+import { useWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
 import { DevPriority } from '../DevPriority';
 import { DevProgress } from '../DevProgress';
 import { CopyRef } from '../CopyRef';
@@ -68,6 +71,7 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
     files: task.full?.files,
     onFiles: task.patchFiles,
   });
+  const { snapshot } = useWorkerSnapshot();
 
   const isNew = id === null;
   const t = task.full?.task;
@@ -148,6 +152,14 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
     if (saved) onSaved(saved, false);
   };
 
+  /** В очередь воркера и обратно; правки полей черновика при этом не пропадают */
+  const queue = async () => {
+    if (!t) return;
+    const saved = await task.queue(t.status === 'queued' ? 'todo' : 'queued');
+    if (saved) onSaved(saved, false);
+  };
+  const queueAvailable = t && ['backlog', 'todo', 'queued'].includes(t.status);
+
   const newDoc = async () => {
     const docId = await task.newDoc();
     if (docId) onOpenRef(`doc:${docId}`);
@@ -186,7 +198,26 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
       wide
       onClose={() => !task.busy && (!unsaved || confirm('Закрыть без сохранения изменений?')) && onClose()}
       title={title}
-      actions={t && <CopyRef task={t} label />}
+      actions={
+        t && (
+          <>
+            {queueAvailable && (
+              <Button size="sm" variant="ghost" onClick={queue} disabled={task.busy || task.stale}>
+                {t.status === 'queued' ? (
+                  <>
+                    <Undo2 size={14} /> Снять с очереди
+                  </>
+                ) : (
+                  <>
+                    <Bot size={14} /> Передать воркеру
+                  </>
+                )}
+              </Button>
+            )}
+            <CopyRef task={t} label />
+          </>
+        )
+      }
       footer={
         <>
           {t && (
@@ -328,6 +359,8 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
               />
             </label>
           </div>
+
+          {id !== null && snapshot && <WorkerStateLine snapshot={snapshot} taskId={id} status={draft.status} />}
 
           <section>
             {id === null && overLimit <= 0 && (
@@ -631,4 +664,57 @@ function statusText(s: string): string {
     .split(' → ')
     .map((v) => STATUSES.find((x) => x.value === v)?.label ?? v)
     .join(' → ');
+}
+
+const OUTCOME: Record<string, string> = { completed: 'готово', failed: 'сбой', cancelled: 'отменена' };
+
+/**
+ * Состояние задачи у воркера — по живому снимку (воркер публикует его на сервер сборки раз в несколько секунд).
+ * Показывается, только если снимок упоминает задачу или задача стоит в очереди: остальным карточкам блок
+ * не загромождает. Устаревший снимок — с пометкой «нет связи».
+ */
+function WorkerStateLine({
+  snapshot,
+  taskId,
+  status,
+}: {
+  snapshot: WorkerSnapshot;
+  taskId: number;
+  status: DevStatus;
+}) {
+  const mentioned =
+    snapshot.current?.devId === taskId ||
+    snapshot.waiting?.some((w) => w.devId === taskId) ||
+    snapshot.history?.some((h) => h.devId === taskId);
+  if (status !== 'queued' && !mentioned) return null;
+  const stale = workerStale(snapshot);
+  const parts: string[] = [];
+  const current = snapshot.current?.devId === taskId ? snapshot.current : null;
+  if (current) {
+    parts.push(`выполняет, попытка ${current.attempt?.number ?? '?'}`);
+    const dur = current.attempt?.activeMs ? fmtDuration(current.attempt.activeMs) : fmtSince(current.startedAt);
+    if (dur) parts.push(dur);
+    const tokens = fmtTokens(current.progress?.tokens);
+    if (tokens) parts.push(`токены ${tokens}`);
+    const tools = fmtCount(current.progress?.toolCalls);
+    if (tools) parts.push(`вызовы инструментов: ${tools}`);
+  } else if (snapshot.waiting?.some((w) => w.devId === taskId)) {
+    parts.push('ждёт в очереди воркера');
+  } else {
+    const last = snapshot.history?.find((h) => h.devId === taskId);
+    if (last) {
+      parts.push(`последняя попытка ${last.number} — ${OUTCOME[last.outcome] ?? last.outcome}`);
+      if (last.error) parts.push(last.error.slice(0, 80));
+      else if (last.finishedAt) parts.push(timeAgo(last.finishedAt));
+    } else if (status === 'queued') {
+      parts.push('ещё не забрал задачу из очереди');
+    }
+  }
+  if (!parts.length) return null;
+  return (
+    <p className={cx(styles.workerState, stale && styles.workerStale)}>
+      Воркер: {parts.join(' · ')}
+      {stale && ` (нет связи с воркером, снимок ${timeAgo(snapshot.publishedAt)})`}
+    </p>
+  );
 }

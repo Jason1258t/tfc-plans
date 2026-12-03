@@ -281,7 +281,20 @@ while enqueue and cancellation remain available. Agent sessions use the project'
 and site deployment. Missing deployment tools/access produce a linked dev task naming the source commit/artifact,
 destination, commands and verification. Cancellation stops the entire process cgroup, archives changes and commits,
 then removes its worktree. See [worker operations](../../server/opencode-worker/README.md) for installation,
-configuration, exact API and resource thresholds. Site dialog integration is outside this version.
+configuration, exact API and resource thresholds.
+The queue itself lives in the dev tracker: a dev task in status `queued` («В очереди воркера», assignee — the
+worker nick) waits for the worker; the site's task dialog puts tasks in and out of the queue («Передать
+воркеру»), and the «Очередь воркера» tab shows the queue in execution order with ↑/↓ re-sorting (`queued_at`,
+`POST /dev/queue`). The worker pulls queued tasks itself (the tracker is the source of truth; sync every
+`trackerPollMs`, project — `pullProject`, default the `workflowRepo` one, in queue order) and reports back:
+launch marks `doing`, removal from the queue and a failure
+before the agent started return the task to `todo` with a journal note, a failure or cancel after the agent
+started leaves the status with a journal note only. `ocw add` marks through the tracker first (a refusal, e.g.
+a task already being worked on, rejects the enqueue); `retry` re-queues through the tracker too.
+The worker also publishes a live snapshot to the build server (`PUT /dev/worker`, stored in the tracker SQLite):
+the current task with attempt progress (`progress.json` — session, tokens from `step-finish`, tool calls),
+waiting entries, recent attempts, resources and pause. The «Очередь воркера» tab and the task dialog read it
+from the build server; the site never reaches the worker directly.
 The worker prompt identifies the actual host and the colocated master-owned Minecraft Stand. The independent SDK
 source clone is `/var/lib/ocworker/agent/projects/minecraft-stand`, selectable as project `minecraft-stand`.
 Live stand access from the dedicated user is tracked in dev #468; code/fixture checks do not imply live acceptance.

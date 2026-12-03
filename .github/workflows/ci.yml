@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 jobs:
-  lint:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,36 +17,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Lint (oxlint)
-        run: npx oxlint src scripts packages cli server
-      - name: Stand smoke (без Minecraft и SSH)
-        run: npm run stand:smoke
-      - name: Media smoke (файловый API на локальном сервере)
-        run: npm run media:smoke
-      - name: Worker smoke (выбор модели NVIDIA по локальному каталогу)
-        run: npm run worker:smoke
-      - name: Types (tsc)
-        run: npx tsc -b
-      - name: Layer boundaries (FSD)
-        run: node scripts/ui/boundaries.mjs
-      - name: Package boundaries (@tfc/*)
-        run: node scripts/repo-boundaries.mjs
-      - name: Subagents (definitions valid, copies in sync)
-        run: node scripts/agents-sync.mjs --check
-      - name: Agent docs (size ratchet)
-        run: node scripts/agent-docs-report.mjs --ci
-      - name: Format check (changed files)
+      - name: Проверки проекта (те же, что до commit, push и deploy)
+        env:
+          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ -n "${{ github.event.pull_request.base.sha }}" ]; then
-            BASE="${{ github.event.pull_request.base.sha }}"
-          else
-            BASE="$(git rev-parse HEAD~1)"
+          if [ -z "$CHECK_BASE" ] || [[ "$CHECK_BASE" =~ ^0+$ ]]; then
+            CHECK_BASE="$(git rev-list --max-parents=0 HEAD)"
           fi
-          FILES=$(git diff --name-only --diff-filter=d "$BASE" HEAD | grep -E "\.(ts|tsx|js|jsx|mjs|cjs|css|json|md|yaml|yml)$" | grep -v "^package-lock.json$" || true)
-          if [ -n "$FILES" ]; then
-            echo "Changed (format-relevant):"
-            echo "$FILES"
-            npx prettier --check $FILES
-          else
-            echo "No format-relevant files changed."
-          fi
+          npm run check -- --base "$CHECK_BASE"

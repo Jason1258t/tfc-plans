@@ -8,6 +8,8 @@ import { Button, ErrorBox, Search, Segmented, Select, Tag } from '@/shared/ui';
 import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
 import { useDevTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
+import { DevStandReports } from '../ui/DevStandReports';
+import { WorkerQueuePanel } from '../ui/WorkerQueuePanel';
 import { CopyRef } from '../ui/CopyRef';
 import { DevDocDialog } from '../ui/DevDocDialog';
 import { DevTaskDialog } from '../ui/DevTaskDialog';
@@ -23,15 +25,17 @@ import styles from './DevPage.module.css';
 
 type View = 'open' | 'doing' | 'closed' | 'all';
 const VIEWS: Record<View, DevStatus[] | null> = {
-  open: ['backlog', 'todo', 'doing', 'review'],
+  open: ['backlog', 'todo', 'queued', 'doing', 'review'],
   doing: ['doing', 'review'],
   closed: ['done', 'dropped'],
   all: null,
 };
-const RANK: Record<DevStatus, number> = { doing: 0, review: 1, todo: 2, backlog: 3, done: 4, dropped: 5 };
+// В очереди воркера — после «Надо»: задача уже пристроена, но по ней ещё никто не работает
+const RANK: Record<DevStatus, number> = { doing: 0, review: 1, todo: 2, queued: 3, backlog: 4, done: 5, dropped: 6 };
 const STATUS_CLASS: Record<DevStatus, string | undefined> = {
   backlog: undefined,
   todo: undefined,
+  queued: styles.queued,
   doing: styles.doing,
   review: styles.review,
   done: styles.done,
@@ -50,9 +54,13 @@ export function DevPage() {
   const section =
     params.get('section') === 'log'
       ? 'log'
-      : params.get('section') === 'crash' || params.has('report')
-        ? 'crash'
-        : 'tasks';
+      : params.get('section') === 'stand'
+        ? 'stand'
+        : params.get('section') === 'queue'
+          ? 'queue'
+          : params.get('section') === 'crash' || params.has('report')
+            ? 'crash'
+            : 'tasks';
   const open = params.get('task');
   const setOpen = (id: number | 'new' | null) =>
     setParams(
@@ -177,11 +185,17 @@ export function DevPage() {
         onChange={(value) => setParams(value === 'tasks' ? {} : { section: value })}
         options={[
           { value: 'tasks', label: 'Задачи' },
+          { value: 'queue', label: 'Очередь воркера' },
           { value: 'crash', label: 'Краш-репорты' },
           { value: 'log', label: 'Логи' },
+          { value: 'stand', label: 'Отчёты стенда' },
         ]}
       />
-      {section !== 'tasks' ? (
+      {section === 'stand' ? (
+        <DevStandReports focusId={params.get('report')} />
+      ) : section === 'queue' ? (
+        <WorkerQueuePanel tasks={tasks ?? []} onChanged={() => void reload()} onOpen={(id) => setOpen(id)} />
+      ) : section !== 'tasks' ? (
         <DevReports
           kind={section}
           focusId={params.get('report')}
@@ -330,7 +344,12 @@ function DevRow({ task: t, quiet, onOpen }: { task: DevTask; quiet?: boolean; on
         onClick={onOpen}
       >
         <span className={styles.num}>#{t.id}</span>
-        {!quiet && <span className={cx(styles.status, STATUS_CLASS[t.status])}>{label(STATUSES, t.status)}</span>}
+        {!quiet && (
+          // Колонка статуса узкая: длинное «В очереди воркера» здесь сокращаем, целиком — в карточке
+          <span className={cx(styles.status, STATUS_CLASS[t.status])}>
+            {t.status === 'queued' ? 'В очереди' : label(STATUSES, t.status)}
+          </span>
+        )}
         <span className={styles.title}>
           <DevPriority value={t.priority} />
           {t.title}
