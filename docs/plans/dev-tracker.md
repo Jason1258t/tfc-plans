@@ -25,7 +25,10 @@ subscription to the whole `tasks` collection burn the 50k reads/day free tier (i
   Status `queued` («В очереди воркера») — the task waits for the autonomous OpenCode Worker: set from `backlog`/`todo`,
   assignee becomes the worker nick (`DEV_WORKER_NICK`, default `OpenCode`; another agent's `dev_start` gets 409),
   leaving `queued` without an explicit assignee clears it. The worker pulls its queue itself — the pack server
-  never connects to the worker.
+  never connects to the worker. Queue order is `queued_at` (stamped on entering `queued`): `GET
+/dev/tasks?status=queued&order=queue` returns tasks in execution order, `POST /dev/queue {ids}` (full list,
+  all queued) re-sorts — the site's «Очередь воркера» tab drives it; re-queued tasks go to the end. The worker
+  pulls in this order.
 - `notes`: work log entries per task (author, kind `note|status|report`, text, time) — append-only, no revision.
 - `docs`: plan docs (title, markdown, optional task, `rev`, `legacy`).
 - Writes with `baseRev` refuse with 409 when the record changed. A status change writes a `status` note itself.

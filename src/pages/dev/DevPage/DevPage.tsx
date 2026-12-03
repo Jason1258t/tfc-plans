@@ -9,6 +9,7 @@ import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } f
 import { useDevTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
+import { WorkerQueuePanel } from '../ui/WorkerQueuePanel';
 import { CopyRef } from '../ui/CopyRef';
 import { DevDocDialog } from '../ui/DevDocDialog';
 import { DevTaskDialog } from '../ui/DevTaskDialog';
@@ -55,9 +56,11 @@ export function DevPage() {
       ? 'log'
       : params.get('section') === 'stand'
         ? 'stand'
-        : params.get('section') === 'crash' || params.has('report')
-          ? 'crash'
-          : 'tasks';
+        : params.get('section') === 'queue'
+          ? 'queue'
+          : params.get('section') === 'crash' || params.has('report')
+            ? 'crash'
+            : 'tasks';
   const open = params.get('task');
   const setOpen = (id: number | 'new' | null) =>
     setParams(
@@ -182,6 +185,7 @@ export function DevPage() {
         onChange={(value) => setParams(value === 'tasks' ? {} : { section: value })}
         options={[
           { value: 'tasks', label: 'Задачи' },
+          { value: 'queue', label: 'Очередь воркера' },
           { value: 'crash', label: 'Краш-репорты' },
           { value: 'log', label: 'Логи' },
           { value: 'stand', label: 'Отчёты стенда' },
@@ -189,6 +193,8 @@ export function DevPage() {
       />
       {section === 'stand' ? (
         <DevStandReports focusId={params.get('report')} />
+      ) : section === 'queue' ? (
+        <WorkerQueuePanel tasks={tasks ?? []} onChanged={() => void reload()} onOpen={(id) => setOpen(id)} />
       ) : section !== 'tasks' ? (
         <DevReports
           kind={section}

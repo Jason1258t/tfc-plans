@@ -283,9 +283,11 @@ destination, commands and verification. Cancellation stops the entire process cg
 then removes its worktree. See [worker operations](../../server/opencode-worker/README.md) for installation,
 configuration, exact API and resource thresholds.
 The queue itself lives in the dev tracker: a dev task in status `queued` («В очереди воркера», assignee — the
-worker nick) waits for the worker; the site's task dialog puts tasks in and out of the queue. The worker pulls
-queued tasks itself (the tracker is the source of truth; sync every `trackerPollMs`, project — `pullProject`,
-default the `workflowRepo` one) and reports back: launch marks `doing`, removal from the queue and a failure
+worker nick) waits for the worker; the site's task dialog puts tasks in and out of the queue («Передать
+воркеру»), and the «Очередь воркера» tab shows the queue in execution order with ↑/↓ re-sorting (`queued_at`,
+`POST /dev/queue`). The worker pulls queued tasks itself (the tracker is the source of truth; sync every
+`trackerPollMs`, project — `pullProject`, default the `workflowRepo` one, in queue order) and reports back:
+launch marks `doing`, removal from the queue and a failure
 before the agent started return the task to `todo` with a journal note, a failure or cancel after the agent
 started leaves the status with a journal note only. `ocw add` marks through the tracker first (a refusal, e.g.
 a task already being worked on, rejects the enqueue); `retry` re-queues through the tracker too.
