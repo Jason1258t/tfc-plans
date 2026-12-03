@@ -4,6 +4,10 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 
 ## Dev section improvements
 
+- The worker queue has its own tab «Очередь воркера» (`?section=queue`, `ui/WorkerQueuePanel`): every `queued`
+  task in execution order — the order is the server's `queued_at`, ↑/↓ buttons send the full new order to
+  `POST /dev/queue`, each row offers «Снять с очереди» (back to `todo`). The autonomous OpenCode Worker pulls
+  tasks in this order; a task is put into the queue by the «Передать воркеру» button in the task card.
 - Game reports (`tfc report`) live in `/dev` tabs «Краш-репорты» · «Логи» (`?section=crash|log`); old report links
   redirect, stored files and report ids are unchanged. CLI/MCP generate `/dev?report=…` links. The tabs read
   players' reports from the pack server (`pages/dev/model/reports.ts`: list on mount and on focus, download with

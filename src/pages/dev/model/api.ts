@@ -46,6 +46,8 @@ export interface DevTask {
   createdAt: number;
   updatedAt: number;
   doneAt: number | null;
+  /** Момент постановки в очередь воркера — позиция в очереди (панель «Очередь воркера» пересортировывает) */
+  queuedAt?: number | null;
   rev: number;
   /** только в списке */
   notes?: number;
@@ -216,6 +218,8 @@ export const devApi = {
       return result;
     }),
   note: (id: number, text: string, by: string) => call<DevTaskFull>('POST', `tasks/${id}/notes`, { text, by }),
+  /** Порядок очереди воркера: полный список queued-задач, первая — выполняется следующей */
+  reorderQueue: (ids: number[], by: string) => call<{ tasks: DevTask[] }>('POST', 'queue', { ids, by }),
   doc: (id: number) => call<{ doc: DevDoc }>('GET', `docs/${id}`).then((r) => r.doc),
   createDoc: (task: number, title: string, by: string) =>
     call<{ doc: DevDoc }>('POST', 'docs', { task, title, content: '', by }).then((r) => r.doc),

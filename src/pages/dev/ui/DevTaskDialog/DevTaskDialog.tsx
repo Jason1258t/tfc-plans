@@ -205,7 +205,7 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
                   </>
                 ) : (
                   <>
-                    <Bot size={14} /> В очередь воркера
+                    <Bot size={14} /> Передать воркеру
                   </>
                 )}
               </Button>
