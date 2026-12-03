@@ -128,6 +128,11 @@
   color: var(--success);
 }
 
+.queued {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .review {
   background: var(--amethyst-soft);
   color: var(--amethyst);
