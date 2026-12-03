@@ -256,7 +256,7 @@ Step declarations, jar selection, world artifacts and per-step acceptance:
 ## Standalone package `@tfc/minecraft-stand`
 
 The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand);
-`@tfc/scripts` pins the public 0.6.2 archive by npm integrity. Register distributions explicitly; contracts and
+`@tfc/scripts` pins the public 0.9.0 archive by npm integrity. Register distributions explicitly; contracts and
 installation are in its own docs.
 
 The installed SDK identity, service, queue and frontend profile paths are listed in
@@ -269,6 +269,9 @@ frontend; its external SDK stays pinned.
 
 Sender configuration and SDK updates: [Sender configuration](../stand-operations.md#sender-configuration).
 `stand-…` IDs use the standalone transport; existing TFC IDs keep the legacy route.
+
+Installing and diagnosing the worker on the host:
+[Installing the standalone worker](../stand-operations.md#installing-the-standalone-worker).
 
 For plain world entry, readiness requires `TFC WORLD FRAME` after a completed world render, no screen/overlay and
 a loaded player/level. The adapter requires two fresh markers; login or a colourful loading screen cannot pass.

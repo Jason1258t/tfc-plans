@@ -39,10 +39,12 @@ Table of packages — AGENTS.md. Each has its own `package.json` (own dependenci
 (`git subtree split --prefix=<folder>`, as was done for addons).
 
 `@tfc/minecraft-stand` is an external dependency of `@tfc/scripts`, pinned to the
-[0.6.2 GitHub release](https://github.com/Jason1258t/minecraft-stand/releases/tag/0.6.2) with archive integrity in the
+[0.9.0 GitHub release](https://github.com/Jason1258t/minecraft-stand/releases/tag/0.9.0) with archive integrity in the
 lockfile. Its source, distribution and CI live in that separate repository. TFC-specific argument/profile translation
 stays in `scripts/stand-profile.mjs`; `scripts/stand-execute.mjs` freezes inputs, submits to the installed worker and
-adapts results for existing consumers. Ordinary execution does not load the runner from a TFC Git checkout.
+adapts results for existing consumers; `scripts/stand-install.mjs` builds the installation manifest from the TFC
+profile, the sender target and the frontend queue and delegates the install to the SDK. Ordinary execution does not
+load the runner from a TFC Git checkout.
 
 - Another package's code — only as `@tfc/<package>/<module>`, by `exports` in its `package.json`: core `./src/*.ts`,
   scripts `./*.mjs`, cli and pack-server `./lib/*.mjs`. A new external dependency goes into the `package.json` of the

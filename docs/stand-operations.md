@@ -110,6 +110,33 @@ On test1a:
   `environment` references for Java/Minecraft/NeoForge. Register distributions once with the SDK's capture/transfer
   commands, then submit every run through its queue. Health checks verify the running identity.
 
+## Installing the standalone worker
+
+`scripts/stand-install.mjs` is the repeatable install/diagnosis step for the worker on the host: it builds the SDK
+manifest from the TFC profile, the sender target and the frontend queue, and the SDK performs the install — archive
+SHA256, immutable release directory, distribution registration, worker config, systemd unit, profile, target. The SDK's
+own contract and boundaries are in its [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md).
+
+```sh
+npm run stand-install -- --release 0.9.0                     # unit written, service not switched
+npm run stand-install -- --release 0.9.0 --activate restart  # switch the service (only when the queues are free)
+npm run stand-install -- --check --release 0.9.0             # read-only diagnosis
+```
+
+- `--release <version>` fetches the public archive and checks it against the published `SHA256SUMS`; `--archive <file>
+--sha256 <hex>` installs a local archive instead. The release lands in `~/.local/lib/minecraft-stand/<version>-<8
+hex>` read-only; re-running the command changes nothing.
+- The profile and the sender target are rewritten atomically: only `runnerRoot` and `identity` change, the rest of the
+  profile (store, output, environment) is preserved. `--environment <file>` additionally fills the profile's
+  environment with the SHA256 of the registered distributions (`{"java": {"version": "21", "distribution": "java21"}}`).
+- The switch is refused while any declared queue is busy — the SDK queue (socket) and the frontend queue (files,
+  `~/tfc-stand/queue`); the unit is left untouched. If the service does not become ready, the previous unit is
+  restored.
+- `--check` writes nothing and reports the identity, the queue state, the service and the paths of historical results
+  that are no longer readable.
+- The helper does not manage the TFC frontend, cron or anything outside the manifest: the frontend switch and its
+  rollback stay with the owner of the installation.
+
 ## Sender configuration
 
 `TFC_STAND_TARGET` or `~/.config/tfc/minecraft-stand-target.json`, and `TFC_STAND_CACHE`, configure the sender.
