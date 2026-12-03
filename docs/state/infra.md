@@ -61,6 +61,13 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
   with `TFC_SITE_ONLY=1`, new Hosting version from the `firebase.json` config, data roots (`scripts/data-roots.mjs`)
   carried over from the live release by hash; `firebase deploy --only hosting` is blocked
   (`ALLOW_FULL_HOSTING_DEPLOY=1`). Freshness report in site-only mode uses the live manifest.
+- **Firebase CLI runs under a suitable Node** (`scripts/firebase-runtime.mjs`, wrapper `scripts/firebase.mjs`): under
+  Node 26 the package buffer-equal-constant-time from the firebase-tools tree reads the removed `buffer.SlowBuffer` and
+  the CLI falls. The wrapper returns the alias (`scripts/firebase-node26.cjs`), and if that is not enough it finds a
+  compatible Node (20–25: `TFC_FIREBASE_NODE`, `PATH`, fnm, nvm, Homebrew) itself and runs the CLI under it.
+  `npm run deploy` and `npm run deploy:rules` go through the wrapper; the firebase-tools auth module in the scripts
+  (`scripts/firestore-rest.mjs`) is loaded under the same rule. `firebase login` state does not depend on the Node —
+  it lives in `~/.config/configstore/firebase-tools.json`.
 - Deploys serialize build → Hosting upload through a lock in the shared git directory with a private temporary dist.
   A second run refuses at the lock; `--dry-run` takes no lock; a stale lock (dead process or older than 30 min) clears
   itself. Before the build it requires `HEAD` to contain the commit in the last `commit=<sha>` release message

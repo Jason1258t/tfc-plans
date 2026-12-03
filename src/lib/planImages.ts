@@ -1,25 +1,22 @@
-import type { Artifact } from '@/entities/artifact';
-import type { Task } from '@/entities/task';
-import { fileUrl, removeFile, uploadFile, type FileMeta } from '@/entities/file';
+import type { FileMeta } from '@/entities/file';
+import { fileUrl, removeFile, uploadFile } from '@/entities/file';
 import { isImage, prepareFile, validateFiles } from './uploads';
+import { orphanFileIds, type ImageOwner, type OrphanQuery } from './planImageRefs';
+
+export { fileRefs } from './planImageRefs';
+export type { ImageOwner } from './planImageRefs';
 
 /**
  * Картинки в Markdown планов и описаний задач: `![подпись](file:<id>)` — файл из хранилища (firestore-files, как
  * вложения задач), обычная ссылка `![](https://…)` тоже показывается. Пока файл грузится, в тексте стоит
- * `![…](uploading:<ключ>)`. Картинка помнит, чей текст ею владеет (meta artifactId / descTaskId), — по этому
- * она удаляется, когда ссылок на неё не осталось.
+ * `![…](uploading:<ключ>)`. Картинка помнит, чей текст ею владеет (meta artifactId / descTaskId) — это её
+ * «родной» владелец, но удаляется файл, только когда ссылок на него не осталось ни в одном плане и ни в одной
+ * задаче: скопированная в другой текст картинка живёт, пока на неё ссылаются.
  */
 export const FILE_SCHEME = 'file:';
 export const UPLOADING_SCHEME = 'uploading:';
 
-/** Чей текст владеет картинкой: план или описание задачи */
-export interface ImageOwner {
-  kind: 'plan' | 'task';
-  id: string;
-}
-
 const ownerMeta = (o: ImageOwner) => (o.kind === 'plan' ? { artifactId: o.id } : { descTaskId: o.id });
-const owns = (f: FileMeta, o: ImageOwner) => (o.kind === 'plan' ? f.artifactId === o.id : f.descTaskId === o.id);
 
 /** Адрес для <img>: файл из хранилища — object URL, остальное как есть */
 export const imageSrc = (src: string): Promise<string> =>
@@ -54,47 +51,44 @@ export async function uploadImages(
 
 // ---------------------------------------------------------------- уборка: картинки без ссылок не копятся в базе
 
-const FILE_REF = /\(file:([A-Za-z0-9_-]+)\)/g;
+/**
+ * Документы, удалённые в этой сессии: подписка может ещё показывать их, а ссылка из удалённого документа
+ * использованием файла уже не считается.
+ */
+const deletedArtifacts = new Set<string>();
+const deletedTasks = new Set<string>();
 
-/** id файлов, на которые ссылается Markdown */
-export const fileRefs = (text: string) => new Set([...text.matchAll(FILE_REF)].map((m) => m[1]));
+/** План удалён — помним, чтобы его ссылки не держали картинку */
+export const markArtifactDeleted = (id: string) => void deletedArtifacts.add(id);
 
-/** Картинку могли скопировать вместе с текстом в другой план или описание задачи — такие не трогаем */
-function usedElsewhere(owner: ImageOwner, artifacts: Artifact[], tasks: Task[]) {
-  const used = new Set<string>();
-  for (const a of artifacts)
-    if (!(owner.kind === 'plan' && a.id === owner.id)) for (const id of fileRefs(a.content)) used.add(id);
-  for (const t of tasks)
-    if (!(owner.kind === 'task' && t.id === owner.id)) for (const id of fileRefs(t.description ?? '')) used.add(id);
-  return used;
-}
-
-export interface ImageData {
-  files: FileMeta[];
-  artifacts: Artifact[];
-  tasks: Task[];
-}
+/** Задача удалена — то же */
+export const markTaskDeleted = (id: string) => void deletedTasks.add(id);
 
 /**
- * Удаляет картинки владельца, на которые больше нет ссылок ни в его тексте, ни в других планах и задачах.
- * only — удалять лишь из этого списка (то, что видел этот редактор); minAge — не трогать свежие
- * (в чужом открытом редакторе ссылка на только что загруженную картинку могла ещё не сохраниться).
+ * Удаляет файлы, на которые больше нет ссылок ни в одном плане и ни в одной задаче.
+ *
+ * Правило и его параметры — в `planImageRefs` (чистая часть); здесь только удаление из хранилища.
  */
 export function removeOrphanImages(
   owner: ImageOwner,
-  content: string,
-  data: ImageData,
-  opts: { only?: Set<string>; minAge?: number } = {},
+  data: { files: FileMeta[]; artifacts: OrphanQuery['artifacts']; tasks: OrphanQuery['tasks'] },
+  opts: Omit<OrphanQuery, 'owner' | 'files' | 'artifacts' | 'tasks' | 'deleted'> = {},
 ): string[] {
-  const owned = data.files.filter((f) => owns(f, owner));
-  if (!owned.length) return [];
-  const used = usedElsewhere(owner, data.artifacts, data.tasks);
-  for (const id of fileRefs(content)) used.add(id);
-  const now = Date.now();
-  const orphans = owned.filter(
-    (f) => !used.has(f.id) && (!opts.only || opts.only.has(f.id)) && (!opts.minAge || now - f.createdAt >= opts.minAge),
-  );
+  const ids = orphanFileIds({
+    ...opts,
+    owner,
+    files: data.files,
+    artifacts: data.artifacts,
+    tasks: data.tasks,
+    deleted: { artifacts: deletedArtifacts, tasks: deletedTasks },
+  });
   // Без ожидания: закрытие редактора не должно ждать сети; не удалось — уберётся при следующем открытии
-  for (const f of orphans) removeFile(f.id).catch(() => {});
-  return orphans.map((f) => f.id);
+  for (const id of ids) {
+    try {
+      void removeFile(id).catch(() => {});
+    } catch {
+      /* нет прав на удаление — уберётся при следующем открытии */
+    }
+  }
+  return ids;
 }

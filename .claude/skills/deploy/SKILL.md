@@ -17,7 +17,10 @@ is `ship`, which delegates its step 3 here. Everything players see is Russian.
 
 ## 2. Access
 
-- CLI (`firebase deploy`, `firebase login:list`) → the right account; else `firebase login`.
+- CLI (`npm run firebase -- <command>`, e.g. `npm run firebase -- login:list`) → the right account; else
+  `npm run firebase -- login`. The wrapper picks the Node itself: under Node 26 the CLI falls on the removed
+  `buffer.SlowBuffer` (dev #452) — the wrapper returns the alias, and if that is not enough, it finds a compatible
+  Node (20–25) itself; `TFC_FIREBASE_NODE=/path/to/node` forces a specific one.
 - Scripts (`npm run deploy:site`, `publish-data.mjs`) authenticate via `scripts/firestore-rest.mjs`: a service key
   (`GOOGLE_APPLICATION_CREDENTIALS`; MCP uses `TFC_FIRESTORE_KEY`) or `firebase login`. On 401 → refresh the token or
   re-login; don’t retry blindly.
@@ -26,7 +29,7 @@ is `ship`, which delegates its step 3 here. Everything players see is Russian.
 
 | Changed                                                                                                           | Deploy                                                                                                                                        |
 | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `firestore.rules`                                                                                                 | `npx firebase deploy --only firestore:rules` — **first**, before the site                                                                     |
+| `firestore.rules`                                                                                                 | `npm run deploy:rules` — **first**, before the site                                                                                           |
 | Site code (`src/`, `public/` static, `firebase.json` headers)                                                     | `npm run deploy:site`                                                                                                                         |
 | Pack data builders (`scripts/mods/…`, `mods.mjs`, `kubejs.mjs`, `scripts/mcp/render.mjs`, `scripts/mcp/models/…`) | no site deploy: push, then the pack server — `tfc admin rebuild --pull` (check the summary), `tfc admin publish --live` (ask before `--live`) |
 | Docs, agent files, `tools/`, `cli/`, `server/` only                                                               | no deploy                                                                                                                                     |

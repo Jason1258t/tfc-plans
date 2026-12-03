@@ -3,6 +3,7 @@ import { useNick } from '@/entities/user';
 import { useFiles } from '@/entities/file';
 import { useArtifacts } from '@/entities/artifact';
 import { useTasks } from '@/entities/task';
+import { useCollectionFresh } from '@/shared/api';
 import {
   FILE_SCHEME,
   fileRefs,
@@ -33,13 +34,18 @@ interface Options {
  * Картинки в тексте плана или описания задачи: загрузка со вставкой ссылки и уборка из хранилища тех,
  * что убрали из текста. Уборка — при закрытии (не на каждом сохранении — иначе Ctrl+Z вернул бы ссылку
  * на стёртый файл) и только того, что видел этот редактор: свежую картинку из чужого открытого редактора,
- * ссылка на которую ещё не сохранена, не трогаем. При открытии подчищается то, что не убралось раньше.
+ * ссылка на которую ещё не сохранена, не трогаем. Файл удаляется, только если ссылок на него не осталось
+ * ни в одном плане и ни в одной задаче: копия картинки в другом тексте её держит. При открытии подчищается
+ * то, что не убралось раньше (в том числе картинки, чей владелец удалён).
  */
 export function useTextImages({ owner, taskId, initial, content, setContent, insert }: Options) {
   const nick = useNick();
   const { items: files } = useFiles();
-  const { items: artifacts } = useArtifacts();
-  const { items: tasks } = useTasks();
+  const { items: artifacts, loading: artifactsLoading } = useArtifacts();
+  const { items: tasks, loading: tasksLoading } = useTasks();
+  // Подчистка смотрит на все планы и задачи: пока их список из кэша, он может быть неполным — не трогаем файлы
+  const artifactsFresh = useCollectionFresh('artifacts');
+  const tasksFresh = useCollectionFresh('tasks');
   const [uploading, setUploading] = useState(0);
 
   const seen = useRef(fileRefs(initial));
@@ -64,7 +70,9 @@ export function useTextImages({ owner, taskId, initial, content, setContent, ins
     if (!owner) return;
     const cleanup = () => {
       if (latest.current.uploading) return;
-      removeOrphanImages(owner, latest.current.content, latest.current, { only: seen.current });
+      const { content, files, artifacts, tasks } = latest.current;
+      // Файл удаляется, только если ссылок на него не осталось нигде: копия картинки в другом плане её держит
+      removeOrphanImages(owner, { files, artifacts, tasks }, { keep: content, seen: seen.current });
     };
     window.addEventListener('pagehide', cleanup);
     return () => {
@@ -77,10 +85,16 @@ export function useTextImages({ owner, taskId, initial, content, setContent, ins
   const initialRef = useRef(initial);
   useEffect(() => {
     const owner = ownerRef.current;
-    if (!owner || swept.current || !files.length) return;
+    // Списки должны быть загружены и свежи: пока не пришли, «нет ссылок» значит «не знаем» — файлы не трогаем
+    if (!owner || swept.current || !files.length || artifactsLoading || tasksLoading) return;
+    if (!artifactsFresh || !tasksFresh) return;
     swept.current = true;
-    removeOrphanImages(owner, initialRef.current, { files, artifacts, tasks }, { minAge: ORPHAN_MIN_AGE });
-  }, [ownerKey, files, artifacts, tasks]);
+    removeOrphanImages(
+      owner,
+      { files, artifacts, tasks },
+      { keep: initialRef.current, minAge: ORPHAN_MIN_AGE, lostOwner: true },
+    );
+  }, [ownerKey, files, artifacts, tasks, artifactsLoading, tasksLoading, artifactsFresh, tasksFresh]);
 
   /** Сразу метка «загрузка» в тексте, после загрузки — ссылка на файл (сжатие — как у вложений задач) */
   const add = async (images: File[], pos: number) => {

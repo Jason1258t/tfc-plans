@@ -37,7 +37,7 @@ export {
   generateRecipeHint,
   suggestReplacements,
 } from './gemini';
-export { clearSyncError, usePendingIds, useSyncStatus, type SyncStatus } from './sync';
+export { clearSyncError, useCollectionFresh, usePendingIds, useSyncStatus, type SyncStatus } from './sync';
 export {
   analyticsOff,
   flush,
