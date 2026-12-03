@@ -291,6 +291,10 @@ launch marks `doing`, removal from the queue and a failure
 before the agent started return the task to `todo` with a journal note, a failure or cancel after the agent
 started leaves the status with a journal note only. `ocw add` marks through the tracker first (a refusal, e.g.
 a task already being worked on, rejects the enqueue); `retry` re-queues through the tracker too.
+The worker also publishes a live snapshot to the build server (`PUT /dev/worker`, stored in the tracker SQLite):
+the current task with attempt progress (`progress.json` — session, tokens from `step-finish`, tool calls),
+waiting entries, recent attempts, resources and pause. The «Очередь воркера» tab and the task dialog read it
+from the build server; the site never reaches the worker directly.
 The worker prompt identifies the actual host and the colocated master-owned Minecraft Stand. The independent SDK
 source clone is `/var/lib/ocworker/agent/projects/minecraft-stand`, selectable as project `minecraft-stand`.
 Live stand access from the dedicated user is tracked in dev #468; code/fixture checks do not imply live acceptance.

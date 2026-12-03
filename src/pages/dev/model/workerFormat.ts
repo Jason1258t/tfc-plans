@@ -1,0 +1,43 @@
+import type { WorkerTokens } from './api';
+
+/** Короткие человекочитаемые форматы для снимка воркера (панель очереди и карточка задачи) */
+
+const compact = new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 });
+
+/** 12345 → «12,3 тыс.»; числа до тысячи — как есть */
+export const fmtCount = (n?: number | null): string | null =>
+  n === undefined || n === null ? null : compact.format(n);
+
+/** Токены шага одной строкой: «вход 12,3 тыс. · выход 5,6 тыс.» */
+export function fmtTokens(t?: WorkerTokens | null): string | null {
+  if (!t) return null;
+  const parts: string[] = [];
+  if (t.input !== undefined) parts.push(`вход ${compact.format(t.input)}`);
+  if (t.output !== undefined) parts.push(`выход ${compact.format(t.output)}`);
+  return parts.join(' · ') || null;
+}
+
+/** Миллисекунды → «5 мин», «1 ч 20 мин» */
+export function fmtDuration(ms?: number | null): string | null {
+  if (ms === undefined || ms === null || ms < 0) return null;
+  const min = Math.round(ms / 60_000);
+  if (min < 1) return 'меньше минуты';
+  const h = Math.floor(min / 60);
+  return h ? `${h} ч ${min % 60} мин` : `${min} мин`;
+}
+
+/** Сколько прошло с момента: «15 мин» (Date.now здесь, чтобы в рендере компонентов его не было) */
+export const fmtSince = (ts?: number | null): string | null => (ts ? fmtDuration(Date.now() - ts) : null);
+
+/** МиБ → «8,2 ГиБ» (десятичная запятая — как в остальных числах сайта) */
+export const fmtGiB = (mib?: number | null): string | null =>
+  mib === undefined || mib === null ? null : `${(mib / 1024).toFixed(1).replace('.', ',')} ГиБ`;
+
+/** Режим ресурсов снимка по-русски */
+export const RESOURCE_MODE: Record<string, string> = {
+  normal: 'ресурсы в норме',
+  pressure: 'нагрузка на память',
+  stand: 'ждёт стенд Minecraft',
+  critical: 'критическая нехватка памяти',
+  unknown: 'состояние неизвестно',
+};
