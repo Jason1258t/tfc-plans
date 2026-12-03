@@ -47,6 +47,7 @@
     "client-stand": "node scripts/client-stand-remote.mjs",
     "stand-queue": "node scripts/stand-queue-remote.mjs",
     "addon-stand": "node scripts/addon-stand.mjs",
+    "stand-install": "node scripts/stand-install.mjs",
     "pack:publish": "node scripts/publish-data.mjs",
     "mcp": "node scripts/mcp-call.mjs",
     "tfc": "node cli/tfc.mjs",

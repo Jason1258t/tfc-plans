@@ -473,8 +473,8 @@ Tools: `addon_devserver`, `pack_devserver`, `pack_client`, `stand_submit`, `stan
   frozen and uploaded; dependencies must match the installed host lock — dependency changes ship first. SDK code
   comes from its pinned external release. With `TFC_STAND_PROFILE`, ordinary `runtime=main` submissions and runtime
   health checks use the installed standalone worker without freezing or pulling Git. Frontend maintenance remains
-  explicit: `stand_runtime update=true` refuses active jobs and preserves local commits/changes. SDK updates require
-  installing and selecting a new release.
+  explicit: `stand_runtime update=true` refuses active jobs and preserves local commits/changes. SDK updates go
+  through `npm run stand-install` on the host (see [state/stand.md](state/stand.md#installing-the-standalone-worker-npm-run-stand-install)).
 - Standalone worker: `stand_submit declaration=<spec.json> requestKey=<key>` submits a self-contained client/server
   graph. Configure `TFC_STAND_TARGET=/absolute/path/target.json` or `~/.config/tfc/minecraft-stand-target.json`;
   `TFC_STAND_CACHE` overrides its cache. Repeated identical keys return the same id; conflicting inputs are refused.

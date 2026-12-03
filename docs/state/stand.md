@@ -420,13 +420,15 @@ building, checking, freezing, submitting and judging an addon check in the full 
 ## Standalone package `@tfc/minecraft-stand`
 
 The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand);
-`@tfc/scripts` pins the public 0.6.2 archive by npm integrity. Register distributions explicitly; contracts and
+`@tfc/scripts` pins the public 0.9.0 archive by npm integrity. Register distributions explicitly; contracts and
 installation are in its own docs.
 
 On test1a:
 
 - Installed read-only at `~/.local/lib/minecraft-stand/0.6.2-63a9d267`; code identity
-  `63a9d2671817466e84335d010e98ac8165926d6c6eac1c5daff27cba661f36f6`.
+  `63a9d2671817466e84335d010e98ac8165926d6c6eac1c5daff27cba661f36f6`. The pinned 0.9.0 release is not installed
+  there: switching the production queue of `master` needs a live sender path (#468), so the helper below is proven
+  on a separate copy.
 - User service `minecraft-stand.service` owns `~/tfc-stand/standalone-430/v061/queue`; this is data, not a checkout.
   Node 24, Java 21 and Xvfb are registered explicitly. Do not copy/move a queue blindly: saved jobs carry absolute
   paths; only immutable CAS blobs may be shared.
@@ -443,6 +445,32 @@ On the sender: `TFC_STAND_TARGET` or `~/.config/tfc/minecraft-stand-target.json`
 the explicit SDK update steps are in the SDK's own INSTALL.md. `stand-…` IDs route wait/log/cancel to the standalone
 transport; existing TFC IDs keep the legacy route. Frontend updates use `stand_runtime update=true` (refuses active
 work, protects the queue with its lock).
+
+### Installing the standalone worker (`npm run stand-install`)
+
+`scripts/stand-install.mjs` is the repeatable install/diagnosis step for the worker on the host: it builds the SDK
+manifest from the TFC profile, the sender target and the frontend queue, and the SDK performs the install — archive
+SHA256, immutable release directory, distribution registration, worker config, systemd unit, profile, target.
+
+```sh
+npm run stand-install -- --release 0.9.0                    # unit written, service not switched
+npm run stand-install -- --release 0.9.0 --activate restart  # switch the service (only when the queues are free)
+npm run stand-install -- --check --release 0.9.0            # read-only diagnosis
+```
+
+- `--release <version>` fetches the public archive and checks it against the published `SHA256SUMS`; `--archive <file>
+--sha256 <hex>` installs a local archive instead. The release lands in `~/.local/lib/minecraft-stand/<version>-<8
+hex>` read-only; re-running the command changes nothing.
+- The profile and the sender target are rewritten atomically: only `runnerRoot` and `identity` change, the rest of the
+  profile (store, output, environment) is preserved. `--environment <file>` additionally fills the profile's
+  environment with the SHA256 of the registered distributions (`{"java": {"version": "21", "distribution": "java21"}}`).
+- The switch is refused while any declared queue is busy — the SDK queue (socket) and the frontend queue (files,
+  `~/tfc-stand/queue`); the unit is left untouched. If the service does not become ready, the previous unit is
+  restored.
+- `--check` writes nothing and reports the identity, the queue state, the service and the paths of historical results
+  that are no longer readable.
+- The helper does not manage the TFC frontend, cron or anything outside the manifest: the frontend switch and its
+  rollback stay with the owner of the installation.
 
 For plain world entry, readiness requires `TFC WORLD FRAME` after a completed world render, no screen/overlay and
 a loaded player/level. The adapter requires two fresh markers; login or a colourful loading screen cannot pass.
