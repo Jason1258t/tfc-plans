@@ -1,5 +1,5 @@
 import { httpFileAccess } from './http';
-import type { FileAdapter, StoredFile } from './types';
+import type { FileAdapter, StoredFile } from '@tfc/core/fileAccess';
 
 /** Файлы сайта на сервере сборки: общее HTTP API и подписка на список через SSE. */
 export interface ServerAdapterOptions {

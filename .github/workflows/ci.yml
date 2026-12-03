@@ -21,6 +21,8 @@ jobs:
         run: npx oxlint src scripts packages cli server
       - name: Stand smoke (без Minecraft и SSH)
         run: npm run stand:smoke
+      - name: Media smoke (файловый API на локальном сервере)
+        run: npm run media:smoke
       - name: Types (tsc)
         run: npx tsc -b
       - name: Layer boundaries (FSD)

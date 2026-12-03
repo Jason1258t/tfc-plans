@@ -146,7 +146,8 @@ src/lib/          kubejsFix, datapack, kubejsScripts, materials, reference, meal
                   guideScope, powerGuideScope, geo, atlas, addons (карточки tools/*/addon.json)
 packages/core/    @tfc/core — код для сайта и Node: nbt, schematicFile(+BlockFixes), datapackFiles, addonVersions,
                   projection, recipeFilter/Refs/View, liquidFuel, hash, freshness, ftbQuests(+Edit), snbt, printCheck,
-                  copycatPairs, building/, files.config; правила — packages/core/AGENTS.md
+                  copycatPairs, building/, files.config, fileAccess (общий доступ к файлам: кеш, сверка размера/SHA256);
+                  правила — packages/core/AGENTS.md
 server/pack-server/  pack server: снимки, ключи, медиа сайта (вложения, отчёты), dev-трекер, очередь заданий;
                   периодические задания — server/maintenance/; на VPS — docs/pack-server.md
 cli/              `tfc` PC app; docs/tfc-app.md, cli/README.md
@@ -156,6 +157,7 @@ scripts/          парсеры по источнику: mods.mjs + mods/ (jars
                   pack.mjs (всё сразу); publish: pack-release.mjs, publish-data.mjs, hosting-rest.mjs, deploy-site.mjs,
                   data-roots.mjs; кеш снимка: pack-cache.mjs, pack-fetch.mjs, ensure-mods.mjs
   stand*.mjs, pack-stand.mjs, client-stand*.mjs, addon-stand.mjs, print-worker.mjs, mc-server.mjs — стенды (state/stand.md)
+  stand-smoke.mjs, media-smoke.mjs — локальные smoke-проверки без сети и без Minecraft (npm run stand:smoke, media:smoke)
   mcp/ (tfc-pack), mcp-dev/ (tfc-plans-dev) — MCP-серверы, docs/mcp.md; mcp-call.mjs — вызов из консоли
   ui/             boundaries.mjs (слои FSD), classes.mjs (аудит CSS-классов), shots.mjs + scenarios.json (снимки)
   repo-boundaries.mjs, agent-docs-report.mjs, agents-sync.mjs, tfc-dist.mjs, predeploy-check.mjs, *-migrate.mjs

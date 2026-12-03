@@ -3,7 +3,7 @@ import { appCheck, auth, authReady, db, PACK_SERVER_URL, requirePlayer, track } 
 import filesConfig from '@tfc/core/files.config';
 import { firestoreAdapter } from './fileStorage/firestore';
 import { serverAdapter } from './fileStorage/server';
-import type { FileAdapter, StoredFile } from './fileStorage/types';
+import type { FileAdapter, StoredFile } from '@tfc/core/fileAccess';
 
 /** Файлы сайта — на сервере сборки; Firestore остаётся явной совместимой реализацией. */
 /**

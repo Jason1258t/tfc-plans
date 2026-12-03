@@ -11,7 +11,10 @@ Part of [STATE.md](../STATE.md). Human docs: [pack-server.md](../pack-server.md)
   back to `src/lib` for an old copy; `tfc admin rebuild --pull` runs `git pull` + `npm ci` there when
   `package-lock.json` changed.
 - Worktrees: `worktree_add`/`worktree_preview` write the entry `wt-<name>` to the main `.claude/launch.json` (the app
-  reads only that file); `ship`/`worktree_remove` prune entries of removed worktrees. `fetchData` also takes the KubeJS
+  reads only that file); `ship`/`worktree_remove` prune entries of removed worktrees. `worktree_add` also links the
+  workspace packages `@tfc/core`, `@tfc/scripts`, `@tfc/cli`, `@tfc/pack-server` to the worktree's own folders —
+  otherwise the scripts of a worktree take `@tfc/core` from the main checkout and quietly check the wrong code.
+  `fetchData` also takes the KubeJS
   outputs, so `npm run dev` has `kubejs.json` with `datapacks` and `snapshot`; a local `npm run kubejs` parse survives
   only with `TFC_KEEP_MODS=1`. `vite.config.ts` aliases `@tfc/pack-server` to the worktree's `server/pack-server/lib`
   (`tsconfig.app.json` — to its `.d.mts`), so edits there show in the preview; `server.fs.allow` adds the `node_modules`
@@ -114,6 +117,14 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
   directory.** The site switches storages through `src/entities/file/fileStorage` (`VITE_FILES_STORAGE=firestore` selects
   the Firestore compatibility adapter; old Firestore schematic sources stay readable; nothing migrates or is deleted
   automatically). The standalone file server and `files-migrate.mjs` are gone.
+- The client-side access contract (cache, size/SHA256 checks, object URL, download) is shared code —
+  `packages/core/src/fileAccess.ts`; the site wraps it (`src/entities/file/fileStorage`), Node scripts use it directly.
+  Saving a file stays in the site (`fileStorage/save.ts`) — the core has no DOM.
+- **Repeatable local check:** `npm run media:smoke` — raises an isolated pack server on a free port with temporary keys
+  and data (`DATA_DIR` in a temp folder, tiny limits), checks access/roles, CORS, CRUD, SSE, SHA256, limits and quota,
+  dev attachments, schematic sources, reports, error cases and the shared client contract (cache, retry after an error,
+  slow read vs. eviction), writes a Markdown protocol (`--protocol <file>`, by default under
+  `~/.cache/tfc-plans/media-smoke/`) and removes the temporary data. No Firestore, no records on the live server.
 - Periodic maintenance on the VPS — systemd timers + oneshot services, the pattern and the installer —
   [server/maintenance/README.md](../../server/maintenance/README.md). `tfc-visits-cleanup.timer`: daily 02:00 UTC
   (+ jitter, persistent catch-up), removes expired `visits` (200 per batch, ≤ 2000 per run), keeps `visitDays`; no

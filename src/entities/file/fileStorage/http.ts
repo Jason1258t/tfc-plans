@@ -1,5 +1,5 @@
-import { createFileAccess, sha256Hex } from './access';
-import type { FileAccess, StoredFile } from './types';
+import { createFileAccess, sha256Hex, type FileAccess, type StoredFile } from '@tfc/core/fileAccess';
+import { saveInBrowser } from './save';
 
 export interface HttpFileOptions<M extends object> {
   baseUrl: string;
@@ -32,6 +32,7 @@ export function httpFileAccess<M extends object>(opts: HttpFileOptions<M>): File
   return createFileAccess<M>({
     kind: 'server',
     maxFileSize: opts.maxFileSize,
+    save: saveInBrowser,
     async get(id) {
       const res = await response(recordPath(encodeURIComponent(id)));
       return res.status === 404 ? null : decode(await res.json());
