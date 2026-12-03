@@ -4,7 +4,7 @@ How the Minecraft stands work now, for an agent that has to run a check without 
 [docs/state/infra.md](infra.md); the standalone stand core is documented in its own repository
 ([README](https://github.com/Jason1258t/minecraft-stand),
 [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md),
-[MIGRATION](https://github.com/Jason1258t/minecraft-stand/blob/main/MIGRATION.md)). Part of [STATE.md](../STATE.md).
+[MIGRATION](https://github.com/Jason1258t/minecraft-stand/blob/main/MIGRATION.md)). Operational procedures: [stand-operations.md](../stand-operations.md). Part of [STATE.md](../STATE.md).
 
 ## Which tool for which check
 
@@ -15,7 +15,7 @@ How the Minecraft stands work now, for an agent that has to run a check without 
   the last PNGs as images; shell: `node scripts/mcp-call.mjs tfc-pack pack_client '{"world":"new"}' --timeout 1500`)
   or `stand_submit kind=client`.
 - **Addon in the full pack** — `addon_stand` (`npm run addon-stand`): builds, checks, freezes, submits and judges a
-  scene or a chain.
+  [scene or a chain](stand-scenes.md).
 - **Queue operations** — `stand_submit` / `stand_wait` (one long-poll call until the result; never poll the log or
   `sleep`-loop over SSH; a timeout observes the existing job, it never submits another one) / `stand_log` /
   `stand_jobs` / `stand_runtime`. Shell: `npm run stand-queue -- submit|wait|list|log|cancel|update-runtime`.
@@ -26,35 +26,10 @@ run|result|scenes`. `npm run stand:smoke` checks MCP/queue contracts, scene+worl
 
 ## Host `test1a` and access
 
-The stands run on Ubuntu `test1a` (`100.109.147.20`, user `master`, owner's Tailscale network); join the same tailnet.
-The Mac keeps the host key under the host's LAN address, so SSH reuses that entry with `HostKeyAlias` and host key
-checking stays enabled:
-
-```bash
-tfc_ssh() {
-  ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlias=192.168.0.101 "$@"
-}
-tfc_host=master@100.109.147.20
-```
-
-- Node.js 24 and Java 21 live in `~/.local/opt/tfc-stand/{node,java}`.
-- If IPv4 SSH is flaky, the advertised Tailscale IPv6 route works with the same verified host key: transfers use a
-  fixed rsync destination alias that carries the real `HostName`, with the user passed separately; host key checking
-  stays on. Full saved results (long logs, summary, PNG, worlds) come back over the same path.
-- `maven.neoforged.net` times out on `test1a` — accepted: the loader comes from the pack server's fat installer
-  (client stand `prepare`, `tfc admin neoforge build`) or `libraries/` is synced from a working NeoForge stand cache of
-  the same loader version (`~/.cache/tfc-plans/stand/neoforge-<version>/libraries/` on both hosts; the source must
-  contain that version's `unix_args.txt`).
-- `loginctl enable-linger master` is required: with the default `RemoveIPC=yes` the user manager recursively removes
-  `/dev/shm` files (staged runs and their logs) when the last SSH session closes. Verify
-  `loginctl show-user master -p Linger` → `Linger=yes`. Cron still starts the queue worker; the worker removes its own
-  staged files after runs.
-- One stand run at a time on the default ports 25616/25617; concurrent checks need separate `TFC_STAND_DIR` values and
-  separate port pairs.
-- AutoLab, its Docker containers and Ollama on `test1a` are outside the stand — accepted: other projects on that host.
-
-For legacy direct runs without `TFC_STAND_PROFILE`, use `npm run stand` / `npm run client-stand` on a prepared host.
-The configured queue uses the standalone package below; it owns staging, ports and cleanup.
+Ubuntu `test1a` (`100.109.147.20`, user `master`) is in the owner's Tailscale network; Node.js 24 and Java 21 live in
+`~/.local/opt/tfc-stand/{node,java}`. [Host access and prerequisites](../stand-operations.md#host-access-and-prerequisites)
+covers verified SSH, linger, NeoForge cache preparation and legacy direct runs. The configured SDK queue owns
+staging, ports and cleanup; AutoLab, its Docker containers and Ollama are outside the stand (accepted: other projects).
 
 ## Whole-pack server stand (`scripts/pack-stand.mjs`)
 
@@ -107,27 +82,9 @@ without them runs, summary and exit code are unchanged.
 
 ## Client stand (`scripts/client-stand.mjs`)
 
-`npm run client-stand -- <prepare|run|clean>` on the Mac drives the host over the same SSH entry as the server stand
-(`TFC_CLIENT_HOST`, `TFC_CLIENT_HOST_ALIAS` override). Every call pushes the stand code from the working tree to
-`~/tfc-stand/client-stand-code` (built-in Node modules only, no `npm ci`) and, unless `--no-pack`, rsyncs the Mac pack
-cache with `--delete`. Host files: `~/.cache/tfc-plans/client-stand` (`TFC_CLIENT_STAND`).
+For direct `prepare|run|clean` commands, host paths and lifecycle, see
+[Direct client preparation and cleanup](../stand-operations.md#direct-client-preparation-and-cleanup).
 
-- `prepare` (once per loader): Xvfb via `apt-get download xvfb` + `dpkg-deb -x` (no sudo; needs the system `xauth`,
-  `xkbcomp`, `xkb-data`, already there), vanilla version + client jar from Mojang, NeoForge from the **fat installer**
-  the Mac takes from the pack server (`/neoforge/<ver>`, `tfc admin neoforge build`), missing libraries (Linux LWJGL
-  natives) from `libraries.minecraft.net` with sha1 checks. Assets: `--assets base` (default, ~110 MB: language list,
-  translations, title panorama, built-in packs — no sounds), `all`, `none`.
-- `run`: own profile per run (`runs/<id>/game`, mods symlinked, `--ram` copies them to `/dev/shm`), first-run screens
-  off (`options.txt`, FancyMenu welcome), own Xvfb display (first free from `:90`, own Xauthority, no TCP), production
-  launch built from the version JSONs with official-launcher rules (the vanilla client jar is copied to
-  `versions/neoforge-<v>/neoforge-<v>.jar` at the end of the classpath). Waits for FancyMenu's `title_screen` layer
-  (`--ready <regex>`), waits `--settle` s, takes `--shots` PNGs (`client-stand/Capture.java`), SIGTERM for a clean exit
-  (kill after a minute), stops Xvfb with SIGTERM, deletes the run folder (`--keep` keeps it) and leaves
-  `results/<id>/` (`summary.txt`, `client.log`, `latest.log`, `debug.log`, `kubejs/`, `crash-reports/`, PNG) — the Mac
-  copies it to `~/.cache/tfc-plans/client-stand/results/<id>`. `--mod <jar>` / `--overlay <dir>` upload first;
-  `--exclude <name part>` drops snapshot jars. A dropped SSH session closes stdin and the host side stops the game and
-  Xvfb. A second run while one is live is refused unless `--parallel`.
-- `clean`: abandoned run folders, stray stand Xvfb processes, results beyond `--results 10`.
 - **In-game screenshots**: `run --game-shots <prefix>` (repeatable; `pack_client gameShots=[…]`) copies PNGs the run
   itself left in `game/screenshots` (F2 from an overlay script, a mod) whose names start with the prefix into
   `results/<id>/screenshots/`, so they reach the Mac with the logs — no `--keep`, no manual SSH. A prefix is a plain
@@ -146,7 +103,7 @@ cache with `--delete`. Host files: `~/.cache/tfc-plans/client-stand` (`TFC_CLIEN
   missing from the file (nether, end, mod ones) are added from the dimension registry at load.
 - `--world <save folder>` copies a save (uploaded from the Mac like `--overlay`; a server world works).
 - `--world flat` (vanilla flat overworld) is not usable for this pack — accepted: see «Why not `minecraft:flat`» under
-  Scenes.
+  [Scenes](stand-scenes.md#scenes-addon-client-checks).
 - Ready means the integrated server's `StandTest[…] logged in with entity id` line (not the chat line — it is
   translated); a failure screen (`RecoverWorldDataScreen`, `DisconnectedScreen`, … — FancyMenu logs each new screen
   class) stops the run at once with `world-error.png`. Login comes long before the world is drawn — on llvmpipe
@@ -169,50 +126,8 @@ cache with `--delete`. Host files: `~/.cache/tfc-plans/client-stand` (`TFC_CLIEN
 
 ### Scenes (addon client checks)
 
-`tools/stand-scene/src/tfc/stand/scene/Scene.java` is shared source compiled into an addon's `devtest` source set
-(`java.srcDir '../stand-scene/src'` in its `build.gradle`; `ee-extras-mod`, `destroy-extras-mod`). A check is written
-as steps: `server(name, c -> …)` (runs on the integrated server, `c.at(x, y, z)` is relative to the platform),
-`client`, `ticks`, `until(name, timeout, cond)`, `synced(name, from, to)` (waits until the client sees the server's
-block states in a box), `camera(x, y, z, distance, yaw, pitch)` (target relative to the platform; the player hangs
-there, waits for client chunks and Sodium/vanilla terrain compile), `gui(false)`, `shot(name)`, then `start()`.
-
-The prologue does what every scene would otherwise repeat by hand: on the title screen it creates a creative world
-**`tfc:overworld` with fixed seed `Scene.SEED`** (vanilla flat if TFC is absent — a dev run without the pack), waits
-for no loading screen and the player's chunk, waits until the integrated server's smoothed tick time stays under
-50 ms for 40 ticks, then on the server: noon, no daylight/weather/mob cycle, a smooth-stone floor at the spawn surface
-`±12` with `10` layers of air above (`area(r, h)`; flags without neighbour updates, so TFC collapses stay quiet), the
-player flying at its south edge; and waits until the client sees the platform. Every tick it checks that the server
-player still exists. Log lines `SCENE START|STEP|OK|FAIL|NOTE|SHOT`, the end `SCENE END PASS|FAIL <n> <name>`, then
-the game closes itself. Frames go to `screenshots/scene-<name>-<shot>.png`.
-
-- **Why not `minecraft:flat`** (root cause of «client sees no server blocks»): TFC Eratosthenes reads its map
-  projection on a player tick every 23 ticks; outside `tfc:overworld` there is none and it throws «No MapProjection
-  set». The pack's `neoforge-server.toml` has `removeErroringEntities = true`, so NeoForge does not crash — it
-  **discards the server player** (crash report «Ticking entity», `StandTest`, ~20 s after login). The connection lives
-  on (commands, `tp`, menus work), but a removed player is no longer tracked by `ChunkMap`: no block changes, no new
-  chunks. The scene's player check catches that at once. This is also why `--world flat` is unusable.
-- **Enable**: the scene is picked by name — a `scene` file in the game dir, or `-Dstand.scene=<name>`
-  (`Scene.requested("<name>")`). The stand writes the file: `client-stand.mjs run --scene <name>` (`stand_submit
-kind=client scene=<name>`, `pack_client scene=<name>`). With `--scene` the run needs no `--world` (refused), waits
-  for the title screen, then for `SCENE END` (or game exit, or `--timeout` from launch) instead of `--settle`/shots,
-  takes `scene-<name>*` in-game shots by itself, and the summary gets «Сцена <name>: проверок OK n, FAIL m» plus every
-  non-OK `SCENE` line; `ok` = `SCENE END PASS` and no crash report.
-- **Scene on a saved world**: `addon_stand scene=… worldJob=<successful saved job>` starts in a copy of an accepted
-  TFC world — regenerating the RealWorld world from scratch exceeds the run budget, while a saved-world client logs in
-  in minutes. Saved-world scene startup allows 900 s after server-side login (still bounded by the overall run
-  timeout), with progress every minute; login is not the first client tick (EMI item-group synchronization alone takes
-  minutes, and more client data processing follows). Acceptance requires the copied-world marker: candidate/verdict
-  record the source world job and acceptance checks it; missing `SCENE END` or frames remains a failed acceptance. The
-  scene prepares its test area in the copy only.
-- **One devtest jar per run**: each carries its own copy of `tfc.stand.scene` (two would split the package).
-- By hand: `./libs.sh` once, then `./gradlew devtestJar` in the addon (JDK 21–23; Gradle 8 fails on JDK 26 with
-  «Unsupported class file major version 70» — set `JAVA_HOME`). The usual path is `addon_stand` (below), which builds,
-  checks, freezes and judges. Declared scenes: `flywheel-wires` (ee-extras `FlywheelWireTest`), `destroy-extras`
-  (destroy-extras `ClientTest`; its `test-client.sh` dev run runs it when no scene is requested).
-- **Builder Tools check stays separate.** `tools/builder-tools-mod/test-client.sh` is an addon dev test, not a pack
-  check: ModDevGradle `runClient` from sources with the `devtest` source set (not in the release jar), a few mods
-  (addon `libs/`, optionally TFC + Patchouli), assertions in code (`BTCLIENT OK/FAIL`). The client stand answers a
-  different question — does the released jar work in the full pack (250 jars, KubeJS, production launch).
+Scene API, world preparation, enablement and saved-world checks:
+[Scenes (addon client checks)](stand-scenes.md#scenes-addon-client-checks).
 
 ### Menu evidence and the Registrate guard
 
@@ -255,21 +170,15 @@ Agents queue stand runs instead of holding the stand from their session and poll
   ssh, so the MCP server keeps answering other calls. Harness call timeout shorter than the job — wait from the shell
   in the background: `node scripts/mcp-call.mjs tfc-pack stand_wait '{"id":"…"}' --timeout 1800`. Results →
   `~/.cache/tfc-plans/stand-queue/<id>`.
-  `TFC_QUEUE_REPO` (host code dir) and `TFC_QUEUE_DIR` (queue dir relative to `~`) allow a test copy of the worker:
-  rsync `scripts/` to another dir, symlink `node_modules` to the print-worker clone, `serve --no-print --no-pull` with
-  `TFC_STAND_QUEUE` and the print-worker env; move the copy's default stand ports off 25616/25617 or the live print
-  check takes them («bind failed: Address already in use»).
-- **Install / stop** (on the host): cron line
-  `* * * * * $HOME/tfc-stand/print-worker/repo/scripts/stand-queue.sh >> $HOME/tfc-stand/queue/serve.log 2>&1`;
-  stop = remove the line and `pkill -f 'stand-queue[.]mjs serve'` (the brackets keep `pkill` from matching its own ssh
-  command).
+
+Frontend cron installation, stopping and a separate test copy:
+[Frontend installation and test copies](../stand-operations.md#frontend-installation-and-test-copies).
 
 ### Queue folder `~/tfc-stand/queue` (`TFC_STAND_QUEUE`)
 
-Layout (`jobs/<id>/…`, `events.jsonl`, `output.log`, `summary.txt`, `cancel`, `inputs/`, `current.json`, `logs/`) —
-the primary doc is the header of `scripts/stand-queue.mjs`. Chains: a job with `after` runs only after that job
-passed, else it is cancelled with the reason; `--world-job <id>` in a job's args is replaced on the host by
-`--world <that job's saved world>` — a world never travels through the Mac between steps.
+The [queue script header](../../scripts/stand-queue.mjs) is the source for folder layout and dependency/world
+handoff rules (`after`, `--world-job`); chain acceptance is described under
+[Chains](stand-scenes.md#chains-server-save--restart--client).
 
 ### Pinned inputs
 
@@ -298,18 +207,9 @@ such, never as an empty successful read.
 
 ### Worker checkout: update and recovery
 
-The queue checkout tracks `origin/main`; an old clean main found diverged is preserved as an `archive/stand-before-…`
-branch while `main` moves to `origin/main`. Update without manual git surgery — host
-`node scripts/stand-runtime.mjs --update`, Mac `npm run stand-queue -- update-runtime [--no-wait]`, MCP
-`stand_runtime update=true`. The update checks `stand_jobs`/`current` itself: refuses an active job or print check and
-a dirty checkout or `index.lock`; stops the idle worker and holds the queue flock so cron cannot restart it
-mid-update; fetches `origin/main` and fast-forwards; runs `npm ci` when `package-lock.json` changed; verifies the
-checkout and waits for the new `worker.head`. Never `reset --hard` on unreviewed changes. `--recover` handles an old
-empty `.git/index.lock`: it refuses a busy queue/live worker, a recent/nonempty/active lock and local
-changes/commits/divergence, and saves the stale lock to `queue/stale-index-lock-<time>` before fast-forwarding.
-With `TFC_STAND_PROFILE`, submission/status calls check installed SDK health and identity without Git; the checkout
-checks above are explicit frontend maintenance. Without a profile, submission also checks checkout/upstream SHAs,
-divergence, branch, tracked changes and loaded worker SHA. Local commits are never discarded automatically.
+Use `stand_runtime update=true` for explicit frontend maintenance; SDK health checks on ordinary submissions do not
+pull Git. Locking, checkout protections and stale-lock recovery:
+[Frontend update and recovery](../stand-operations.md#frontend-update-and-recovery).
 
 ### Retry semantics
 
@@ -340,82 +240,18 @@ shows the result (badge in «Библиотека схем», block «Прове
   batch, `fetchPack` if the cached snapshot differs, downloads addon jars by sha256 to
   `~/.cache/tfc-plans/print-addons`, copies pack + NeoForge to `/dev/shm`, runs `printCheck` (survival, restart,
   addons as `mods`) in a child process, heartbeats every minute, posts the result. Child crash or kill → `error` + log
-  tail → «неясное». Clone `~/tfc-stand/print-worker/repo`, key in `~/tfc-stand/print-worker/env` (600;
-  `TFC_PACK_URL`, `TFC_PACK_TOKEN`) — key `print-worker`, id `e1c60c9b88ad`, role `worker` (reads the pack, writes
-  only claim/progress/result; no admin, no site login). Revoke: `tfc admin revoke e1c60c9b88ad` (or on the VPS
-  `node cli.mjs key revoke …`). A new key: on the VPS `cd /opt/tfc-pack && sudo -u tfcpack env
-DATA_DIR=/var/lib/tfc-pack node cli.mjs key add print-worker --role worker`, write it into the env file.
+  tail → «неясное». Credentials and key replacement:
+  [Print worker credentials](../stand-operations.md#print-worker-credentials).
 
 ## Addon acceptance (`addon_stand`)
 
-`scripts/addon-stand.mjs` (`npm run addon-stand -- run|result|scenes`, MCP `tfc-pack` `addon_stand`) — one call for
-building, checking, freezing, submitting and judging an addon check in the full pack.
-
-- **run** `addon=<path|name> scene=<name>`: `libs.sh` when `libs/` is empty, `libs=true` or `env` is given
-  (`DESTROY=1` — merged with the scene's `env` from `stand.json`); then **one** Gradle call `./gradlew jar devtestJar`
-  with `javaHome()` (JDK 21) — Gradle compiles everything before packing. An up-to-date build keeps the old jars
-  (fine); a jar older than its own `build/classes/java/<set>` is refused. Addons without a `devtestJar` task are
-  refused with the example to copy (`ee-extras-mod/build.gradle`).
-- **Jar check** before the stand is touched: every `.class` in `build/classes/java/main|devtest` is in its jar and the
-  jar has nothing else; no package in both jars (split package); both have a manifest and `neoforge.mods.toml`; the
-  main modId equals `addon.json` `id`, the devtest one differs; `tfc/stand/scene/Scene.class` only in devtest;
-  classes listed in `stand.json` are there; the scene is found in devtest sources (`new Scene("…")`,
-  `Scene.requested("…")`) or declared. Failure → nothing is queued.
-- **Freeze**: both jars copied to `~/.cache/tfc-plans/addon-stand/<scene>-<time>/` with the first 8 SHA256 chars in
-  the name (so the stand summary line «свои: …» proves which bytes ran) + `candidate.json` (paths, SHA256, addon git
-  commit and dirty count, `released=false`, `runtimeChecked`, job id, task).
-- **Job**: client queue job with both frozen jars, `--exclude` of the snapshot copy (prefix from the card's `jar`),
-  `--scene`, `timeout` (1500 s or the scene's). Returns the job id; `wait=N` judges in the same call.
-- **result** `job=<id>`: waits (long-poll) and judges: job ended without error, `SCENE END PASS <scene>`, no crash
-  report, both frozen file names in «свои:», no unexpected fail line (`SCENE FAIL`, `<X>CLIENT … FAIL` — old
-  `EECLIENT FAIL` style, `ASSERTFAIL`, scene `failOn`), every scene `expectFail` regex matched (negative controls must
-  fail), at least one `SCENE SHOT` and each came back as a PNG whose luminance spread is not flat (an empty/black
-  frame fails; byte-identical frames are noted), scene `shots` present. Writes `verdict.json` and `evidence/`
-  (summary, `latest.log`, `client.log`, frames) next to the frozen jars; `task=<dev id>` attaches `evidence/` +
-  `verdict.json` as one zip to the work-log task (chains too; their `evidence/<step>/world` folders make it a few MB,
-  the limit is 50 MB).
-
-`tools/<mod>/stand.json` (optional, per addon; without it a scene still runs with defaults): `"scenes": { "<name>":
-{ note, timeout, env, classes, shots, expectFail, failOn } }` and `"chains": { "<name>": { note, env, classes, steps }
-}`.
+Build, jar checks, frozen candidates and verdicts:
+[Addon acceptance](stand-scenes.md#addon-acceptance-addon_stand).
 
 ### Chains: server save → restart → client
 
-`addon_stand addon=<path> chain=<name>` (or `npm run addon-stand -- run <addon> --chain <name>`), then
-`addon_stand job=<any step id> task=<dev id>`.
-
-- Step fields: `name`, `kind` (`server`|`client`), `world` (name of an earlier step whose saved world it starts on),
-  `save` (keep this step's world as a job artifact), `timeout`. Server: `cmd` (RCON, scenario syntax `!…`/`expect …`),
-  `failFast`, `failOn`, `levelType` (first step only), `expect` (regexes that must match the full RCON transcript).
-  Client: `shots` (frames after entering the world, default 2) or `scene` (own world; `scene` + `world` is refused).
-  `expectFail`/`failOn` work on every step.
-- Which jars: server steps and scene steps get main + devtest; a plain client entry gets **only the main jar**, like a
-  player (main + world) — the addon's auto devtest `ClientTest` would otherwise take over any world, print
-  `<X>CLIENT FAIL` and quit after one frame; `devtest: true` puts it back.
-- Same bytes everywhere: one build, one freeze (`~/.cache/tfc-plans/addon-stand/<chain>-<time>/`), every step gets the
-  same frozen jars. Each stand computes SHA256 of its own jars itself («свои: x.jar sha256 …» in the server summary,
-  «свои sha256: …» in the client one); the judge requires them to equal the frozen ones on **every** step (the devtest
-  jar where the step loads it, and its absence where it doesn't).
-- Queue: every step is its own job, submitted at once with `after=<previous job>` and `chain=<addon>/<name>`. The
-  worker runs a job only after its `after` job finished with `done` and code 0; otherwise it cancels it with the
-  reason, so the rest of a failed chain does not burn stand time.
-- World artifacts: server `--save-world` (`pack-stand.mjs`) sends `save-all flush`, stops the server normally (waits
-  up to 120 s; a killed server is a failed save), the worker copies `run/world` (without `session.lock`) to
-  `jobs/<id>/logs/world` and records `job.world`. Server `--world <dir>` starts on a copy of it. Client `--save-world`
-  (`client-stand.mjs`) copies the last played world from `saves/` to `results/<id>/world`. Both come to the Mac with
-  the job results (`~/.cache/tfc-plans/stand-queue/<id>/world`).
-- Judge per step: cancelled → failed with the reason; server — exit 0, «сервер загрузился», no crash, scenario passed
-  (if any), `rcon.txt` came back, each `expect` matched, «мир: копия …» when `world` is set, «мир сохранён» +
-  `world/level.dat` when `save` (a failed server's `run/world` is only its input world; the worker doesn't keep it);
-  client entry — «итог: в мире», all `shots` frames, each not flat and with no tone over 90 % of pixels (a black
-  screen with the FancyMenu bar has a luminance spread of 16 but 94 % one tone; real frames 7–25 %); every step — no
-  unexpected fail line (`SCENE FAIL`, `…CLIENT … FAIL`, `ASSERTFAIL`, `failOn`) in `latest.log`, every `expectFail`
-  seen; client scene — the scene judge above. Output: one `verdict.json` (`steps[]` with checks, jobs, SHA) and
-  `evidence/<step>/` (summary, `latest.log`, `client.log`, `rcon.txt`, `rcon.json`, `scenario.json`, PNGs,
-  `screenshots/`, `world/`).
-- Example: `tools/ee-extras-mod/stand.json` `rectifier-restart` — build + measure + save → a new server process on
-  that world checks the blocks (`execute if block …` with `failOn: Test failed`) and the measurement → the client logs
-  in.
+Step declarations, jar selection, world artifacts and per-step acceptance:
+[Chains](stand-scenes.md#chains-server-save--restart--client).
 
 ## Standalone package `@tfc/minecraft-stand`
 
@@ -423,54 +259,19 @@ The source, releases and CI live in [minecraft-stand](https://github.com/Jason12
 `@tfc/scripts` pins the public 0.9.0 archive by npm integrity. Register distributions explicitly; contracts and
 installation are in its own docs.
 
-On test1a:
+The installed SDK identity, service, queue and frontend profile paths are listed in
+[SDK profile and installed paths](../stand-operations.md#sdk-profile-and-installed-paths).
 
-- Installed read-only at `~/.local/lib/minecraft-stand/0.6.2-63a9d267`; code identity
-  `63a9d2671817466e84335d010e98ac8165926d6c6eac1c5daff27cba661f36f6`. The pinned 0.9.0 release is not installed
-  there: switching the production queue of `master` needs a live sender path (#468), so the helper below is proven
-  on a separate copy.
-- User service `minecraft-stand.service` owns `~/tfc-stand/standalone-430/v061/queue`; this is data, not a checkout.
-  Node 24, Java 21 and Xvfb are registered explicitly. Do not copy/move a queue blindly: saved jobs carry absolute
-  paths; only immutable CAS blobs may be shared.
-- `TFC_STAND_PROFILE=~/tfc-stand/standalone-profile.json` is exported by the TFC frontend's environment file (use the
-  expanded absolute path). JSON pins `runnerRoot`, `identity`, `storeRoot`, `outputRoot`, `target` socket/store and
-  `environment` references for Java/Minecraft/NeoForge. Register distributions once with the SDK's capture/transfer
-  commands, then submit every run through its queue. Health checks verify the running identity.
-- Ordinary submissions do not require or pull a Git checkout. `scripts/stand-profile.mjs` translates TFC arguments;
-  `scripts/stand-execute.mjs` freezes inputs and adapts results. The old server/client parameters, TFC IDs, chains,
-  world-job, cancellation and result layout remain available. Explicit `runtime=worktree` freezes only the TFC
-  frontend; its external SDK stays pinned.
+Ordinary submissions do not require or pull a Git checkout. `scripts/stand-profile.mjs` translates TFC arguments;
+`scripts/stand-execute.mjs` freezes inputs and adapts results. The old server/client parameters, TFC IDs, chains,
+world-job, cancellation and result layout remain available. Explicit `runtime=worktree` freezes only the TFC
+frontend; its external SDK stays pinned.
 
-On the sender: `TFC_STAND_TARGET` or `~/.config/tfc/minecraft-stand-target.json`, `TFC_STAND_CACHE` — sender setup and
-the explicit SDK update steps are in the SDK's own INSTALL.md. `stand-…` IDs route wait/log/cancel to the standalone
-transport; existing TFC IDs keep the legacy route. Frontend updates use `stand_runtime update=true` (refuses active
-work, protects the queue with its lock).
+Sender configuration and SDK updates: [Sender configuration](../stand-operations.md#sender-configuration).
+`stand-…` IDs use the standalone transport; existing TFC IDs keep the legacy route.
 
-### Installing the standalone worker (`npm run stand-install`)
-
-`scripts/stand-install.mjs` is the repeatable install/diagnosis step for the worker on the host: it builds the SDK
-manifest from the TFC profile, the sender target and the frontend queue, and the SDK performs the install — archive
-SHA256, immutable release directory, distribution registration, worker config, systemd unit, profile, target.
-
-```sh
-npm run stand-install -- --release 0.9.0                    # unit written, service not switched
-npm run stand-install -- --release 0.9.0 --activate restart  # switch the service (only when the queues are free)
-npm run stand-install -- --check --release 0.9.0            # read-only diagnosis
-```
-
-- `--release <version>` fetches the public archive and checks it against the published `SHA256SUMS`; `--archive <file>
---sha256 <hex>` installs a local archive instead. The release lands in `~/.local/lib/minecraft-stand/<version>-<8
-hex>` read-only; re-running the command changes nothing.
-- The profile and the sender target are rewritten atomically: only `runnerRoot` and `identity` change, the rest of the
-  profile (store, output, environment) is preserved. `--environment <file>` additionally fills the profile's
-  environment with the SHA256 of the registered distributions (`{"java": {"version": "21", "distribution": "java21"}}`).
-- The switch is refused while any declared queue is busy — the SDK queue (socket) and the frontend queue (files,
-  `~/tfc-stand/queue`); the unit is left untouched. If the service does not become ready, the previous unit is
-  restored.
-- `--check` writes nothing and reports the identity, the queue state, the service and the paths of historical results
-  that are no longer readable.
-- The helper does not manage the TFC frontend, cron or anything outside the manifest: the frontend switch and its
-  rollback stay with the owner of the installation.
+Installing and diagnosing the worker on the host:
+[Installing the standalone worker](../stand-operations.md#installing-the-standalone-worker).
 
 For plain world entry, readiness requires `TFC WORLD FRAME` after a completed world render, no screen/overlay and
 a loaded player/level. The adapter requires two fresh markers; login or a colourful loading screen cannot pass.
@@ -483,18 +284,13 @@ Support: Linux worker and macOS sender. Native Windows is #451.
 
 ### Game-chain network isolation (netns, `scripts/stand-netns.mjs`)
 
-Accepted on `test1a` (dev #450, evidence on the task) via a second SDK worker; the production service is unchanged
-until flipped deliberately. `bwrap --unshare-net` isolates the game chain: `lo` is the only interface (bwrap raises it
-itself), no routes outside loopback, external TCP and DNS fail, loopback TCP (RCON, server, client) works; unix
+The production SDK worker on `test1a` isolates game execution by default; the TFC frontend and input preparation
+keep host networking. The production profile requires per-run inside/outside evidence (dev #479). `bwrap --unshare-net` isolates the game chain: `lo` is the
+only interface (bwrap raises it itself), no routes outside loopback, external TCP and DNS fail, loopback TCP (RCON, server, client) works; unix
 sockets (queue, X11) are unaffected. Why bwrap: Ubuntu strips capabilities from children of unprivileged user
 namespaces (`apparmor_restrict_unprivileged_userns=1`) — a bare `unshare -n` fails, and the user manager silently
-ignores `PrivateNetwork=yes`; bwrap's shipped profile allows userns and lo. `worker --proof <file> -- <cmd>` re-runs
-`<cmd>` under bwrap, appends the probe (interfaces, routes, external TCP, DNS, loopback; fail → exit 86) and stays the
-parent. Setup: `systemd-run --user --unit=minecraft-stand-netns` on `~/tfc-stand/standalone-450/netns/` (own
-queue/socket/output, same runner identity and CAS store) + a frontend copy (own `TFC_STAND_QUEUE`,
-`TFC_STAND_PROFILE=<netns profile>`, `serve --no-print --no-pull`); the profile freezes into each job at `add` — fix
-it before submitting. Evidence per run: the inside probe, an outside check of the live game process
-(`/proc/<pid>/ns/net` differs from the host, `net/dev` = lo), SDK passports and logs.
+ignores `PrivateNetwork=yes`; bwrap's shipped profile allows userns and lo. Worker setup and evidence collection:
+[Isolated network worker](../stand-operations.md#isolated-network-worker).
 
 ## Profiles that need a flag
 

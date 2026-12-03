@@ -1,0 +1,175 @@
+# Stand operations on test1a
+
+Use this reference for host access, frontend maintenance and isolated worker setup. Stand architecture, check
+selection is in [state/stand.md](state/stand.md); addon scene and acceptance criteria are in
+[state/stand-scenes.md](state/stand-scenes.md). SDK installation, sender setup and SDK
+updates belong to the standalone [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md);
+follow that source rather than copying its procedures here.
+
+## Host access and prerequisites
+
+Join the host owner's Tailscale network; host identity and toolchain paths are in
+[Host `test1a` and access](state/stand.md#host-test1a-and-access).
+The Mac keeps the host key under the host's LAN address, so SSH reuses that entry with `HostKeyAlias` and host key
+checking stays enabled:
+
+```bash
+tfc_ssh() {
+  ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlias=192.168.0.101 "$@"
+}
+tfc_host=master@100.109.147.20
+```
+
+- If IPv4 SSH is flaky, the advertised Tailscale IPv6 route works with the same verified host key: transfers use a
+  fixed rsync destination alias that carries the real `HostName`, with the user passed separately; host key checking
+  stays on. Full saved results (long logs, summary, PNG, worlds) come back over the same path.
+- `maven.neoforged.net` times out on `test1a` — accepted: the loader comes from the pack server's fat installer
+  (client stand `prepare`, `tfc admin neoforge build`) or `libraries/` is synced from a working NeoForge stand cache of
+  the same loader version (`~/.cache/tfc-plans/stand/neoforge-<version>/libraries/` on both hosts; the source must
+  contain that version's `unix_args.txt`).
+- `loginctl enable-linger master` is required: with the default `RemoveIPC=yes` the user manager recursively removes
+  `/dev/shm` files (staged runs and their logs) when the last SSH session closes. Verify
+  `loginctl show-user master -p Linger` → `Linger=yes`. Cron still starts the queue worker; the worker removes its own
+  staged files after runs.
+- One stand run at a time on the default ports 25616/25617; concurrent checks need separate `TFC_STAND_DIR` values and
+  separate port pairs.
+
+For legacy direct runs without `TFC_STAND_PROFILE`, use `npm run stand` / `npm run client-stand` on a prepared host.
+The configured queue uses the [standalone SDK](#sdk-profile-and-installed-paths).
+
+## Direct client preparation and cleanup
+
+`npm run client-stand -- <prepare|run|clean>` on the Mac drives the host over the same SSH entry as the server stand
+(`TFC_CLIENT_HOST`, `TFC_CLIENT_HOST_ALIAS` override). Every call pushes the stand code from the working tree to
+`~/tfc-stand/client-stand-code` (built-in Node modules only, no `npm ci`) and, unless `--no-pack`, rsyncs the Mac pack
+cache with `--delete`. Host files: `~/.cache/tfc-plans/client-stand` (`TFC_CLIENT_STAND`).
+
+- `prepare` (once per loader): Xvfb via `apt-get download xvfb` + `dpkg-deb -x` (no sudo; needs the system `xauth`,
+  `xkbcomp`, `xkb-data`, already there), vanilla version + client jar from Mojang, NeoForge from the **fat installer**
+  the Mac takes from the pack server (`/neoforge/<ver>`, `tfc admin neoforge build`), missing libraries (Linux LWJGL
+  natives) from `libraries.minecraft.net` with sha1 checks. Assets: `--assets base` (default, ~110 MB: language list,
+  translations, title panorama, built-in packs — no sounds), `all`, `none`.
+- `run`: own profile per run (`runs/<id>/game`, mods symlinked, `--ram` copies them to `/dev/shm`), first-run screens
+  off (`options.txt`, FancyMenu welcome), own Xvfb display (first free from `:90`, own Xauthority, no TCP), production
+  launch built from the version JSONs with official-launcher rules (the vanilla client jar is copied to
+  `versions/neoforge-<v>/neoforge-<v>.jar` at the end of the classpath). Waits for FancyMenu's `title_screen` layer
+  (`--ready <regex>`), waits `--settle` s, takes `--shots` PNGs (`client-stand/Capture.java`), SIGTERM for a clean exit
+  (kill after a minute), stops Xvfb with SIGTERM, deletes the run folder (`--keep` keeps it) and leaves
+  `results/<id>/` (`summary.txt`, `client.log`, `latest.log`, `debug.log`, `kubejs/`, `crash-reports/`, PNG) — the Mac
+  copies it to `~/.cache/tfc-plans/client-stand/results/<id>`. `--mod <jar>` / `--overlay <dir>` upload first;
+  `--exclude <name part>` drops snapshot jars. A dropped SSH session closes stdin and the host side stops the game and
+  Xvfb. A second run while one is live is refused unless `--parallel`.
+- `clean`: abandoned run folders, stray stand Xvfb processes, results beyond `--results 10`.
+
+## Frontend installation and test copies
+
+`TFC_QUEUE_REPO` (host code dir) and `TFC_QUEUE_DIR` (queue dir relative to `~`) allow a test copy of the worker:
+rsync `scripts/` to another dir, symlink `node_modules` to the print-worker clone, `serve --no-print --no-pull` with
+`TFC_STAND_QUEUE` and the print-worker env; move the copy's default stand ports off 25616/25617 or the live print
+check takes them («bind failed: Address already in use»).
+
+**Install / stop** (on the host): cron line
+`* * * * * $HOME/tfc-stand/print-worker/repo/scripts/stand-queue.sh >> $HOME/tfc-stand/queue/serve.log 2>&1`;
+stop = remove the line and `pkill -f 'stand-queue[.]mjs serve'` (the brackets keep `pkill` from matching its own ssh
+command).
+
+## Frontend update and recovery
+
+The queue checkout tracks `origin/main`; an old clean main found diverged is preserved as an `archive/stand-before-…`
+branch while `main` moves to `origin/main`. Update without manual git surgery — host
+`node scripts/stand-runtime.mjs --update`, Mac `npm run stand-queue -- update-runtime [--no-wait]`, MCP
+`stand_runtime update=true`. The update checks `stand_jobs`/`current` itself: refuses an active job or print check and
+a dirty checkout or `index.lock`; stops the idle worker and holds the queue flock so cron cannot restart it
+mid-update; fetches `origin/main` and fast-forwards; runs `npm ci` when `package-lock.json` changed; verifies the
+checkout and waits for the new `worker.head`. Never `reset --hard` on unreviewed changes. `--recover` handles an old
+empty `.git/index.lock`: it refuses a busy queue/live worker, a recent/nonempty/active lock and local
+changes/commits/divergence, and saves the stale lock to `queue/stale-index-lock-<time>` before fast-forwarding.
+With `TFC_STAND_PROFILE`, submission/status calls check installed SDK health and identity without Git; the checkout
+checks above are explicit frontend maintenance. Without a profile, submission also checks checkout/upstream SHAs,
+divergence, branch, tracked changes and loaded worker SHA. Local commits are never discarded automatically.
+
+## Print worker credentials
+
+Clone `~/tfc-stand/print-worker/repo`, key in `~/tfc-stand/print-worker/env` (600;
+`TFC_PACK_URL`, `TFC_PACK_TOKEN`) — key `print-worker`, id `e1c60c9b88ad`, role `worker` (reads the pack, writes
+only claim/progress/result; no admin, no site login). Revoke: `tfc admin revoke e1c60c9b88ad` (or on the VPS
+`node cli.mjs key revoke …`). A new key: on the VPS `cd /opt/tfc-pack && sudo -u tfcpack env
+DATA_DIR=/var/lib/tfc-pack node cli.mjs key add print-worker --role worker`, write it into the env file.
+
+## SDK profile and installed paths
+
+On test1a:
+
+- Installed read-only at `~/.local/lib/minecraft-stand/0.6.2-63a9d267`; code identity
+  `63a9d2671817466e84335d010e98ac8165926d6c6eac1c5daff27cba661f36f6`.
+- User service `minecraft-stand.service` owns `~/tfc-stand/standalone-430/v061/queue`; this is data, not a checkout.
+  Node 24, Java 21 and Xvfb are registered explicitly. Do not copy/move a queue blindly: saved jobs carry absolute
+  paths; only immutable CAS blobs may be shared.
+- `TFC_STAND_PROFILE=~/tfc-stand/standalone-profile.json` is exported by the TFC frontend's environment file (use the
+  expanded absolute path). JSON pins `runnerRoot`, `identity`, `storeRoot`, `outputRoot`, `target` socket/store and
+  `environment` references for Java/Minecraft/NeoForge. Register distributions once with the SDK's capture/transfer
+  commands, then submit every run through its queue. Health checks verify the running identity.
+
+## Installing the standalone worker
+
+`scripts/stand-install.mjs` is the repeatable install/diagnosis step for the worker on the host: it builds the SDK
+manifest from the TFC profile, the sender target and the frontend queue, and the SDK performs the install — archive
+SHA256, immutable release directory, distribution registration, worker config, systemd unit, profile, target. The SDK's
+own contract and boundaries are in its [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md).
+
+```sh
+npm run stand-install -- --release 0.9.0                     # unit written, service not switched
+npm run stand-install -- --release 0.9.0 --activate restart  # switch the service (only when the queues are free)
+npm run stand-install -- --check --release 0.9.0             # read-only diagnosis
+```
+
+- `--release <version>` fetches the public archive and checks it against the published `SHA256SUMS`; `--archive <file>
+--sha256 <hex>` installs a local archive instead. The release lands in `~/.local/lib/minecraft-stand/<version>-<8
+hex>` read-only; re-running the command changes nothing.
+- The profile and the sender target are rewritten atomically: only `runnerRoot` and `identity` change, the rest of the
+  profile (store, output, environment) is preserved. `--environment <file>` additionally fills the profile's
+  environment with the SHA256 of the registered distributions (`{"java": {"version": "21", "distribution": "java21"}}`).
+- The switch is refused while any declared queue is busy — the SDK queue (socket) and the frontend queue (files,
+  `~/tfc-stand/queue`); the unit is left untouched. If the service does not become ready, the previous unit is
+  restored.
+- `--check` writes nothing and reports the identity, the queue state, the service and the paths of historical results
+  that are no longer readable.
+- The helper does not manage the TFC frontend, cron or anything outside the manifest: the frontend switch and its
+  rollback stay with the owner of the installation.
+
+## Sender configuration
+
+`TFC_STAND_TARGET` or `~/.config/tfc/minecraft-stand-target.json`, and `TFC_STAND_CACHE`, configure the sender.
+Follow the SDK's [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md) for sender setup and
+explicit SDK updates. TFC frontend updates are separate: see [Frontend update and recovery](#frontend-update-and-recovery).
+
+## Isolated network worker
+
+The production `minecraft-stand.service` starts under `bwrap --unshare-net` through
+`~/.local/lib/tfc-stand-netns/stand-netns.mjs`. The service drop-in
+`~/.config/systemd/user/minecraft-stand.service.d/network.conf` replaces only `ExecStart`; the pinned SDK release,
+queue, CAS store and Unix socket stay the same. Update the wrapper and its sibling `stand-network-evidence.mjs`
+from clean shipped `main`, never from an agent worktree. Restart only with both the TFC queue/current and SDK queue
+idle; a queued SDK job is also busy. `ExecStartPre` recovery remains outside the namespace.
+
+The default applies to the **game executor**: only loopback is available for RCON and local server/client traffic.
+The TFC frontend, snapshot/CAS transfer and distribution registration keep host networking. Tests that actually
+require an external service need a separately selected networked worker; a failed isolation probe must never cause
+an automatic networked retry. Global firewall, Tailscale, Docker and other host services are unchanged.
+
+`node scripts/stand-netns.mjs worker --proof <file> -- <cmd>` checks interfaces, routes, external TCP, DNS and
+loopback before starting `<cmd>` (failure → exit 86). The stable production proof is
+`~/tfc-stand/standalone-430/v061/proof/netns-proof.txt` plus its `.json` sidecar. The outside parent samples its live
+Java descendants every 500 ms, checks `/proc/<pid>/ns/net` differs from the host and matches the inside probe, and
+checks interfaces and IPv4/IPv6 routes are loopback-only. A violation or observation error stops the worker.
+
+Each SDK result directory receives `network-isolation.json` with the inside probe and outside Java observations.
+Observations accumulate across steps of the same SDK run, including gaps without a live JVM; recovery attempts
+keep separate evidence files.
+It is copied into TFC results alongside the unmodified SDK passport and logs. The production TFC profile has
+`networkIsolation: "required"`: absent/invalid evidence (including no observed Java) fails TFC acceptance, rather
+than claiming an isolated run. Very short JVM processes may finish between samples; these are not accepted without
+an observation. This is network isolation, not filesystem or Unix-socket isolation.
+
+The temporary `minecraft-stand-netns.service` from the acceptance setup is stopped; its
+`~/tfc-stand/standalone-450/netns/` queue and proof remain as archived evidence, not an active spare executor.

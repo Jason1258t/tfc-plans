@@ -16,7 +16,7 @@ Ollama, Docker, AutoLab и разделы дисков не меняет. Тре
 
 - `agent/.config/ocw/config.json`: адрес, случайный token, projects (allowlist), модель, лимиты;
 - `agent/.config/tfc/worker.env`: `TFC_PACK_URL`, `TFC_PACK_TOKEN`, `GOOGLE_APPLICATION_CREDENTIALS`,
-  `TFC_FIRESTORE_KEY` и при необходимости PATH. Формат `KEY=value`, без shell expansion;
+  `TFC_FIRESTORE_KEY`, `TFC_HOSTING_KEY` и при необходимости PATH. Формат `KEY=value`, без shell expansion;
 - `agent/.config/tfc/mcp-firestore.json`: ключ для работы MCP с Firestore;
 - `agent/.config/tfc/site-deploy.json`: отдельный service account с Firebase Hosting Admin для деплоя сайта;
 - `agent/.local/share/opencode/opencode.db`: учётные данные OpenCode 2, ключ NVIDIA вводится владельцем через CLI;
@@ -31,8 +31,9 @@ sudo -H -u ocworker sh -c 'cd "$HOME" && exec /opt/ocw-tools/bin/opencode auth l
 
 После подключения worker обнаружит учётные данные автоматически (до 30 секунд). Выбранная модель задаётся
 в `config.json`; после её изменения нужно перезапустить `ocw`. Пример параметров — `config.example.json`.
-В `worker.env` `GOOGLE_APPLICATION_CREDENTIALS` указывает на `site-deploy.json`, а `TFC_FIRESTORE_KEY` — на
-`mcp-firestore.json`: эти ключи имеют разные назначения.
+В `worker.env` `TFC_HOSTING_KEY` указывает на `site-deploy.json`, а `TFC_FIRESTORE_KEY` — на
+`mcp-firestore.json`. Hosting и аренда выпуска в Firestore используют каждый свой ключ;
+`GOOGLE_APPLICATION_CREDENTIALS` остаётся общим запасным ключом для скриптов.
 
 Для управления user manager от администратора:
 
@@ -58,6 +59,7 @@ ocw show ID
 ocw logs ID --attempt 1
 ocw cancel ID
 ocw retry ID
+ocw retry ID --resume
 ocw history
 ocw status
 ocw resources
@@ -87,7 +89,13 @@ OpenCode JSON-сессию. Используются стандартные на
 
 Очередь различает pending/running/completed/failed/cancelled/blocked. `completed` означает нормальное завершение
 сессии; фактическое состояние разработки, выпуска и отложенные действия находятся в отчёте и dev tracker.
-Неудачная попытка сохраняет worktree. Повтор создаёт новую попытку с отдельными логами.
+Неудачная попытка сохраняет worktree. Обычный повтор создаёт новую попытку с отдельными логами и новым worktree.
+`retry ID --resume` (HTTP `POST /tasks/:id/retry {"resume":true}`) продолжает последнюю сохранённую сессию
+в прежнем worktree и ветке, включая незакоммиченные файлы. Номер сессии извлекается из журнала;
+регистрация worktree, ветка и исходный коммит проверяются перед постановкой и запуском. Если worktree удалён
+или ветка изменена, продолжение отклоняется. Новая попытка хранит отдельный журнал и связь с предыдущей;
+агент получает указание сверить уже выполненные действия и закончить оставшееся. Fetch/reset и пересоздание
+worktree при продолжении не выполняются.
 Отмена идемпотентна: останавливает всю cgroup, сохраняет полный каталог (включая ignored/untracked) в tar.gz
 и коммиты в Git bundle, затем удаляет зарегистрированный worktree. Ветка/архивный ref остаются доступны.
 При ошибке сохранения worktree не удаляется. Архивы могут содержать секреты и зависимости: доступ только владельцу.
@@ -109,7 +117,7 @@ SQLite lock запрещает второй daemon с той же БД даже 
 Freeze не освобождает память; чужие службы без собственных лимитов могут исчерпать RAM независимо от worker.
 
 Датчик читает /proc, узнаёт Minecraft по настраиваемому `minecraftPattern`, исключает Java внутри ocw cgroups.
-Ошибки чтения памяти блокируют новые запуски. Таймаут без вывода — 20 минут, активного исполнения — 2 часа;
+Ошибки чтения памяти блокируют новые запуски. Таймаут без вывода — 1 час, активного исполнения — 12 часов;
 критическая заморозка не входит в активное время. Лог попытки ограничен 32 МиБ. Старые worktree и артефакты
 автоматически не удаляются, очищать после разбора вручную. Не удалять control/queue.db при работающих units.
 

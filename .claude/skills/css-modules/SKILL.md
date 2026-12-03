@@ -41,18 +41,23 @@ src/pages/<x>/          page slice: <X>Page.tsx + .module.css, ui/Y.tsx + ui/Y.m
 - **State and variants — attributes, not template classes:** `aria-pressed`, `aria-selected`, `aria-expanded`,
   `disabled`, `data-variant="primary"`, `data-kind={kind}` → `.tab[aria-selected='true']`. `` `k-${kind}` `` does not
   survive modules — a `data-*` attribute or an explicit map `{ add: styles.kAdd, … }`.
-- **Cascade layers.** The theme is in `@layer theme`; shared UI and page modules are **unlayered**. A passed
-  `className` does not automatically win — match the existing specificity and prove it with screenshots. Moving shared
-  UI into its own layer is a separate change with its own baseline; never hide a regression with `!important`.
+- **Cascade layers.** `app/theme/index.css` declares `@layer theme, ui` and imports each theme file with
+  `layer(theme)`; shared UI and page modules stay **unlayered**, so they always win. Keep that order in a mechanical
+  change. A passed `className` does not automatically win — match the existing specificity and prove it with
+  screenshots. Moving shared UI into its own layer is a separate change with its own baseline; never hide a regression
+  with `!important`.
 - **Third-party DOM** (CodeMirror `.cm-*`, `cm-live-markdown` `.lmd*`, remark-gfm `.task-list-item`): keep the name
   global, scoped under a local class — `.editor :global(.cm-content) { … }`. No `:global` for our own classes.
 - **Shared components:** semantic props (`variant`, `size`, `icon`, `block`), pass-through of native props, `ref`
   forwarding for inputs, `className` merged last. No outer margins inside — spacing belongs to the parent. No domain
   knowledge or domain CSS in `shared/ui` (recipe status is a badge in `shared/pack-data`; the nutrition cell style
-  belongs to the reference page).
+  belongs to the reference page). Export it from `shared/ui/index.ts`, short Russian JSDoc on props. A component
+  lifted out of page CSS looks pixel for pixel like the old rule — `classes.mjs <class>` lists every rule that styles
+  it, page overrides included.
 - **Breakpoints:** test the real ones — `hide-sm` at 600 px, importance pills hidden at 560 px — not just 1440 and 390.
-- **Onboarding targets are tags/roles/aria/text**, never class names (`src/lib/onboarding.ts`). After changing markup
-  or labels, open the tour of the page and check every step highlights the right element.
+- **Onboarding targets are tags/roles/aria/text**, never class names (`src/lib/onboarding.ts`). A class target becomes
+  a hash and the step silently falls back to the middle of the screen. After changing markup or labels, open the tour
+  of the page and check every step highlights the right element.
 - Generic state words (`.active`, `.on`, `.selected`, `.done`, `.primary`) mean different things in different files —
   each module has its own. `Modal` renders through a portal into `body`: page descendant selectors don't reach it.
 
@@ -93,15 +98,22 @@ npm run ui:shots -- diff before after                # ✓ ≤ 0.1 % changed pix
 
 - Scenarios — `scripts/ui/scenarios.json` (`path`, `waitFor`, `actions`, `fullPage`, `mask`, `theme`), named
   `<page>.<state>`; add one for every state the change touches (tabs, dialogs, empty/error, dark theme for the main
-  view). **Selectors use tags and a11y, never our class names** (`main`, `[role=dialog]`, `input[aria-label='…']`,
-  `clickText`): a class becomes a hash after a move. No stable hook → add an `aria-label` **before** the change.
+  view) and commit it with the branch. **Selectors use tags and a11y, never our class names** (`main`,
+  `[role=dialog]`, `input[aria-label='…']`, `clickText`): a class becomes a hash after a move. No stable hook → add an
+  `aria-label` **before** the change.
+- Mobile is a real touch device (scale 2, Pixel UA): `(hover: none)` rules apply there and nowhere in the desktop
+  shots.
 - Shots land in `$TMPDIR/tfc-shots/<branch>/<before|after>`. Installed Chrome (or `CHROME_PATH`), a persistent profile
-  with nick `ClaudeTest`, onboarding off, animations frozen; `TFC_SHOTS_PROFILE=<dir>` overrides the profile.
+  with nick `ClaudeTest`, onboarding off, animations frozen; `TFC_SHOTS_PROFILE=<dir>` overrides the profile, a profile
+  held by another run falls back to the next free `shots-profile-N`, several captures at once are fine. The worktree
+  has no `node_modules` of its own — Vite takes packages and fonts from the main checkout (`server.fs.allow`), so the
+  shots render Inter; no `npm ci` or symlink.
 - **Open every ✗ diff PNG** and the pair of shots; fix until ✓ except changes the user asked for. A height change is
   always a real layout change. **Open a baseline before accepting a zero diff** — an empty picture proves nothing.
-- Data is live Firestore: a diff only in a data row is noise — say so. Unsure whether a diff is yours — rebuild the
-  baseline with the old files (`git show HEAD:<path> > <path>`, `capture before2`, put your version back, `capture
-after2`, `diff`). Never `git stash` — it is shared between worktrees.
+- Data is live Firestore: a diff only in a data row is noise — say so. A large shot matrix — local fixtures/data, not
+  new shared records (50k reads/day). Unsure whether a diff is yours — rebuild the baseline with the old files
+  (`git show HEAD:<path> > <path>`, `capture before2`, put your version back, `capture after2`, `diff`). Never
+  `git stash` — it is shared between worktrees.
 - Dev server of the worktree: the port `worktree_add` printed (`npm run dev -- --port <port> --strictPort`; Claude Code
   app: `preview_start name=wt-<short>`). **Stop it before `ship`** — a running Vite breaks the worktree removal.
   Temporary React fixtures need a root HTML entry (Vite injects the Refresh preamble); copy pack data as
@@ -119,4 +131,4 @@ after2`, `diff`). Never `git stash` — it is shared between worktrees.
 5. `classes.mjs --check`, `npx tsc -b && npm run lint`, `npx prettier --write <changed files>`, `capture after`,
    `diff`, the shots of the other users of a touched shared component; browser console clean; the page tour.
 6. Remove the old global import; nothing may import a deleted file. Docs: only if _how to style things_ changed
-   (a new shared component, a new rule) — `docs/state/site.md` → «Styles». Stop the dev server, `ship`.
+   (a new shared component, a new rule) — `docs/state/site-ui.md` → «Styles». Stop the dev server, `ship`.
