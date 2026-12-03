@@ -85,8 +85,10 @@ addon without the game; flags in parentheses are environment variables its scrip
 - **`pyrofuel` TFC Pyrofuel** — industrial pyrofuel: briquettes, pyrogel, liquid fuel line. Checked: `test-server.sh`.
 - **`ee_overheat` EE Heater Overheat** — the EE heater reaches superheated. Checked: — (`build.sh`, javac only) built
   against stubs, no Gradle.
-- **`frontier` Frontier** — the «factoria»: core multiblock, market stalls, NPC skins — visual foundation, gameplay is
-  being built. Checked: `test-server.sh`, `stand.json`. not released on the site yet (no sha256 in the card)
+- **`frontier` Frontier** — the «factoria»: fixed 23-part multiblock, craftable construction parts and market stall,
+  persistent controller ownership and market/NPC/turnover data. GUI, market selection, NPC behaviour and economy remain
+  in #398. Checks: the addon's README and `stand.json`. Beta builds are installed by `frontier@beta`; the stable card
+  stays unpublished (no sha256).
 - **`debug_tools` Debug Tools** — vein locate / check commands (`vein find`, `vein check`, `ore`) Checked: —. `manual`:
   install by name only; results are logged as `[tfcdebug]` because RCON misses deferred output.
 - **`tp_trace` TP Trace** — teleport diagnostics. Checked: — (`build.sh`) `unlisted`, server side.
