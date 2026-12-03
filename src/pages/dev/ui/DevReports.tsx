@@ -11,8 +11,8 @@ export function DevReports({
 }: {
   kind: 'crash' | 'log';
   focusId: string | null;
-  /** Ссылка ?report=<id> на лог: переключить вкладку */
-  onKind: (kind: 'crash' | 'log') => void;
+  /** Ссылка ?report=<id> на лог: переключить вкладку (отчёт стенда — тоже) */
+  onKind: (kind: 'crash' | 'log' | 'stand') => void;
 }) {
   const { reports, loading, error: loadError, reload } = useReports();
   const { items: tasks } = useTasks();
@@ -30,10 +30,11 @@ export function DevReports({
     }
   };
   // Ссылка на конкретный отчёт сама выбирает его тип после загрузки списка.
-  const selected = reports.find((r) => r.id === focusId)?.report.kind ?? kind;
+  const found = reports.find((r) => r.id === focusId)?.report.kind;
   useEffect(() => {
-    if (selected !== kind) onKind(selected);
-  }, [selected, kind, onKind]);
+    if (found && found !== kind) onKind(found);
+  }, [found, kind, onKind]);
+  const selected = found && found !== 'stand' ? found : kind;
   return (
     <>
       {(error || loadError) && <ErrorBox>{error || loadError}</ErrorBox>}

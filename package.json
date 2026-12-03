@@ -59,7 +59,8 @@
     "stand:smoke": "node scripts/stand-smoke.mjs",
     "media:smoke": "node scripts/media-smoke.mjs",
     "check": "node scripts/quality-check.mjs",
-    "prepare": "node scripts/git-hooks.mjs install"
+    "prepare": "node scripts/git-hooks.mjs install",
+    "stand:reports": "node scripts/stand-reports.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",

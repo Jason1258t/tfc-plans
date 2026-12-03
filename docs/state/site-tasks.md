@@ -9,6 +9,9 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   players' reports from the pack server (`pages/dev/model/reports.ts`: list on mount and on focus, download with
   size check, delete) — `/dev` does not subscribe to Firestore `files`; «Файлы» does not list report docs
   (`report.kind`).
+- Stand reports have their own tab «Отчёты стенда» (`?section=stand`): name, time, author, decision summary,
+  acceptance verdict and ZIP download with logs, frames and scenario scripts. Search includes the decision and job ID;
+  report links select and highlight their row. Reports use the pack server, without Firestore reads.
 - `/dev` attachments live on the pack server: `features/task-files` gallery and list take a `FileSource` (default:
   the Firestore store for players' tasks), `pages/dev/model/files.ts` uploads (XHR progress, SHA256), reads with
   size/hash check, downloads and deletes; files come with the task, limit 50 MiB. No global Firestore `files`
