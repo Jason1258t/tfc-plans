@@ -7,7 +7,7 @@ import { appCheck, auth, authReady, PACK_SERVER_URL } from '@/shared/api';
  * План — docs/plans/dev-tracker.md.
  */
 
-export type DevStatus = 'backlog' | 'todo' | 'doing' | 'review' | 'done' | 'dropped';
+export type DevStatus = 'backlog' | 'todo' | 'queued' | 'doing' | 'review' | 'done' | 'dropped';
 export type DevKind = 'feature' | 'fix' | 'refactor' | 'docs' | 'infra' | 'idea';
 export type DevArea = 'site' | 'mcp' | 'addon' | 'server' | 'pack' | 'app' | 'agents';
 
@@ -118,6 +118,7 @@ export interface DevTaskFull {
 export const STATUSES: { value: DevStatus; label: string }[] = [
   { value: 'backlog', label: 'Потом' },
   { value: 'todo', label: 'Надо' },
+  { value: 'queued', label: 'В очереди воркера' },
   { value: 'doing', label: 'В работе' },
   { value: 'review', label: 'Проверка' },
   { value: 'done', label: 'Готово' },

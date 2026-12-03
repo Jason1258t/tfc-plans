@@ -178,6 +178,19 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
       return f.task;
     });
 
+  /**
+   * В очередь воркера и обратно: отдельный запрос, остальные правки черновика не трогаем (статус и
+   * исполнитель приходят с сервера, свои правки полей пользователь дозправляет и сохранит сам)
+   */
+  const queue = (status: 'queued' | 'todo') =>
+    run(async () => {
+      if (!full || id === null) return undefined;
+      const f = await devApi.update(id, full.task.rev, { status }, nick);
+      setFull(f);
+      setDraft((d) => ({ ...d, status: f.task.status, assignee: f.task.assignee }));
+      return f.task;
+    });
+
   /** Новый план (документ) задачи; отдаёт его номер */
   const newDoc = () =>
     run(async () => {
@@ -221,6 +234,7 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
     addNote,
     remove,
     cancel,
+    queue,
     newDoc,
     checkOp,
     reloadLinks,

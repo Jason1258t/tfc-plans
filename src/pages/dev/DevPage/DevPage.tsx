@@ -24,15 +24,17 @@ import styles from './DevPage.module.css';
 
 type View = 'open' | 'doing' | 'closed' | 'all';
 const VIEWS: Record<View, DevStatus[] | null> = {
-  open: ['backlog', 'todo', 'doing', 'review'],
+  open: ['backlog', 'todo', 'queued', 'doing', 'review'],
   doing: ['doing', 'review'],
   closed: ['done', 'dropped'],
   all: null,
 };
-const RANK: Record<DevStatus, number> = { doing: 0, review: 1, todo: 2, backlog: 3, done: 4, dropped: 5 };
+// В очереди воркера — после «Надо»: задача уже пристроена, но по ней ещё никто не работает
+const RANK: Record<DevStatus, number> = { doing: 0, review: 1, todo: 2, queued: 3, backlog: 4, done: 5, dropped: 6 };
 const STATUS_CLASS: Record<DevStatus, string | undefined> = {
   backlog: undefined,
   todo: undefined,
+  queued: styles.queued,
   doing: styles.doing,
   review: styles.review,
   done: styles.done,
@@ -336,7 +338,12 @@ function DevRow({ task: t, quiet, onOpen }: { task: DevTask; quiet?: boolean; on
         onClick={onOpen}
       >
         <span className={styles.num}>#{t.id}</span>
-        {!quiet && <span className={cx(styles.status, STATUS_CLASS[t.status])}>{label(STATUSES, t.status)}</span>}
+        {!quiet && (
+          // Колонка статуса узкая: длинное «В очереди воркера» здесь сокращаем, целиком — в карточке
+          <span className={cx(styles.status, STATUS_CLASS[t.status])}>
+            {t.status === 'queued' ? 'В очереди' : label(STATUSES, t.status)}
+          </span>
+        )}
         <span className={styles.title}>
           <DevPriority value={t.priority} />
           {t.title}

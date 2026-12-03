@@ -20,8 +20,12 @@ subscription to the whole `tasks` collection burn the 50k reads/day free tier (i
 ## Model
 
 - `tasks`: `id` (number, shown `#12`), title, body (markdown), kind (`feature|fix|refactor|docs|infra|idea`), area
-  (`site|mcp|addon|server|pack|app|agents`), status (`backlog|todo|doing|review|done|dropped`), priority 0–3,
+  (`site|mcp|addon|server|pack|app|agents`), status (`backlog|todo|queued|doing|review|done|dropped`), priority 0–3,
   assignee, branch, checklist (JSON), author, created/updated/done timestamps, `rev`, `legacy` (Firestore id).
+  Status `queued` («В очереди воркера») — the task waits for the autonomous OpenCode Worker: set from `backlog`/`todo`,
+  assignee becomes the worker nick (`DEV_WORKER_NICK`, default `OpenCode`; another agent's `dev_start` gets 409),
+  leaving `queued` without an explicit assignee clears it. The worker pulls its queue itself — the pack server
+  never connects to the worker.
 - `notes`: work log entries per task (author, kind `note|status|report`, text, time) — append-only, no revision.
 - `docs`: plan docs (title, markdown, optional task, `rev`, `legacy`).
 - Writes with `baseRev` refuse with 409 when the record changed. A status change writes a `status` note itself.

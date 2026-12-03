@@ -1,4 +1,4 @@
-import { Ban, FileText, Plus, Trash2 } from 'lucide-react';
+import { Ban, Bot, FileText, Plus, Trash2, Undo2 } from 'lucide-react';
 import { useEffect, useState, type ClipboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { toggleTaskLine } from '@/components/Markdown';
@@ -148,6 +148,14 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
     if (saved) onSaved(saved, false);
   };
 
+  /** В очередь воркера и обратно; правки полей черновика при этом не пропадают */
+  const queue = async () => {
+    if (!t) return;
+    const saved = await task.queue(t.status === 'queued' ? 'todo' : 'queued');
+    if (saved) onSaved(saved, false);
+  };
+  const queueAvailable = t && ['backlog', 'todo', 'queued'].includes(t.status);
+
   const newDoc = async () => {
     const docId = await task.newDoc();
     if (docId) onOpenRef(`doc:${docId}`);
@@ -186,7 +194,26 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
       wide
       onClose={() => !task.busy && (!unsaved || confirm('Закрыть без сохранения изменений?')) && onClose()}
       title={title}
-      actions={t && <CopyRef task={t} label />}
+      actions={
+        t && (
+          <>
+            {queueAvailable && (
+              <Button size="sm" variant="ghost" onClick={queue} disabled={task.busy || task.stale}>
+                {t.status === 'queued' ? (
+                  <>
+                    <Undo2 size={14} /> Снять с очереди
+                  </>
+                ) : (
+                  <>
+                    <Bot size={14} /> В очередь воркера
+                  </>
+                )}
+              </Button>
+            )}
+            <CopyRef task={t} label />
+          </>
+        )
+      }
       footer={
         <>
           {t && (
