@@ -63,10 +63,13 @@ and command, jar names in `release.sh`.
   cache `~/.cache/tfc-plans/pack/mods` (`npm run pack:fetch`), the same from any worktree; `MODS=<dir>` overrides.
 - JDK 21: scripts set `JAVA_HOME=$HOME/.gradle/local-tools/jdk21/Contents/Home`; `./gradlew build` (first run
   downloads NeoForge ~400 MB; maven handshake errors — retry).
-- `test-server.sh`: each addon sets its own `rcon.port` / `server-port` (some as `PORT` + 100). Take them from that
-  addon's script, never from memory — several addons overlap: `grep -nE 'RCON_PORT|PORT=|rcon\.port|server-port'
-tools/<mod>-mod/test-server.sh`. Before starting, check the port is free: `lsof -iTCP:<port> -sTCP:LISTEN`; taken —
-  another agent's server is running, pass another port (most scripts take `RCON_PORT` / `PORT`) or wait.
+- `test-server.sh`: read defaults from the scripts, never from memory:
+  `rg -n '^(RCON_PORT|SERVER_PORT|PORT)=' tools/*/test-server.sh`. Each script checks both ports through
+  `tools/check-test-ports.py` (Python 3 + `lsof`) before building or changing its run directory. Occupied — set
+  `RCON_PORT` / `SERVER_PORT`
+  or wait; the check does not reserve ports. `builder-tools` / `miner-tools` also accept `PORT`
+  (game default = `PORT + 100`). Only `destroy-bridge` / `destroy-extras` intentionally share defaults: each starts both
+  addons together.
 
 ## 5. Code and resources
 
