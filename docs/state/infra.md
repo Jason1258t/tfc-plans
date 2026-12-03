@@ -288,3 +288,6 @@ Live stand access from the dedicated user is tracked in dev #468; code/fixture c
 OpenCode may use a per-process HTTP CONNECT proxy from the protected `worker.env` (`HTTP_PROXY`, `HTTPS_PROXY`,
 `NO_PROXY`). Queue management and the host keep their normal routing. Proxy credentials are redacted from attempt
 logs. The configured NVIDIA model is MiniMax M3.1 Flash; provider/model availability is checked independently of login.
+Explicit `ocw retry ID --resume` reuses a failed attempt's OpenCode session, worktree and branch after validation;
+ordinary retry creates a fresh workspace. Logs and attempt history stay separate. Execution defaults are 12 hours
+and one hour without output, allowing slow cloud inference while preserving resource limits.
