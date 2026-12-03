@@ -56,7 +56,13 @@ npm run dev
 npm run deploy          # правила + auth + сайт
 npm run deploy:rules    # только правила Firestore
 npm run deploy:site     # только сайт (jar не нужны)
+npm run firebase -- login:list   # любая команда Firebase CLI
 ```
+
+Команды Firebase CLI идут через обёртку `scripts/firebase.mjs` — она сама выбирает Node, под которым CLI работает:
+под Node 26 CLI падает (пакет из его дерева читает удалённый `buffer.SlowBuffer`), а обёртка это чинит и, если нужно,
+находит совместимый Node (20–25) сама. Своего Node не указывать не нужно; задать конкретный —
+`TFC_FIREBASE_NODE=/путь/к/node`. Вход `firebase login` от Node не зависит.
 
 **Данные сборки** (предметы, рецепты, иконки, разбор KubeJS — список в `scripts/data-roots.mjs`) на сайт выкладывает
 только [сервер сборки](docs/pack-server.md) после `tfc publish`. `deploy:site` (`scripts/deploy-site.mjs`) собирает
