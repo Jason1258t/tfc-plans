@@ -49,8 +49,7 @@ addon without the game; flags in parentheses are environment variables its scrip
   complete set — and the reason it waits; the full server route (electrolyzer gas ports → Vat → bath → L1 board) passes
   on the whole-pack stand. Open — tracked as #415: the player-specific idle cause is not reproduced, and a Create pump
   network feeding the bath is not verified (the passing route used fluid capabilities at the real ports). Electrolyzer
-  rating 300 V / 8 A (270–330 V); **OBJ must keep `usemtl` before its faces** — without it the model bakes zero quads
-  and IE's `basic_split` crashes chunk meshing.
+  rating 300 V / 8 A (270–330 V); model requirements — the addon's README, «Модели (OBJ)».
 - **`destroy_bridge` Destroy Bridge** — the TFC / EE / Create boundary for Destroy chemistry: process power device,
   salt-water and HCl adapters, atomic fluid operations. Checked: `test-server.sh`; flags `PROFILE`,
   `RCON_PORT`/`SERVER_PORT`. development dependency of Destroy Extras; the test controller is not in the release jar.
@@ -63,9 +62,8 @@ addon without the game; flags in parentheses are environment variables its scrip
 - **`small_diesel` Small Diesel** — small engines for Create Diesel Generators; jerrycan. Checked: `test-server.sh`;
   flags `NO_EE`, `NO_IE`, `KEEP`. optional EE dependency in a separate package, loaded only when EE is present.
 - **`better_fluids` Better Fluids** — tank sections, taps and interfaces for Create and Better Fluids tanks; library
-  tankers. Checked: `test-server.sh`, `test-client.sh`; flag `EXTRA`. **the Create schematicannon writes the schematic
-  state into the block-entity cache** (`IronTankEntity.updateShell` compares against the level, not the cache) — devtest
-  `print` / `printcheck` repeat the cannon path; copycat slabs pop off if the same file is placed twice over itself.
+  tankers. Checked: `test-server.sh`, `test-client.sh`; flag `EXTRA`. Schematic printing details — the addon's README,
+  «Особенности».
 - **`miner_tools` Miner Tools** — miner's gear: belt with group toggles and list modes. Checked: `test-server.sh`; flag
   `PORT` (game port = PORT + 100)
 - **`builder_tools` Builder Tools** — builder's belt: place the last block in each hand, hold LMB to build. Checked:
@@ -85,7 +83,6 @@ addon without the game; flags in parentheses are environment variables its scrip
 - **`incinerator` Incinerator** — waste incinerator with redstone off-switch. Checked: `test-server.sh`; flag `NO_MODS`.
   leaves 15 % residue (tag `incinerator:residue`)
 - **`pyrofuel` TFC Pyrofuel** — industrial pyrofuel: briquettes, pyrogel, liquid fuel line. Checked: `test-server.sh`.
-  checks the RCON port with `lsof` before starting.
 - **`ee_overheat` EE Heater Overheat** — the EE heater reaches superheated. Checked: — (`build.sh`, javac only) built
   against stubs, no Gradle.
 - **`frontier` Frontier** — the «factoria»: core multiblock, market stalls, NPC skins — visual foundation, gameplay is
@@ -98,9 +95,13 @@ addon without the game; flags in parentheses are environment variables its scrip
 
 ### Ports
 
-Each `test-server.sh` sets its own RCON and game ports (some as `PORT` + 100). They overlap between addons — never assume a
-port is free: check `lsof -iTCP:<port> -sTCP:LISTEN`, and take the port from that addon's script
-(`grep -nE 'RCON_PORT|PORT=|rcon\.port' tools/<mod>-mod/test-server.sh`). The collisions are tracked as dev #434.
+Each `test-server.sh` sets `RCON_PORT` and `SERVER_PORT`; `builder-tools` and `miner-tools` also accept `PORT` (RCON,
+game default = `PORT` + 100). Read defaults from the scripts:
+`rg -n '^(RCON_PORT|SERVER_PORT|PORT)=' tools/*/test-server.sh`.
+Only `destroy-bridge` / `destroy-extras` intentionally share defaults: both scripts start the pair together, so choose
+different ports to run them concurrently. Every script checks both ports through `tools/check-test-ports.py` before
+building or changing its run directory; it requires Python 3 and `lsof`. An occupied port stops the script; set
+`RCON_PORT` / `SERVER_PORT` for another instance. The check does not reserve ports until the server binds them.
 
 ## What is not checked in game
 
