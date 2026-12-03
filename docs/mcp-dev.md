@@ -11,8 +11,10 @@ attachments from the task record and explicitly reports lookup failures.
 - The main checkout is found via `git rev-parse --git-common-dir` (so it works from any worktree); `TFC_PLANS_REPO`
   overrides. Worktrees — `.claude/worktrees/<name>`, branches `feat|refactor|fix/<name>`.
 - Safety: no `--force`; mutating tools refuse when the main checkout is dirty or not on `main` (parallel agents);
-  `ship` is a dry-run preview unless `confirm=true`; it also runs `oxlint` + `prettier --check` on the branch changed
-  files (binaries from the main checkout `node_modules`; `TFC_LINT_TOOLS` overrides) and refuses on failure.
+  `ship` is a dry-run preview unless `confirm=true`. Both `commit` and `ship` run the shared
+  `npm run check` suite used by CI: lint, stand/media smoke, types, layer/package boundaries, agent definitions,
+  documentation budgets and changed-file formatting. A missing runner or an invalid base is a failure; stale
+  branches must merge main before shipping.
 
 Tools: `git_state`, `worktree_add`, `worktree_preview`, `commit`, `ship`, `worktree_remove`. What their
 descriptions don't say: `worktree_add` also writes the Claude app preview entry into the main checkout's
@@ -34,3 +36,16 @@ finish/deploy — skill `ship`.
   file) or a list of paths (`zip=true` — one zip). Signed with the agent nick. Up to 50 MB per file; the same content
   with the same name is not stored twice. `addon_stand … task=<id>` attaches `evidence/` + `verdict.json` this way.
 - Restart the MCP process after updating its code.
+
+## Checks before Git and deploy
+
+`npm ci` / `npm install` installs `.githooks` through `prepare`. The absolute hook path is shared by all worktrees;
+hooks dispatch to the main checkout but check the current worktree. `pre-commit` requires staged changes without
+unstaged/untracked files, so the checked code matches the index. `pre-push` requires a clean checkout at the pushed
+branch HEAD and checks the whole outgoing range. Other branch heads must be checked out before pushing; branch
+deletions and tags do not run branch checks. Missing tools, refs or dependencies stop the operation.
+
+Manual check: `npm run check -- --base <commit>` (default `HEAD`, including local changes and untracked files).
+CI takes the PR base or the push's previous SHA, covering all commits in a multi-commit push. The site deploy command
+also requires clean main and runs this suite, including with `--no-build` and `--dry-run`, before network access.
+Hooks are local protection and can be bypassed explicitly with Git options; they are not server branch protection.

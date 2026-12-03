@@ -481,10 +481,8 @@ Tools: `addon_devserver`, `pack_devserver`, `pack_client`, `stand_submit`, `stan
   The default key is the frozen job SHA256. Use `stand_submit retry=<stand-id> requestKey=<new-key>` for a terminal
   failed/cancelled job with unchanged inputs. `stand-…` IDs select that transport for wait/log/cancel;
   `stand_jobs standalone=true` lists it. Existing TFC IDs retain their routing and result layout.
-- The external [minecraft-stand](https://github.com/Jason1258t/minecraft-stand) release supports prepared JVM,
-  Minecraft server and visible client backends, TFC and printing adapters. The TFC frontend profile routes the old
-  `kind=server|client` interface to that worker. Acceptance evidence is in dev #430; installation and support
-  boundaries are in [state/stand.md](state/stand.md#standalone-package-tfcminecraft-stand).
+- External [minecraft-stand](https://github.com/Jason1258t/minecraft-stand): backends, installation and support
+  boundaries — [state/stand.md](state/stand.md#standalone-package-tfcminecraft-stand).
 
 ## Limits
 
