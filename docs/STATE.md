@@ -27,8 +27,8 @@ never into a doc.
     and electricity.
   - [guides](state/site-guides.md) — 9 KB — guide catalogue, article sections, embeds, shared structure viewer,
     chemistry and electricity articles.
-- [stand.md](state/stand.md) — 40 KB — running a check on the pack or an addon without the game: which tool for which
-  check, host `test1a`, the queue, scenes, addon acceptance.
+- [stand.md](state/stand.md) — 33 KB — running a check on the pack or an addon without the game: which tool for which
+  check, host `test1a`, the queue, scenes, addon acceptance. Host maintenance — [stand-operations.md](stand-operations.md).
 - [infra.md](state/infra.md) — 20 KB — data builders, file storage, the pack server (VPS), config edits, proposed pack
   updates, dev tracker, multi-agent setup.
 - [cli.md](state/cli.md) — 15 KB — the `tfc` program: how its commands behave — pull, addons, reports, launcher
