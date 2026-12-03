@@ -40,7 +40,7 @@ never into a doc.
 ## References (`docs/`) and rules
 
 - code map, data pipeline, packages, Firestore — [architecture.md](architecture.md) (15 KB)
-- MCP `tfc-pack`: connection, data sources, limits, adding a tool — [mcp.md](mcp.md) (39.5 KB — read by section)
+- MCP `tfc-pack`: connection, data sources, limits, adding a tool — [mcp.md](mcp.md) (40 KB — read by section); detailed tool formats — [mcp-tool-details.md](mcp-tool-details.md) (27 KB)
 - MCP `tfc-plans-dev`: worktrees, ship, the dev tracker, attachments — [mcp-dev.md](mcp-dev.md) (3 KB)
 - addons: a device for Electro Energetics, Sable ships, `addon.json` fields — [addons.md](addons.md) (27 KB)
 - running another harness here, per-harness setup — [agents.md](agents.md) (13 KB)

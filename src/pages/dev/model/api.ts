@@ -7,7 +7,7 @@ import { appCheck, auth, authReady, PACK_SERVER_URL } from '@/shared/api';
  * План — docs/plans/dev-tracker.md.
  */
 
-export type DevStatus = 'backlog' | 'todo' | 'doing' | 'review' | 'done' | 'dropped';
+export type DevStatus = 'backlog' | 'todo' | 'queued' | 'doing' | 'review' | 'done' | 'dropped';
 export type DevKind = 'feature' | 'fix' | 'refactor' | 'docs' | 'infra' | 'idea';
 export type DevArea = 'site' | 'mcp' | 'addon' | 'server' | 'pack' | 'app' | 'agents';
 
@@ -46,6 +46,8 @@ export interface DevTask {
   createdAt: number;
   updatedAt: number;
   doneAt: number | null;
+  /** Момент постановки в очередь воркера — позиция в очереди (панель «Очередь воркера» пересортировывает) */
+  queuedAt?: number | null;
   rev: number;
   /** только в списке */
   notes?: number;
@@ -118,6 +120,7 @@ export interface DevTaskFull {
 export const STATUSES: { value: DevStatus; label: string }[] = [
   { value: 'backlog', label: 'Потом' },
   { value: 'todo', label: 'Надо' },
+  { value: 'queued', label: 'В очереди воркера' },
   { value: 'doing', label: 'В работе' },
   { value: 'review', label: 'Проверка' },
   { value: 'done', label: 'Готово' },
@@ -143,6 +146,73 @@ export const AREAS: { value: DevArea; label: string }[] = [
 export const PRIORITY_LABEL = ['Низкая', 'Обычная', 'Высокая', 'Срочно'];
 export const label = <T extends string>(list: { value: T; label: string }[], v: T | null) =>
   list.find((x) => x.value === v)?.label ?? '—';
+
+/** Живой снимок воркера (PUT/GET /dev/worker): публикует сам воркер, сайт читает с сервера сборки */
+export interface WorkerTokens {
+  input?: number;
+  output?: number;
+  reasoning?: number;
+  cacheRead?: number;
+  cacheWrite?: number;
+}
+export interface WorkerProgress {
+  state?: string;
+  sessionId?: string | null;
+  startedAt?: number;
+  updatedAt?: number;
+  steps?: number;
+  tokens?: WorkerTokens | null;
+  toolCalls?: number;
+  lastTools?: { name?: string; title?: string; at?: number }[];
+  lastText?: string;
+  error?: string;
+}
+interface WorkerEntry {
+  devId: number;
+  queueId: string;
+  createdAt: number;
+  attempts: number;
+}
+export interface WorkerCurrent extends WorkerEntry {
+  status: string;
+  startedAt: number;
+  attempt?: { number: number; startedAt: number; activeMs: number; branch?: string } | null;
+  progress?: WorkerProgress | null;
+}
+export interface WorkerWaiting extends WorkerEntry {
+  status: string;
+  reason?: string | null;
+}
+export interface WorkerHistoryEntry {
+  devId: number;
+  queueId: string;
+  number: number;
+  startedAt: number;
+  finishedAt: number | null;
+  outcome: string;
+  error?: string | null;
+}
+export interface WorkerSnapshot {
+  host?: string;
+  model?: string | null;
+  modelReady?: boolean;
+  paused?: boolean;
+  error?: string | null;
+  resources?: {
+    mode?: string;
+    availableMiB?: number;
+    swapFreeMiB?: number;
+    memoryPsi?: number;
+    minecraft?: boolean;
+    checkedAt?: number;
+  };
+  current?: WorkerCurrent | null;
+  waiting?: WorkerWaiting[];
+  history?: WorkerHistoryEntry[];
+  updatedAt?: number;
+  publishedAt: number;
+  publishedBy?: string;
+}
 
 export const BASE = PACK_SERVER_URL;
 
@@ -215,6 +285,10 @@ export const devApi = {
       return result;
     }),
   note: (id: number, text: string, by: string) => call<DevTaskFull>('POST', `tasks/${id}/notes`, { text, by }),
+  /** Порядок очереди воркера: полный список queued-задач, первая — выполняется следующей */
+  reorderQueue: (ids: number[], by: string) => call<{ tasks: DevTask[] }>('POST', 'queue', { ids, by }),
+  /** Живой снимок воркера; null — воркер ещё не публиковал состояние */
+  workerSnapshot: () => call<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => r.worker),
   doc: (id: number) => call<{ doc: DevDoc }>('GET', `docs/${id}`).then((r) => r.doc),
   createDoc: (task: number, title: string, by: string) =>
     call<{ doc: DevDoc }>('POST', 'docs', { task, title, content: '', by }).then((r) => r.doc),
