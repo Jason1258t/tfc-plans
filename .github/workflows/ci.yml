@@ -23,6 +23,8 @@ jobs:
         run: npm run stand:smoke
       - name: Media smoke (файловый API на локальном сервере)
         run: npm run media:smoke
+      - name: Worker smoke (выбор модели NVIDIA по локальному каталогу)
+        run: npm run worker:smoke
       - name: Types (tsc)
         run: npx tsc -b
       - name: Layer boundaries (FSD)

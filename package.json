@@ -57,7 +57,8 @@
     "ui:shots": "node scripts/ui/shots.mjs",
     "boundaries": "node scripts/repo-boundaries.mjs",
     "stand:smoke": "node scripts/stand-smoke.mjs",
-    "media:smoke": "node scripts/media-smoke.mjs"
+    "media:smoke": "node scripts/media-smoke.mjs",
+    "worker:smoke": "node server/opencode-worker/smoke.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",

@@ -287,7 +287,10 @@ source clone is `/var/lib/ocworker/agent/projects/minecraft-stand`, selectable a
 Live stand access from the dedicated user is tracked in dev #468; code/fixture checks do not imply live acceptance.
 OpenCode may use a per-process HTTP CONNECT proxy from the protected `worker.env` (`HTTP_PROXY`, `HTTPS_PROXY`,
 `NO_PROXY`). Queue management and the host keep their normal routing. Proxy credentials are redacted from attempt
-logs. The configured NVIDIA model is MiniMax M3.1 Flash; provider/model availability is checked independently of login.
+logs. The worker model comes from the current NVIDIA catalog: an available model is chosen and confirmed by a
+control request, a model missing from the catalog is replaced (`auto`) or reported (`manual`), and an unreachable
+catalog leaves the existing setting untouched. The choice is shown by `ocw model` and refreshed by `ocw model
+--check`; the key comes from `NVIDIA_API_KEY` or the OpenCode credentials and never reaches the logs.
 Explicit `ocw retry ID --resume` reuses a failed attempt's OpenCode session, worktree and branch after validation;
 ordinary retry creates a fresh workspace. Logs and attempt history stay separate. Execution defaults are 12 hours
 and one hour without output, allowing slow cloud inference while preserving resource limits.
