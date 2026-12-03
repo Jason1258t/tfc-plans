@@ -119,4 +119,4 @@ after2`, `diff`). Never `git stash` — it is shared between worktrees.
 5. `classes.mjs --check`, `npx tsc -b && npm run lint`, `npx prettier --write <changed files>`, `capture after`,
    `diff`, the shots of the other users of a touched shared component; browser console clean; the page tour.
 6. Remove the old global import; nothing may import a deleted file. Docs: only if _how to style things_ changed
-   (a new shared component, a new rule) — `docs/state/site.md` → «Styles». Stop the dev server, `ship`.
+   (a new shared component, a new rule) — `docs/state/site-ui.md` → «Styles». Stop the dev server, `ship`.
