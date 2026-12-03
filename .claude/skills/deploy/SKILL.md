@@ -22,8 +22,11 @@ is `ship`, which delegates its step 3 here. Everything players see is Russian.
   `buffer.SlowBuffer` (dev #452) — the wrapper returns the alias, and if that is not enough, it finds a compatible
   Node (20–25) itself; `TFC_FIREBASE_NODE=/path/to/node` forces a specific one.
 - Scripts (`npm run deploy:site`, `publish-data.mjs`) authenticate via `scripts/firestore-rest.mjs`: a service key
-  (`GOOGLE_APPLICATION_CREDENTIALS`; MCP uses `TFC_FIRESTORE_KEY`) or `firebase login`. On 401 → refresh the token or
-  re-login; don’t retry blindly.
+  or `firebase login`. Firestore (including the release lease) uses `TFC_FIRESTORE_KEY`, then
+  `GOOGLE_APPLICATION_CREDENTIALS`; Hosting uses `TFC_HOSTING_KEY`, then `GOOGLE_APPLICATION_CREDENTIALS`.
+  Without a key for that API, it uses `firebase login`. Set both `TFC_FIRESTORE_KEY` and `TFC_HOSTING_KEY` on workers
+  with separate accounts: the Hosting key needs Firebase Hosting Admin, the Firestore key needs access to `locks`.
+  On 401 → refresh the token or re-login; don’t retry blindly.
 
 ## 3. Route by what changed
 

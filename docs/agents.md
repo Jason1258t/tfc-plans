@@ -27,6 +27,12 @@ falls on the removed `buffer.SlowBuffer`, so the wrapper returns the alias and, 
 compatible Node (20–25) itself — `TFC_FIREBASE_NODE=/path/to/node` forces a specific one. Commands of the CLI go
 through the wrapper: `npm run firebase -- <command>`.
 
+Script service keys are independent: Firestore (including the Hosting release lease) takes `TFC_FIRESTORE_KEY`,
+then `GOOGLE_APPLICATION_CREDENTIALS`; Hosting takes `TFC_HOSTING_KEY`, then `GOOGLE_APPLICATION_CREDENTIALS`.
+Without a key for that API, scripts use `firebase login`. Use absolute paths. On a worker with separate accounts,
+set `TFC_FIRESTORE_KEY` to the Firestore key and `TFC_HOSTING_KEY` to the Hosting key; no temporary wrapper or extra
+Firestore permissions for the Hosting account are needed.
+
 ## MCP `tfc-pack` for any agent
 
 The server is one command: `node <repo>/scripts/mcp/server.mjs`. Environment:
