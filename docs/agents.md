@@ -195,6 +195,7 @@ in ZCode's own canonical shape; the schema is strict and a server with a wrong f
   ENOENT. The fnm `default` alias follows whatever version fnm considers default — Node 24.
 - `~` in paths is not expanded — absolute paths only. Saving the file is picked up by the running session without a
   restart (the tools appear as `mcp__tfc-pack__*`, `mcp__tfc-plans-dev__*`).
+- Commit trailer: `Co-authored-by: ZCode <zcode@agents.invalid>` (placeholder address, not a mailbox).
 - Skills: ZCode scans `.zcode/skills/` and `.agents/skills/`, **not `.claude/skills/`** — the repo's `.agents/skills`
   symlink to `.claude/skills` is what makes them load. Subagents: `<project>/.zcode/agents/*.md`, built once at session
   start (the `agents/` folder in the repo is copied there by `npm run agents:sync`); a definition added later is seen

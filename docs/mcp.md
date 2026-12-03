@@ -94,7 +94,7 @@ Paths can be set via env vars (for running on the pack server):
 
 ## Agent's usual path
 
-The server sends a short version of this to agents as its instructions (`INSTRUCTIONS` in `tools.mjs`).
+Server instructions: `INSTRUCTIONS` in `tools.mjs`.
 
 - Game facts, recipes, tags, configs, mod code, logs, guides and site content — this server first, not grep over
   `public/*.json` or unzipping jars. Where each kind of data lives — [Data sources](#data-sources).
@@ -120,6 +120,9 @@ overlay=<dir> world=flat`) — then `npm run tfc -- admin propose <overlay dir> 
   per [Adding a tool](#adding-a-tool); in the brief say what you looked for, the workaround, and the desired answer.
 
 ## Tools
+
+Detailed formats, defaults and acceptance rules: [tool details](mcp-tool-details.md) — read only the section
+for the needed tool. `offset` is zero-based except `kubejs_read` (source line, starts at 1); `limit` bounds records or lines; follow the returned next offset.
 
 The server reports the live list itself (`tools/list`, or `node scripts/mcp-call.mjs tfc-pack`). Per section only
 the tool names, then what the descriptions do not say: merging rules, conventions, workflows, gotchas.
@@ -267,11 +270,6 @@ here. Resources are resolved by layer as in game (first that has the file): pack
 addon folders `tools/<mod>/src/main/resources` → mod jars → Minecraft and NeoForge. An addon edited in a git
 worktree — pass `addon=<path>`: its resources become the first layer instead of the same-named `tools/` folder; an
 older build of the same addon among pack jars doesn't substitute files.
-
-The renderer is `scripts/mcp/render.mjs`; `display.gui` [x, y, z] rotation as in game. Atlas-only textures
-(`paletted_permutations` in `atlases/blocks.json` of any mod) resolve too: TFC bookshelves, lumber, boats, signs by
-wood. `tintindex` colouring only where the colour is known from code; grass and leaves grey; animation — first
-frame.
 
 Drawn-by-code models — **registry `scripts/mcp/models/`**, one module per mod, ported from code, registered in
 `GROUPS` (`models/index.mjs`); the engine (`render.mjs`) knows no mod names. A handler that crashed or didn't
