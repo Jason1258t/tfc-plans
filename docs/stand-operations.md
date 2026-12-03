@@ -100,8 +100,8 @@ DATA_DIR=/var/lib/tfc-pack node cli.mjs key add print-worker --role worker`, wri
 
 On test1a:
 
-- Installed read-only at `~/.local/lib/minecraft-stand/0.6.2-63a9d267`; code identity
-  `63a9d2671817466e84335d010e98ac8165926d6c6eac1c5daff27cba661f36f6`.
+- Installed read-only at `~/.local/lib/minecraft-stand/0.9.0-1da4e0eb`; code identity
+  `1da4e0ebb0f703d78c49f9dcc6d81cc7536ea80ce10da5919520e23a1e5a0107`.
 - User service `minecraft-stand.service` owns `~/tfc-stand/standalone-430/v061/queue`; this is data, not a checkout.
   Node 24, Java 21 and Xvfb are registered explicitly. Do not copy/move a queue blindly: saved jobs carry absolute
   paths; only immutable CAS blobs may be shared.
@@ -134,6 +134,8 @@ hex>` read-only; re-running the command changes nothing.
   restored.
 - `--check` writes nothing and reports the identity, the queue state, the service and the paths of historical results
   that are no longer readable.
+- Updating the SDK path inside the network-isolation systemd drop-in is tracked as #488; the unit alone does not
+  override an existing `network.conf`. Preserve the wrapper and verify the running identity after a switch.
 - The helper does not manage the TFC frontend, cron or anything outside the manifest: the frontend switch and its
   rollback stay with the owner of the installation.
 
