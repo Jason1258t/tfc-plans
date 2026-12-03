@@ -266,15 +266,10 @@ Agents queue stand runs instead of holding the stand from their session and poll
 
 ### Queue folder `~/tfc-stand/queue` (`TFC_STAND_QUEUE`)
 
-- `jobs/<id>/job.json` (queued → running → done | error | cancelled), `events.jsonl` (progress: the stands' own stderr
-  lines — `[client-stand] …`, pack-stand stages, pack:fetch — not the game log), `output.log` (everything;
-  `stand_log`), `summary.txt`, `cancel`; `inputs/<tag>/` — own jars/overlay/world uploaded from the Mac, removed after
-  the run; `current.json`. Last 40 finished jobs are kept.
-- `logs/` — per run: a server run's `/dev/shm` run dir is removed afterwards, so `latest.log`, `debug.log`, `kubejs/`,
-  `crash-reports/`, `rcon.txt`/`rcon.json` and, with `--save-world`, `world/` are copied here.
-- Chains: a job with `after` waits for that job and runs only if it passed, else it is cancelled with the reason;
-  `--world-job <id>` in a job's args is replaced on the host by `--world <that job's saved world>` — a world never
-  travels through the Mac between steps.
+Layout (`jobs/<id>/…`, `events.jsonl`, `output.log`, `summary.txt`, `cancel`, `inputs/`, `current.json`, `logs/`) —
+the primary doc is the header of `scripts/stand-queue.mjs`. Chains: a job with `after` runs only after that job
+passed, else it is cancelled with the reason; `--world-job <id>` in a job's args is replaced on the host by
+`--world <that job's saved world>` — a world never travels through the Mac between steps.
 
 ### Pinned inputs
 
@@ -424,47 +419,54 @@ building, checking, freezing, submitting and judging an addon check in the full 
 
 ## Standalone package `@tfc/minecraft-stand`
 
-The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand).
-`@tfc/scripts` pins the public 0.6.2 archive by npm integrity. The SDK needs no npm dependencies, Firebase, Git or TFC
-configuration. Register distributions explicitly; contracts and installation are in its own docs.
+The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand);
+`@tfc/scripts` pins the public 0.6.2 archive by npm integrity. Register distributions explicitly; contracts and
+installation are in its own docs.
 
 On test1a:
 
 - Installed read-only at `~/.local/lib/minecraft-stand/0.6.2-63a9d267`; code identity
-  `63a9d2671817466e84335d010e98ac8165926d6c6eac1c5daff27cba661f36f6`, archive SHA256
-  `0ab3c6d0712c516f0feb69334ab6a01b2eb21dd2009c319e4c476b28ef462ce5`.
+  `63a9d2671817466e84335d010e98ac8165926d6c6eac1c5daff27cba661f36f6`.
 - User service `minecraft-stand.service` owns `~/tfc-stand/standalone-430/v061/queue`; this is data, not a checkout.
-  Node 24, Java 21 and Xvfb are registered explicitly. Do not copy/move an existing queue blindly: saved jobs contain
-  absolute output paths. Preserve the path for history, or migrate every stored path while stopped. Only immutable
-  CAS blobs may be shared; mutable run directories are separate.
+  Node 24, Java 21 and Xvfb are registered explicitly. Do not copy/move a queue blindly: saved jobs carry absolute
+  paths; only immutable CAS blobs may be shared.
 - `TFC_STAND_PROFILE=~/tfc-stand/standalone-profile.json` is exported by the TFC frontend's environment file (use the
   expanded absolute path). JSON pins `runnerRoot`, `identity`, `storeRoot`, `outputRoot`, `target` socket/store and
   `environment` references for Java/Minecraft/NeoForge. Register distributions once with the SDK's capture/transfer
   commands, then submit every run through its queue. Health checks verify the running identity.
 - Ordinary submissions do not require or pull a Git checkout. `scripts/stand-profile.mjs` translates TFC arguments;
   `scripts/stand-execute.mjs` freezes inputs and adapts results. The old server/client parameters, TFC IDs, chains,
-  world-job, cancellation and result layout remain available. Passports retain the real SDK identity/declaration SHA.
-  Explicit `runtime=worktree` freezes only the TFC frontend; its external SDK stays pinned.
+  world-job, cancellation and result layout remain available. Explicit `runtime=worktree` freezes only the TFC
+  frontend; its external SDK stays pinned.
 
-On the sender, set `TFC_STAND_TARGET`, or create `~/.config/tfc/minecraft-stand-target.json`: local socket/store or SSH
-host, host-key options and absolute installed Node/SDK/socket/store paths.
-`TFC_STAND_CACHE` overrides the sender cache. Restart MCP after updating its scripts. `stand-…` IDs route wait/log/cancel
-to the standalone transport; existing TFC IDs retain their original route.
-
-SDK updates are explicit: download/check the archive, install read-only, wait for an idle queue, select the matching
-profile/target and restart the service. Frontend updates use `stand_runtime update=true`, which refuses active work
-and protects the queue with its lock. Neither operation automatically publishes or replaces a release.
+On the sender: `TFC_STAND_TARGET` or `~/.config/tfc/minecraft-stand-target.json`, `TFC_STAND_CACHE` — sender setup and
+the explicit SDK update steps are in the SDK's own INSTALL.md. `stand-…` IDs route wait/log/cancel to the standalone
+transport; existing TFC IDs keep the legacy route. Frontend updates use `stand_runtime update=true` (refuses active
+work, protects the queue with its lock).
 
 For plain world entry, readiness requires `TFC WORLD FRAME` after a completed world render, no screen/overlay and
 a loaded player/level. The adapter requires two fresh markers; login or a colourful loading screen cannot pass.
 `--load` bounds the interval from login to that visible-world marker.
 
-Acceptance evidence is in dev #430. `tfc-client` applies Registrate guard, menu/world checks, the OptiCore/Sodium
-workaround, Euphoria's `shaderpacks` directory and Voxy settings. RCON reads multipart replies; deadlines, cancellation
-and early exits are checked.
+Acceptance evidence is in dev #430 (Registrate guard, menu/world checks, the OptiCore/Sodium workaround, Euphoria's
+`shaderpacks`, Voxy settings; RCON multipart replies, deadlines, cancellation, early exits).
 
-Support: Linux worker and macOS sender. Native Windows (#451) and full NeoForge external-network isolation with
-loopback (#450) are not accepted; earlier worker-only Landlock/seccomp evidence does not establish game isolation.
+Support: Linux worker and macOS sender. Native Windows is #451.
+
+### Game-chain network isolation (netns, `scripts/stand-netns.mjs`)
+
+Accepted on `test1a` (dev #450, evidence on the task) via a second SDK worker; the production service is unchanged
+until flipped deliberately. `bwrap --unshare-net` isolates the game chain: `lo` is the only interface (bwrap raises it
+itself), no routes outside loopback, external TCP and DNS fail, loopback TCP (RCON, server, client) works; unix
+sockets (queue, X11) are unaffected. Why bwrap: Ubuntu strips capabilities from children of unprivileged user
+namespaces (`apparmor_restrict_unprivileged_userns=1`) — a bare `unshare -n` fails, and the user manager silently
+ignores `PrivateNetwork=yes`; bwrap's shipped profile allows userns and lo. `worker --proof <file> -- <cmd>` re-runs
+`<cmd>` under bwrap, appends the probe (interfaces, routes, external TCP, DNS, loopback; fail → exit 86) and stays the
+parent. Setup: `systemd-run --user --unit=minecraft-stand-netns` on `~/tfc-stand/standalone-450/netns/` (own
+queue/socket/output, same runner identity and CAS store) + a frontend copy (own `TFC_STAND_QUEUE`,
+`TFC_STAND_PROFILE=<netns profile>`, `serve --no-print --no-pull`); the profile freezes into each job at `add` — fix
+it before submitting. Evidence per run: the inside probe, an outside check of the live game process
+(`/proc/<pid>/ns/net` differs from the host, `net/dev` = lo), SDK passports and logs.
 
 ## Profiles that need a flag
 
@@ -476,4 +478,4 @@ A profile whose classpath has **no vanilla client jar** (the old «full profile�
 ## Not covered
 
 - Board-specific measurement profiles for addon scenes (per-board voltages and timings as scene parameters instead
-  of numbers in the scene code) — tracked as #442. Native Windows and game-chain network isolation are tracked separately in #451/#450.
+  of numbers in the scene code) — tracked as #442. Native Windows is tracked as #451.
