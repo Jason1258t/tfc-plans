@@ -113,7 +113,8 @@ npm run lint           # oxlint src scripts packages cli server; old set-state-i
 npx prettier --write <files>   # singleQuote, printWidth 120; don't run on all of src
 npm run deploy:site    # deploy the site; pack data on Hosting stays as the pack server published it (no jars; works from a worktree)
 # npx firebase deploy --only hosting — blocked (would upload local pack data); pack data → pack server, see docs/pack-server.md
-npx firebase deploy --only firestore:rules
+npm run deploy:rules   # Firestore rules; Firebase CLI wrapper picks Node
+npm run firebase -- <command>   # any Firebase CLI command through the same wrapper
 npm run ui:classes -- --css <file>   # where CSS classes are used (own / shared / dead / library) — skill css-modules
 npm run ui:boundaries                # FSD layer imports: shared must not import pages/entities, pages must not import app
 npm run boundaries                   # package boundaries: no ../other-package imports, dependencies declared per package
