@@ -1,4 +1,4 @@
-import { Check, Copy, Download, Search as SearchIcon, Trash2 } from 'lucide-react';
+import { Check, Copy, Download, Search as SearchIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FileBadge } from '../../../../components/FileBadge';
 import { formatSize } from '@/entities/file';
@@ -13,7 +13,6 @@ interface Props {
   focusId: string | null;
   busyId: string | null;
   onDownload: (f: Report) => void;
-  onRemove: (f: Report) => void;
 }
 
 const VERDICT = {
@@ -27,7 +26,7 @@ const agentLine = (f: Report) =>
   `Отчёт стенда «${f.report.label || f.name}» — tfc-report:${f.id} — ${location.origin}/dev?section=stand&report=${f.id}`;
 
 /** Отчёты стенда (dev #454): решение модели, итог приёмки и состав файлов. */
-export function StandReportList({ files, focusId, busyId, onDownload, onRemove }: Props) {
+export function StandReportList({ files, focusId, busyId, onDownload }: Props) {
   const [q, setQ] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
   const focusRef = useRef<HTMLLIElement>(null);
@@ -125,17 +124,6 @@ export function StandReportList({ files, focusId, busyId, onDownload, onRemove }
                   title="Скачать"
                 >
                   <Download size={15} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon
-                  onClick={() => confirm(`Удалить «${r.label || f.name}»?`) && onRemove(f)}
-                  disabled={busyId === f.id}
-                  aria-label={`Удалить ${r.label || f.name}`}
-                  title="Удалить"
-                >
-                  <Trash2 size={15} />
                 </Button>
               </li>
             );

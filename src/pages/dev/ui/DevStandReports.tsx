@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ErrorBox } from '@/shared/ui';
-import { downloadStandReport, removeReport, useReports, type Report } from '../model/reports';
+import { downloadStandReport, useReports, type Report } from '../model/reports';
 import { StandReportList } from './StandReportList';
 
 /**
@@ -8,7 +8,7 @@ import { StandReportList } from './StandReportList';
  * Отчёты лежат на сервере сборки, worker их формирует.
  */
 export function DevStandReports({ focusId }: { focusId: string | null }) {
-  const { reports, loading, error: loadError, reload } = useReports();
+  const { reports, loading, error: loadError } = useReports();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = async (r: Report, action: (r: Report) => Promise<unknown>) => {
@@ -33,7 +33,6 @@ export function DevStandReports({ focusId }: { focusId: string | null }) {
           focusId={focusId}
           busyId={busyId}
           onDownload={(r) => void run(r, downloadStandReport)}
-          onRemove={(r) => void run(r, (x) => removeReport(x).then(reload))}
         />
       )}
     </>
