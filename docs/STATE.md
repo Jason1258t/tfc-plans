@@ -12,8 +12,21 @@ never into a doc.
 
 ## Topic files (`docs/state/`)
 
-- [site.md](state/site.md) — 74 KB — any work on the site: sections, styles, schematics, the reference, guides, map,
-  analytics. Large: find the section first (`grep -n "^## "`).
+- [site.md](state/site.md) — site topic index; open only the relevant page:
+  - [ui](state/site-ui.md) — 17 KB — navigation, player-key access, branding, theme, shared components, onboarding,
+    analytics, map, updates and Firebase.
+  - [tasks](state/site-tasks.md) — 15 KB — player tasks, Markdown plans/editor, file storage, development tasks,
+    attachments and ZIP reports.
+  - [schematics](state/site-schematics.md) — 14 KB — schematic library, replacements, layer editor, 3D rendering,
+    copycats and export.
+  - [builder](state/site-builder.md) — 9 KB — building generation, volumes, roofs, palettes, roles, brush and library
+    integration.
+  - [datapacks](state/site-datapacks.md) — 4 KB — datapack and KubeJS editing, recipe templates, tags, validation and
+    install selection.
+  - [reference](state/site-reference.md) — 8 KB — items and recipes, fuel, food, quests, geology, botany, multiblocks
+    and electricity.
+  - [guides](state/site-guides.md) — 9 KB — guide catalogue, article sections, embeds, shared structure viewer,
+    chemistry and electricity articles.
 - [stand.md](state/stand.md) — 33 KB — running a check on the pack or an addon without the game: which tool for which
   check, host `test1a`, the queue, scenes, addon acceptance. Host maintenance — [stand-operations.md](stand-operations.md).
 - [infra.md](state/infra.md) — 20 KB — data builders, file storage, the pack server (VPS), config edits, proposed pack
