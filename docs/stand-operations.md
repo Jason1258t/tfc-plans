@@ -1,7 +1,8 @@
 # Stand operations on test1a
 
 Use this reference for host access, frontend maintenance and isolated worker setup. Stand architecture, check
-selection and acceptance criteria are in [state/stand.md](state/stand.md). SDK installation, sender setup and SDK
+selection is in [state/stand.md](state/stand.md); addon scene and acceptance criteria are in
+[state/stand-scenes.md](state/stand-scenes.md). SDK installation, sender setup and SDK
 updates belong to the standalone [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md);
 follow that source rather than copying its procedures here.
 
