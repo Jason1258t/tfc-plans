@@ -1,7 +1,7 @@
 import type { Firestore } from 'firebase/firestore';
 import { createFileStore, type FileStoreConfig } from 'firestore-files';
-import { createFileAccess } from './access';
-import type { FileAdapter, StoredFile } from './types';
+import { createFileAccess, type FileAdapter, type StoredFile } from '@tfc/core/fileAccess';
+import { saveInBrowser } from './save';
 
 /** Реализация на пакете firestore-files: метаданные в {collection}/{id}, содержимое в {collection}/{id}/chunks/{n} */
 export function firestoreAdapter<M extends object>(
@@ -13,6 +13,7 @@ export function firestoreAdapter<M extends object>(
   const access = createFileAccess<M>({
     kind: 'firestore',
     maxFileSize: store.config.maxFileSize,
+    save: saveInBrowser,
     upload: (data, { meta, name, type, onProgress, signal }) =>
       store.upload(data, { meta, name, type, onProgress, signal }),
     get: (id) => store.get(id),
