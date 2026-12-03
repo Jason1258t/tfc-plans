@@ -1,0 +1,70 @@
+.note {
+  margin: 0;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.search {
+  flex: 1 1 260px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.badge {
+  flex: 1;
+}
+
+/* Отчёт по ссылке ?report=<id> */
+.row.focus {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.passed {
+  color: var(--success);
+}
+
+.failed {
+  color: var(--danger);
+}
+
+.unknown {
+  color: var(--text-3);
+}
+
+.job {
+  overflow-wrap: anywhere;
+}
+
+/* Решение модели — отдельной строкой под мета-строкой */
+.decision {
+  display: block;
+}

@@ -3,9 +3,20 @@ import { useCallback, useEffect, useState } from 'react';
 import { BASE, DevError, headers } from './api';
 
 /**
- * Отчёты игроков `tfc report` (логи и краш-репорты) — на сервере сборки (dev #360), не в Firestore:
- * список — GET /reports, файл — GET /reports/:id/content, удалить — DELETE /reports/:id. Вход — как у задач разработки.
+ * Отчёты игроков `tfc report` (логи и краш-репорты) и отчёты стенда (dev #454) — на сервере сборки (dev #360),
+ * не в Firestore: список — GET /reports, файл — GET /reports/:id/content, удалить — DELETE /reports/:id.
+ * Вход — как у задач разработки.
  */
+
+/** Метаданные отчёта стенда: решение модели, итог приёмки и задание */
+export interface StandReportMeta {
+  decision?: string;
+  verdict?: 'passed' | 'failed' | 'unknown';
+  jobId?: string;
+  declaration?: string;
+  steps?: { id: string; kind: string; verdict?: string }[];
+}
+
 export interface Report {
   id: string;
   name: string;
@@ -17,14 +28,16 @@ export interface Report {
   /** задача сайта, к которой приложен отчёт */
   taskId: string | null;
   report: {
-    kind: 'crash' | 'log';
-    /** вид: game-log, crash-report, debug-log, kubejs-log, jvm-crash, server-log, server-crash */
+    kind: 'crash' | 'log' | 'stand';
+    /** вид: game-log, crash-report, debug-log, kubejs-log, jvm-crash, server-log, server-crash, stand-run */
     type: string;
     label: string;
     note: string;
     /** что внутри (у zip — несколько), путь от папки игры */
     files: { name: string; size: number; mtime: number }[];
-    source: 'tfc';
+    source: 'tfc' | 'stand';
+    /** отчёт стенда: решение модели и итог приёмки */
+    meta?: StandReportMeta | null;
   };
 }
 
@@ -77,7 +90,18 @@ const access = httpFileAccess<Omit<Report, 'id' | 'name' | 'type' | 'size' | 'sh
   error: (message, status) => new DevError(`Отчёты: ${message}`, status),
 });
 
+/** Отчёт стенда крупнее: кадры и снимки экрана */
+const standAccess = httpFileAccess<Omit<Report, 'id' | 'name' | 'type' | 'size' | 'sha256' | 'createdAt'>>({
+  baseUrl: BASE,
+  maxFileSize: 257 * 1024 * 1024,
+  headers,
+  recordPath: (id) => `/reports/${id}`,
+  decodeRecord: (body) => (body as { report: Report }).report,
+  error: (message, status) => new DevError(`Отчёты стенда: ${message}`, status),
+});
+
 export const downloadReport = access.download;
+export const downloadStandReport = standAccess.download;
 
 export async function removeReport(r: Report) {
   await access.remove(r);

@@ -8,6 +8,7 @@ import { Button, ErrorBox, Search, Segmented, Select, Tag } from '@/shared/ui';
 import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
 import { useDevTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
+import { DevStandReports } from '../ui/DevStandReports';
 import { CopyRef } from '../ui/CopyRef';
 import { DevDocDialog } from '../ui/DevDocDialog';
 import { DevTaskDialog } from '../ui/DevTaskDialog';
@@ -50,9 +51,11 @@ export function DevPage() {
   const section =
     params.get('section') === 'log'
       ? 'log'
-      : params.get('section') === 'crash' || params.has('report')
-        ? 'crash'
-        : 'tasks';
+      : params.get('section') === 'stand'
+        ? 'stand'
+        : params.get('section') === 'crash' || params.has('report')
+          ? 'crash'
+          : 'tasks';
   const open = params.get('task');
   const setOpen = (id: number | 'new' | null) =>
     setParams(
@@ -179,9 +182,12 @@ export function DevPage() {
           { value: 'tasks', label: 'Задачи' },
           { value: 'crash', label: 'Краш-репорты' },
           { value: 'log', label: 'Логи' },
+          { value: 'stand', label: 'Отчёты стенда' },
         ]}
       />
-      {section !== 'tasks' ? (
+      {section === 'stand' ? (
+        <DevStandReports focusId={params.get('report')} />
+      ) : section !== 'tasks' ? (
         <DevReports
           kind={section}
           focusId={params.get('report')}

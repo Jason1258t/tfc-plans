@@ -293,6 +293,18 @@ namespaces (`apparmor_restrict_unprivileged_userns=1`) — a bare `unshare -n` f
 ignores `PrivateNetwork=yes`; bwrap's shipped profile allows userns and lo. Worker setup and evidence collection:
 [Isolated network worker](../stand-operations.md#isolated-network-worker).
 
+## Reports
+
+SDK workers from 0.8.0 form one report per terminal job in `<queue>/reports/<stand-id>/`, indexed in
+`<queue>/reports.db`: timestamp, name, author, decision summary and acceptance verdict. Files include the declaration,
+passport, results, logs, frames and scenario scripts; worlds are excluded. Declarations accept `report.name` and
+`report.decision` (a short explanation supplied by the agent); TFC queue jobs use their `note`.
+The frontend publishes missing reports once a minute to the pack server with its worker key; delivery errors remain
+in the frontend log and retry on the next pass. `npm run stand:reports -- --job <stand-id>` publishes one report;
+`--dry-run --out <dir>` saves its ZIP without publishing. Connection comes from `--target`, `TFC_STAND_PROFILE` or the
+sender target. Publication preserves report time and author, checks file hashes and skips already published IDs.
+The site exposes «Разработка» → «Отчёты стенда»; storage and access are in [pack-server.md](../pack-server.md).
+
 ## Profiles that need a flag
 
 A profile whose classpath has **no vanilla client jar** (the old «full profile» run by hand, not the launcher and not
