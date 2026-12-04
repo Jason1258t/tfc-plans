@@ -65,8 +65,9 @@ The site is a static SPA. All "pack knowledge" is built locally by scripts and d
 (not in git); live data is in Firestore.
 
 - **pack jars — snapshot cache `~/.cache/tfc-plans/pack/mods/*.jar` (+ nested mods listed in
-  `META-INF/jarjar/metadata.json`)** — `mods.mjs` (+ `reference`, `manifest`, `geo`, `tags`, `botany`, `meals`,
-  `cuisine`, `power`, `multiblocks`, `icons3d`, `block-models`) → `public/items.json` (`b` — also a block),
+  `META-INF/jarjar/metadata.json`), with resource packs and KubeJS `assets` as layers above them** — `mods.mjs` (+
+  `reference`, `manifest`, `geo`, `tags`, `botany`, `meals`, `cuisine`, `power`, `multiblocks`, `icons3d`,
+  `block-models`) → `public/items.json` (`b` — also a block),
   `blocks.json` (blocks without an item + item from their loot, `mods/blocks.mjs`), `block-models/<ns>.json` (block
   models for schematics; `pm` — Create part models drawn by code), `icons/` (+ `icons/<ns>/render/` — 3D block icons;
   face textures of block models), `recipes.json`, `reference.json`, `pack-manifest.json`, `geo.json`, `geo/`,
