@@ -52,3 +52,4 @@ export {
 } from './analytics';
 
 export { recoverableSubscription } from './recoverableSubscription';
+export { subscribeEvents, type EventStreamOptions, type ServerEvent } from './eventStream';

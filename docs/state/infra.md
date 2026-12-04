@@ -295,6 +295,16 @@ The worker also publishes a live snapshot to the build server (`PUT /dev/worker`
 the current task with attempt progress (`progress.json` — session, tokens from `step-finish`, tool calls),
 waiting entries, recent attempts, resources and pause. The «Очередь воркера» tab and the task dialog read it
 from the build server; the site never reaches the worker directly.
+Session messages go on demand through the same server (`lib/dev-session.mjs`): the daemon holds one SSE to it
+(`GET /dev/worker/stream` — who watches a task, «give me the log» requests; keepalive 20 s, reconnect with backoff,
+unsubscribe debounce `sessionUnsubscribeMs`) and posts batches up (`POST /dev/worker/session`); `runner.mjs` adds no
+network — it writes `session.jsonl` next to `progress.json` (assistant text, tool calls with a title, after
+`redact()`). When an attempt ends — any outcome; the daemon does it, since on cancel or kill the runner cannot — it
+uploads the final transcript once (tail ≤ 200 KiB); it is stored in the tracker (`worker_sessions` in `dev.db`) and
+read without the worker. The site reads `GET /dev/session?task=…` as a fetch stream with the normal Authorization
+header (`subscribeEvents` in `src/shared/api`): the «Сессия воркера» section of the task dialog — live transcript
+(open while the section is open), finished sessions, «Свежий лог» (last 256 KiB of `output.log`, asked from the
+worker; request id + 60 s TTL). The worker publish and channel addresses accept admin/worker keys only.
 The worker prompt identifies the actual host and the colocated master-owned Minecraft Stand. The independent SDK
 source clone is `/var/lib/ocworker/agent/projects/minecraft-stand`, selectable as project `minecraft-stand`.
 Live stand access from the dedicated user goes through a **sender bridge** — a service of the queue owner with its own

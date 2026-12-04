@@ -20,7 +20,7 @@ import {
   type DevTask,
   type WorkerSnapshot,
 } from '../../model/api';
-import { fmtCount, fmtDuration, fmtSince, fmtTokens } from '../../model/workerFormat';
+import { fmtCount, fmtDuration, fmtOutcome, fmtSince, fmtTokens } from '../../model/workerFormat';
 import { isDevReport, reportTitle } from '../../model/reportArchive';
 import { useDevTaskDialog } from '../../model/useDevTaskDialog';
 import { useDevTaskFiles } from '../../model/useDevTaskFiles';
@@ -30,6 +30,7 @@ import { DevProgress } from '../DevProgress';
 import { CopyRef } from '../CopyRef';
 import { DevLinks, brokenRefs } from '../DevLinks';
 import { DevMarkdown } from '../DevMarkdown';
+import { WorkerSession } from '../WorkerSession';
 import styles from './DevTaskDialog.module.css';
 
 interface Props {
@@ -63,6 +64,8 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
   const [showCompleted, setShowCompleted] = useState(false);
   /** Сообщение о том, что большой текст ушёл .md-файлом */
   const [notice, setNotice] = useState<string | null>(null);
+  /** Раскрыт ли раздел «Сессия воркера»: null — по умолчанию (раскрыт, пока задача выполняется воркером) */
+  const [sessionOpen, setSessionOpen] = useState<boolean | null>(null);
 
   const task = useDevTaskDialog(id, nick, editBody || !!note.trim());
   const files = useDevTaskFiles({
@@ -78,6 +81,10 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
   const draft = task.draft;
   const items = isNew ? draft.checklist : (t?.checklist ?? []);
   const legacy = !!t?.checklistLegacy;
+
+  /** Задачу сейчас выполняет воркер — раздел «Сессия воркера» раскрыт по умолчанию */
+  const workerRunning = id !== null && snapshot?.current?.devId === id;
+  const sessionShown = sessionOpen ?? workerRunning;
 
   /** Несохранённое: правки полей, файлы черновика, запись в журнал */
   const unsaved = task.dirty || files.pending.length > 0 || !!note.trim();
@@ -581,6 +588,24 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
             <>
               <section>
                 <div className={styles.sectionHead}>
+                  <h3>Сессия воркера</h3>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-expanded={sessionShown}
+                    aria-label={sessionShown ? 'Скрыть сессию воркера' : 'Показать сессию воркера'}
+                    onClick={() => setSessionOpen(!sessionShown)}
+                  >
+                    {sessionShown ? 'Скрыть' : 'Показать'}
+                  </Button>
+                </div>
+                {sessionShown && (
+                  <WorkerSession key={task.full.task.id} taskId={task.full.task.id} running={workerRunning} />
+                )}
+              </section>
+
+              <section>
+                <div className={styles.sectionHead}>
                   <h3>Планы</h3>
                   <Button size="sm" variant="ghost" onClick={newDoc} disabled={task.busy}>
                     <Plus size={14} /> Новый план
@@ -666,8 +691,6 @@ function statusText(s: string): string {
     .join(' → ');
 }
 
-const OUTCOME: Record<string, string> = { completed: 'готово', failed: 'сбой', cancelled: 'отменена' };
-
 /**
  * Состояние задачи у воркера — по живому снимку (воркер публикует его на сервер сборки раз в несколько секунд).
  * Показывается, только если снимок упоминает задачу или задача стоит в очереди: остальным карточкам блок
@@ -703,7 +726,7 @@ function WorkerStateLine({
   } else {
     const last = snapshot.history?.find((h) => h.devId === taskId);
     if (last) {
-      parts.push(`последняя попытка ${last.number} — ${OUTCOME[last.outcome] ?? last.outcome}`);
+      parts.push(`последняя попытка ${last.number} — ${fmtOutcome(last.outcome)}`);
       if (last.error) parts.push(last.error.slice(0, 80));
       else if (last.finishedAt) parts.push(timeAgo(last.finishedAt));
     } else if (status === 'queued') {

@@ -41,3 +41,14 @@ export const RESOURCE_MODE: Record<string, string> = {
   critical: 'критическая нехватка памяти',
   unknown: 'состояние неизвестно',
 };
+
+/** Исход попытки воркера по-русски; неизвестный — как есть */
+export const fmtOutcome = (v?: string | null): string =>
+  ({ completed: 'готово', failed: 'сбой', cancelled: 'отменена' })[v ?? ''] ?? v ?? '';
+
+/** Момент события транскрипта: «21:40:05» */
+export const fmtTime = (t?: number | null): string => (t ? new Date(t).toLocaleTimeString('ru-RU') : '');
+
+/** Начало или конец попытки: «3 дек, 21:40» */
+export const fmtDateTime = (t?: number | null): string =>
+  t ? new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
