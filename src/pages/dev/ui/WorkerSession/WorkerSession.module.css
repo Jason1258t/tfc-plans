@@ -1,0 +1,123 @@
+/* Раздел «Сессия воркера» в карточке задачи: живой транскрипт, завершённые сессии, «Свежий лог» */
+.session {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.state {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+/* Воркер вне канала или сервер недоступен — строка состояния приглушена */
+.offline {
+  opacity: 0.75;
+}
+
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.view {
+  border: 1px solid var(--border);
+}
+
+.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+/* Транскрипт: время события и текст; прокрутка внутри, высота как у журнала задачи */
+.transcript {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.time {
+  flex: none;
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tool .body {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.name {
+  color: var(--accent);
+}
+
+.status {
+  color: var(--danger);
+}
+
+.error .body {
+  color: var(--danger);
+}
+
+.end .body {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.logHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* «Свежий лог» — сырой журнал попытки как есть */
+.log {
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

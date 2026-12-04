@@ -214,6 +214,60 @@ export interface WorkerSnapshot {
   publishedBy?: string;
 }
 
+/** Событие транскрипта сессии воркера (session.jsonl попытки): текст ассистента, вызов инструмента, ошибка, конец */
+export interface SessionEvent {
+  k: 'text' | 'tool' | 'error' | 'end';
+  /** мс с 1970 */
+  t: number | null;
+  text?: string;
+  /** инструмент: имя, заголовок (команда, путь…), статус */
+  name?: string;
+  title?: string;
+  status?: string;
+  /** end: completed | failed | cancelled */
+  outcome?: string;
+}
+/** События трансляции задачи (GET /dev/session?task=…), кроме snapshot */
+export interface SessionLive {
+  devId: number;
+  attempt: number;
+  /** Сменился — список начат заново (новый зритель, другая попытка) */
+  gen: number;
+  reset: boolean;
+  /** Сколько событий ушло из кольца сервера до показанных */
+  cut: number;
+  events: SessionEvent[];
+}
+export interface SessionLogRequest {
+  id: string;
+  kind: string;
+  devId: number;
+  expiresAt: number;
+}
+export interface SessionSnapshot {
+  devId: number;
+  /** Воркер держит соединение с сервером сборки */
+  online: boolean;
+  live: { attempt: number; gen: number; cut: number; events: SessionEvent[] } | null;
+  /** Кто-то уже спросил журнал и ждёт ответа */
+  request: SessionLogRequest | null;
+}
+/** Завершённая попытка: итог лежит на сервере сборки и читается без воркера */
+export interface SessionMeta {
+  /** «запись очереди#номер попытки» — ключ для чтения */
+  attempt: string;
+  number: number;
+  startedAt: number | null;
+  finishedAt: number;
+  outcome: string;
+  /** Сколько событий сохранено; truncated — сколько ушло раньше хвоста */
+  events: number;
+  truncated: number;
+}
+export interface SessionInfo extends Omit<SessionMeta, 'events'> {
+  events: SessionEvent[];
+}
+
 export const BASE = PACK_SERVER_URL;
 
 export async function headers(): Promise<Record<string, string>> {
@@ -289,6 +343,13 @@ export const devApi = {
   reorderQueue: (ids: number[], by: string) => call<{ tasks: DevTask[] }>('POST', 'queue', { ids, by }),
   /** Живой снимок воркера; null — воркер ещё не публиковал состояние */
   workerSnapshot: () => call<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => r.worker),
+  /** Завершённые сессии воркера по задаче — итоги попыток на сервере сборки, свежие сверху */
+  sessions: (id: number) => call<{ sessions: SessionMeta[] }>('GET', `sessions/${id}`).then((r) => r.sessions),
+  session: (id: number, attempt: string) =>
+    call<{ session: SessionInfo }>('GET', `sessions/${id}/${encodeURIComponent(attempt)}`).then((r) => r.session),
+  /** Попросить у воркера журнал попытки (последние 256 КиБ); ответ придёт в трансляцию задачи */
+  requestLog: (id: number) =>
+    call<{ request: SessionLogRequest }>('POST', 'session/log', { task: id }).then((r) => r.request),
   doc: (id: number) => call<{ doc: DevDoc }>('GET', `docs/${id}`).then((r) => r.doc),
   createDoc: (task: number, title: string, by: string) =>
     call<{ doc: DevDoc }>('POST', 'docs', { task, title, content: '', by }).then((r) => r.doc),
