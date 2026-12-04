@@ -145,6 +145,29 @@ hex>` read-only; re-running the command changes nothing.
 Follow the SDK's [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md) for sender setup and
 explicit SDK updates. TFC frontend updates are separate: see [Frontend update and recovery](#frontend-update-and-recovery).
 
+The target file holds one JSON object — the direct worker (`kind: local` with `socket` and `storeRoot`) or a sender
+bridge (`kind: bridge` with `socket` and `token` or `tokenFile`). A bridge target is used by a sender that has no rights
+to the worker's socket, CAS and results (the autonomous worker `ocworker`):
+
+```json
+{
+  "kind": "bridge",
+  "socket": "/run/minecraft-stand/bridge.sock",
+  "tokenFile": "/var/lib/ocworker/agent/.config/tfc/stand-bridge.token"
+}
+```
+
+- The bridge is a service of the queue owner (on `test1a` — `master`): its own socket, a token per sender, job
+  ownership and upload spool in its own directory. It changes nothing in the queue, the runner or the worker
+  configuration, and it does not give the sender any OS rights. Its setup (catalog, tokens, systemd unit, target file)
+  is in the SDK's [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md#мост-отправителя).
+- Check the connection from the sender side: `node cli.mjs bridge check --target <file>` — version, readiness and the
+  sender's own jobs. `stand_jobs standalone` (MCP) shows the same state in Russian.
+- The worker must be the same release as the sender's SDK: a declaration carries the runner identity, and the bridge
+  refuses a job whose runner differs from the installed worker. On `test1a` the installed worker is still 0.9.0
+  (identity `1da4e0eb…`), the sender's SDK is 0.10.0 (identity `2c1c8926…`) — update the worker before the first
+  bridged job.
+
 ## Isolated network worker
 
 The production `minecraft-stand.service` starts under `bwrap --unshare-net` through
