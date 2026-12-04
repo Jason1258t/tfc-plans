@@ -256,7 +256,7 @@ Step declarations, jar selection, world artifacts and per-step acceptance:
 ## Standalone package `@tfc/minecraft-stand`
 
 The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand);
-`@tfc/scripts` pins the public 0.9.0 archive by npm integrity. Register distributions explicitly; contracts and
+`@tfc/scripts` pins the public 0.11.0 archive by npm integrity. Register distributions explicitly; contracts and
 installation are in its own docs.
 
 The installed SDK identity, service, queue and frontend profile paths are listed in
@@ -269,6 +269,29 @@ frontend; its external SDK stays pinned.
 
 Sender configuration and SDK updates: [Sender configuration](../stand-operations.md#sender-configuration).
 `stand-…` IDs use the standalone transport; existing TFC IDs keep the legacy route.
+
+### Sender bridge for a second account (SDK 0.10.0)
+
+The standalone worker on `test1a` runs as `master`: its socket is 0600, the CAS store and the results are not readable
+by other accounts, and wide ACLs would allow CAS substitution. A sender that works under its own account (the
+autonomous OpenCode Worker `ocworker`) gets limited access through a **sender bridge** — a service of the queue owner:
+
+- The bridge has its own Unix socket and a token per sender; it stores only its own data: job ownership (`owners/`) and
+  the upload spool (`spool/`). The queue, the runner and the worker configuration are not touched.
+- The sender gets submit / wait / log / pull / cancel / retry — only for the job ids it created: another sender's job is
+  not listed, cannot be read, cancelled or repeated. Inputs go to the bridge as bytes; it checks SHA256 and puts them
+  into the worker's CAS itself, so the sender never writes to the CAS. Results come as a list of files with SHA256 each
+  and the sender verifies the downloaded bytes; the `world` tree is not returned by default (`includeWorld=true`).
+- The sender gets no OS rights: no master/root, no SSH, no access to the worker's socket, CAS, queue or reports. A
+  recreated worker socket does not stop the bridge — it reads the worker address on every request.
+- Sender target: `{"kind":"bridge","socket":"…","tokenFile":"…"}`; `TFC_STAND_TARGET` points to a file with it.
+  `stand_jobs standalone` shows the worker version, its SHA256 and whether the stand is busy with someone else's job.
+
+Deployment (catalog, tokens, systemd unit, target file) is described in the SDK's
+[INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md#мост-отправителя). The live deployment on
+`test1a` belongs to the owner of the installation: the worker there is still 0.9.0, while a declaration frozen by the
+sender's SDK carries the 0.11.0 runner identity — the worker must be updated to 0.11.0
+(SHA256 `d984cfd8f09d…`) before the bridge accepts jobs.
 
 Installing and diagnosing the worker on the host:
 [Installing the standalone worker](../stand-operations.md#installing-the-standalone-worker).
@@ -291,7 +314,9 @@ fail, loopback TCP (RCON, server, client) works; unix
 sockets (queue, X11) are unaffected. Why bwrap: Ubuntu strips capabilities from children of unprivileged user
 namespaces (`apparmor_restrict_unprivileged_userns=1`) — a bare `unshare -n` fails, and the user manager silently
 ignores `PrivateNetwork=yes`; bwrap's shipped profile allows userns and lo. Worker setup and evidence collection:
-[Isolated network worker](../stand-operations.md#isolated-network-worker).
+[Isolated network worker](../stand-operations.md#isolated-network-worker). The isolation wrapper lives in the systemd
+drop-in, and the worker installation updates that drop-in together with the release — the wrapper survives a release
+update without manual edits.
 
 ## Reports
 

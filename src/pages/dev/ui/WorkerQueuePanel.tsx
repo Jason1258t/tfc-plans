@@ -4,7 +4,7 @@ import { useNick } from '@/entities/user';
 import { cx, timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Tag } from '@/shared/ui';
 import { AREAS, devApi, KINDS, label, type DevTask, type WorkerSnapshot } from '../model/api';
-import { fmtCount, fmtGiB, fmtSince, fmtTokens, RESOURCE_MODE } from '../model/workerFormat';
+import { fmtCount, fmtGiB, fmtOutcome, fmtSince, fmtTokens, RESOURCE_MODE } from '../model/workerFormat';
 import { useWorkerSnapshot, workerStale } from '../model/useWorkerSnapshot';
 import styles from './WorkerQueuePanel.module.css';
 
@@ -15,8 +15,6 @@ interface Props {
   /** Открыть карточку задачи */
   onOpen: (id: number) => void;
 }
-
-const OUTCOME: Record<string, string> = { completed: 'готово', failed: 'сбой', cancelled: 'отменена' };
 
 /** Название задачи для снимка: в нём только номера, заголовки берём из загруженного списка */
 const useTitles = (tasks: DevTask[]) => {
@@ -199,7 +197,7 @@ function WorkerStatus({
               <button className={styles.ref} onClick={() => onOpen(h.devId)}>
                 #{h.devId}
               </button>{' '}
-              — {OUTCOME[h.outcome] ?? h.outcome}
+              — {fmtOutcome(h.outcome)}
               {h.error ? ` (${h.error.slice(0, 60)})` : ''}
               {h.finishedAt ? `, ${timeAgo(h.finishedAt)}` : ''}
             </span>

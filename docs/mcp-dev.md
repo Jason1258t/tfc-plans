@@ -13,14 +13,15 @@ attachments from the task record and explicitly reports lookup failures.
 - Safety: no `--force`; mutating tools refuse when the main checkout is dirty or not on `main` (parallel agents);
   `ship` is a dry-run preview unless `confirm=true`. Both `commit` and `ship` run the shared
   `npm run check` suite used by CI: lint, stand/media smoke, types, layer/package boundaries, agent definitions,
-  documentation budgets and changed-file formatting. A missing runner or an invalid base is a failure; stale
-  branches must merge main before shipping.
+  documentation budgets, the git-hooks smoke and changed-file formatting. A missing runner or an invalid base is a
+  failure; stale branches must merge main before shipping.
 
-Tools: `git_state`, `worktree_add`, `worktree_preview`, `commit`, `ship`, `worktree_remove`. What their
+Tools: `git_state`, `worktree_add`, `worktree_preview`, `commit`, `ship`, `worktree_remove`, `hooks_smoke`. What their
 descriptions don't say: `worktree_add` also writes the Claude app preview entry into the main checkout's
 `.claude/launch.json` (port from 5190; `worktree_preview` — for an existing worktree; entries of removed worktrees
 are pruned); `commit` stages everything (`git add -A`) and refuses on `main`; `ship` merges `--no-ff` into `main`,
-pushes `origin/main`, removes the worktree and the branch; `worktree_remove` deletes the branch only if merged.
+pushes `origin/main`, removes the worktree and the branch; `worktree_remove` deletes the branch only if merged;
+`hooks_smoke` runs the git-hooks smoke and returns the path of the protocol file (attach it with `dev_file_put`).
 
 The session workflow (task → worktree → commit → ship) — skill `dev-session` (`.claude/skills/dev-session/SKILL.md`);
 finish/deploy — skill `ship`.
@@ -49,3 +50,10 @@ Manual check: `npm run check -- --base <commit>` (default `HEAD`, including loca
 CI takes the PR base or the push's previous SHA, covering all commits in a multi-commit push. The site deploy command
 also requires clean main and runs this suite, including with `--no-build` and `--dry-run`, before network access.
 Hooks are local protection and can be bypassed explicitly with Git options; they are not server branch protection.
+
+The git-hooks smoke (`npm run hooks:smoke`, MCP `hooks_smoke`) checks the protection itself: in a temporary clone with
+a linked worktree and a temporary bare remote it runs the real `pre-commit`/`pre-push` — refusal on a syntax error,
+refusal on an exceeded documentation budget, refusal of a push whose early commit has a format error, successful commit
+and push, the shared `core.hooksPath` and the cleanup of `GIT_DIR`/`GIT_INDEX_FILE`. No live origin, no network, no
+Firestore; the protocol is written to `~/.cache/tfc-plans/git-hooks-smoke/`. In the clone the check runs only the fast
+steps (`--only lint,docs,format` of `scripts/quality-check.mjs`) — the stand, media and type checks are CI's job.

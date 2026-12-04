@@ -55,6 +55,8 @@ The server builds nothing itself: it reads what the site scripts built. Stale si
 - Quest book (FTB Quests) — `~/.cache/tfc-plans/pack/config/ftbquests/quests/`; refresh — `npm run pack:fetch`.
 - Mod code, books, translations, loot tables — `~/.cache/tfc-plans/pack/mods/*.jar` (and nested jar-in-jar); refresh —
   `npm run pack:fetch`.
+- Loader config (`dependencyOverrides` for `mods_check`) — `~/.cache/tfc-plans/pack/config/fml.toml`; refresh —
+  `npm run pack:fetch`.
 - Candidate mods (not in the pack) — `<root>/.cache/mcp/candidates/*.jar`; refresh — `candidate_get` (path / Modrinth /
   link).
 - Minecraft + NeoForge code and sources (Mojang names) — `tools/<addon>/build/moddev/artifacts/neoforge-*.jar`,
@@ -189,7 +191,8 @@ How the checks mirror the loader, from its code:
 - `mods_check` mirrors FML 4.0.42 (`ModSorter.verifyDependencyVersions`, `VersionSupportMatrix`): dependencies of
   the other side aren't checked, `optional` only if the mod is present; on Minecraft 1.21.1 a dependency counts if
   the range includes `1.21` (for `minecraft`) or `21.0.166` (for `neoforge`) — hence JEI with `[1.21, 1.21.1)`
-  works. `dependencyOverrides` from `config/fml.toml` are not taken into account — tracked as #455.
+  works. `dependencyOverrides` from the pack `config/fml.toml` are applied: `-id` drops the mod's own constraint on
+  `id` (any type), `+id` only fixes the load order; the answer lists what was dropped.
 - Mixins (Mixin 0.8.7): targets without a class — only WARN, mixin skipped (`@Pseudo` silently); an apply error in
   a `required` config — crash, otherwise WARN.
 - Minecraft sources — the newest NeoForge `-sources.jar` in the addon caches; `decompile` prints the version.

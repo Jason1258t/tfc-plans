@@ -10,9 +10,10 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { installStand } from '@tfc/minecraft-stand/provision';
+import * as provision from '@tfc/minecraft-stand/provision';
 import { ArtifactStore } from '@tfc/minecraft-stand/store';
 
+const { installStand } = provision;
 const DOWNLOAD = 'https://github.com/Jason1258t/minecraft-stand/releases/download';
 const HEX = /^[0-9a-f]{64}$/;
 
@@ -28,7 +29,13 @@ export function standPaths(home = os.homedir()) {
     node: path.join(home, '.local/opt/tfc-stand/node/bin/node'),
     legacyQueue: process.env.TFC_STAND_QUEUE ?? path.join(home, 'tfc-stand/queue'),
     cache: path.join(home, '.cache/tfc-plans/stand/releases'),
+    netnsWrapper: path.join(home, '.local/lib/tfc-stand-netns/stand-netns.mjs'),
   };
+}
+
+/** Drop-in systemd читает из каталога `<unit>.d` рядом с unit-файлом. */
+export function dropInPath(unitPath, name = 'network.conf') {
+  return path.join(path.dirname(unitPath), `${path.basename(unitPath)}.d`, name);
 }
 
 async function readJSON(file) {
@@ -156,6 +163,41 @@ export async function buildManifest(options = {}) {
     }
     profileValues.environment = environment;
   }
+  // Сетевая изоляция: drop-in перекрывает ExecStart unit-файла, поэтому его нужно вести вместе с выпуском.
+  const dropIn = options.dropIn ?? dropInPath(paths.unit);
+  // Обёртка изоляции на хосте — признак того, что worker должен стартовать под bwrap.
+  const wrapper = options.netnsWrapper ?? ((await exists(paths.netnsWrapper)) ? paths.netnsWrapper : null);
+  const dropIns = [];
+  if (await exists(dropIn)) {
+    // Готовый drop-in сохраняется как есть — меняется только каталог выпуска внутри него.
+    dropIns.push({ path: dropIn });
+  } else if (wrapper) {
+    // Drop-in создаётся: worker под bwrap, доказательства изоляции — рядом с очередью.
+    const proof = options.netnsProof ?? path.join(path.dirname(serviceRoot), 'proof', 'netns-proof.txt');
+    dropIns.push({
+      path: dropIn,
+      command: [
+        node,
+        wrapper,
+        'worker',
+        '--proof',
+        proof,
+        '--',
+        node,
+        '{cli}',
+        'serve',
+        '--root',
+        serviceRoot,
+        '--worker',
+        workerPath,
+        '--socket',
+        target.socket,
+      ],
+    });
+  }
+  // Старое ядро проигнорировало бы drop-in молча и оставило службу на старом коде — это отказ, а не предупреждение.
+  if (dropIns.length && typeof provision.dropInDirectory !== 'function')
+    throw new Error('Установленное ядро стенда не умеет вести systemd drop-in — обновите зависимости (npm ci)');
   const manifest = {
     schemaVersion: 1,
     release: await resolveRelease({ ...options, cache: paths.cache }),
@@ -171,6 +213,7 @@ export async function buildManifest(options = {}) {
       node,
       ...(options.activate ? { activate: options.activate } : {}),
       ...(options.healthTimeoutSeconds ? { healthTimeoutSeconds: options.healthTimeoutSeconds } : {}),
+      ...(dropIns.length ? { dropIns } : {}),
     },
     distributions,
     store: profileValues.storeRoot,
@@ -233,6 +276,14 @@ export function installText({ report, environment }) {
         report.служба.переключена ? ', переключена' : ''
       }${report.служба.здоровье ? `, health ${report.служба.здоровье.identity?.sha256?.slice(0, 16) ?? '?'}` : ''}.`,
     );
+  if (report.служба?.команда?.length)
+    lines.push(
+      `Команда запуска: ${report.служба.команда.join(' ')}${
+        report.служба.указываетНаВыпуск ? '' : ' — указывает на другой выпуск, переключение не выполнено'
+      }.`,
+    );
+  for (const item of report.dropIns ?? [])
+    lines.push(`Drop-in ${item.путь}: ${item.есть ? (item.совпадает ? 'без изменений' : 'обновлён') : 'создан'}.`);
   if (report.профиль)
     lines.push(`Профиль ${report.профиль.путь}: ${report.профиль.совпадает ? 'совпадает' : 'не совпадает'}.`);
   if (report.target)
@@ -264,6 +315,9 @@ const VALUED = new Set([
   '--install-root',
   '--service',
   '--legacy-queue',
+  '--drop-in',
+  '--netns-wrapper',
+  '--netns-proof',
 ]);
 
 function parseArgs(argv) {
@@ -298,6 +352,9 @@ function parseArgs(argv) {
     else if (flag === '--install-root') options.paths.installRoot = path.resolve(value);
     else if (flag === '--service') options.paths.service = value;
     else if (flag === '--legacy-queue') options.paths.legacyQueue = path.resolve(value);
+    else if (flag === '--drop-in') options.dropIn = path.resolve(value);
+    else if (flag === '--netns-wrapper') options.netnsWrapper = path.resolve(value);
+    else if (flag === '--netns-proof') options.netnsProof = path.resolve(value);
   }
   return options;
 }
