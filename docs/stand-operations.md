@@ -140,6 +140,8 @@ hex>` read-only; re-running the command changes nothing.
   the new release: a drop-in that still points at the old code stops the switch instead of silently running the old
   worker. On any failure (busy queue, foreign start command, identity mismatch, worker not ready) the previous unit,
   drop-in, profile and target are restored.
+- Drop-in support lives in the pinned SDK (0.11.0 and newer): update the checkout's dependencies (`npm ci`) before the
+  update — an older SDK ignores drop-ins and the installation refuses to run.
 - `--netns-wrapper <file>` sets another isolation wrapper; when the drop-in is missing it is created from the wrapper
   (`--netns-proof <file>` for the evidence file). By default the wrapper installed on the host
   (`~/.local/lib/tfc-stand-netns/stand-netns.mjs`) is used; without a wrapper a missing drop-in is left alone.
