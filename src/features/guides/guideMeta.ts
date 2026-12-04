@@ -70,3 +70,6 @@ export function guideSection(id: string): GuideSectionMeta {
   const known = SECTIONS.find((s) => s.id === id);
   return { label: id, order: 1000, ...known, id, checks: id !== 'site' };
 }
+
+/** Подпись правок обязательна для всех редакторов гайдов. */
+export const NICK_REQUIRED = 'Сначала укажите ник (вверху справа) — им подписываются правки';

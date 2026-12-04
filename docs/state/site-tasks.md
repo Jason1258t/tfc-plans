@@ -5,9 +5,20 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 ## Dev section improvements
 
 - The worker queue has its own tab «Очередь воркера» (`?section=queue`, `ui/WorkerQueuePanel`): every `queued`
-  task in execution order — the order is the server's `queued_at`, ↑/↓ buttons send the full new order to
-  `POST /dev/queue`, each row offers «Снять с очереди» (back to `todo`). The autonomous OpenCode Worker pulls
+  task in execution order — the order is the server's `queued_at`. Dragging a row by its handle or using ↑/↓
+  sends the full new order to `POST /dev/queue`; arrows also work on mobile and with a keyboard. A drop shows
+  the insertion position and refuses if the queue changed during dragging. Each row offers «Снять с очереди»
+  (back to `todo`) and shows resource waits with their reason. The autonomous OpenCode Worker pulls
   tasks in this order; a task is put into the queue by the «Передать воркеру» button in the task card.
+- Above the queue, `ui/WorkerActivity` shows worker connectivity, resources and a separate «Текущая задача» card:
+  attempt, elapsed active time, steps, tool calls, tokens, latest message/actions and the live transcript with
+  «Свежий лог». Below the queue, «История попыток» lists the latest snapshot's attempts (up to 30), with task
+  titles, start/end times, duration, outcomes and the full error supplied by the snapshot. Outcome filters and
+  «Показать все» keep the list compact. «Открыть отчёт» loads that attempt's saved transcript and latest message
+  on demand, without a live subscription or a connection to the worker; an unavailable report offers a retry.
+  Session logs live on this panel, outside the task dialog.
+- The worker status also lists its own waiting entries and their reasons. These stay visible even when the
+  tracker task is already `doing` (for example, between retries) and is absent from the editable `queued` list.
 - Game reports (`tfc report`) live in `/dev` tabs «Краш-репорты» · «Логи» (`?section=crash|log`); old report links
   redirect, stored files and report ids are unchanged. CLI/MCP generate `/dev?report=…` links. The tabs read
   players' reports from the pack server (`pages/dev/model/reports.ts`: list on mount and on focus, download with

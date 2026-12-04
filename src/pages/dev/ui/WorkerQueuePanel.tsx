@@ -1,11 +1,11 @@
-import { ArrowDown, ArrowUp, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, GripVertical, X } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { useNick } from '@/entities/user';
-import { cx, timeAgo } from '@/shared/lib';
+import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Tag } from '@/shared/ui';
-import { AREAS, devApi, KINDS, label, type DevTask, type WorkerSnapshot } from '../model/api';
-import { fmtCount, fmtGiB, fmtOutcome, fmtSince, fmtTokens, RESOURCE_MODE } from '../model/workerFormat';
-import { useWorkerSnapshot, workerStale } from '../model/useWorkerSnapshot';
+import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
+import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
+import { WorkerActivity, WorkerHistory } from './WorkerActivity';
 import styles from './WorkerQueuePanel.module.css';
 
 interface Props {
@@ -30,9 +30,19 @@ const useTitles = (tasks: DevTask[]) => {
  */
 export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   const nick = useNick();
-  const { snapshot, loaded } = useWorkerSnapshot();
+  const { snapshot, loaded, error: snapshotError } = useWorkerSnapshot();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+  const drag = useRef<{ id: number; order: string } | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [drop, setDrop] = useState<{ id: number; after: boolean } | null>(null);
+  const [notice, setNotice] = useState('');
+  const clearDrag = () => {
+    drag.current = null;
+    setDragging(null);
+    setDrop(null);
+  };
   const title = useTitles(tasks);
 
   const queue = useMemo(
@@ -44,38 +54,117 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   );
 
   const run = async (fn: () => Promise<unknown>) => {
+    if (saving.current) return;
+    saving.current = true;
+    clearDrag();
     setBusy(true);
     setError(null);
+    setNotice('');
     try {
       await fn();
       onChanged();
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   };
   const move = (i: number, dir: -1 | 1) => {
     const ids = queue.map((t) => t.id);
     [ids[i], ids[i + dir]] = [ids[i + dir], ids[i]];
-    void run(() => devApi.reorderQueue(ids, nick));
+    void run(async () => {
+      await devApi.reorderQueue(ids, nick);
+      setNotice(`Задача #${queue[i].id} перемещена на позицию ${i + dir + 1}`);
+    });
   };
   const release = (t: DevTask) => void run(() => devApi.update(t.id, t.rev, { status: 'todo' }, nick));
 
   return (
     <div>
-      {snapshot ? <WorkerStatus snapshot={snapshot} title={title} onOpen={onOpen} /> : null}
-      {!snapshot && loaded && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
-      <p className={styles.hint} role="status">
-        Порядок выполнения: воркер берёт задачи сверху вниз. Снять с очереди — «Надо», задача вернётся в общий список.
+      {snapshot ? <WorkerActivity snapshot={snapshot} title={title} onOpen={onOpen} /> : null}
+      {snapshotError && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
+      {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
+      {!snapshot && !loaded && (
+        <p className={styles.hint} role="status">
+          Загружаю состояние воркера…
+        </p>
+      )}
+      <h2 className={styles.heading}>
+        В очереди <span>{queue.length}</span>
+      </h2>
+      <p className={styles.hint}>
+        Воркер берёт задачи сверху вниз. Перетаскивайте за ручку или используйте стрелки. «Снять с очереди» возвращает
+        задачу в «Надо».
+      </p>
+      <p className={styles.notice} role="status">
+        {busy ? 'Сохраняю изменения очереди…' : notice}
       </p>
       {error && <ErrorBox>{error}</ErrorBox>}
       {!queue.length ? (
         <p className={styles.empty}>Очередь пуста — задачи ставит кнопка «Передать воркеру» в карточке задачи.</p>
       ) : (
-        <ul className={styles.list}>
+        <ul className={styles.list} aria-label="Очередь задач воркера" aria-busy={busy}>
           {queue.map((t, i) => (
-            <li key={t.id} className={styles.row}>
+            <li
+              key={t.id}
+              className={styles.row}
+              data-task-id={t.id}
+              data-dragging={dragging === t.id}
+              data-drop={drop?.id === t.id ? (drop.after ? 'after' : 'before') : undefined}
+              onDragOver={(e) => {
+                if (!drag.current || saving.current) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                const rect = e.currentTarget.getBoundingClientRect();
+                setDrop({ id: t.id, after: e.clientY > rect.top + rect.height / 2 });
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null);
+              }}
+              onDrop={(e) => {
+                if (!drag.current || saving.current) return;
+                e.preventDefault();
+                const source = drag.current;
+                const order = queue.map((t) => t.id).join(',');
+                const after =
+                  e.clientY >
+                  e.currentTarget.getBoundingClientRect().top + e.currentTarget.getBoundingClientRect().height / 2;
+                clearDrag();
+                if (source.order !== order) {
+                  setError('Очередь изменилась во время перетаскивания. Повторите действие.');
+                  return;
+                }
+                if (source.id === t.id) return;
+                const ids = queue.map((t) => t.id).filter((id) => id !== source.id);
+                ids.splice(ids.indexOf(t.id) + (after ? 1 : 0), 0, source.id);
+                if (ids.join(',') === order) return;
+                void run(async () => {
+                  await devApi.reorderQueue(ids, nick);
+                  setNotice(`Задача #${source.id} перемещена на позицию ${ids.indexOf(source.id) + 1}`);
+                });
+              }}
+            >
+              <button
+                className={styles.handle}
+                draggable={!busy}
+                disabled={busy}
+                aria-label={`Перетащить задачу #${t.id}`}
+                title="Перетащить задачу"
+                onDragStart={(e) => {
+                  if (saving.current) {
+                    e.preventDefault();
+                    return;
+                  }
+                  drag.current = { id: t.id, order: queue.map((t) => t.id).join(',') };
+                  setDragging(t.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', String(t.id));
+                }}
+                onDragEnd={clearDrag}
+              >
+                <GripVertical size={18} />
+              </button>
               <span className={styles.pos}>{i + 1}</span>
               <span className={styles.arrows}>
                 <button
@@ -102,6 +191,13 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
                 <Tag>{label(KINDS, t.kind)}</Tag>
                 {t.area && <Tag>{label(AREAS, t.area)}</Tag>}
                 <span>в очереди {timeAgo(t.queuedAt ?? t.updatedAt)}</span>
+                {snapshot?.waiting
+                  ?.filter((w) => w.devId === t.id && w.status === 'blocked')
+                  .map((w) => (
+                    <span className={styles.blocked} key={w.queueId}>
+                      {w.reason || 'Ждёт ресурсов'}
+                    </span>
+                  ))}
               </span>
               <Button
                 className={styles.release}
@@ -117,93 +213,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           ))}
         </ul>
       )}
+      {snapshot && <WorkerHistory snapshot={snapshot} title={title} onOpen={onOpen} />}
     </div>
-  );
-}
-
-/** Живой снимок воркера: свежесть, текущая задача с прогрессом попытки, ждущие, недавние, ресурсы */
-function WorkerStatus({
-  snapshot,
-  title,
-  onOpen,
-}: {
-  snapshot: WorkerSnapshot;
-  title: (devId: number) => string;
-  onOpen: (id: number) => void;
-}) {
-  const stale = workerStale(snapshot);
-  const { resources, current, waiting, history } = snapshot;
-  const tokens = fmtTokens(current?.progress?.tokens);
-  const tools = fmtCount(current?.progress?.toolCalls);
-  const running = fmtSince(current?.startedAt);
-  return (
-    <section className={cx(styles.snapshot, stale && styles.stale)} aria-label="Состояние воркера">
-      <p className={styles.snapshotHead}>
-        <b>Воркер</b>
-        {snapshot.host && <span>на {snapshot.host}</span>}
-        <span className={stale ? styles.noLink : styles.fresh}>
-          {stale ? `нет связи, снимок ${timeAgo(snapshot.publishedAt)}` : `снимок ${timeAgo(snapshot.publishedAt)}`}
-        </span>
-        {snapshot.paused && <Tag>Пауза — новые задачи не запускаются</Tag>}
-        {snapshot.model && (
-          <span className={styles.muted}>
-            модель {snapshot.model}
-            {snapshot.modelReady === false ? ' — ключ недоступен' : snapshot.modelReady ? '' : ' — не проверена'}
-          </span>
-        )}
-      </p>
-      {snapshot.error && <p className={styles.workerError}>Ошибка воркера: {snapshot.error}</p>}
-      {resources && (
-        <p className={styles.line}>
-          Ресурсы: {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
-          {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
-          {resources.minecraft ? ' · идёт Minecraft' : ''}
-        </p>
-      )}
-      {current ? (
-        <p className={styles.line}>
-          Выполняет{' '}
-          <button className={styles.ref} onClick={() => onOpen(current.devId)}>
-            {title(current.devId)}
-          </button>
-          {current.attempt && ` · попытка ${current.attempt.number}`}
-          {running && `, ${running}`}
-          {tokens && ` · токены ${tokens}`}
-          {tools && ` · вызовы инструментов: ${tools}`}
-        </p>
-      ) : (
-        <p className={styles.line}>Сейчас ничего не выполняет.</p>
-      )}
-      {!!waiting?.length && (
-        <p className={styles.line}>
-          Ждут:{' '}
-          {waiting.map((w, i) => (
-            <span key={w.queueId}>
-              {i > 0 && ', '}
-              <button className={styles.ref} onClick={() => onOpen(w.devId)}>
-                #{w.devId}
-              </button>
-              {w.status === 'blocked' ? ' (ждёт ресурсов)' : ''}
-            </span>
-          ))}
-        </p>
-      )}
-      {!!history?.length && (
-        <p className={styles.line}>
-          Недавние попытки:{' '}
-          {history.slice(0, 5).map((h, i) => (
-            <span key={`${h.queueId}-${h.number}`}>
-              {i > 0 && ' · '}
-              <button className={styles.ref} onClick={() => onOpen(h.devId)}>
-                #{h.devId}
-              </button>{' '}
-              — {fmtOutcome(h.outcome)}
-              {h.error ? ` (${h.error.slice(0, 60)})` : ''}
-              {h.finishedAt ? `, ${timeAgo(h.finishedAt)}` : ''}
-            </span>
-          ))}
-        </p>
-      )}
-    </section>
   );
 }

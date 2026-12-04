@@ -30,7 +30,6 @@ import { DevProgress } from '../DevProgress';
 import { CopyRef } from '../CopyRef';
 import { DevLinks, brokenRefs } from '../DevLinks';
 import { DevMarkdown } from '../DevMarkdown';
-import { WorkerSession } from '../WorkerSession';
 import styles from './DevTaskDialog.module.css';
 
 interface Props {
@@ -64,8 +63,6 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
   const [showCompleted, setShowCompleted] = useState(false);
   /** Сообщение о том, что большой текст ушёл .md-файлом */
   const [notice, setNotice] = useState<string | null>(null);
-  /** Раскрыт ли раздел «Сессия воркера»: null — по умолчанию (раскрыт, пока задача выполняется воркером) */
-  const [sessionOpen, setSessionOpen] = useState<boolean | null>(null);
 
   const task = useDevTaskDialog(id, nick, editBody || !!note.trim());
   const files = useDevTaskFiles({
@@ -81,10 +78,6 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
   const draft = task.draft;
   const items = isNew ? draft.checklist : (t?.checklist ?? []);
   const legacy = !!t?.checklistLegacy;
-
-  /** Задачу сейчас выполняет воркер — раздел «Сессия воркера» раскрыт по умолчанию */
-  const workerRunning = id !== null && snapshot?.current?.devId === id;
-  const sessionShown = sessionOpen ?? workerRunning;
 
   /** Несохранённое: правки полей, файлы черновика, запись в журнал */
   const unsaved = task.dirty || files.pending.length > 0 || !!note.trim();
@@ -586,24 +579,6 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
 
           {task.full && (
             <>
-              <section>
-                <div className={styles.sectionHead}>
-                  <h3>Сессия воркера</h3>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-expanded={sessionShown}
-                    aria-label={sessionShown ? 'Скрыть сессию воркера' : 'Показать сессию воркера'}
-                    onClick={() => setSessionOpen(!sessionShown)}
-                  >
-                    {sessionShown ? 'Скрыть' : 'Показать'}
-                  </Button>
-                </div>
-                {sessionShown && (
-                  <WorkerSession key={task.full.task.id} taskId={task.full.task.id} running={workerRunning} />
-                )}
-              </section>
-
               <section>
                 <div className={styles.sectionHead}>
                   <h3>Планы</h3>
