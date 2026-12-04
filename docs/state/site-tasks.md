@@ -17,6 +17,8 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   «Показать все» keep the list compact. «Открыть отчёт» loads that attempt's saved transcript and latest message
   on demand, without a live subscription or a connection to the worker; an unavailable report offers a retry.
   Session logs live on this panel, outside the task dialog.
+- The worker status also lists its own waiting entries and their reasons. These stay visible even when the
+  tracker task is already `doing` (for example, between retries) and is absent from the editable `queued` list.
 - Game reports (`tfc report`) live in `/dev` tabs «Краш-репорты» · «Логи» (`?section=crash|log`); old report links
   redirect, stored files and report ids are unchanged. CLI/MCP generate `/dev?report=…` links. The tabs read
   players' reports from the pack server (`pages/dev/model/reports.ts`: list on mount and on focus, download with
