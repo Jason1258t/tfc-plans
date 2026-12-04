@@ -1,3 +1,4 @@
+import { toast } from '@/shared/ui';
 import { BookOpen, FilePlus2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useNick } from '@/entities/user';
@@ -55,7 +56,7 @@ export function CreateTask({
         try {
           await uploadFile(f, { taskId: id, author: nick });
         } catch (e) {
-          alert(`Задача создана, но файл «${f.name}» не загрузился: ${e instanceof Error ? e.message : e}`);
+          toast.error(`Задача создана, но файл «${f.name}» не загрузился: ${e instanceof Error ? e.message : e}`);
         }
       }
       if (withPlan) {

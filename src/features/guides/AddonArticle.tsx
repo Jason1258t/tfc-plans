@@ -1,3 +1,5 @@
+import { NICK_REQUIRED } from './guideMeta';
+import { toast } from '@/shared/ui';
 import { BookOpen, History, Pencil, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -166,7 +168,7 @@ export default function AddonArticle({ addon }: { addon: Addon }) {
 
   const startEdit = (g: Guide | 'new') => {
     if (!readNick()) {
-      alert('Сначала укажите ник (вверху справа) — им подписываются правки');
+      toast.warning(NICK_REQUIRED);
       return;
     }
     setRestore(g === 'new' ? { title: addon.name, summary: '', body: template(addon) } : null);
@@ -210,7 +212,7 @@ export default function AddonArticle({ addon }: { addon: Addon }) {
   const markChecked = async (bullet: string) => {
     const nick = readNick();
     if (!nick) {
-      alert('Сначала укажите ник (вверху справа) — им подписываются правки');
+      toast.warning(NICK_REQUIRED);
       return;
     }
     if (moving) return;
@@ -234,7 +236,7 @@ export default function AddonArticle({ addon }: { addon: Addon }) {
         updatedBy: nick,
       });
     } catch (e) {
-      alert((e as Error).message);
+      toast.error(e);
     } finally {
       setMoving(false);
     }

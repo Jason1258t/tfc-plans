@@ -1,3 +1,4 @@
+import { toast } from '@/shared/ui';
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { cx } from '@/shared/lib';
@@ -26,7 +27,7 @@ export function CopyRef({
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      prompt('Скопируйте вручную:', text);
+      toast.copyText(text);
     }
   };
   return (

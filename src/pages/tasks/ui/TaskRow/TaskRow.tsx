@@ -1,3 +1,4 @@
+import { toast } from '@/shared/ui';
 import { Check, Clock, Copy, FileText, Image as ImageIcon, Paperclip, UserRound } from 'lucide-react';
 import { isImage } from '@/lib/uploads';
 import { useNick } from '@/entities/user';
@@ -46,7 +47,7 @@ export function TaskRow({ task, selected, onOpen, onOpenDoc }: Props) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      prompt('Скопируйте вручную:', text);
+      toast.copyText(text);
     }
   };
 

@@ -1,3 +1,5 @@
+import { NICK_REQUIRED } from './guideMeta';
+import { toast } from '@/shared/ui';
 import { ArrowLeft, BookOpen, Eye, EyeOff, History, Pencil, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { guidesEnabled, subscribeGuides } from '@/data/guides';
@@ -115,7 +117,7 @@ export function GuideScreens({
 
   const startEdit = (g: Guide | 'new') => {
     if (!readNick()) {
-      alert('Сначала укажите ник (вверху справа) — им подписываются правки');
+      toast.warning(NICK_REQUIRED);
       return;
     }
     setRestore(null);

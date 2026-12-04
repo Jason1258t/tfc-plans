@@ -1,3 +1,5 @@
+import { NICK_REQUIRED } from '../guideMeta';
+import { toast } from '@/shared/ui';
 import { Check, ChevronDown, ChevronRight, Copy, History, Pencil, Tag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
@@ -135,7 +137,7 @@ function VersionRow({
 
   const startEdit = (from?: AddonVersionEdit) => {
     if (!readNick()) {
-      alert('Сначала укажите ник (вверху справа) — им подписываются правки');
+      toast.warning(NICK_REQUIRED);
       return;
     }
     setEditing(

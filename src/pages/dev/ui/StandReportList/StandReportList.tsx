@@ -1,3 +1,4 @@
+import { toast } from '@/shared/ui';
 import { Check, Copy, Download, Search as SearchIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FileBadge } from '../../../../components/FileBadge';
@@ -42,7 +43,7 @@ export function StandReportList({ files, focusId, busyId, onDownload }: Props) {
       setCopied(f.id);
       setTimeout(() => setCopied((c) => (c === f.id ? null : c)), 1500);
     } catch {
-      prompt('Скопируйте вручную:', text);
+      toast.copyText(text);
     }
   };
 

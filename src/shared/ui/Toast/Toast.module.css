@@ -1,0 +1,104 @@
+.toast[data-sonner-toast] {
+  --notice-color: var(--text-2);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: var(--width);
+  padding: 16px 36px 16px 16px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--notice-color);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.toast[data-type='success'] {
+  --notice-color: var(--success);
+}
+
+.toast[data-type='error'] {
+  --notice-color: var(--danger);
+}
+
+.toast[data-type='warning'] {
+  --notice-color: var(--imp-2);
+}
+
+.toast[data-type='info'] {
+  --notice-color: var(--diamond);
+}
+
+.toast [data-icon] {
+  color: var(--notice-color);
+  margin-top: 2px;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.description {
+  margin-top: 4px;
+  color: var(--text-2);
+  white-space: pre-wrap;
+}
+
+.toast .close-button[data-close-button] {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  left: auto;
+  transform: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.toast .close-button[data-close-button]:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.close-button:focus-visible,
+.action-button:focus-visible,
+.copy-text:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.action-button {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.copy-text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+  user-select: text;
+}
