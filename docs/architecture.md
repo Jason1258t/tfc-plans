@@ -18,6 +18,7 @@ npm run agent:docs                                  # size of every agent file a
 npm run agents:sync                                 # validate agents/*.md and copy them to .zcode/agents and .claude/agents (--check: CI)
 npm run boundaries                                  # package boundaries: no ../other-package imports, dependencies declared per package
 npm run stand:smoke                                 # stand regression without Minecraft or SSH (CI)
+npm run hooks:smoke                                 # git hooks: refusal and success in isolated copies (CI)
 npm run stand-queue -- submit|wait|list|log|cancel    # the stand queue on test1a (usually through MCP stand_submit / stand_wait)
 npm run client-stand -- prepare|run|clean            # full Minecraft client with the pack on a virtual display (via the queue: MCP pack_client)
 npm run addon-stand -- run|result|scenes             # addon acceptance on the full pack (via MCP: addon_stand)
@@ -159,7 +160,8 @@ scripts/          парсеры по источнику: mods.mjs + mods/ (jars
                   pack.mjs (всё сразу); publish: pack-release.mjs, publish-data.mjs, hosting-rest.mjs, deploy-site.mjs,
                   data-roots.mjs; кеш снимка: pack-cache.mjs, pack-fetch.mjs, ensure-mods.mjs
   stand*.mjs, pack-stand.mjs, client-stand*.mjs, addon-stand.mjs, print-worker.mjs, mc-server.mjs — стенды (state/stand.md)
-  stand-smoke.mjs, media-smoke.mjs — локальные smoke-проверки без сети и без Minecraft (npm run stand:smoke, media:smoke)
+  stand-smoke.mjs, media-smoke.mjs, git-hooks-smoke.mjs — локальные smoke-проверки без сети и без Minecraft
+                  (npm run stand:smoke, media:smoke, hooks:smoke)
   mcp/ (tfc-pack), mcp-dev/ (tfc-plans-dev) — MCP-серверы, docs/mcp.md; mcp-call.mjs — вызов из консоли
   ui/             boundaries.mjs (слои FSD), classes.mjs (аудит CSS-классов), shots.mjs + scenarios.json (снимки)
   repo-boundaries.mjs, agent-docs-report.mjs, agents-sync.mjs, tfc-dist.mjs, predeploy-check.mjs, *-migrate.mjs

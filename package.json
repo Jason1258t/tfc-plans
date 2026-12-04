@@ -58,6 +58,7 @@
     "boundaries": "node scripts/repo-boundaries.mjs",
     "stand:smoke": "node scripts/stand-smoke.mjs",
     "media:smoke": "node scripts/media-smoke.mjs",
+    "hooks:smoke": "node scripts/git-hooks-smoke.mjs",
     "worker:smoke": "node server/opencode-worker/smoke.mjs",
     "check": "node scripts/quality-check.mjs",
     "prepare": "node scripts/git-hooks.mjs install",

@@ -134,8 +134,17 @@ hex>` read-only; re-running the command changes nothing.
   restored.
 - `--check` writes nothing and reports the identity, the queue state, the service and the paths of historical results
   that are no longer readable.
-- Updating the SDK path inside the network-isolation systemd drop-in is tracked as #488; the unit alone does not
-  override an existing `network.conf`. Preserve the wrapper and verify the running identity after a switch.
+- The network-isolation drop-in `~/.config/systemd/user/minecraft-stand.service.d/network.conf` is installed together
+  with the release: the SDK updates the release directory inside it and leaves the bwrap wrapper, the proof file and
+  every other line untouched. The effective start command (unit plus all drop-ins, by systemd rules) is checked against
+  the new release: a drop-in that still points at the old code stops the switch instead of silently running the old
+  worker. On any failure (busy queue, foreign start command, identity mismatch, worker not ready) the previous unit,
+  drop-in, profile and target are restored.
+- Drop-in support lives in the pinned SDK (0.11.0 and newer): update the checkout's dependencies (`npm ci`) before the
+  update — an older SDK ignores drop-ins and the installation refuses to run.
+- `--netns-wrapper <file>` sets another isolation wrapper; when the drop-in is missing it is created from the wrapper
+  (`--netns-proof <file>` for the evidence file). By default the wrapper installed on the host
+  (`~/.local/lib/tfc-stand-netns/stand-netns.mjs`) is used; without a wrapper a missing drop-in is left alone.
 - The helper does not manage the TFC frontend, cron or anything outside the manifest: the frontend switch and its
   rollback stay with the owner of the installation.
 
@@ -145,14 +154,39 @@ hex>` read-only; re-running the command changes nothing.
 Follow the SDK's [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md) for sender setup and
 explicit SDK updates. TFC frontend updates are separate: see [Frontend update and recovery](#frontend-update-and-recovery).
 
+The target file holds one JSON object — the direct worker (`kind: local` with `socket` and `storeRoot`) or a sender
+bridge (`kind: bridge` with `socket` and `token` or `tokenFile`). A bridge target is used by a sender that has no rights
+to the worker's socket, CAS and results (the autonomous worker `ocworker`):
+
+```json
+{
+  "kind": "bridge",
+  "socket": "/run/minecraft-stand/bridge.sock",
+  "tokenFile": "/var/lib/ocworker/agent/.config/tfc/stand-bridge.token"
+}
+```
+
+- The bridge is a service of the queue owner (on `test1a` — `master`): its own socket, a token per sender, job
+  ownership and upload spool in its own directory. It changes nothing in the queue, the runner or the worker
+  configuration, and it does not give the sender any OS rights. Its setup (catalog, tokens, systemd unit, target file)
+  is in the SDK's [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md#мост-отправителя).
+- Check the connection from the sender side: `node cli.mjs bridge check --target <file>` — version, readiness and the
+  sender's own jobs. `stand_jobs standalone` (MCP) shows the same state in Russian.
+- The worker must be the same release as the sender's SDK: a declaration carries the runner identity, and the bridge
+  refuses a job whose runner differs from the installed worker. On `test1a` the installed worker is still 0.9.0
+  (identity `1da4e0eb…`), the sender's SDK is 0.11.0 (identity `d984cfd8f09d…`) — update the worker before the first
+  bridged job.
+
 ## Isolated network worker
 
 The production `minecraft-stand.service` starts under `bwrap --unshare-net` through
 `~/.local/lib/tfc-stand-netns/stand-netns.mjs`. The service drop-in
 `~/.config/systemd/user/minecraft-stand.service.d/network.conf` replaces only `ExecStart`; the pinned SDK release,
-queue, CAS store and Unix socket stay the same. Update the wrapper and its sibling `stand-network-evidence.mjs`
-from clean shipped `main`, never from an agent worktree. Restart only with both the TFC queue/current and SDK queue
-idle; a queued SDK job is also busy. `ExecStartPre` recovery remains outside the namespace.
+queue, CAS store and Unix socket stay the same. The drop-in is part of the installation manifest: a release update
+rewrites the release directory inside it and keeps the rest of the file, so the isolation wrapper survives the update
+without manual edits. Update the wrapper and its sibling `stand-network-evidence.mjs` from clean shipped `main`, never
+from an agent worktree. Restart only with both the TFC queue/current and SDK queue idle; a queued SDK job is also
+busy. `ExecStartPre` recovery remains outside the namespace.
 
 The default applies to the **game executor**: only loopback is available for RCON and local server/client traffic.
 The TFC frontend, snapshot/CAS transfer and distribution registration keep host networking. Tests that actually
