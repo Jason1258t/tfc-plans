@@ -282,6 +282,22 @@ and site deployment. Missing deployment tools/access produce a linked dev task n
 destination, commands and verification. Cancellation stops the entire process cgroup, archives changes and commits,
 then removes its worktree. See [worker operations](../../server/opencode-worker/README.md) for installation,
 configuration, exact API and resource thresholds.
+
+Each attempt keeps its own immutable result (the first finalization wins) and the task result points at the
+current attempt, so a cancelled attempt never shows an older result. Finalization reasons are unified:
+`completed`, `failed`, `cancelled`, `timeout`, `idle`, `memory` (OOM or memory protection) and `start-failure`.
+Every attempt has a stage journal (`journal.jsonl`: worker, git, tracker, model, tool, check, network, retry,
+resume, systemd), a separate tool history (`tools.jsonl`) and the systemd journal (`system.log`). Logs are read
+with a byte cursor (`offset`/`limit`), filters and four streams; lines are never cut in the middle, so JSON stays
+whole. Network failures carry the operation, a safe endpoint (no credentials or query), HTTP status, `cause.code`
+and duration. `ocw diagnose ID` shows all attempts, the last useful step, the active command, durations,
+verifiable artifacts, the dev task state and worktrees of every project; `ocw diff`, `ocw export` and
+`ocw restore` cover diffs, artifact export and restoring a cancelled worktree from its archive. The same data is
+available to agents through the MCP tools `worker_diagnose`, `worker_logs` and `worker_control` (the dev MCP falls
+back to the published snapshot when the worker API is unreachable). Repeating one failed step without progress
+(commits or successful checks) is detected: the attempt is finalized, a `loop.json` snapshot is saved, the owner
+gets a tracker notice, automatic retries stop and the next retry needs `--force` — unknown side effects are not
+repeated silently.
 The queue itself lives in the dev tracker: a dev task in status `queued` («В очереди воркера», assignee — the
 worker nick) waits for the worker; the site's task dialog puts tasks in and out of the queue («Передать
 воркеру»), and the «Очередь воркера» tab shows the queue in execution order with ↑/↓ re-sorting (`queued_at`,
@@ -319,5 +335,7 @@ control request, a model missing from the catalog is replaced (`auto`) or report
 catalog leaves the existing setting untouched. The choice is shown by `ocw model` and refreshed by `ocw model
 --check`; the key comes from `NVIDIA_API_KEY` or the OpenCode credentials and never reaches the logs.
 Explicit `ocw retry ID --resume` reuses a failed attempt's OpenCode session, worktree and branch after validation;
-ordinary retry creates a fresh workspace. Logs and attempt history stay separate. Execution defaults are 12 hours
-and one hour without output, allowing slow cloud inference while preserving resource limits.
+ordinary retry creates a fresh workspace. If the worktree was removed by a cancellation, it is restored from the
+cancellation archive by the same code before the session continues. Logs and attempt history stay separate.
+Execution defaults are 12 hours and one hour without output, allowing slow cloud inference while preserving
+resource limits.
