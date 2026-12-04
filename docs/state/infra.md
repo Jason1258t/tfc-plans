@@ -279,25 +279,25 @@ resource status and pause/resume. Task input is the existing copied `Dev-зад�
 localhost URLs are references, never network destinations. Until a provider credential exists, execution is blocked
 while enqueue and cancellation remain available. Agent sessions use the project's standard skills including ship
 and site deployment. Missing deployment tools/access produce a linked dev task naming the source commit/artifact,
-destination, commands and verification. Cancellation stops the entire process cgroup, archives changes and commits,
+destination, commands and verification; an error or blocker the agent cannot resolve within the task produces a
+linked fix dev task the same way. Cancellation stops the entire process cgroup, archives changes and commits,
 then removes its worktree. See [worker operations](../../server/opencode-worker/README.md) for installation,
 configuration, exact API and resource thresholds.
 
 Each attempt keeps its own immutable result (the first finalization wins) and the task result points at the
 current attempt, so a cancelled attempt never shows an older result. Finalization reasons are unified:
 `completed`, `failed`, `cancelled`, `timeout`, `idle`, `memory` (OOM or memory protection) and `start-failure`.
-Every attempt has a stage journal (`journal.jsonl`: worker, git, tracker, model, tool, check, network, retry,
-resume, systemd), a separate tool history (`tools.jsonl`) and the systemd journal (`system.log`). Logs are read
-with a byte cursor (`offset`/`limit`), filters and four streams; lines are never cut in the middle, so JSON stays
-whole. Network failures carry the operation, a safe endpoint (no credentials or query), HTTP status, `cause.code`
-and duration. `ocw diagnose ID` shows all attempts, the last useful step, the active command, durations,
-verifiable artifacts, the dev task state and worktrees of every project; `ocw diff`, `ocw export` and
-`ocw restore` cover diffs, artifact export and restoring a cancelled worktree from its archive. The same data is
-available to agents through the MCP tools `worker_diagnose`, `worker_logs` and `worker_control` (the dev MCP falls
-back to the published snapshot when the worker API is unreachable). Repeating one failed step without progress
-(commits or successful checks) is detected: the attempt is finalized, a `loop.json` snapshot is saved, the owner
-gets a tracker notice, automatic retries stop and the next retry needs `--force` — unknown side effects are not
-repeated silently.
+Each attempt has a stage journal, a tool history and the systemd journal (the `journal`/`tools`/`system` streams
+of `ocw logs` and MCP `worker_logs`, read with a byte cursor); `ocw diagnose ID` shows all attempts, the last
+useful step, the active command, artifacts, the dev task state and worktrees; `ocw diff`, `export` and
+`restore` cover diffs, artifact export and restoring a cancelled worktree from its archive. Agents get the same
+data through the MCP tools `worker_diagnose`, `worker_logs` and `worker_control` (the dev MCP falls back to the
+published snapshot when the worker API is unreachable). Repeating one failed step without progress is detected:
+the attempt is finalized, a `loop.json` snapshot is saved, the owner gets a tracker notice, automatic retries
+stop and the next retry needs `--force`. A network failure never drops the task: before the agent starts it
+retries as a fresh attempt (DNS included — the cause code is also read out of the message text); after the agent
+started the next attempt continues the same session in the same worktree (like `retry --resume`), spending an
+attempt within `maxAttempts` under the same loop guard.
 The queue itself lives in the dev tracker: a dev task in status `queued` («В очереди воркера», assignee — the
 worker nick) waits for the worker; the site's task dialog puts tasks in and out of the queue («Передать
 воркеру»), and the «Очередь воркера» tab shows the queue in execution order with ↑/↓ re-sorting (`queued_at`,
@@ -306,7 +306,8 @@ worker nick) waits for the worker; the site's task dialog puts tasks in and out 
 launch marks `doing`, removal from the queue and a failure
 before the agent started return the task to `todo` with a journal note, a failure or cancel after the agent
 started leaves the status with a journal note only. `ocw add` marks through the tracker first (a refusal, e.g.
-a task already being worked on, rejects the enqueue); `retry` re-queues through the tracker too.
+a task already being worked on, rejects the enqueue); `retry` re-queues through the tracker too (the worker's
+own `doing` task is returned to `todo` first).
 The worker also publishes a live snapshot to the build server (`PUT /dev/worker`, stored in the tracker SQLite):
 the current task with attempt progress (`progress.json` — session, tokens from `step-finish`, tool calls),
 waiting entries, recent attempts, resources and pause. The «Очередь воркера» tab and the task dialog read it
@@ -336,8 +337,9 @@ logs. The worker model comes from the current NVIDIA catalog: an available model
 control request, a model missing from the catalog is replaced (`auto`) or reported (`manual`), and an unreachable
 catalog leaves the existing setting untouched. The choice is shown by `ocw model` and refreshed by `ocw model
 --check`; the key comes from `NVIDIA_API_KEY` or the OpenCode credentials and never reaches the logs.
-Explicit `ocw retry ID --resume` reuses a failed attempt's OpenCode session, worktree and branch after validation;
-ordinary retry creates a fresh workspace. If the worktree was removed by a cancellation, it is restored from the
-cancellation archive by the same code before the session continues. Logs and attempt history stay separate.
+Explicit `ocw retry ID --resume` reuses the previous attempt's OpenCode session, worktree and branch after
+validation; ordinary retry creates a fresh workspace. If the worktree is gone after a cancellation, it is
+restored from the cancellation archive by the same code before the session continues. Logs and attempt history
+stay separate.
 Execution defaults are 12 hours and one hour without output, allowing slow cloud inference while preserving
 resource limits.
