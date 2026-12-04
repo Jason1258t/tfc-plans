@@ -21,9 +21,6 @@ export type LogState = { state: 'pending' } | { state: 'done'; text: string } | 
 
 /** Длинее список не растёт: старейшие уходят, счётчик cut их считает */
 const MAX_EVENTS = 1000;
-/** После конца попытки воркер заливает итог на сервер — список завершённых обновляем с запасом */
-export const STORED_DELAY_MS = 6000;
-
 export function useWorkerSession(taskId: number) {
   const [live, setLive] = useState<LiveSession | null>(null);
   const [online, setOnline] = useState(false);

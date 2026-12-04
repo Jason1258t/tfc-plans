@@ -1,1 +1,1 @@
-export { WorkerSession } from './WorkerSession';
+export { WorkerSession, WorkerAttemptReport } from './WorkerSession';

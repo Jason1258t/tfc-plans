@@ -1,4 +1,4 @@
-/* Раздел «Сессия воркера» в карточке задачи: живой транскрипт, завершённые сессии, «Свежий лог» */
+/* Живой журнал и сохранённые отчёты на панели воркера. */
 .session {
   display: flex;
   flex-direction: column;
@@ -20,19 +20,21 @@
   opacity: 0.75;
 }
 
-.views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.summary {
+  color: var(--text-2);
+  font-size: 13px;
 }
 
-.view {
-  border: 1px solid var(--border);
+.summary h4 {
+  margin: 0 0 6px;
+  color: var(--text);
 }
 
-.active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.summary div {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .muted {

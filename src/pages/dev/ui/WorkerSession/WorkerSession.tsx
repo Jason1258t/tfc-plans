@@ -2,153 +2,38 @@ import { RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { cx } from '@/shared/lib';
 import { Button, ErrorBox } from '@/shared/ui';
-import { devApi, type SessionEvent, type SessionInfo, type SessionMeta } from '../../model/api';
-import { STORED_DELAY_MS, useWorkerSession, type LiveSession } from '../../model/useWorkerSession';
-import { fmtDateTime, fmtOutcome, fmtTime } from '../../model/workerFormat';
+import { DevError, devApi, type SessionEvent, type SessionInfo } from '../../model/api';
+import { useWorkerSession } from '../../model/useWorkerSession';
+import { fmtOutcome, fmtTime } from '../../model/workerFormat';
 import styles from './WorkerSession.module.css';
 
-interface Props {
-  taskId: number;
-  /** Задача выполняется воркером сейчас — по живому снимку */
-  running: boolean;
-}
-
-type View = { kind: 'live' } | { kind: 'stored'; meta: SessionMeta };
-
-/**
- * Раздел «Сессия воркера» в карточке задачи: живой транскрипт текущей попытки (трансляция открыта, пока раздел
- * открыт), завершённые сессии (итоги лежат на сервере сборки) и «Свежий лог» — последние 256 КиБ журнала попытки
- * воркер отдаёт по запросу. Текст ассистента и вызовы инструментов приходят уже без секретов.
- */
-export function WorkerSession({ taskId, running }: Props) {
+/** Живой журнал только текущей попытки; история не открывает трансляцию. */
+export function WorkerSession({ taskId, attempt }: { taskId: number; attempt?: number }) {
   const { live, online, error, log, requestLog } = useWorkerSession(taskId);
-  const [view, setView] = useState<View>({ kind: 'live' });
-  const [sessions, setSessions] = useState<SessionMeta[] | null>(null);
-  const [listError, setListError] = useState<string | null>(null);
-  const [refresh, setRefresh] = useState(0);
-  const [stored, setStored] = useState<{ attempt: string; info: SessionInfo | null; error: string | null } | null>(
-    null,
-  );
-
-  useEffect(() => {
-    let actual = true;
-    devApi.sessions(taskId).then(
-      (list) => actual && (setSessions(list), setListError(null)),
-      (e) => actual && setListError((e as Error).message),
-    );
-    return () => {
-      actual = false;
-    };
-  }, [taskId, refresh]);
-
-  // Попытка закончилась: воркер заливает итог на сервер — через несколько секунд он появится в списке
-  const ended = live?.events.some((e) => e.k === 'end') ?? false;
-  useEffect(() => {
-    if (!ended) return;
-    const timer = setTimeout(() => setRefresh((n) => n + 1), STORED_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [ended]);
-
-  const openStored = async (meta: SessionMeta) => {
-    setView({ kind: 'stored', meta });
-    setStored({ attempt: meta.attempt, info: null, error: null });
-    const patch = (next: { info: SessionInfo | null; error: string | null }) =>
-      setStored((s) => (s?.attempt === meta.attempt ? { attempt: meta.attempt, ...next } : s));
-    try {
-      patch({ info: await devApi.session(taskId, meta.attempt), error: null });
-    } catch (e) {
-      patch({ info: null, error: (e as Error).message });
-    }
-  };
-
-  // Одна строка состояния над списком: что за попытка, идёт ли, в канале ли воркер
-  const end = live?.events.find((e) => e.k === 'end');
-  const lastAt = live?.events.at(-1)?.t;
-  const state: string[] = [];
-  if (view.kind === 'stored') {
-    state.push(`Попытка ${view.meta.number} · ${fmtOutcome(view.meta.outcome)}`);
-    if (view.meta.startedAt) state.push(`${fmtDateTime(view.meta.startedAt)} – ${fmtDateTime(view.meta.finishedAt)}`);
-  } else if (!live) state.push(running ? 'Попытка идёт — транскрипт появится с первым событием' : 'Живой попытки нет');
-  else if (end) state.push(`Попытка ${live.attempt} завершена — ${fmtOutcome(end.outcome)}`);
-  else {
-    state.push(`Попытка ${live.attempt} идёт`);
-    if (lastAt) state.push(`последнее событие ${fmtTime(lastAt)}`);
-  }
-  state.push(error ? `нет связи с сервером (${error})` : online ? 'воркер в канале' : 'воркер вне канала');
-
-  /** Что показано в списке: живой хвост или выбранная завершённая сессия */
-  let shown: LiveSession | null = null;
-  if (view.kind === 'live') shown = live;
-  else if (stored?.info)
-    shown = { attempt: view.meta.number, gen: 0, cut: stored.info.truncated, events: stored.info.events };
-
+  const shown = live && (attempt === undefined || live.attempt === attempt) ? live : null;
+  const end = shown?.events.find((e) => e.k === 'end');
   return (
-    <div className={styles.session} data-session-view={view.kind} data-session-online={online ? 'true' : 'false'}>
-      <p
-        className={cx(styles.state, (error || (!online && view.kind === 'live')) && styles.offline)}
-        aria-label="Состояние сессии"
-      >
-        {state.join(' · ')}
+    <div className={styles.session}>
+      <p className={cx(styles.state, (!online || error) && styles.offline)} role="status">
+        {error
+          ? `Нет связи с сервером: ${error}`
+          : end
+            ? `Попытка завершена — ${fmtOutcome(end.outcome)}`
+            : online
+              ? 'Живой журнал подключён'
+              : 'Живой журнал не подключён — ожидаю связь с воркером'}
       </p>
-
-      <div className={styles.views} role="group" aria-label="Откуда транскрипт">
-        <Button
-          size="sm"
-          variant="ghost"
-          className={cx(styles.view, view.kind === 'live' && styles.active)}
-          aria-pressed={view.kind === 'live'}
-          onClick={() => setView({ kind: 'live' })}
-        >
-          Живая попытка
-        </Button>
-        {sessions?.map((s) => (
-          <Button
-            key={s.attempt}
-            size="sm"
-            variant="ghost"
-            className={cx(styles.view, view.kind === 'stored' && view.meta.attempt === s.attempt && styles.active)}
-            aria-pressed={view.kind === 'stored' && view.meta.attempt === s.attempt}
-            aria-label={`Сессия: попытка ${s.number}, ${fmtOutcome(s.outcome)}`}
-            onClick={() => void openStored(s)}
-          >
-            Попытка {s.number} · {fmtOutcome(s.outcome)}
-          </Button>
-        ))}
-      </div>
-      {listError ? (
-        <ErrorBox>{listError}</ErrorBox>
-      ) : sessions && !sessions.length ? (
-        <p className={styles.muted}>Завершённых сессий нет: воркер ещё не заканчивал эту задачу.</p>
-      ) : null}
-
-      {view.kind === 'stored' && stored?.error && <ErrorBox>{stored.error}</ErrorBox>}
-      {view.kind === 'stored' && stored && !stored.info && !stored.error && (
-        <p className={styles.muted}>Загружаю сессию…</p>
-      )}
       {shown ? (
-        <Transcript events={shown.events} cut={shown.cut} />
-      ) : view.kind === 'live' ? (
-        <p className={styles.muted} role="status">
-          {online
-            ? 'Живого транскрипта пока нет: события появятся, когда воркер пришлёт хвост попытки.'
-            : 'Воркер вне канала: живой транскрипт появится, когда он подключится к серверу.'}
-        </p>
-      ) : null}
-
+        <Transcript events={shown.events} cut={shown.cut} follow />
+      ) : (
+        <p className={styles.muted}>Последние события появятся, когда воркер пришлёт журнал этой попытки.</p>
+      )}
       <div className={styles.logHead}>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={requestLog}
-          disabled={log?.state === 'pending'}
-          aria-label="Свежий лог"
-        >
+        <Button size="sm" variant="ghost" onClick={requestLog} disabled={!online || log?.state === 'pending'}>
           <RefreshCw size={14} /> Свежий лог
         </Button>
         <span className={styles.muted} role="status" aria-label="Состояние журнала">
-          {log?.state === 'pending'
-            ? 'Запрашиваю у воркера…'
-            : 'Журнал попытки целиком лежит у воркера: по кнопке он пришлёт последние 256 КиБ'}
+          {log?.state === 'pending' ? 'Запрашиваю у воркера…' : 'Последние 256 КиБ журнала по запросу'}
         </span>
       </div>
       {log?.state === 'error' && <ErrorBox>{log.text}</ErrorBox>}
@@ -161,7 +46,60 @@ export function WorkerSession({ taskId, running }: Props) {
   );
 }
 
-/** Вид события строке транскрипта: текст ассистента — обычная строка, вызов, ошибка и конец — своим цветом */
+/** Сохранённый отчёт одной попытки доступен и без связи с воркером. Родитель монтирует его по раскрытию. */
+export function WorkerAttemptReport({ taskId, attempt }: { taskId: number; attempt: string }) {
+  const [result, setResult] = useState<{ info?: SessionInfo; error?: string } | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    let active = true;
+    devApi.session(taskId, attempt).then(
+      (info) => active && setResult({ info }),
+      (e: Error) =>
+        active &&
+        setResult({
+          error:
+            e instanceof DevError && e.status === 404
+              ? 'Отчёт этой попытки ещё не сохранён на сервере. Попробуйте обновить позже.'
+              : e.message,
+        }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [taskId, attempt, refresh]);
+  const info = result?.info;
+  const summary = info?.events.findLast((e) => e.k === 'text' && e.text?.trim())?.text;
+  return (
+    <div className={styles.session} aria-label="Отчёт попытки">
+      {!result && (
+        <p className={styles.muted} role="status">
+          Загружаю отчёт…
+        </p>
+      )}
+      {result?.error && <ErrorBox>{result.error}</ErrorBox>}
+      {summary && (
+        <div className={styles.summary}>
+          <h4>Последнее сообщение</h4>
+          <div>{summary}</div>
+        </div>
+      )}
+      {info && <Transcript events={info.events} cut={info.truncated} />}
+      {result && (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            setResult(null);
+            setRefresh((n) => n + 1);
+          }}
+        >
+          <RefreshCw size={14} /> Обновить отчёт
+        </Button>
+      )}
+    </div>
+  );
+}
+
 const KIND_CLASS: Record<SessionEvent['k'], string | undefined> = {
   text: undefined,
   tool: styles.tool,
@@ -169,10 +107,10 @@ const KIND_CLASS: Record<SessionEvent['k'], string | undefined> = {
   end: styles.end,
 };
 
-/** События транскрипта по порядку; прокрутка держится внизу, пока пользователь не ушёл вверх */
-function Transcript({ events, cut }: { events: SessionEvent[]; cut: number }) {
+/** Живые события следуют за концом списка, пока пользователь не прокрутил вверх. Отчёт читается с начала. */
+function Transcript({ events, cut, follow = false }: { events: SessionEvent[]; cut: number; follow?: boolean }) {
   const ref = useRef<HTMLOListElement>(null);
-  const stick = useRef(true);
+  const stick = useRef(follow);
   useEffect(() => {
     const el = ref.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
@@ -187,7 +125,7 @@ function Transcript({ events, cut }: { events: SessionEvent[]; cut: number }) {
         aria-label="Транскрипт сессии"
         onScroll={(e) => {
           const el = e.currentTarget;
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+          stick.current = follow && el.scrollHeight - el.scrollTop - el.clientHeight < 48;
         }}
       >
         {events.length === 0 && <li className={cx(styles.row, styles.muted)}>Событий пока нет.</li>}
@@ -195,11 +133,7 @@ function Transcript({ events, cut }: { events: SessionEvent[]; cut: number }) {
           <li key={i} className={cx(styles.row, KIND_CLASS[e.k])}>
             <time className={styles.time}>{fmtTime(e.t)}</time>
             <span className={styles.body}>
-              {e.k === 'tool' && (
-                <>
-                  <span className={styles.name}>{e.name}</span>{' '}
-                </>
-              )}
+              {e.k === 'tool' && <span className={styles.name}>{e.name} </span>}
               {e.k === 'tool' ? e.title : e.k === 'end' ? `Попытка завершена — ${fmtOutcome(e.outcome)}` : e.text}
               {e.k === 'tool' && e.status && e.status !== 'completed' && (
                 <span className={styles.status}> {e.status}</span>
