@@ -1,3 +1,4 @@
+import { toast } from '@/shared/ui';
 import { Check, Copy, Download, Search as SearchIcon, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -40,7 +41,7 @@ export function ReportList({ kind, files, taskById, focusId, busyId, onDownload,
       setCopied(f.id);
       setTimeout(() => setCopied((c) => (c === f.id ? null : c)), 1500);
     } catch {
-      prompt('Скопируйте вручную:', text);
+      toast.copyText(text);
     }
   };
 

@@ -73,6 +73,16 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 - Map belongs to «Мир и ресурсы» (`/reference?tab=world&sub=map`). Full-page doc — `/doc/{id}` (old `/docs/{id}` and
   `/map?x=…` redirect).
 
+## Notifications
+
+- `shared/ui/Toast` wraps Sonner; the app mounts one `ToastLayer`. Import `toast` from `@/shared/ui`:
+  `success`, `info`, `warning`, `error` (also accepts an exception), `loading`, `promise`, `dismiss`.
+  Ordinary messages last 5 seconds; errors last 8 seconds; loading lasts until updated or dismissed.
+- Icons and semantic colors use site tokens in both themes. Notifications appear at the bottom right, have Russian
+  accessible labels and a close button; Alt+T focuses the notification area. They do not block the page.
+- `toast.copyText(text)` shows a selectable read-only field until closed when clipboard access fails.
+  Action confirmations remain separate dialogs; notifications do not replace a yes/no question.
+
 ## Styles (CSS Modules)
 
 - Every page (including `pages/doc`) is a public FSD slice; all component styles are local CSS Modules. No global

@@ -4,7 +4,7 @@ import { Header } from '@/widgets/header';
 import { Onboarding } from '@/widgets/onboarding';
 import { NickDialog } from '@/components/NickDialog';
 import { KeyDialog, KeyRequired } from '@/features/player-key';
-import { TooltipLayer } from '@/shared/ui';
+import { ToastLayer, TooltipLayer } from '@/shared/ui';
 import { useStartData } from '@/app';
 import { useNick, useSaveNick } from '@/entities/user';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -137,6 +137,7 @@ export default function App() {
       <KeyDialog />
       <Onboarding />
       <TooltipLayer />
+      <ToastLayer />
     </BrowserRouter>
   );
 }

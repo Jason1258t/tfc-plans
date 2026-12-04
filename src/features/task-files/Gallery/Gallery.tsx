@@ -1,3 +1,4 @@
+import { toast } from '@/shared/ui';
 import { ChevronLeft, ChevronRight, Download, ImagePlus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -75,7 +76,7 @@ function GalleryView({ taskId, pending, onRemovePending, onAdd, source, hidePick
       if (shot.kind === 'file') await source.remove(shot.file);
       else onRemovePending?.(shot.file);
     } catch (e) {
-      alert('Не удалось удалить «' + shot.name + '»: ' + (e instanceof Error ? e.message : e));
+      toast.error('Не удалось удалить «' + shot.name + '»: ' + (e instanceof Error ? e.message : e));
     }
   };
 

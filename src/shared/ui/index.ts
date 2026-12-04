@@ -20,3 +20,4 @@ export { Segmented, type SegmentedOption } from './Segmented';
 export { TooltipLayer, tooltipHandlers } from './Tooltip';
 export { contentStyles } from './contentStyles';
 export { tableStyles } from './tableStyles';
+export { toast, ToastLayer } from './Toast';

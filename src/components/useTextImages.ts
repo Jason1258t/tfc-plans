@@ -1,3 +1,4 @@
+import { toast } from '@/shared/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useNick } from '@/entities/user';
 import { useFiles } from '@/entities/file';
@@ -111,9 +112,9 @@ export function useTextImages({ owner, taskId, initial, content, setContent, ins
       const res = await uploadImages(images, { taskId, author: nick, owner });
       for (const id of res.ids) seen.current.add(id);
       markdown = res.markdown;
-      if (res.error) alert(res.error);
+      if (res.error) toast.error(res.error);
     } catch (e) {
-      alert(`Картинка не загрузилась: ${e instanceof Error ? e.message : e}`);
+      toast.error(`Картинка не загрузилась: ${e instanceof Error ? e.message : e}`);
     } finally {
       setUploading((n) => n - 1);
       // Пока грузилось, текст могли править — меняем именно метку
