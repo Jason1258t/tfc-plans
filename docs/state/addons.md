@@ -49,7 +49,9 @@ addon without the game; flags in parentheses are environment variables its scrip
   complete set — and the reason it waits; the full server route (electrolyzer gas ports → Vat → bath → L1 board) passes
   on the whole-pack stand. Open — tracked as #415: the player-specific idle cause is not reproduced, and a Create pump
   network feeding the bath is not verified (the passing route used fluid capabilities at the real ports). Electrolyzer
-  rating 300 V / 8 A (270–330 V); model requirements — the addon's README, «Модели (OBJ)».
+  rating 300 V / 8 A (270–330 V); an animated green panel, bubbles at the inspection windows, sparks at the terminals
+  and quiet bubbling sound indicate actual electrolysis and stop when it waits or is dismantled. The panel works
+  independently of particle settings. Model requirements — the addon's README, «Модели (OBJ)».
 - **`destroy_bridge` Destroy Bridge** — the TFC / EE / Create boundary for Destroy chemistry: process power device,
   salt-water and HCl adapters, atomic fluid operations. Checked: `test-server.sh`; flags `PROFILE`,
   `RCON_PORT`/`SERVER_PORT`. development dependency of Destroy Extras; the test controller is not in the release jar.
