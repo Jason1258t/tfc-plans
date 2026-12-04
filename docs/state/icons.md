@@ -17,16 +17,20 @@ pack-server rebuild and publish.
   heads, shield, conduit, pot, Functional Storage drawers (`scripts/mcp/entityModels.mjs`). `paletted_permutations`
   atlases give TFC bookshelves, lumber, twigs, boats, water wheels and signs their wood colour. Per-mod «drawn by code»
   rules live in `scripts/mcp/models/` (a registry, one module per mod; a failing handler leaves the item a texture).
-- **Overrides.** Vanilla textures overridden by mods (`assets/minecraft/textures` in TFC, Firmalife, Cold Sweat —
-  leather, dyes, mutton, compass, smithing templates, corals) win over `client.jar`, as in the game; vanilla **models**
-  are not overridden. Addon item images in recipe cells are not stretched to 32×96.
+- **Resource layers.** Icons read resources as the game does, first file wins: resource packs → KubeJS `assets` → mod
+  jars → Minecraft/NeoForge. Both models and textures are overridden, including vanilla ones (pack KubeJS paints
+  vanilla and mod buckets wooden and adds the fluid as an overlay layer). The layers come from the server snapshot
+  (`resourcepacks/`, `kubejs/` — `scripts/pack.mjs`) and locally from `instance/` (`npm run mods`); a layer is a folder
+  or a zip with `assets/`. Addon item images in recipe cells are not stretched to 32×96.
 - **Hidden items** (`scripts/mods/visibility/`, field `h` in `items.json`; 78 in the library): 48 Create Connected
   catalysts whose required mods are not in the pack (FeatureToggle conditions — Dragons Plus, Garnished, Dye Depot…;
   5 stay visible: empty, melting, washing, smoking, haunting) and 30 TFC technical items (ore pan, poured glass, stone
   anvils…). Per-mod rules, soft failure, conditions from bytecode — no `if` on mod names in the engine.
-- **KubeJS items** (`icons-kubejs/`) are flat textures: models from `kubejs/assets` and resource packs are not used for
-  site icons, although MCP `model_render` reads them (Firmalife buckets are wooden in the game, plain on the site) —
-  tracked as #447.
-- **Known to differ from the game** — tracked as #447: Functional Storage drawers drawn by code lie «on their side»
-  (front vertical); the front of the IE coke oven and blast furnace is not visible in the icon (the OBJ front face
-  points south). IE feedthrough is not ported.
+- **Items registered by KubeJS** (`icons-kubejs/`) declare only `texture(...)` and have no model in `kubejs/assets`, so
+  they stay flat, as in the game. Mod items re-skinned by `kubejs/assets` use those models (Firmalife and IE buckets
+  are wooden; multi-layer buckets are drawn as the wooden base plus the fluid layer).
+- **Checked by code, not in game.** Functional Storage drawers and the IE coke oven / blast furnace show the same faces
+  as the game: the icon uses the item model's `display.gui`, and the drawer pose comes from FS's `ISTER` (default
+  `facing=down`, `subfacing=north`, block variant plus the item rotation). In-game comparison stays #435 item 34.
+- **Not ported:** IE feedthrough — a custom loader (`immersiveengineering:feedthrough`: middle block and two
+  connectors); the item has no icon yet, tracked as #500.
