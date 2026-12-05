@@ -23,6 +23,11 @@ are pruned); `commit` stages everything (`git add -A`) and refuses on `main`; `s
 pushes `origin/main`, removes the worktree and the branch; `worktree_remove` deletes the branch only if merged;
 `hooks_smoke` runs the git-hooks smoke and returns the path of the protocol file (attach it with `dev_file_put`).
 
+The worker tools `worker_diagnose`, `worker_logs`, `worker_control` mirror `ocw diagnose/logs/…`; the worker API is
+reached with `OCW_URL`/`OCW_TOKEN` or `~/.config/ocw/client.json`. When the worker is unreachable (MCP running on
+another host), `worker_diagnose` and `worker_control show` fall back to the snapshot the worker published on the
+build server — fewer details, but honest; the other actions fail with the reason.
+
 The session workflow (task → worktree → commit → ship) — skill `dev-session` (`.claude/skills/dev-session/SKILL.md`);
 finish/deploy — skill `ship`.
 
