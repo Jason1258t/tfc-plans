@@ -43,6 +43,8 @@ export function loadConfig(file = defaultConfigPath()) {
     modelControlTimeoutMs: 120000,
     agentName: 'OpenCode',
     trackerPollMs: 15000,
+    /** Свежесть порядка очереди при выборе следующей задачи: старше — запрос к трекеру перед запуском */
+    queueOrderTtlMs: 5000,
     trackerSiteUrl: 'https://tfc-plans-fd2c.web.app/dev',
     /** Ожидание сети: чем проверять связь (пусто — адрес трекера), и таймаут проверки */
     networkProbeUrl: '',
@@ -86,6 +88,7 @@ export function loadConfig(file = defaultConfigPath()) {
     'modelCatalogTimeoutMs',
     'modelControlTimeoutMs',
     'trackerPollMs',
+    'queueOrderTtlMs',
     'snapshotPollMs',
     'snapshotHeartbeatMs',
     'sessionUnsubscribeMs',
