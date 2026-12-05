@@ -1,33 +1,18 @@
 import { RefreshCw } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { cx } from '@/shared/lib';
+import { useEffect, useState } from 'react';
 import { Button, ErrorBox } from '@/shared/ui';
-import { DevError, devApi, type SessionEvent, type SessionInfo } from '../../model/api';
+import { DevError, devApi, type SessionInfo } from '../../model/api';
 import { useWorkerSession } from '../../model/useWorkerSession';
-import { fmtOutcome, fmtTime } from '../../model/workerFormat';
+import { WorkerTranscript } from './WorkerTranscript';
 import styles from './WorkerSession.module.css';
 
 /** Живой журнал только текущей попытки; история не открывает трансляцию. */
 export function WorkerSession({ taskId, attempt }: { taskId: number; attempt?: number }) {
   const { live, online, error, log, requestLog } = useWorkerSession(taskId);
   const shown = live && (attempt === undefined || live.attempt === attempt) ? live : null;
-  const end = shown?.events.find((e) => e.k === 'end');
   return (
     <div className={styles.session}>
-      <p className={cx(styles.state, (!online || error) && styles.offline)} role="status">
-        {error
-          ? `Нет связи с сервером: ${error}`
-          : end
-            ? `Попытка завершена — ${fmtOutcome(end.outcome)}`
-            : online
-              ? 'Живой журнал подключён'
-              : 'Живой журнал не подключён — ожидаю связь с воркером'}
-      </p>
-      {shown ? (
-        <Transcript events={shown.events} cut={shown.cut} follow />
-      ) : (
-        <p className={styles.muted}>Последние события появятся, когда воркер пришлёт журнал этой попытки.</p>
-      )}
+      <WorkerTranscript events={shown?.events ?? []} cut={shown?.cut ?? 0} follow online={online} error={error} />
       <div className={styles.logHead}>
         <Button size="sm" variant="ghost" onClick={requestLog} disabled={!online || log?.state === 'pending'}>
           <RefreshCw size={14} /> Свежий лог
@@ -68,7 +53,6 @@ export function WorkerAttemptReport({ taskId, attempt }: { taskId: number; attem
     };
   }, [taskId, attempt, refresh]);
   const info = result?.info;
-  const summary = info?.events.findLast((e) => e.k === 'text' && e.text?.trim())?.text;
   return (
     <div className={styles.session} aria-label="Отчёт попытки">
       {!result && (
@@ -77,13 +61,7 @@ export function WorkerAttemptReport({ taskId, attempt }: { taskId: number; attem
         </p>
       )}
       {result?.error && <ErrorBox>{result.error}</ErrorBox>}
-      {summary && (
-        <div className={styles.summary}>
-          <h4>Последнее сообщение</h4>
-          <div>{summary}</div>
-        </div>
-      )}
-      {info && <Transcript events={info.events} cut={info.truncated} />}
+      {info && <WorkerTranscript events={info.events} cut={info.truncated} />}
       {result && (
         <Button
           size="sm"
@@ -97,51 +75,5 @@ export function WorkerAttemptReport({ taskId, attempt }: { taskId: number; attem
         </Button>
       )}
     </div>
-  );
-}
-
-const KIND_CLASS: Record<SessionEvent['k'], string | undefined> = {
-  text: undefined,
-  tool: styles.tool,
-  error: styles.error,
-  end: styles.end,
-};
-
-/** Живые события следуют за концом списка, пока пользователь не прокрутил вверх. Отчёт читается с начала. */
-function Transcript({ events, cut, follow = false }: { events: SessionEvent[]; cut: number; follow?: boolean }) {
-  const ref = useRef<HTMLOListElement>(null);
-  const stick = useRef(follow);
-  useEffect(() => {
-    const el = ref.current;
-    if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [events]);
-  return (
-    <>
-      {cut > 0 && <p className={styles.muted}>Показаны последние события — раньше было ещё {cut}.</p>}
-      <ol
-        ref={ref}
-        className={styles.transcript}
-        tabIndex={0}
-        aria-label="Транскрипт сессии"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          stick.current = follow && el.scrollHeight - el.scrollTop - el.clientHeight < 48;
-        }}
-      >
-        {events.length === 0 && <li className={cx(styles.row, styles.muted)}>Событий пока нет.</li>}
-        {events.map((e, i) => (
-          <li key={i} className={cx(styles.row, KIND_CLASS[e.k])}>
-            <time className={styles.time}>{fmtTime(e.t)}</time>
-            <span className={styles.body}>
-              {e.k === 'tool' && <span className={styles.name}>{e.name} </span>}
-              {e.k === 'tool' ? e.title : e.k === 'end' ? `Попытка завершена — ${fmtOutcome(e.outcome)}` : e.text}
-              {e.k === 'tool' && e.status && e.status !== 'completed' && (
-                <span className={styles.status}> {e.status}</span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </>
   );
 }

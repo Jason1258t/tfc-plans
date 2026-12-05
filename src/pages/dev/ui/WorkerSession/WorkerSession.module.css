@@ -1,125 +1,407 @@
-/* Живой журнал и сохранённые отчёты на панели воркера. */
+/* Терминальный просмотр OpenCode: цвета состояния берутся из общей темы сайта. */
 .session {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  min-width: 0;
 }
 
-.state {
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
+.terminal {
+  --session-font: 'IBM Plex Mono', var(--font-mono);
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
-  color: var(--text-2);
+  font-family: var(--session-font);
   font-size: 13px;
+  line-height: 1.65;
 }
 
-/* Воркер вне канала или сервер недоступен — строка состояния приглушена */
-.offline {
-  opacity: 0.75;
+.terminal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 12px;
 }
 
-.summary {
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.identity b {
+  font-weight: 500;
+}
+.identity > span {
+  color: var(--text-3);
+}
+.connection {
+  color: var(--text-3);
+  font-size: 11px;
+}
+.connection[data-online='true'] {
+  color: var(--success);
+}
+
+.activity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
   color: var(--text-2);
-  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
 }
 
-.summary h4 {
-  margin: 0 0 6px;
-  color: var(--text);
-}
-
-.summary div {
-  max-height: 240px;
-  overflow: auto;
-  white-space: pre-wrap;
+.activity > span:last-child {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
+.activity[data-active='true'] {
+  color: var(--diamond);
+}
+.terminal[data-error='true'] .activity {
+  color: var(--danger);
+}
 
+.transcript {
+  list-style: none;
+  margin: 0;
+  padding: 4px 16px 16px;
+  max-height: 560px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.row {
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.row[data-kind='step'] {
+  padding: 8px 0;
+  border-bottom: none;
+}
+.row[data-status='error'] .tool-status {
+  color: var(--danger);
+}
+.row[data-status='completed'] .tool-status {
+  color: var(--success);
+}
+.row[data-status='running'] .tool-status {
+  color: var(--diamond);
+}
+
+.time {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.message-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.message {
+  color: var(--text);
+}
+.markdown {
+  overflow-wrap: anywhere;
+  max-width: 84ch;
+}
+.markdown > :first-child {
+  margin-top: 0;
+}
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+.markdown p {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  font-size: 1em;
+  font-weight: 500;
+  margin: 16px 0 8px;
+}
+.markdown ul,
+.markdown ol {
+  padding-left: 24px;
+  margin: 8px 0;
+}
+.markdown li {
+  margin-bottom: 4px;
+}
+.markdown code,
+.terminal pre {
+  font-family: inherit;
+  font-size: inherit;
+}
+.markdown code {
+  background: var(--surface-2);
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+}
+.markdown pre {
+  padding: 12px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
+.markdown pre code {
+  padding: 0;
+}
+.markdown a {
+  color: var(--diamond);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.markdown blockquote {
+  margin: 8px 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-2);
+}
+.markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.markdown th,
+.markdown td {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.tool summary,
+.reasoning summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+}
+
+.tool summary::-webkit-details-marker,
+.reasoning summary::-webkit-details-marker {
+  display: none;
+}
+.tool summary::before,
+.reasoning summary::before {
+  content: '›';
+  color: var(--text-3);
+  flex: none;
+}
+.tool[open] summary::before,
+.reasoning[open] summary::before {
+  transform: rotate(90deg);
+}
+.tool summary svg {
+  color: var(--diamond);
+  flex: none;
+}
+.tool summary b {
+  font-weight: 500;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool-status {
+  flex: none;
+  color: var(--text-2);
+  font-size: 11px;
+}
+.tool-section {
+  margin: 12px 0 0 16px;
+}
+.tool-section > span {
+  display: block;
+  color: var(--text-3);
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.terminal pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+.tool-section pre {
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-left: 2px solid var(--border-strong);
+  font-size: 12px;
+}
+.reasoning {
+  color: var(--text-2);
+}
+.reasoning pre {
+  padding: 12px 0 0 16px;
+  font-size: 12px;
+}
+.step,
+.end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-3);
+  font-size: 11px;
+}
+.end {
+  color: var(--text-2);
+}
+.end svg {
+  flex: none;
+  color: var(--success);
+}
+.end:not([data-outcome='completed']) svg {
+  color: var(--danger);
+}
+.failure {
+  color: var(--danger);
+}
+.failure .message-head {
+  color: inherit;
+}
 .muted {
   margin: 0;
   color: var(--text-3);
   font-size: 12px;
 }
-
-/* Транскрипт: время события и текст; прокрутка внутри, высота как у журнала задачи */
-.transcript {
-  list-style: none;
-  margin: 0;
-  padding: 8px 10px;
-  max-height: 360px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-size: 13px;
+.notice {
+  margin: 8px 16px;
+  color: var(--text-3);
+  font-size: 11px;
 }
-
-.row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+.row .notice {
+  margin: 8px 0 0;
 }
-
-.time {
-  flex: none;
+.empty {
+  padding: 20px 0;
   color: var(--text-3);
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }
-
-.body {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.follow {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  text-align: right;
 }
-
-.tool .body {
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-.name {
-  color: var(--accent);
-}
-
-.status {
-  color: var(--danger);
-}
-
-.error .body {
-  color: var(--danger);
-}
-
-.end .body {
-  color: var(--text-3);
-  font-style: italic;
-}
-
-.logHead {
+.log-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-
-/* «Свежий лог» — сырой журнал попытки как есть */
 .log {
   margin: 0;
-  padding: 8px 10px;
+  padding: 12px;
   max-height: 360px;
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
-  font-family: var(--font-mono);
+  font-family: 'IBM Plex Mono', var(--font-mono);
   font-size: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .terminal {
+    font-size: 12px;
+  }
+  .terminal-head,
+  .activity {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+  .transcript {
+    padding-right: 10px;
+    padding-left: 10px;
+    max-height: 480px;
+  }
+  .tool-title,
+  .tool summary .time {
+    display: none;
+  }
+  .tool summary b {
+    max-width: 18ch;
+  }
+  .tool-status {
+    margin-left: auto;
+  }
+  .tool-section {
+    margin-left: 0;
+  }
+  .identity {
+    gap: 6px;
+  }
+  .identity > span {
+    font-size: 10px;
+  }
+}
+
+.session-info {
+  padding: 4px 0;
+}
+.session-info[data-child='true'] {
+  border-left: 2px solid var(--diamond);
+  padding-left: 12px;
+}
+.model {
+  font-size: 12px;
+  color: var(--diamond);
+  overflow-wrap: anywhere;
+  margin-bottom: 4px;
+}
+.tier-notice {
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.source {
+  font-size: 10px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 12ch;
+  flex: none;
 }
