@@ -158,6 +158,52 @@
   background: var(--text-3);
 }
 
+/* ---------------------------------------------------------------- свои картинки FTB Quests */
+
+.asset {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.chapterAsset {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.navAsset {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.nodeAsset {
+  /* квадратная рамка: в игре иконка рисуется в квадрат (спрайт атласа тоже) */
+  position: absolute;
+  top: 19%;
+  left: 19%;
+  width: 62%;
+  height: 62%;
+}
+
+.linkAsset {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.cardAsset {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+.resultAsset {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+
 /* ---------------------------------------------------------------- карточка квеста */
 
 .card {
@@ -192,6 +238,32 @@
 .desc p {
   margin: 0;
   line-height: 1.5;
+}
+
+.descLine {
+  display: flex;
+  flex-direction: column;
+}
+
+.descImage {
+  display: block;
+  height: auto;
+  margin: 6px 0;
+  /* картинки из описаний — большие, их уменьшают: сглаживание лучше пикселей */
+  image-rendering: auto;
+}
+
+.alignLeft {
+  margin-right: auto;
+}
+
+.alignCenter {
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.alignRight {
+  margin-left: auto;
 }
 
 .list {

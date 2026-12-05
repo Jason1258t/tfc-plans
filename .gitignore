@@ -31,6 +31,7 @@ firestore-debug.log*
 # Сгенерированная библиотека предметов (ассеты Mojang/TFC) — собирается `npm run items`
 .cache/
 public/icons/
+public/quest-assets/
 public/items.json
 public/blocks.json
 public/recipes.json
