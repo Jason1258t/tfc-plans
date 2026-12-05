@@ -33,9 +33,11 @@ finish/deploy — skill `ship`.
   `~/.cache/tfc-plans/dev-files/<id>` with size/SHA256 checks (zip unpacked into `files/`), and returns local paths
   plus inline PNG/JPEG/WebP/GIF images up to 10 MiB (up to 6, also from a zip). Logs are not analysed automatically;
   use `log_analyze` with the returned path.
-- `dev_file_put(task, path, name, each, zip)` uploads a file, a folder (one deterministic zip, or `each=true` — file by
-  file) or a list of paths (`zip=true` — one zip). Signed with the agent nick. Up to 50 MB per file; the same content
-  with the same name is not stored twice. `addon_stand … task=<id>` attaches `evidence/` + `verdict.json` this way.
+- `dev_file_put(task, path, name, each, zip, report)` uploads a file, a folder (one deterministic zip, or `each=true` —
+  file by file) or a list of paths (`zip=true` — one zip). Signed with the agent nick. Up to 50 MB per file; the same
+  content with the same name is not stored twice. `report=true` names the zip `*.report.zip` — the site opens such an
+  attachment in the report viewer; an ordinary archive stays `.zip`. `addon_stand … task=<id>` attaches `evidence/` +
+  `verdict.json` this way.
 - Restart the MCP process after updating its code.
 
 ## Checks before Git and deploy

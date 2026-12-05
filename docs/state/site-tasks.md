@@ -39,7 +39,8 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 - The attachments of a dev task are one big field (`features/task-files`: `FileZone` + `TaskFiles`): drop a file
   anywhere in it — images go to the gallery, the rest to the file list. A ZIP dropped there is renamed to
   `*.report.zip` and opens in the report viewer `/dev/tasks/:task/reports/:file`; the `.report.zip` suffix identifies
-  the attachment. The site reads original paths, an image gallery and read-only text/code from the archive in the
+  the attachment. Agents name a report the same way (`dev_file_put report=true`); an ordinary archive stays `.zip`.
+  The site reads original paths, an image gallery and read-only text/code from the archive in the
   browser; binary files can be downloaded individually.
 - The dev task window (`pages/dev/ui/DevTaskDialog`) keeps its logic in two hooks — `pages/dev/model`
   `useDevTaskDialog.ts` (load, draft, save, checklist, notes) and `useDevTaskFiles.ts` (attachments). Fields: status,

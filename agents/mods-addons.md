@@ -73,7 +73,8 @@ A short Russian report for the main agent, in this order:
 
 1. **Result** — what was found / done, in one or two sentences a non-programmer understands.
 2. **Evidence** — files changed (paths), class and method for facts, the commands run and their one-line outcome,
-   which frames you looked at. Screenshots and logs stay files for the caller to attach with `dev_file_put`.
+   which frames you looked at. Screenshots and logs stay files for the caller to attach with `dev_file_put`; a report
+   or evidence bundle goes with `report=true` (`*.report.zip`).
 3. **Checked / not checked** — explicitly: in bytecode, on the dev server, in `model_render`; and "in game — no"
    unless the host said otherwise.
 4. **Open questions** — decisions only the host can make, and anything suspicious found on the way.
