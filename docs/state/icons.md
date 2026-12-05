@@ -1,6 +1,7 @@
 # State: item icons
 
-Part of [STATE.md](../STATE.md). Renderer details — [mcp.md](../mcp.md#client-resources-models-textures-checks).
+Part of [STATE.md](../STATE.md). Renderer details —
+[mcp-tools.md](../mcp-tools.md#client-resources-models-textures-checks).
 
 Icons are built by the pack server from the snapshot jars (`npm run mods` locally) and reach the site only after a
 pack-server rebuild and publish.

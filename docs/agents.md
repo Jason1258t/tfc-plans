@@ -222,8 +222,8 @@ Personal configs (absolute paths, keys) stay out of git; commit a shared one onl
 
 - One worktree and one branch per session (AGENTS.md → Workflow); the main checkout stays on `main`.
 - One site task per session: take it with `doing` + your name; a task `doing` under another name is someone's work.
-- Shared agent files (`AGENTS.md`, `.claude/skills/`, `docs/mcp.md`, `docs/STATE.md`) — small, focused edits; merge
-  conflicts there are resolved by keeping both sides' rules.
+- Shared agent files (`AGENTS.md`, `.claude/skills/`, `docs/mcp.md`, `docs/mcp-tools.md`, `docs/STATE.md`) — small,
+  focused edits; merge conflicts there are resolved by keeping both sides' rules.
 - Dev servers: one port per session (5176, 5177, 5179; Claude app worktree entries — from 5190); a taken port means another agent is running — pick the next.
 - Firestore reads are shared (50k/day free) — the "don't loop" rule matters more with several agents.
 

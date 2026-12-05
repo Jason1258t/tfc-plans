@@ -147,5 +147,5 @@ report has a row. A section left out on purpose gets a row too («вне тем�
 
 Candidate jars are covered by `candidate_get` + `jar=candidate:<file>`. If a question about a candidate still needs
 `unzip`/`javap` by hand (a section that's missing, a wrong count), finish the analysis by the workaround, then propose
-a separate session that adds the tool (docs/mcp.md «Adding a tool»; branch `feat/mcp-<short>`) — unless one is
-already proposed or done (check `dev_list query=<tool>`).
+a separate session that adds the tool (scripts/mcp/AGENTS.md «Adding a tool»; branch `feat/mcp-<short>`) — unless
+one is already proposed or done (check `dev_list query=<tool>`).
