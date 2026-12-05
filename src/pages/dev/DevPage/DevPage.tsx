@@ -194,7 +194,7 @@ export function DevPage() {
       {section === 'stand' ? (
         <DevStandReports focusId={params.get('report')} />
       ) : section === 'queue' ? (
-        <WorkerQueuePanel tasks={tasks ?? []} onChanged={() => void reload()} onOpen={(id) => setOpen(id)} />
+        <WorkerQueuePanel tasks={tasks} onChanged={() => void reload()} onOpen={(id) => setOpen(id)} />
       ) : section !== 'tasks' ? (
         <DevReports
           kind={section}
