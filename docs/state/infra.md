@@ -294,20 +294,20 @@ useful step, the active command, artifacts, the dev task state and worktrees; `o
 data through the MCP tools `worker_diagnose`, `worker_logs` and `worker_control` (the dev MCP falls back to the
 published snapshot when the worker API is unreachable). Repeating one failed step without progress is detected:
 the attempt is finalized, a `loop.json` snapshot is saved, the owner gets a tracker notice, automatic retries
-stop and the next retry needs `--force`. A network failure never drops the task: before the agent starts it
-retries as a fresh attempt (DNS included — the cause code is also read out of the message text); after the agent
-started the next attempt continues the same session in the same worktree (like `retry --resume`), spending an
-attempt within `maxAttempts` under the same loop guard.
+stop and the next retry needs `--force`. A network failure never drops the task: the worker waits for the
+stand's network to return (`blocked`, «Ожидание сети», probe `networkProbeUrl`) without burning the attempt
+budget. Any failure before the agent's first outward action (no tools) retries fresh, network or not;
+after the agent started only a network failure continues that session (like `retry --resume`) — within
+`maxAttempts` (default 4 = attempt + up to three retries) under the same loop guard.
 The queue itself lives in the dev tracker: a dev task in status `queued` («В очереди воркера», assignee — the
 worker nick) waits for the worker; the site's task dialog puts tasks in and out of the queue («Передать
 воркеру»), and the «Очередь воркера» tab shows the queue in execution order with ↑/↓ re-sorting (`queued_at`,
 `POST /dev/queue`). The worker pulls queued tasks itself (the tracker is the source of truth; sync every
 `trackerPollMs`, project — `pullProject`, default the `workflowRepo` one, in queue order) and reports back:
-launch marks `doing`, removal from the queue and a failure
-before the agent started return the task to `todo` with a journal note, a failure or cancel after the agent
-started leaves the status with a journal note only. `ocw add` marks through the tracker first (a refusal, e.g.
-a task already being worked on, rejects the enqueue); `retry` re-queues through the tracker too (the worker's
-own `doing` task is returned to `todo` first).
+launch marks `doing`; removal and a final failure return the task to `todo` with a journal note (another
+agent's task is left alone); an owner cancel after the start leaves the status with a note only. `ocw add`
+marks through the tracker first (a refusal, e.g. a task already being worked on, rejects the enqueue); `retry`
+re-queues through the tracker too (the worker's own `doing` task is returned to `todo` first).
 The worker also publishes a live snapshot to the build server (`PUT /dev/worker`, stored in the tracker SQLite):
 the current task with attempt progress (`progress.json` — session, tokens from `step-finish`, tool calls),
 waiting entries, recent attempts, resources and pause. The «Очередь воркера» tab and the task dialog read it
