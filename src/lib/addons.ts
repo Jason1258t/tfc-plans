@@ -19,8 +19,13 @@ export interface AddonBlock {
   name: string;
   /** Картинка «вид сверху» из icons/ аддона */
   image?: string;
-  /** Рецепт верстака: три строки по три символа и ключ (предмет или #тег; иконка тега — item) */
-  recipe?: { pattern: string[]; key: Record<string, AddonRecipeKey>; count?: number };
+  /** Сетка крафта и ключ (предмет или #тег; иконка тега — item); без type используется верстак. */
+  recipe?: {
+    type?: 'minecraft:crafting_shaped' | 'create:mechanical_crafting';
+    pattern: string[];
+    key: Record<string, AddonRecipeKey>;
+    count?: number;
+  };
 }
 
 /** tools/<мод>/addon.json */
