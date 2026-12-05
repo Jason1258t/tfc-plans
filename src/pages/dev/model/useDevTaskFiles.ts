@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { reportZipName } from '@tfc/core/fileNames';
 import { useFileIntake } from '@/features/task-files';
 import { startUpload, useUploads } from '@/lib/uploads';
 import { devApi, type DevFile } from './api';
@@ -20,7 +21,7 @@ const NO_FILES: DevFile[] = [];
 /** Отчёт — это ZIP с суффиксом .report.zip; обычный архив переименовываем на лету */
 const asReport = (file: File) => {
   if (!/\.zip$/i.test(file.name) || isDevReport(file.name)) return file;
-  return new File([file], `${file.name.slice(0, -4).slice(0, 189)}.report.zip`, { type: 'application/zip' });
+  return new File([file], reportZipName(file.name.slice(0, -4).slice(0, 189)), { type: 'application/zip' });
 };
 
 /** Вложения окна задачи: загрузка, черновик новой задачи, список для галереи и списка файлов */

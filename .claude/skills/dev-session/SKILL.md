@@ -51,8 +51,10 @@ with the whole text; a long plan — `dev_doc_get heading=…`.
 
 Evidence that is a file — stand screenshots, logs, `verdict.json`, renders, reports — goes onto the task with
 `dev_file_put task=<id> path=<file|folder>` (a folder → one zip; `each=true` — file by file; up to 50 MB per file),
-not into the repo or a log note. `addon_stand … task=<id>` attaches its evidence itself. Read one — `dev_file_get`
-(ids are in `dev_get`). Attachments live on the pack server, the site shows them in the task card.
+not into the repo or a log note. A report or evidence bundle that should open in the site's report viewer —
+`report=true` (or a name ending `*.report.zip`); an ordinary archive stays `.zip`. `addon_stand … task=<id>` attaches
+its evidence itself as `*.report.zip`. Read one — `dev_file_get` (ids are in `dev_get`). Attachments live on the pack
+server, the site shows them in the task card.
 
 ### Links
 
