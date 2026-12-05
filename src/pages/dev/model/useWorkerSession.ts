@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { subscribeEvents, type ServerEvent } from '@/shared/api';
+import { mergeSessionEvents } from './sessionEvents';
 import { BASE, devApi, headers, type SessionEvent, type SessionLive, type SessionSnapshot } from './api';
 
 /**
@@ -36,12 +37,14 @@ export function useWorkerSession(taskId: number) {
       // Чужой незакрытый запрос показываем как ожидание; свой журнал после переподключения не теряем
       setLog((cur) => (s.request ? { state: 'pending' } : cur?.state === 'pending' ? null : cur));
       setError(null);
+    } else if (event === 'connection') {
+      setOnline(msg.online === true);
     } else if (event === 'live') {
       const m: SessionLive = msg;
       setLive((prev) => {
         if (m.reset || !prev || prev.gen !== m.gen)
           return { attempt: m.attempt, gen: m.gen, cut: m.cut, events: m.events };
-        const events = [...prev.events, ...m.events];
+        const events = mergeSessionEvents(prev.events, m.events);
         const extra = Math.max(0, events.length - MAX_EVENTS);
         return {
           attempt: prev.attempt,
@@ -57,7 +60,7 @@ export function useWorkerSession(taskId: number) {
 
   useEffect(
     () =>
-      subscribeEvents(`${BASE}/dev/session?task=${taskId}`, {
+      subscribeEvents(`${BASE}/dev/session?task=${taskId}&v=2`, {
         headers,
         onEvent,
         onError: (e) => setError(e.message),

@@ -44,7 +44,17 @@ export const RESOURCE_MODE: Record<string, string> = {
 
 /** Исход попытки воркера по-русски; неизвестный — как есть */
 export const fmtOutcome = (v?: string | null): string =>
-  ({ completed: 'готово', failed: 'сбой', cancelled: 'отменена' })[v ?? ''] ?? v ?? '';
+  ({
+    completed: 'готово',
+    failed: 'сбой',
+    cancelled: 'отменена',
+    timeout: 'превышено время',
+    idle: 'нет активности',
+    memory: 'не хватает памяти',
+    'start-failure': 'ошибка запуска',
+  })[v ?? ''] ??
+  v ??
+  '';
 
 /** Момент события транскрипта: «21:40:05» */
 export const fmtTime = (t?: number | null): string => (t ? new Date(t).toLocaleTimeString('ru-RU') : '');
