@@ -1,7 +1,7 @@
 import { Search as SearchIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import type { Quest, QuestBook, QuestChapter, QuestRef, QuestReward, QuestTask } from '@tfc/core/ftbQuests';
+import type { Quest, QuestBook, QuestChapter, QuestImage, QuestRef, QuestReward, QuestTask } from '@tfc/core/ftbQuests';
 import { cx } from '@/shared/lib';
 import { Card, Search, SectionShell, Select } from '@/shared/ui';
 import {
@@ -26,6 +26,14 @@ import styles from './QuestsTab.module.css';
 /** Шаг сетки FTB Quests в пикселях и размер значка квеста размера 1 */
 const UNIT = 46;
 const NODE = 38;
+
+/** Путь к картинке из данных сборки (quest-assets/…) */
+const assetUrl = (url: string) => `${import.meta.env.BASE_URL}${url}`;
+
+/** Своя картинка FTB Quests: иконка объекта или вставка в описании */
+function Asset({ url, className }: { url: string; className?: string }) {
+  return <img className={cx(styles.asset, className)} src={assetUrl(url)} alt="" loading="lazy" draggable={false} />;
+}
 
 interface Props {
   chapter: string | null;
@@ -66,7 +74,11 @@ export function QuestsTab({ chapter, quest, query, onPlace }: Props) {
         ) : current ? (
           <>
             <div className={styles.chapterHead}>
-              {current.icon && <ItemIcon id={current.icon} size={32} />}
+              {current.iconUrl ? (
+                <Asset url={current.iconUrl} className={styles.chapterAsset} />
+              ) : (
+                current.icon && <ItemIcon id={current.icon} size={32} />
+              )}
               <div>
                 <h2>{current.title}</h2>
                 <p className="faint small">
@@ -146,7 +158,11 @@ function ChapterNav({
                 onClick={() => onPlace({ chapter: c.filename, quest: null })}
               >
                 <span className={styles.navChapter}>
-                  {c.icon && <ItemIcon id={c.icon} size={18} tip={false} />}
+                  {c.iconUrl ? (
+                    <Asset url={c.iconUrl} className={styles.navAsset} />
+                  ) : (
+                    c.icon && <ItemIcon id={c.icon} size={18} tip={false} />
+                  )}
                   <span>{c.title}</span>
                 </span>
                 <span className="faint small">{c.quests.length}</span>
@@ -159,11 +175,13 @@ function ChapterNav({
   );
 }
 
-/** Иконка квеста: своя, первого предмета задачи или первого предмета тега */
-function questIcon(q: Quest, tags: TagCatalog | null): string | undefined {
-  if (q.icon) return q.icon;
+/** Иконка квеста: своя картинка, первого предмета задачи или первого предмета тега */
+function questIcon(q: Quest, tags: TagCatalog | null): { url?: string; item?: string } {
+  if (q.iconUrl) return { url: q.iconUrl };
+  if (q.icon) return { item: q.icon };
   const ref = q.tasks.flatMap((t) => t.items ?? [])[0];
-  return ref ? refIcon(ref, tags) : undefined;
+  const item = ref ? refIcon(ref, tags) : undefined;
+  return item ? { item } : {};
 }
 
 function refIcon(ref: QuestRef, tags: TagCatalog | null): string | undefined {
@@ -240,8 +258,10 @@ function ChapterMap({ chapter, selected, ctx }: { chapter: QuestChapter; selecte
               aria-pressed={q.id === selected}
               onClick={() => ctx.onPlace({ chapter: chapter.filename, quest: q.id === selected ? null : q.id })}
             >
-              {icon ? (
-                <ItemIcon id={icon} size={Math.round(size * 0.62)} tip={false} />
+              {icon.url ? (
+                <Asset url={icon.url} className={styles.nodeAsset} />
+              ) : icon.item ? (
+                <ItemIcon id={icon.item} size={Math.round(size * 0.62)} tip={false} />
               ) : (
                 <span className={styles.nodeDot} />
               )}
@@ -327,10 +347,59 @@ function QuestLink({ id, ctx, chapter }: { id: string; ctx: Ctx; chapter: QuestC
   const icon = questIcon(hit.quest, ctx.tags);
   return (
     <button className={styles.questLink} onClick={() => ctx.onPlace({ chapter: hit.chapter.filename, quest: id })}>
-      {icon && <ItemIcon id={icon} size={18} tip={false} />}
+      {icon.url ? (
+        <Asset url={icon.url} className={styles.linkAsset} />
+      ) : (
+        icon.item && <ItemIcon id={icon.item} size={18} tip={false} />
+      )}
       <span>{questTitle(hit.quest, ctx)}</span>
       {hit.chapter.id !== chapter.id && <span className="faint small">· {hit.chapter.title}</span>}
     </button>
+  );
+}
+
+/** Описание квеста: текст и вставленные картинки ({image:…}) — в исходном порядке */
+function QuestDescription({ q }: { q: Quest }) {
+  if (!q.descRich)
+    return (
+      <div className={styles.desc}>{q.desc.map((line, i) => (line ? <p key={i}>{line}</p> : <br key={i} />))}</div>
+    );
+  return (
+    <div className={styles.desc}>
+      {q.descRich.map((line, i) =>
+        line.length ? (
+          <div key={i} className={styles.descLine}>
+            {line.map((part, j) => {
+              if (part.kind === 'text') return <p key={j}>{part.text}</p>;
+              const url = part.image.url;
+              return url ? <QuestPicture key={j} image={part.image} url={url} /> : null;
+            })}
+          </div>
+        ) : (
+          <br key={i} />
+        ),
+      )}
+    </div>
+  );
+}
+
+/** Картинка из описания: размер и выравнивание — как в игре (width/height в пикселях) */
+function QuestPicture({ image, url }: { image: QuestImage; url: string }) {
+  const align =
+    image.align === 'left' ? styles.alignLeft : image.align === 'right' ? styles.alignRight : styles.alignCenter;
+  // fit — вписать в рамку (в игре — вписать в width×height), иначе — ширина из описания
+  const size = image.fit
+    ? { maxWidth: `${image.width}px`, maxHeight: `${image.height}px` }
+    : { width: `${image.width}px`, maxWidth: '100%' };
+  return (
+    <img
+      className={cx(styles.descImage, align)}
+      style={size}
+      src={assetUrl(url)}
+      alt=""
+      loading="lazy"
+      draggable={false}
+    />
   );
 }
 
@@ -341,16 +410,18 @@ function QuestCard({ hit, ctx }: { hit: QuestHit; ctx: Ctx }) {
   return (
     <Card className={styles.card}>
       <div className={styles.cardHead}>
-        {icon && <ItemIcon id={icon} size={36} />}
+        {icon.url ? (
+          <Asset url={icon.url} className={styles.cardAsset} />
+        ) : (
+          icon.item && <ItemIcon id={icon.item} size={36} />
+        )}
         <div>
           <h3>{questTitle(q, ctx)}</h3>
           {q.subtitle && <p className={styles.subtitle}>{q.subtitle}</p>}
         </div>
       </div>
       {q.optional && <p className="faint small">Необязательный квест.</p>}
-      {q.desc.length > 0 && (
-        <div className={styles.desc}>{q.desc.map((line, i) => (line ? <p key={i}>{line}</p> : <br key={i} />))}</div>
-      )}
+      {(q.descRich ?? q.desc).length > 0 && <QuestDescription q={q} />}
       {q.tasks.length > 0 && (
         <section>
           <h4>Задачи</h4>
@@ -408,7 +479,13 @@ function SearchResults({ hits, ctx }: { hits: QuestHit[]; ctx: Ctx }) {
             className={styles.result}
             onClick={() => ctx.onPlace({ chapter: h.chapter.filename, quest: h.quest.id, query: '' })}
           >
-            {icon ? <ItemIcon id={icon} size={28} tip={false} /> : <span className={styles.nodeDot} />}
+            {icon.url ? (
+              <Asset url={icon.url} className={styles.resultAsset} />
+            ) : icon.item ? (
+              <ItemIcon id={icon.item} size={28} tip={false} />
+            ) : (
+              <span className={styles.nodeDot} />
+            )}
             <span>
               <span className={styles.resultTitle}>{questTitle(h.quest, ctx)}</span>
               <span className="faint small"> · {h.chapter.title}</span>
