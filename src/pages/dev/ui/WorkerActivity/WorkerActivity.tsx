@@ -13,6 +13,7 @@ import {
 } from '../../model/workerFormat';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import { WorkerSession } from '../WorkerSession';
+import { QueueSync } from './QueueSync';
 import styles from './WorkerActivity.module.css';
 
 export interface ActivityProps {
@@ -21,8 +22,13 @@ export interface ActivityProps {
   onOpen: (id: number) => void;
 }
 
+interface Props extends ActivityProps {
+  /** devId задач сайта в статусе queued — в порядке выполнения; null — задачи ещё не загружены */
+  queue: number[] | null;
+}
+
 /** Состояние воркера и отдельная карточка задачи с последними действиями и живым журналом. */
-export function WorkerActivity({ snapshot, title, onOpen }: ActivityProps) {
+export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
   const stale = workerStale(snapshot);
   const { current, resources } = snapshot;
   const progress = current?.progress;
@@ -58,21 +64,7 @@ export function WorkerActivity({ snapshot, title, onOpen }: ActivityProps) {
           </p>
         )}
         {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
-        {!!snapshot.waiting?.length && (
-          <div>
-            <p className={styles.meta}>Ожидают у воркера</p>
-            <ul className={styles.tools} aria-label="Ожидающие задачи воркера">
-              {snapshot.waiting.map((entry) => (
-                <li key={entry.queueId}>
-                  <button className={styles.task} onClick={() => onOpen(entry.devId)}>
-                    {title(entry.devId)}
-                  </button>
-                  {entry.reason || (entry.status === 'blocked' ? 'Ждёт ресурсов' : 'Ждёт запуска')}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
       </section>
       <section className={styles.current} aria-label="Текущая задача воркера" data-stale={stale}>
         <div className={styles.head}>
