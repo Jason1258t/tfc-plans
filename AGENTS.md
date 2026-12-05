@@ -51,7 +51,8 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
 feat/<short> main`; prefixes `feat/`, `refactor/`, `fix/` + latin kebab-case), at the end `dev_finish` with a short
   Russian report. A task already
   `doing` under another agent — ask the user, don't take it. Before editing shared agent files (`AGENTS.md`, skills,
-  `docs/mcp.md`) check other worktrees for the same files (`git worktree list`, `git log main..<branch>`).
+  `docs/mcp.md`, `docs/mcp-tools.md`) check other worktrees for the same files (`git worktree list`,
+  `git log main..<branch>`).
 - **Addons are their own repo** — the `tools/` submodule; workflow and release order — `tools/AGENTS.md`. `ship` refuses a
   `tools` pointer not on its `origin/main` and uncommitted work in `tools/`.
 - **Lint and format before commit**: `npm run lint` (zero errors), `npx prettier --write <changed files>`; `ship` and CI
@@ -137,7 +138,7 @@ No tests. Verification — in the browser (below) and one-off node scripts in a 
 - Site tasks/plans/guides/datapacks → its write tools with `baseRevision`, not ad-hoc scripts; they cost Firestore reads
   — don't loop them.
 - **If a needed tool is missing** or answers wrongly: finish by the workaround, then propose a separate session to add
-  it — docs/mcp.md «Adding a tool».
+  it — scripts/mcp/AGENTS.md «Adding a tool».
 
 ## Datapacks
 
