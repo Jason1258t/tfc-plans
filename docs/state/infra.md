@@ -295,18 +295,19 @@ data through the MCP tools `worker_diagnose`, `worker_logs` and `worker_control`
 published snapshot when the worker API is unreachable). Repeating one failed step without progress is detected:
 the attempt is finalized, a `loop.json` snapshot is saved, the owner gets a tracker notice, automatic retries
 stop and the next retry needs `--force`. A network failure never drops the task: the worker waits for the
-stand's network to return (`blocked`, «Ожидание сети», probe `networkProbeUrl`) without burning the attempt
-budget. Any failure before the agent's first outward action (no tools) retries fresh, network or not;
+network (`blocked`, «Ожидание сети», probe `networkProbeUrl`) without burning attempts.
+Any failure before the agent's first outward action (no tools) retries fresh, network or not;
 after the agent started only a network failure continues that session (like `retry --resume`) — within
-`maxAttempts` (default 4 = attempt + up to three retries) under the same loop guard.
+`maxAttempts` (default 4: attempt + 3 retries) under the same loop guard.
 The queue itself lives in the dev tracker: a dev task in status `queued` («В очереди воркера», assignee — the
-worker nick) waits for the worker; the site's task dialog puts tasks in and out of the queue («Передать
+worker nick) waits for the worker; the task dialog puts tasks in and out of the queue («Передать
 воркеру»), and the «Очередь воркера» tab shows the queue in execution order with ↑/↓ re-sorting (`queued_at`,
-`POST /dev/queue`). The worker pulls queued tasks itself (the tracker is the source of truth; sync every
+`POST /dev/queue`). The worker pulls queued tasks itself (source of truth; sync every
 `trackerPollMs`, project — `pullProject`, default the `workflowRepo` one, in queue order) and reports back:
 launch marks `doing`; removal and a final failure return the task to `todo` with a journal note (another
-agent's task is left alone); an owner cancel after the start leaves the status with a note only. `ocw add`
-marks through the tracker first (a refusal, e.g. a task already being worked on, rejects the enqueue); `retry`
+agent's is left alone); an owner cancel leaves the status with a note only; a completed attempt with the dev
+task open leaves the owner a tracker note (no auto-close). `ocw add`
+marks through the tracker first (a refusal, e.g. a task in work, rejects the enqueue); `retry`
 re-queues through the tracker too (the worker's own `doing` task is returned to `todo` first).
 The worker also publishes a live snapshot to the build server (`PUT /dev/worker`, stored in the tracker SQLite):
 the current task with attempt progress (`progress.json` — session, tokens from `step-finish`, tool calls),
@@ -327,9 +328,8 @@ The worker prompt identifies the actual host and the colocated master-owned Mine
 source clone is `/var/lib/ocworker/agent/projects/minecraft-stand`, selectable as project `minecraft-stand`.
 Live stand access from the dedicated user goes through a **sender bridge** — a service of the queue owner with its own
 socket and a token for `ocworker`; the worker gets no master/root/SSH rights and no access to the worker's socket, CAS
-or results, and sees only the jobs it created. The bridge is implemented in the SDK release 0.11.0 and pinned by
-`@tfc/scripts`; its deployment on `test1a` belongs to the owner of the installation (the worker there is still 0.9.0
-and must be updated to 0.11.0 first). Code and fixture checks do not imply live acceptance.
+or results, and sees only the jobs it created. The bridge is pinned by `@tfc/scripts`; installed identity and paths are in
+[stand operations](../stand-operations.md#sdk-profile-and-installed-paths). Code and fixture checks do not imply live acceptance.
 OpenCode may use a per-process HTTP CONNECT proxy from the protected `worker.env` (`HTTP_PROXY`, `HTTPS_PROXY`,
 `NO_PROXY`). Queue management and the host keep their normal routing. Proxy credentials are redacted from attempt
 logs. The worker model comes from the current NVIDIA catalog: an available model is chosen and confirmed by a
