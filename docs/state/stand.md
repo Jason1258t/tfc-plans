@@ -256,7 +256,7 @@ Step declarations, jar selection, world artifacts and per-step acceptance:
 ## Standalone package `@tfc/minecraft-stand`
 
 The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand);
-`@tfc/scripts` pins the public 0.11.0 archive by npm integrity. Register distributions explicitly; contracts and
+`@tfc/scripts` pins the public 0.12.0 archive by npm integrity. Register distributions explicitly; contracts and
 installation are in its own docs.
 
 The installed SDK identity, service, queue and frontend profile paths are listed in
@@ -289,9 +289,8 @@ autonomous OpenCode Worker `ocworker`) gets limited access through a **sender br
 
 Deployment (catalog, tokens, systemd unit, target file) is described in the SDK's
 [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md#мост-отправителя). The live deployment on
-`test1a` belongs to the owner of the installation: the worker there is still 0.9.0, while a declaration frozen by the
-sender's SDK carries the 0.11.0 runner identity — the worker must be updated to 0.11.0
-(SHA256 `d984cfd8f09d…`) before the bridge accepts jobs.
+`test1a` belongs to the owner of the installation. Sender and worker identities must match; installed paths and
+identity are listed in [SDK profile and installed paths](../stand-operations.md#sdk-profile-and-installed-paths).
 
 Installing and diagnosing the worker on the host:
 [Installing the standalone worker](../stand-operations.md#installing-the-standalone-worker).

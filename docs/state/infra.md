@@ -328,9 +328,8 @@ The worker prompt identifies the actual host and the colocated master-owned Mine
 source clone is `/var/lib/ocworker/agent/projects/minecraft-stand`, selectable as project `minecraft-stand`.
 Live stand access from the dedicated user goes through a **sender bridge** — a service of the queue owner with its own
 socket and a token for `ocworker`; the worker gets no master/root/SSH rights and no access to the worker's socket, CAS
-or results, and sees only the jobs it created. The bridge is implemented in the SDK release 0.11.0 and pinned by
-`@tfc/scripts`; its deployment on `test1a` belongs to the owner of the installation (the worker there is still 0.9.0
-and must be updated to 0.11.0 first). Code and fixture checks do not imply live acceptance.
+or results, and sees only the jobs it created. The bridge is pinned by `@tfc/scripts`; installed identity and paths are in
+[stand operations](../stand-operations.md#sdk-profile-and-installed-paths). Code and fixture checks do not imply live acceptance.
 OpenCode may use a per-process HTTP CONNECT proxy from the protected `worker.env` (`HTTP_PROXY`, `HTTPS_PROXY`,
 `NO_PROXY`). Queue management and the host keep their normal routing. Proxy credentials are redacted from attempt
 logs. The worker model comes from the current NVIDIA catalog: an available model is chosen and confirmed by a
