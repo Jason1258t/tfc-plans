@@ -268,77 +268,12 @@ the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup 
 
 ## Autonomous OpenCode Worker
 
-The independent worker lives in `server/opencode-worker/` (Node 24, built-in SQLite, no runtime dependencies).
-It has its own queue and clone on `test1a`, separate from Minecraft Stand. User `ocworker`, code
-`/opt/opencode-worker`, tools `/opt/ocw-tools`, state `/var/lib/ocworker/control`, home
-`/var/lib/ocworker/agent`, clone `/var/lib/ocworker/projects/tfc-plans`. User service `ocw` owns HTTP and resource
-monitoring; each attempt has a separate `ocw-*.service` in `ocw.slice`. User-manager delegation includes I/O.
+The autonomous worker lives in `server/opencode-worker/` (Node 24, built-in SQLite, no runtime dependencies): its own
+queue and clone on `test1a`, separate from Minecraft Stand. Installation and update, the `ocw` CLI and HTTP API,
+attempts, journals and diagnostics, retries and network waits, resource limits, the OpenCode proxy, the NVIDIA
+model and the colocated-stand task setup — [worker operations](../../server/opencode-worker/README.md).
 
-CLI `ocw` and authenticated loopback HTTP on port 8790 expose add/list/current/logs/cancel/retry/history/status,
-resource status and pause/resume. Task input is the existing copied `Dev-задача #… — dev_get id=… — URL` text;
-localhost URLs are references, never network destinations. Until a provider credential exists, execution is blocked
-while enqueue and cancellation remain available. Agent sessions use the project's standard skills including ship
-and site deployment. Missing deployment tools/access produce a linked dev task naming the source commit/artifact,
-destination, commands and verification; an error or blocker the agent cannot resolve within the task produces a
-linked fix dev task the same way. Cancellation stops the entire process cgroup, archives changes and commits,
-then removes its worktree. See [worker operations](../../server/opencode-worker/README.md) for installation,
-configuration, exact API and resource thresholds.
-
-Each attempt keeps its own immutable result (the first finalization wins) and the task result points at the
-current attempt, so a cancelled attempt never shows an older result. Finalization reasons are unified:
-`completed`, `failed`, `cancelled`, `timeout`, `idle`, `memory` (OOM or memory protection) and `start-failure`.
-Each attempt has a stage journal, a tool history and the systemd journal (the `journal`/`tools`/`system` streams
-of `ocw logs` and MCP `worker_logs`, read with a byte cursor); `ocw diagnose ID` shows all attempts, the last
-useful step, the active command, artifacts, the dev task state and worktrees; `ocw diff`, `export` and
-`restore` cover diffs, artifact export and restoring a cancelled worktree from its archive. Agents get the same
-data through the MCP tools `worker_diagnose`, `worker_logs` and `worker_control` (the dev MCP falls back to the
-published snapshot when the worker API is unreachable). Repeating one failed step without progress is detected:
-the attempt is finalized, a `loop.json` snapshot is saved, the owner gets a tracker notice, automatic retries
-stop and the next retry needs `--force`. A network failure never drops the task: the worker waits for the
-network (`blocked`, «Ожидание сети», probe `networkProbeUrl`) without burning attempts.
-Any failure before the agent's first outward action (no tools) retries fresh, network or not;
-after the agent started only a network failure continues that session (like `retry --resume`) — within
-`maxAttempts` (default 4: attempt + 3 retries) under the same loop guard.
-The queue itself lives in the dev tracker: a dev task in status `queued` («В очереди воркера», assignee — the
-worker nick) waits for the worker; the task dialog puts tasks in and out of the queue («Передать
-воркеру»), and the «Очередь воркера» tab shows the queue in execution order with ↑/↓ re-sorting (`queued_at`,
-`POST /dev/queue`). The worker pulls queued tasks itself (source of truth; sync every
-`trackerPollMs`, project — `pullProject`, default the `workflowRepo` one, in queue order) and reports back:
-launch marks `doing`; removal and a final failure return the task to `todo` with a journal note (another
-agent's is left alone); an owner cancel leaves the status with a note only; a completed attempt with the dev
-task open leaves the owner a tracker note (no auto-close). `ocw add`
-marks through the tracker first (a refusal, e.g. a task in work, rejects the enqueue); `retry`
-re-queues through the tracker too (the worker's own `doing` task is returned to `todo` first).
-The worker also publishes a live snapshot to the build server (`PUT /dev/worker`, stored in the tracker SQLite):
-the current task with attempt progress (`progress.json` — session, tokens from `step-finish`, tool calls),
-waiting entries, recent attempts, resources and pause. The «Очередь воркера» tab and the task dialog read it
-from the build server; the site never reaches the worker directly.
-Session messages go on demand through the same server (`lib/dev-session.mjs`): the daemon holds one SSE to it
-(`GET /dev/worker/stream` — who watches a task, «give me the log» requests; keepalive 20 s, reconnect with backoff,
-unsubscribe debounce `sessionUnsubscribeMs`) and posts batches up (`POST /dev/worker/session`); `runner.mjs` adds no
-network — it writes `session.jsonl` next to `progress.json` (assistant text, tool calls with a title, after
-`redact()`). When an attempt ends — any outcome; the daemon does it, since on cancel or kill the runner cannot — it
-uploads the final transcript once (tail ≤ 200 KiB); it is stored in the tracker (`worker_sessions` in `dev.db`) and
-read without the worker. The site reads `GET /dev/session?task=…` as a fetch stream with the normal Authorization
-header (`subscribeEvents` in `src/shared/api`). Only the current-task card subscribes; saved reports load without SSE.
-«Свежий лог» requests the last 256 KiB of `output.log` from the worker (request id + 60 s TTL).
-UI: [site tasks](site-tasks.md#dev-section-improvements).
-The worker publish and channel addresses accept admin/worker keys only.
-The worker prompt identifies the actual host and the colocated master-owned Minecraft Stand. The independent SDK
-source clone is `/var/lib/ocworker/agent/projects/minecraft-stand`, selectable as project `minecraft-stand`.
-Live stand access from the dedicated user goes through a **sender bridge** — a service of the queue owner with its own
-socket and a token for `ocworker`; the worker gets no master/root/SSH rights and no access to the worker's socket, CAS
-or results, and sees only the jobs it created. The bridge is pinned by `@tfc/scripts`; installed identity and paths are in
-[stand operations](../stand-operations.md#sdk-profile-and-installed-paths). Code and fixture checks do not imply live acceptance.
-OpenCode may use a per-process HTTP CONNECT proxy from the protected `worker.env` (`HTTP_PROXY`, `HTTPS_PROXY`,
-`NO_PROXY`). Queue management and the host keep their normal routing. Proxy credentials are redacted from attempt
-logs. The worker model comes from the current NVIDIA catalog: an available model is chosen and confirmed by a
-control request, a model missing from the catalog is replaced (`auto`) or reported (`manual`), and an unreachable
-catalog leaves the existing setting untouched. The choice is shown by `ocw model` and refreshed by `ocw model
---check`; the key comes from `NVIDIA_API_KEY` or the OpenCode credentials and never reaches the logs.
-Explicit `ocw retry ID --resume` reuses the previous attempt's OpenCode session, worktree and branch after
-validation; ordinary retry creates a fresh workspace. If the worktree is gone after a cancellation, it is
-restored from the cancellation archive by the same code before the session continues. Logs and attempt history
-stay separate.
-Execution defaults are 12 hours and one hour without output, allowing slow cloud inference while preserving
-resource limits.
+Integration points: the queue is the dev tracker's (status `queued` «В очереди воркера»; UI, live snapshot and
+session transcripts — [site tasks](site-tasks.md#dev-section-improvements)); agents read attempts and logs through
+the MCP tools `worker_diagnose`, `worker_logs`, `worker_control` ([mcp-dev](../mcp-dev.md)); live stand access goes
+through the sender bridge ([stand operations](../stand-operations.md#sdk-profile-and-installed-paths)).

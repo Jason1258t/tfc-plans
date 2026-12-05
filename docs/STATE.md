@@ -30,8 +30,8 @@ never into a doc.
 - [stand.md](state/stand.md) — 23 KB — server/client launch, queue, pinned inputs, logs, print checks and SDK.
   Addon scenes and acceptance — [stand-scenes.md](state/stand-scenes.md) (11 KB); host maintenance —
   [stand-operations.md](stand-operations.md).
-- [infra.md](state/infra.md) — 20 KB — data builders, file storage, the pack server (VPS), config edits, proposed pack
-  updates, dev tracker, multi-agent setup.
+- [infra.md](state/infra.md) — 25 KB — data builders, file storage, the pack server (VPS), config edits, proposed pack
+  updates, dev tracker, multi-agent setup, the autonomous worker (short index; details in its README).
 - [cli.md](state/cli.md) — 15 KB — the `tfc` program: how its commands behave — pull, addons, reports, launcher
   integration, datapacks, upgrade, install.
 - [addons.md](state/addons.md) — 9 KB — what each addon is, how it is checked, its quirks, ports.
