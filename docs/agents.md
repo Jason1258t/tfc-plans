@@ -39,6 +39,8 @@ The server is one command: `node <repo>/scripts/mcp/server.mjs`. Environment:
 
 - `TFC_FIRESTORE_KEY` — service key for site content (default `~/.config/tfc/mcp-firestore.json`, setup in
   `scripts/mcp/firestore-key.example.md`). Use an absolute path: `${VAR:-default}` expansion is Claude Code syntax.
+  An unexpanded `${VAR:-default}` and `~` in the path are resolved by the server itself and by `mcp-call`, which
+  starts the server from `.mcp.json` — the key file is found either way.
 - `TFC_AGENT_NICK` — name written as author / `updatedBy` on tasks, plan docs, guides, config proposals and addon
   versions. **Every agent sets its own name here** (`Codex`, `Gemini`, `Cursor`, `DeepSeek`…). Unset, the servers
   guess from the launching harness (`scripts/mcp/env.mjs`: Claude Code and Kimi Work; the `AI_AGENT`, Codex, Gemini,
