@@ -173,9 +173,8 @@ to the worker's socket, CAS and results (the autonomous worker `ocworker`):
 - Check the connection from the sender side: `node cli.mjs bridge check --target <file>` — version, readiness and the
   sender's own jobs. `stand_jobs standalone` (MCP) shows the same state in Russian.
 - The worker must be the same release as the sender's SDK: a declaration carries the runner identity, and the bridge
-  refuses a job whose runner differs from the installed worker. On `test1a` the installed worker is still 0.9.0
-  (identity `1da4e0eb…`), the sender's SDK is 0.11.0 (identity `d984cfd8f09d…`) — update the worker before the first
-  bridged job.
+  refuses a job whose runner differs from the installed worker. The installed version and identity on `test1a` are listed in
+  [SDK profile and installed paths](#sdk-profile-and-installed-paths).
 
 ## Isolated network worker
 
