@@ -13,7 +13,7 @@ cannot say about itself: connection, shell calls, data sources, the usual path, 
 - No dependencies: the MCP protocol (line-delimited JSON-RPC 2.0) is implemented in the server itself, without
   `@modelcontextprotocol/sdk`.
 - Firestore is read with the MCP service key (`TFC_FIRESTORE_KEY` in `.mcp.json`, default
-  `~/.config/tfc/mcp-firestore.json`; moved into `GOOGLE_APPLICATION_CREDENTIALS` of the server process only —
+  `~/.config/tfc/mcp-firestore.json`; the server resolves the path and uses it only inside its process —
   setup in `scripts/mcp/firestore-key.example.md`), else as `firebase login`, via `scripts/firestore-rest.mjs`.
   Without login everything works except configs, guides, pack updates and site content.
 - `javap` for `jar_javap` — system JDK; decompiler for `decompile` — Vineflower from the Gradle cache or
