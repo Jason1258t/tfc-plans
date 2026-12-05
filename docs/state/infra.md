@@ -271,7 +271,7 @@ the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup 
 The autonomous worker lives in `server/opencode-worker/` (Node 24, built-in SQLite, no runtime dependencies): its own
 queue and clone on `test1a`, separate from Minecraft Stand. Installation and update, the `ocw` CLI and HTTP API,
 attempts, journals and diagnostics, retries and network waits, resource limits, the OpenCode proxy, the NVIDIA
-model and the colocated-stand task setup — [worker operations](../../server/opencode-worker/README.md).
+model tiers, advisor-led delegation and the colocated-stand task setup — [worker operations](../../server/opencode-worker/README.md).
 
 Integration points: the queue is the dev tracker's (status `queued` «В очереди воркера»; UI, live snapshot and
 session transcripts — [site tasks](site-tasks.md#dev-section-improvements)); agents read attempts and logs through
