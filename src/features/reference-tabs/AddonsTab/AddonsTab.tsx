@@ -160,18 +160,19 @@ function AddonPreview({ a }: { a: Addon }) {
   );
 }
 
-/** Рецепт верстака из карточки аддона → обычный рецепт каталога (его рисует общая сетка RecipeGrid) */
+/** Сетка из карточки аддона → рецепт каталога с исходным способом крафта. */
 function cardRecipe(a: Addon, b: AddonBlock): Recipe | null {
   if (!b.recipe) return null;
   const key = Object.fromEntries(
     Object.entries(b.recipe.key).map(([ch, k]) => [ch, k.tag ? { tag: k.tag } : { item: k.item }]),
   );
+  const type = b.recipe.type ?? 'minecraft:crafting_shaped';
   return toRecipe({
     i: b.id,
-    t: 'minecraft:crafting_shaped',
+    t: type,
     s: `tools/${a.source.split('/').pop()}/addon.json`,
     j: {
-      type: 'minecraft:crafting_shaped',
+      type,
       pattern: b.recipe.pattern,
       key,
       result: { id: b.id, count: b.recipe.count ?? 1 },
