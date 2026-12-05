@@ -216,7 +216,20 @@ export interface WorkerSnapshot {
 
 /** Событие транскрипта сессии воркера (session.jsonl попытки): текст ассистента, вызов инструмента, ошибка, конец */
 export interface SessionEvent {
-  k: 'text' | 'tool' | 'error' | 'end';
+  k: 'text' | 'reasoning' | 'tool' | 'activity' | 'session' | 'step' | 'error' | 'end';
+  /** v2 — полный снимок блока; id стабилен между обновлениями. */
+  v?: 2;
+  id?: string;
+  sessionID?: string;
+  parentID?: string;
+  agent?: string;
+  model?: string;
+  tierNotice?: string;
+  input?: string;
+  output?: string;
+  error?: string;
+  truncated?: boolean;
+  tokens?: number;
   /** мс с 1970 */
   t: number | null;
   text?: string;
@@ -346,7 +359,7 @@ export const devApi = {
   /** Завершённые сессии воркера по задаче — итоги попыток на сервере сборки, свежие сверху */
   sessions: (id: number) => call<{ sessions: SessionMeta[] }>('GET', `sessions/${id}`).then((r) => r.sessions),
   session: (id: number, attempt: string) =>
-    call<{ session: SessionInfo }>('GET', `sessions/${id}/${encodeURIComponent(attempt)}`).then((r) => r.session),
+    call<{ session: SessionInfo }>('GET', `sessions/${id}/${encodeURIComponent(attempt)}?v=2`).then((r) => r.session),
   /** Попросить у воркера журнал попытки (последние 256 КиБ); ответ придёт в трансляцию задачи */
   requestLog: (id: number) =>
     call<{ request: SessionLogRequest }>('POST', 'session/log', { task: id }).then((r) => r.request),

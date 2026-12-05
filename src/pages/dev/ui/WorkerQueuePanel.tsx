@@ -9,7 +9,8 @@ import { WorkerActivity, WorkerHistory } from './WorkerActivity';
 import styles from './WorkerQueuePanel.module.css';
 
 interface Props {
-  tasks: DevTask[];
+  /** Задачи трекера; null — ещё не загружены (очередь сайта неизвестна) */
+  tasks: DevTask[] | null;
   /** Что-то изменилось (пересортировка, снятие) — перечитать список задач */
   onChanged: () => void;
   /** Открыть карточку задачи */
@@ -27,7 +28,8 @@ const useTitles = (tasks: DevTask[]) => {
  * (queued_at), ↑/↓ пересортировывают его целиком, воркер сверяет свой порядок с ним перед каждым
  * запуском и по циклу сверки — забирает задачи по этому порядку сверху вниз.
  * Рядом — живой снимок воркера (он публикует его на сервер сборки): текущая задача с прогрессом попытки,
- * ждущие записи, недавние попытки, ресурсы и пауза.
+ * индикатор синхронизации очередей (свои ждущие записи воркер показывает по кнопке и только при рассинхроне),
+ * недавние попытки, ресурсы и пауза.
  */
 export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   const nick = useNick();
@@ -44,11 +46,11 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
     setDragging(null);
     setDrop(null);
   };
-  const title = useTitles(tasks);
+  const title = useTitles(tasks ?? []);
 
   const queue = useMemo(
     () =>
-      tasks
+      (tasks ?? [])
         .filter((t) => t.status === 'queued')
         // Как на сервере (order=queue): без штампа — в конец, иначе панели разойдутся с очередью
         .sort((a, b) => (a.queuedAt ?? Number.MAX_SAFE_INTEGER) - (b.queuedAt ?? Number.MAX_SAFE_INTEGER)),
@@ -84,7 +86,14 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
 
   return (
     <div>
-      {snapshot ? <WorkerActivity snapshot={snapshot} title={title} onOpen={onOpen} /> : null}
+      {snapshot ? (
+        <WorkerActivity
+          snapshot={snapshot}
+          queue={tasks ? queue.map((t) => t.id) : null}
+          title={title}
+          onOpen={onOpen}
+        />
+      ) : null}
       {snapshotError && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
       {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
       {!snapshot && !loaded && (

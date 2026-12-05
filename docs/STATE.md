@@ -30,8 +30,8 @@ never into a doc.
 - [stand.md](state/stand.md) — 23 KB — server/client launch, queue, pinned inputs, logs, print checks and SDK.
   Addon scenes and acceptance — [stand-scenes.md](state/stand-scenes.md) (11 KB); host maintenance —
   [stand-operations.md](stand-operations.md).
-- [infra.md](state/infra.md) — 20 KB — data builders, file storage, the pack server (VPS), config edits, proposed pack
-  updates, dev tracker, multi-agent setup.
+- [infra.md](state/infra.md) — 25 KB — data builders, file storage, the pack server (VPS), config edits, proposed pack
+  updates, dev tracker, multi-agent setup, the autonomous worker (short index; details in its README).
 - [cli.md](state/cli.md) — 15 KB — the `tfc` program: how its commands behave — pull, addons, reports, launcher
   integration, datapacks, upgrade, install.
 - [addons.md](state/addons.md) — 9 KB — what each addon is, how it is checked, its quirks, ports.
@@ -40,7 +40,10 @@ never into a doc.
 ## References (`docs/`) and rules
 
 - code map, data pipeline, packages, Firestore — [architecture.md](architecture.md) (15 KB)
-- MCP `tfc-pack`: connection, data sources, limits, adding a tool — [mcp.md](mcp.md) (40 KB — read by section); detailed tool formats — [mcp-tool-details.md](mcp-tool-details.md) (27 KB)
+- MCP `tfc-pack`: connection, data sources, the usual path, limits — [mcp.md](mcp.md) (12 KB); tool notes by section
+  — [mcp-tools.md](mcp-tools.md) (26 KB — read by section); formats of single tools —
+  [mcp-tool-details.md](mcp-tool-details.md) (27 KB — read by section); code layout, adding a tool —
+  `scripts/mcp/AGENTS.md`.
 - MCP `tfc-plans-dev`: worktrees, ship, the dev tracker, attachments — [mcp-dev.md](mcp-dev.md) (3 KB)
 - addons: a device for Electro Energetics, Sable ships, `addon.json` fields — [addons.md](addons.md) (27 KB)
 - running another harness here, per-harness setup — [agents.md](agents.md) (13 KB)

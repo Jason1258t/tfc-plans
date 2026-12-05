@@ -16,9 +16,22 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   titles, start/end times, duration, outcomes and the full error supplied by the snapshot. Outcome filters and
   «Показать все» keep the list compact. «Открыть отчёт» loads that attempt's saved transcript and latest message
   on demand, without a live subscription or a connection to the worker; an unavailable report offers a retry.
-  Session logs live on this panel, outside the task dialog.
-- The worker status also lists its own waiting entries and their reasons. These stay visible even when the
-  tracker task is already `doing` (for example, between retries) and is absent from the editable `queued` list.
+  Session logs live on this panel, outside the task dialog. `WorkerTranscript` renders both live and saved
+  sessions as an OpenCode terminal pane: IBM Plex Mono with Latin/Cyrillic, themed semantic colours, Markdown
+  assistant text, collapsible published reasoning and tools with input/output/error, steps and timestamps.
+  The v2 reducer updates stable block ids; old transcripts append as before. A single lazily loaded Dots Engine
+  matrix reflects explicit generation/reasoning/tool activity; connectivity is separate. Reduced motion uses a
+  static mark, offline/end/history never animate. Scrolling up pauses following; «К последнему» restores it.
+  Truncation is labelled; the existing raw log request remains available. Confirmed child sessions carry
+  agent/model labels and the attempt's tier-selection notice; their completed content has independent replay.
+  The API keeps a snapshot-based text view for already-open older clients (without `v=2`).
+- The worker status card carries a queue sync indicator (`ui/WorkerActivity/QueueSync`) instead of a copy of the
+  waiting list: it compares the worker's waiting entries with the site's `queued` order by `devId`. Same list and
+  order — green «Очередь воркера совпадает с очередью сайта»; different — yellow «Очередь воркера расходится с
+  очередью сайта» and a «Показать очередь воркера» button that expands the queue the worker holds now, with positions
+  and wait reasons. With a stale snapshot or the task list not loaded yet the queue is unknown (grey) and there is no
+  button — the worker may be ahead. Worker entries stay visible there even when the tracker task is already `doing`
+  (for example, between retries) and is absent from the editable `queued` list.
 - Game reports (`tfc report`) live in `/dev` tabs «Краш-репорты» · «Логи» (`?section=crash|log`); old report links
   redirect, stored files and report ids are unchanged. CLI/MCP generate `/dev?report=…` links. The tabs read
   players' reports from the pack server (`pages/dev/model/reports.ts`: list on mount and on focus, download with

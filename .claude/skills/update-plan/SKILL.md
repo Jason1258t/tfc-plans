@@ -133,4 +133,4 @@ Show the plan to the user **before** writing anything to the site (writes go to 
 
 If you had to fall back to grep/unzip/a script (e.g. a jar the tool couldn't download, a changelog the platform doesn't give),
 finish the plan with the workaround and propose a separate session that adds the tool (branch `feat/mcp-<short>`,
-docs/mcp.md «Adding a tool»).
+scripts/mcp/AGENTS.md «Adding a tool»).

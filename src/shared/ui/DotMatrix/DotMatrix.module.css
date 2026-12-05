@@ -1,0 +1,22 @@
+.matrix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.still {
+  display: grid;
+  grid-template-columns: repeat(3, 3px);
+  gap: 3px;
+}
+
+.still i {
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 1px;
+  opacity: 0.65;
+}
