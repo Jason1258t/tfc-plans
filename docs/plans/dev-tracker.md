@@ -28,7 +28,8 @@ subscription to the whole `tasks` collection burn the 50k reads/day free tier (i
   never connects to the worker. Queue order is `queued_at` (stamped on entering `queued`): `GET
 /dev/tasks?status=queued&order=queue` returns tasks in execution order, `POST /dev/queue {ids}` (full list,
   all queued) re-sorts — the site's «Очередь воркера» tab drives it; re-queued tasks go to the end. The worker
-  pulls in this order.
+  pulls in this order and re-applies it to the waiting records it already holds — on every sync and before each
+  launch (not older than `queueOrderTtlMs`), so a re-sort reaches tasks the worker has already pulled.
 - `notes`: work log entries per task (author, kind `note|status|report`, text, time) — append-only, no revision.
 - `docs`: plan docs (title, markdown, optional task, `rev`, `legacy`).
 - Writes with `baseRev` refuse with 409 when the record changed. A status change writes a `status` note itself.

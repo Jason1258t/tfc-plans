@@ -76,8 +76,8 @@ building, checking, freezing, submitting and judging an addon check in the full 
   fail), at least one `SCENE SHOT` and each came back as a PNG whose luminance spread is not flat (an empty/black
   frame fails; byte-identical frames are noted), scene `shots` present. Writes `verdict.json` and `evidence/`
   (summary, `latest.log`, `client.log`, frames) next to the frozen jars; `task=<dev id>` attaches `evidence/` +
-  `verdict.json` as one zip to the work-log task (chains too; their `evidence/<step>/world` folders make it a few MB,
-  the limit is 50 MB).
+  `verdict.json` as one `*.report.zip` to the work-log task, so the site opens it in the report viewer (chains too;
+  their `evidence/<step>/world` folders make it a few MB, the limit is 50 MB).
 
 `tools/<mod>/stand.json` (optional, per addon; without it a scene still runs with defaults): `"scenes": { "<name>":
 { note, timeout, env, classes, shots, expectFail, failOn } }` and `"chains": { "<name>": { note, env, classes, steps }

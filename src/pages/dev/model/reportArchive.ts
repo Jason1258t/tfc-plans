@@ -1,7 +1,8 @@
 import { unzip, type UnzipFileInfo } from 'fflate';
+import { isReportZip, reportZipBase } from '@tfc/core/fileNames';
 
-export const isDevReport = (name: string) => /\.report\.zip$/i.test(name);
-export const reportTitle = (name: string) => name.replace(/\.report\.zip$/i, '');
+export const isDevReport = (name: string) => isReportZip(name);
+export const reportTitle = (name: string) => reportZipBase(name);
 
 export type ReportEntry = UnzipFileInfo & { index: number };
 

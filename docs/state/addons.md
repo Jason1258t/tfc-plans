@@ -42,9 +42,12 @@ addon without the game; flags in parentheses are environment variables its scrip
   device API — [docs/addons.md](../addons.md#блок-устройство-electro-energetics)
 - **`destroy_extras` Destroy Extras** — chemical machines on Destroy: membrane electrolyzer (IE-style multiblock),
   etching bath, metallurgical processor, gas hardware. Checked: `test-server.sh` (`/destroyextratest …`),
-  `test-client.sh`, `stand.json`; flags `PROFILE`, `EE_VERSION`, `VERSION`. `fluid_interface` (a laboratory fluid
-  interface) has only visual resources so far — models, blockstate, names, drops; no block registration, fluid or power
-  behaviour, no scene — the work is tracked as #431. The etching bath shows the state of each of the four board slots,
+  `test-client.sh`, `stand.json`; flags `PROFILE`, `EE_VERSION`, `VERSION`. The laboratory fluid interface processes
+  separate batches of 25–1000 mB at 120 V / 1 A. It identifies etching solution using the bath's Fe(III) criterion,
+  keeps the original Destroy composition and volume, and passes unrecognised fluids through unchanged. Input is on
+  the player's right and output on the left when facing the front panel; a partial batch starts on right-click or
+  after a pause in filling. Right-click discards an input remainder below 25 mB; it otherwise waits for topping up. The etching bath consumes the actual reagent in the identified fluid and returns spent
+  Destroy mixture. The etching bath shows the state of each of the four board slots,
   the mask, the working solution (volume, Fe(III) actual vs minimum) and the spent capacity independently — without a
   complete set — and the reason it waits; the full server route (electrolyzer gas ports → Vat → bath → L1 board) passes
   on the whole-pack stand. Open — tracked as #415: the player-specific idle cause is not reproduced, and a Create pump
