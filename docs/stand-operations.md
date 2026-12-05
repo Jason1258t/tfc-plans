@@ -100,8 +100,8 @@ DATA_DIR=/var/lib/tfc-pack node cli.mjs key add print-worker --role worker`, wri
 
 On test1a:
 
-- Installed read-only at `~/.local/lib/minecraft-stand/0.12.0-9606ce28`; code identity
-  `9606ce28b2da496a707ae35194b7e981216f15ede643c2491aa318872a164209`.
+- Installed read-only at `~/.local/lib/minecraft-stand/0.12.1-9fff3f7e`; code identity
+  `9fff3f7e81b10830d3284f0eeae3a941982b357ada11bee3cc1f6f7cb4a0f150`.
 - User service `minecraft-stand.service` owns `~/tfc-stand/standalone-430/v061/queue`; this is data, not a checkout.
   Node 24, Java 21 and Xvfb are registered explicitly. Do not copy/move a queue blindly: saved jobs carry absolute
   paths; only immutable CAS blobs may be shared.
@@ -118,9 +118,9 @@ SHA256, immutable release directory, distribution registration, worker config, s
 own contract and boundaries are in its [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md).
 
 ```sh
-npm run stand-install -- --release 0.12.0                     # unit written, service not switched
-npm run stand-install -- --release 0.12.0 --activate restart  # switch the service (only when the queues are free)
-npm run stand-install -- --check --release 0.12.0             # read-only diagnosis
+npm run stand-install -- --release 0.12.1                     # unit written, service not switched
+npm run stand-install -- --release 0.12.1 --activate restart  # switch the service (only when the queues are free)
+npm run stand-install -- --check --release 0.12.1             # read-only diagnosis
 ```
 
 - `--release <version>` fetches the public archive and checks it against the published `SHA256SUMS`; `--archive <file>
