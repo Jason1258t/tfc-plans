@@ -1,5 +1,5 @@
 import { Download, FileBox, ImagePlus, Library, Search, Trash2, Wand2, X } from 'lucide-react';
-import { Button, ButtonLink, ErrorBox } from '@/shared/ui';
+import { Button, ButtonLink, ErrorBox, confirmDialog } from '@/shared/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
@@ -94,7 +94,15 @@ export function SchematicLibrary({ openIds, onOpen, onDownload }: Props) {
   };
 
   const remove = async (entry: SavedSchematic) => {
-    if (!confirm(`Удалить схему «${entry.name}» из библиотеки? Это нельзя отменить.`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Удалить схему?',
+        text: `«${entry.name}» из библиотеки. Это нельзя отменить.`,
+        confirmText: 'Удалить',
+        danger: true,
+      }))
+    )
+      return;
     setBusy(entry.id);
     try {
       await removeFromLibrary(entry);

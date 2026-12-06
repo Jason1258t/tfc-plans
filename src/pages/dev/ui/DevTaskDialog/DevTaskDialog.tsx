@@ -6,7 +6,7 @@ import { MarkdownField } from '@/components/MarkdownField';
 import { TaskFiles } from '@/features/task-files';
 import { useNick } from '@/entities/user';
 import { cx, timeAgo } from '@/shared/lib';
-import { Button, ErrorBox, Input, Modal, Select } from '@/shared/ui';
+import { Button, ErrorBox, Input, Modal, Select, confirmDialog } from '@/shared/ui';
 import {
   AREAS,
   KINDS,
@@ -136,7 +136,15 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
 
   const remove = async () => {
     if (!t) return;
-    if (!confirm(`Удалить задачу #${t.id} вместе с журналом? Это не отменить.`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Удалить задачу?',
+        text: `#${t.id} уйдёт вместе с журналом. Это не отменить.`,
+        confirmText: 'Удалить',
+        danger: true,
+      }))
+    )
+      return;
     const gone = await task.remove(() =>
       files.uploads.length ? 'Дождитесь завершения отправки вложений перед удалением.' : null,
     );
@@ -147,7 +155,15 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
   const cancel = async () => {
     if (!t) return;
     const lost = task.dirty ? '\nНесохранённые изменения полей будут потеряны.' : '';
-    if (!confirm(`Отменить задачу #${t.id}? Она перейдёт в «Отменена» и останется в списке закрытых.${lost}`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Отменить задачу?',
+        text: `#${t.id} перейдёт в «Отменена» и останется в списке закрытых.${lost}`,
+        confirmText: 'Отменить задачу',
+        danger: true,
+      }))
+    )
+      return;
     const saved = await task.cancel();
     if (saved) onSaved(saved, false);
   };
@@ -187,7 +203,15 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
 
   // Уход на другую задачу теряет несохранённое; документ открывается поверх, он ничего не теряет
   const openRef = (ref: string) => {
-    if (ref.startsWith('doc:') || !unsaved || confirm('Перейти без сохранения изменений?')) onOpenRef(ref);
+    if (ref.startsWith('doc:') || !unsaved) return onOpenRef(ref);
+    void confirmDialog({
+      title: 'Перейти без сохранения?',
+      text: 'Несохранённые изменения полей будут потеряны.',
+      confirmText: 'Перейти',
+      danger: true,
+    }).then((ok) => {
+      if (ok) onOpenRef(ref);
+    });
   };
   const broken = task.full ? brokenRefs(task.full.links) : undefined;
 
@@ -196,7 +220,18 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
   return (
     <Modal
       wide
-      onClose={() => !task.busy && (!unsaved || confirm('Закрыть без сохранения изменений?')) && onClose()}
+      onClose={() => {
+        if (task.busy) return;
+        if (!unsaved) return onClose();
+        void confirmDialog({
+          title: 'Закрыть без сохранения?',
+          text: 'Несохранённые изменения полей будут потеряны.',
+          confirmText: 'Закрыть',
+          danger: true,
+        }).then((ok) => {
+          if (ok) onClose();
+        });
+      }}
       title={title}
       actions={
         t && (

@@ -8,7 +8,7 @@ import { kubejsScript, liftPatch, scriptFileName, targetFromJson } from '../../l
 import { downloadScript, freeScriptName } from '../../lib/kubejsScripts';
 import type { KubejsScript } from '@/entities/datapack';
 import { cx } from '@/shared/lib';
-import { Button, Input, Label, Modal } from '@/shared/ui';
+import { Button, Input, Label, Modal, confirmDialog } from '@/shared/ui';
 import styles from './KubejsConstructor.module.css';
 
 interface Props {
@@ -73,7 +73,12 @@ export function KubejsConstructor({ recipeId, json, rules, namespace, onNewEntry
     const same = scripts.find((s) => s.fileName === fileName);
     if (
       same &&
-      confirm(`На сайте уже есть ${fileName} — заменить его текст? «Отмена» — сохранить под другим именем.`)
+      (await confirmDialog({
+        title: 'Файл уже есть на сайте',
+        text: `На сайте уже есть ${fileName}. Заменить его текст?`,
+        confirmText: 'Заменить',
+        cancelText: 'Под другим именем',
+      }))
     ) {
       await kubejsScriptsStore.update(same.id, { text: script, updatedBy: nick });
       setSaved({ id: same.id, fileName });

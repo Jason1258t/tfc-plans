@@ -18,6 +18,7 @@ import {
 } from '@/entities/schematic';
 import type { ReplaceFavorite } from '@/entities/schematic';
 import { cx } from '@/shared/lib';
+import { confirmDialog } from '@/shared/ui';
 import type { Menu } from '../../model/useLayerPointer';
 import { useLayerHistory } from '../../model/layerHistory';
 import { useLayerKeys } from '../../model/useLayerKeys';
@@ -330,7 +331,16 @@ export function SchematicLayers({
         canRevert={canRevert}
         onUndo={undo}
         onRedo={redo}
-        onRevert={() => confirm('Вернуть все блоки, изменённые в этом редакторе?') && changeCells(revertEdits(s))}
+        onRevert={() =>
+          void confirmDialog({
+            title: 'Вернуть все блоки?',
+            text: 'Блоки, изменённые в этом редакторе, вернутся к исходному состоянию.',
+            confirmText: 'Вернуть',
+            danger: true,
+          }).then((ok) => {
+            if (ok) changeCells(revertEdits(s));
+          })
+        }
         onClose={onClose}
       />
 
