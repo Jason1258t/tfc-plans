@@ -342,5 +342,4 @@ A profile whose classpath has **no vanilla client jar** (the old «full profile�
 
 ## Not covered
 
-- Board-specific measurement profiles for addon scenes (per-board voltages and timings as scene parameters instead
-  of numbers in the scene code) — tracked as #442. Native Windows is tracked as #451.
+- Native Windows is tracked as #451.
