@@ -21,6 +21,7 @@ export function WorkerHistory({ snapshot, title, onOpen }: ActivityProps) {
         <span className={styles.meta}>{history.length} в последнем снимке</span>
       </div>
       <Segmented
+        className={styles.historyFilters}
         label="Результат попыток"
         value={filter}
         onChange={(v) => {
