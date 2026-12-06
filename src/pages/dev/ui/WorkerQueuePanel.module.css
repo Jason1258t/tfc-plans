@@ -1,4 +1,6 @@
 .studio {
+  --worker-rail: 380px;
+  --worker-gap: 24px;
   color-scheme: dark;
   --bg: #101213;
   --surface: #181b1d;
@@ -38,11 +40,11 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 24px;
-  margin-bottom: 32px;
+  margin-bottom: 24px;
 }
 .studioHead h2 {
   margin: 0 0 6px;
-  font-size: clamp(23px, 3vw, 34px);
+  font-size: clamp(20px, 2vw, 26px);
   font-weight: 500;
   letter-spacing: -0.035em;
 }
@@ -257,4 +259,36 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+@media (min-width: 1280px) {
+  .studio {
+    margin-left: calc(var(--worker-rail) + var(--worker-gap));
+  }
+}
+
+@media (min-width: 761px) {
+  .row {
+    display: grid;
+    grid-template-columns: 22px 22px 22px minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .handle,
+  .pos,
+  .arrows {
+    grid-row: 1 / span 2;
+  }
+  .main {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .meta {
+    grid-column: 4;
+    grid-row: 2;
+  }
+  .release {
+    grid-column: 5;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
 }

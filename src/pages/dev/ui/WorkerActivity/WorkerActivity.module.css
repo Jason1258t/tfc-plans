@@ -1,7 +1,7 @@
 .activity {
   display: grid;
   gap: 16px;
-  margin-bottom: 32px;
+  margin-bottom: 24px;
 }
 .status,
 .current {
@@ -17,14 +17,22 @@
 }
 .status {
   position: fixed;
-  left: 20px;
-  top: calc(var(--header-h) + 20px);
+  left: var(--worker-left, 20px);
+  top: var(--worker-top, calc(var(--header-h) + 20px));
   z-index: 20;
-  width: 380px;
-  max-height: calc(100dvh - var(--header-h) - 40px);
+  width: var(--worker-rail);
+  max-height: calc(100dvh - var(--worker-top, calc(var(--header-h) + 20px)) - 12px);
   overflow-y: auto;
 }
-@media (max-width: 1000px) {
+.status > .head[role='button'] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.status[data-dragging='true'] > .head {
+  cursor: grabbing;
+}
+@media (max-width: 1279px) {
   .status {
     position: static;
     width: auto;
@@ -188,7 +196,7 @@
   justify-items: center;
   text-align: center;
   gap: 12px;
-  min-height: 220px;
+  min-height: 160px;
   color: var(--accent);
 }
 .idle h3 {
@@ -204,7 +212,13 @@
   line-height: 1.6;
   color: var(--text-3);
 }
+.historyFilters {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
 .history {
+  min-width: 0;
   display: grid;
   gap: 12px;
   margin-top: 24px;

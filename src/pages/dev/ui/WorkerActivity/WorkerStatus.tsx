@@ -2,6 +2,7 @@ import { timeAgo } from '@/shared/lib';
 import { Tag } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { fmtGiB, RESOURCE_MODE } from '../../model/workerFormat';
+import { useWorkerCardDrag } from '../../model/useWorkerCardDrag';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import type { ActivityProps } from './WorkerActivity';
 import { QueueSync } from './QueueSync';
@@ -13,11 +14,12 @@ interface Props extends ActivityProps {
 
 /** Прежняя карточка состояния воркера, вынесенная из основной колонки. */
 export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
+  const { cardRef, handle } = useWorkerCardDrag();
   const stale = workerStale(snapshot);
   const { resources } = snapshot;
   return (
-    <section className={styles.status} aria-label="Состояние воркера">
-      <div className={styles.head}>
+    <section ref={cardRef} className={styles.status} aria-label="Состояние воркера">
+      <div className={styles.head} {...handle}>
         <span className={styles.online} data-stale={stale}>
           <DotMatrix active={!stale} pattern="pulse" size={16} />
         </span>
