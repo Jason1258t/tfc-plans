@@ -139,11 +139,11 @@ npm run mods         # собрать данные модов из этих jar 
 Планы, описания задач, гайды и заметки правятся «живым» редактором в духе Obsidian — пакет
 [`cm-live-markdown`](https://github.com/Jason1258t/cm-live-markdown) (CodeMirror 6). Наше поверх пакета — значки
 предметов `[[id|4]]`, картинки `file:<id>`, таблицы через общий `Markdown` и цвета сайта — в
-[`src/components/LiveMarkdown.tsx`](src/components/LiveMarkdown.tsx).
+[`src/components/LiveMarkdown.tsx`](src/components/LiveMarkdown/LiveMarkdown.tsx).
 
 ## Вложения
 
-Медиа доступны через единый интерфейс [`FileAccess`](src/entities/file/fileStorage/types.ts): загрузка, чтение,
+Медиа доступны через единый интерфейс [`FileAccess`](packages/core/src/fileAccess.ts): загрузка, чтение,
 скачивание и удаление. По умолчанию файлы сайта хранятся на сервере сборки (`/files`, список обновляется через SSE).
 Вложения разработки и отчёты используют тот же механизм доступа, сохраняя свои связи и списки.
 Отдельный файл-сервер устанавливать не нужно. Доступ — по ключу игрока либо входу сайта с правом игрока и App Check.
