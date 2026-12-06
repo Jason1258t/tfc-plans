@@ -43,6 +43,9 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
           {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
           {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
           {resources.minecraft && ' · идёт Minecraft'}
+          {resources.reason && ` · ${resources.reason}`}
+          {resources.memoryHighMiB != null && ` · бюджет воркера ${fmtGiB(resources.memoryHighMiB)}`}
+          {resources.memoryUsedMiB != null && ` · занято воркером ${fmtGiB(resources.memoryUsedMiB)}`}
         </p>
       )}
       {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}

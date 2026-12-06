@@ -199,6 +199,9 @@ export interface WorkerSnapshot {
   paused?: boolean;
   error?: string | null;
   resources?: {
+    reason?: string;
+    memoryHighMiB?: number | null;
+    memoryUsedMiB?: number;
     mode?: string;
     availableMiB?: number;
     swapFreeMiB?: number;

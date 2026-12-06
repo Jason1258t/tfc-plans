@@ -14,6 +14,8 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   a local-time dot clock, a live action capsule (Dots Engine Agent status patterns), and coloured connectivity.
   Orbit marks queue synchronisation; circular Plasma reproduces the Focus example for a matching queue.
 - Worker connectivity, model, resources and queue sync live in a floating card on the left of the worker tab.
+  Resources include the reason for throttling, the adaptive cgroup budget and its consumption; sufficient host RAM
+  removes the ceiling even while Minecraft is running. Policy details live in `server/opencode-worker/README.md`.
   From 1280 px the page widens to 1560 px and reserves a 380 px rail plus a 24 px gap, keeping the card clear of
   the current task, queue and controls by default. Page heading and tabs stay above both areas. Drag the card's
   header to move it, or focus it and use arrow keys (Shift for larger steps). The browser remembers its position;
