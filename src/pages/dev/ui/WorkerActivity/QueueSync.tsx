@@ -17,7 +17,7 @@ interface Props {
 
 /**
  * Синхронизация очереди: сайт хранит редактируемую очередь, воркер — свою (снимок; выполняет он её в том же
- * порядке, по queued_at). Совпали по составу и порядку — зелёный индикатор; разошлись — жёлтый и кнопка с очередью,
+ * порядке, по queued_at). Совпали по составу и порядку — фиолетовый Focus; разошлись — голубой Orbit и кнопка с очередью,
  * которая сейчас в воркере. Очередь неизвестна (нет связи — снимок старый; задачи сайта не загружены) — кнопки нет:
  * воркер мог уйти вперёд, а сравнивать не с чем. Матрица и текст — один блок: на узкой карточке текст переносится
  * внутри него. Текущую принятую задачу исключаем из очереди сайта: подготовка окружения идёт до статуса doing.
@@ -27,8 +27,7 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
   const stale = workerStale(snapshot);
   const waiting = snapshot.waiting ?? [];
   const synced = queuesMatch(snapshot, queue);
-  const unknown =
-    queue === null ? 'Очередь сайта не загружена' : stale ? 'Нет связи — очередь воркера неизвестна' : null;
+  const unknown = queue === null ? 'Очередь сайта не загружена' : stale ? 'Очередь воркера недоступна' : null;
   const state = unknown ? 'unknown' : synced ? 'synced' : 'outdated';
   const shown = state === 'outdated';
   return (
@@ -36,15 +35,14 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
       <div className={styles.sync} data-state={state}>
         <span className={styles.syncState}>
           <DotMatrix
-            active={!unknown}
-            pattern={synced ? 'plasma' : 'orbit'}
-            lattice={synced ? 'circle' : 'square'}
-            grid={synced ? 13 : 9}
+            active
+            pattern={unknown ? 'eyes' : synced ? 'plasma' : 'orbit'}
+            lattice={!unknown && synced ? 'circle' : 'square'}
+            grid={!unknown && synced ? 13 : 9}
             size={48}
           />
           <span className={styles.syncText}>
-            {unknown ??
-              (synced ? 'Очередь воркера совпадает с очередью сайта' : 'Очередь воркера расходится с очередью сайта')}
+            {unknown ?? (synced ? 'Очередь синхронизирована' : 'Ожидаем синхронизацию очереди')}
           </span>
         </span>
         {shown && (

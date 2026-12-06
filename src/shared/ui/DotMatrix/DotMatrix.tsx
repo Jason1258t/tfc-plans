@@ -1,4 +1,5 @@
 import { lazy, Suspense, useSyncExternalStore } from 'react';
+import { waitingFace } from './patterns';
 import styles from './DotMatrix.module.css';
 
 const Engine = lazy(() => import('./vendor/dot-matrix').then((module) => ({ default: module.DotMatrix })));
@@ -19,26 +20,33 @@ export function DotMatrix({
   grid = 7,
 }: {
   active: boolean;
-  pattern?: 'scan' | 'orbit' | 'pulse' | 'plasma' | 'metaballs' | 'radar' | 'typing' | 'spinner' | 'breathe';
+  pattern?: 'eyes' | 'scan' | 'orbit' | 'pulse' | 'plasma' | 'metaballs' | 'radar' | 'typing' | 'spinner' | 'breathe';
   lattice?: 'square' | 'circle';
   grid?: number;
   /** Компактная матрица для строки состояния или полная для заголовка сессии. */
   size?: 16 | 26 | 48 | 64;
 }) {
   const reduced = useSyncExternalStore(subscribeMotion, reducedMotion, () => true);
-  const still = (
-    <span className={styles.still}>
-      {Array.from({ length: 9 }, (_, i) => (
-        <i key={i} />
-      ))}
-    </span>
-  );
+  const still =
+    pattern === 'eyes' ? (
+      <span className={styles.face}>
+        {Array.from({ length: 81 }, (_, i) => (
+          <i key={i} data-lit={[20, 24, 29, 33, 47, 51, 57, 58, 59].includes(i)} />
+        ))}
+      </span>
+    ) : (
+      <span className={styles.still}>
+        {Array.from({ length: 9 }, (_, i) => (
+          <i key={i} />
+        ))}
+      </span>
+    );
   return (
     <span className={styles.matrix} data-size={size} style={{ width: size, height: size }} aria-hidden="true">
       {active && !reduced ? (
         <Suspense fallback={still}>
           <Engine
-            pattern={pattern}
+            pattern={pattern === 'eyes' ? waitingFace : pattern}
             lattice={lattice}
             size={size}
             color="currentColor"
