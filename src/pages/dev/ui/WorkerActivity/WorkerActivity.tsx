@@ -13,6 +13,7 @@ import {
 } from '../../model/workerFormat';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import { WorkerSession } from '../WorkerSession';
+import { AgentStatus } from '../AgentStatus';
 import { QueueSync } from './QueueSync';
 import styles from './WorkerActivity.module.css';
 
@@ -40,7 +41,9 @@ export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
     <div className={styles.activity}>
       <section className={styles.status} aria-label="Состояние воркера">
         <div className={styles.head}>
-          <DotMatrix active={!stale} pattern="pulse" size={16} />
+          <span className={styles.online} data-stale={stale}>
+            <DotMatrix active={!stale} pattern="pulse" size={16} />
+          </span>
           <b>Воркер</b>
           {snapshot.host && <span>{snapshot.host}</span>}
           <span className={styles.connection} data-stale={stale}>
@@ -69,12 +72,7 @@ export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
       <section className={styles.current} aria-label="Текущая задача воркера" data-stale={stale}>
         <div className={styles.head}>
           <h2>Текущая задача</h2>
-          {current && (
-            <span className={styles.running}>
-              <DotMatrix active={!stale} pattern="orbit" size={16} />
-              <Tag>{stale ? 'Последний снимок' : 'Выполняется'}</Tag>
-            </span>
-          )}
+          {current && <AgentStatus active={!stale} status="starting" label={stale ? 'Последний снимок' : 'В работе'} />}
         </div>
         {current ? (
           <>
@@ -123,9 +121,15 @@ export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
             />
           </>
         ) : (
-          <p className={styles.meta}>
-            {stale ? 'В последнем снимке выполняемой задачи нет.' : 'Сейчас ничего не выполняет.'}
-          </p>
+          <div className={styles.idle}>
+            <DotMatrix active={!stale} pattern="breathe" lattice="circle" size={64} grid={13} />
+            <h3>{stale ? 'Ожидаем связь' : 'Готов к следующей задаче'}</h3>
+            <p>
+              {stale
+                ? 'Состояние обновится после подключения воркера.'
+                : 'Передайте задачу в очередь — здесь появится ход работы агента.'}
+            </p>
+          </div>
         )}
       </section>
     </div>

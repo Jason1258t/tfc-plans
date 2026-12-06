@@ -15,11 +15,15 @@ export function DotMatrix({
   active,
   pattern = 'scan',
   size = 26,
+  lattice = 'square',
+  grid = 7,
 }: {
   active: boolean;
-  pattern?: 'scan' | 'orbit' | 'pulse';
+  pattern?: 'scan' | 'orbit' | 'pulse' | 'plasma' | 'metaballs' | 'radar' | 'typing' | 'spinner' | 'breathe';
+  lattice?: 'square' | 'circle';
+  grid?: number;
   /** Компактная матрица для строки состояния или полная для заголовка сессии. */
-  size?: 16 | 26;
+  size?: 16 | 26 | 48 | 64;
 }) {
   const reduced = useSyncExternalStore(subscribeMotion, reducedMotion, () => true);
   const still = (
@@ -30,14 +34,15 @@ export function DotMatrix({
     </span>
   );
   return (
-    <span className={styles.matrix} data-size={size} aria-hidden="true">
+    <span className={styles.matrix} data-size={size} style={{ width: size, height: size }} aria-hidden="true">
       {active && !reduced ? (
         <Suspense fallback={still}>
           <Engine
             pattern={pattern}
+            lattice={lattice}
             size={size}
             color="currentColor"
-            look={{ grid: 7, glow: 0, floor: 0.12, morph: 'none' }}
+            look={{ grid, glow: 0.6, floor: 1, morph: 'flow' }}
             enter={false}
             active
             messages={messages}

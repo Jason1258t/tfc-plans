@@ -8,6 +8,7 @@ import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource/ibm-plex-mono/cyrillic-500.css';
 import { cx } from '@/shared/lib';
 import { Button } from '@/shared/ui';
+import { AgentStatus } from '../AgentStatus';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import type { SessionEvent } from '../../model/api';
 import { SESSION_STATUS } from '../../model/sessionEvents';
@@ -67,11 +68,12 @@ export function WorkerTranscript({
         </span>
       </div>
       <div className={styles.activity} data-active={active} role="status">
-        <DotMatrix
+        <AgentStatus
           active={active}
-          pattern={activity?.status === 'tool' ? 'scan' : activity?.status === 'reasoning' ? 'pulse' : 'orbit'}
+          status={activity?.status}
+          label={state}
+          tool={events.findLast((event) => event.k === 'tool' && event.status === 'running')}
         />
-        <span>{state}</span>
       </div>
       {cut > 0 && <p className={styles.notice}>Ранние события не вошли в этот фрагмент ({cut}).</p>}
       <ol

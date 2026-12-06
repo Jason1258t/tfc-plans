@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useNick } from '@/entities/user';
 import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Tag } from '@/shared/ui';
-import { DotMatrix } from '@/shared/ui/DotMatrix';
+import { DotClock, DotMatrix } from '@/shared/ui/DotMatrix';
 import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
@@ -86,7 +86,14 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   const release = (t: DevTask) => void run(() => devApi.update(t.id, t.rev, { status: 'todo' }, nick));
 
   return (
-    <div>
+    <div className={styles.studio}>
+      <header className={styles.studioHead}>
+        <div>
+          <h2>Пространство агента</h2>
+          <p>От замысла до готового изменения</p>
+        </div>
+        <DotClock />
+      </header>
       {snapshot ? (
         <WorkerActivity
           snapshot={snapshot}

@@ -33,3 +33,39 @@
   width: 2px;
   height: 2px;
 }
+
+.clock {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  color: var(--success);
+}
+.clock time {
+  position: relative;
+  display: block;
+  min-height: 35px;
+}
+.clockText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.clockLabel {
+  color: var(--text-3);
+  font-size: 11px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .clockFace {
+    display: none;
+  }
+  .clockText {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    font: 28px var(--font-mono);
+  }
+}
