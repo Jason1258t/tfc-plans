@@ -20,14 +20,15 @@ export function DotMatrix({
   grid = 7,
 }: {
   active: boolean;
-  pattern?: 'eyes' | 'scan' | 'orbit' | 'pulse' | 'plasma' | 'metaballs' | 'radar' | 'typing' | 'spinner' | 'breathe';
+  pattern?:
+    'moon' | 'eyes' | 'scan' | 'orbit' | 'pulse' | 'plasma' | 'metaballs' | 'radar' | 'typing' | 'spinner' | 'breathe';
   lattice?: 'square' | 'circle';
   grid?: number;
   /** Компактная матрица для строки состояния или полная для заголовка сессии. */
   size?: 16 | 26 | 48 | 64;
 }) {
   const reduced = useSyncExternalStore(subscribeMotion, reducedMotion, () => true);
-  const still =
+  const fallback =
     pattern === 'eyes' ? (
       <span className={styles.face}>
         {Array.from({ length: 81 }, (_, i) => (
@@ -41,9 +42,23 @@ export function DotMatrix({
         ))}
       </span>
     );
+  const still =
+    pattern === 'moon' ? (
+      <span className={styles.moon}>
+        {Array.from({ length: 169 }, (_, i) => {
+          const x = ((i % 13) - 6) / 6;
+          const y = (Math.floor(i / 13) - 6) / 6;
+          const lit = Math.hypot(x, y) < 0.9 && Math.hypot(x - 0.36, y + 0.27) > 0.78;
+          return <i key={i} data-lit={lit} />;
+        })}
+      </span>
+    ) : (
+      fallback
+    );
+
   return (
     <span className={styles.matrix} data-size={size} style={{ width: size, height: size }} aria-hidden="true">
-      {active && !reduced ? (
+      {active && !reduced && pattern !== 'moon' ? (
         <Suspense fallback={still}>
           <Engine
             pattern={pattern === 'eyes' ? waitingFace : pattern}
