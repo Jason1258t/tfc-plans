@@ -9,25 +9,11 @@ import styles from './WorkerSession.module.css';
 
 /** Живой журнал только текущей попытки; история не открывает трансляцию. */
 export function WorkerSession({ taskId, attempt }: { taskId: number; attempt?: number }) {
-  const { live, online, error, log, requestLog } = useWorkerSession(taskId);
+  const { live, online, error } = useWorkerSession(taskId);
   const shown = live && (attempt === undefined || live.attempt === attempt) ? live : null;
   return (
     <div className={styles.session}>
       <WorkerTranscript events={shown?.events ?? []} cut={shown?.cut ?? 0} follow online={online} error={error} />
-      <div className={styles.logHead}>
-        <Button size="sm" variant="ghost" onClick={requestLog} disabled={!online || log?.state === 'pending'}>
-          <DotMatrix active={online && !error && log?.state === 'pending'} pattern="scan" size={16} /> Свежий лог
-        </Button>
-        <span className={styles.muted} role="status" aria-label="Состояние журнала">
-          {log?.state === 'pending' ? 'Запрашиваю у воркера…' : 'Последние 256 КиБ журнала по запросу'}
-        </span>
-      </div>
-      {log?.state === 'error' && <ErrorBox>{log.text}</ErrorBox>}
-      {log?.state === 'done' && (
-        <pre className={styles.log} aria-label="Журнал воркера" tabIndex={0}>
-          {log.text || 'Журнал попытки пуст'}
-        </pre>
-      )}
     </div>
   );
 }
