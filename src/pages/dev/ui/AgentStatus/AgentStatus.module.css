@@ -1,0 +1,35 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 8px 14px 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.pill > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pill[data-kind='tool'] {
+  color: var(--agent-tool, var(--accent));
+}
+.pill[data-kind='reasoning'] {
+  color: var(--agent-reasoning, var(--accent));
+}
+.pill[data-kind='writing'] {
+  color: var(--agent-writing, var(--accent));
+}
+.pill[data-active='false'] {
+  color: var(--text-3);
+}
+
+.pill[data-kind='reading'],
+.pill[data-kind='searching'] {
+  color: var(--diamond);
+}
