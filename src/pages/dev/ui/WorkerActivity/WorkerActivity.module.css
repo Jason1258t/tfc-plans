@@ -57,18 +57,42 @@
   font-size: 16px;
 }
 .online {
-  color: var(--success);
   display: inline-flex;
+  color: var(--text-3);
 }
-.online[data-stale='true'] {
+.online[data-state='running'] {
+  color: var(--success);
+}
+.online[data-state='warning'] {
+  color: var(--imp-2);
+}
+.online[data-state='critical'] {
+  color: var(--danger);
+}
+.online[data-state='offline'] {
   color: var(--text-3);
 }
 .connection {
   margin-left: auto;
   font-size: 12px;
-  color: var(--success);
+  color: var(--text-3);
 }
 .connection[data-stale='true'] {
+  color: var(--danger);
+}
+.execution {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.execution[data-state='running'] {
+  color: var(--success);
+}
+.execution[data-state='warning'] {
+  color: var(--imp-2);
+}
+.execution[data-state='critical'] {
   color: var(--danger);
 }
 .meta {

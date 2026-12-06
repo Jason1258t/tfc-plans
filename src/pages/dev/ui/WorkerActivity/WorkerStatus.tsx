@@ -1,7 +1,6 @@
 import { timeAgo } from '@/shared/lib';
-import { Tag } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
-import { fmtGiB, RESOURCE_MODE } from '../../model/workerFormat';
+import { fmtGiB, RESOURCE_MODE, workerExecutionStatus } from '../../model/workerFormat';
 import { useWorkerCardDrag } from '../../model/useWorkerCardDrag';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import type { ActivityProps } from './WorkerActivity';
@@ -17,11 +16,16 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
   const { cardRef, handle } = useWorkerCardDrag();
   const stale = workerStale(snapshot);
   const { resources } = snapshot;
+  const execution = workerExecutionStatus(snapshot, stale);
   return (
     <section ref={cardRef} className={styles.status} aria-label="Состояние воркера">
       <div className={styles.head} {...handle}>
-        <span className={styles.online} data-stale={stale}>
-          <DotMatrix active={!stale} pattern="pulse" size={16} />
+        <span className={styles.online} data-state={execution.state}>
+          <DotMatrix
+            active={execution.state === 'running' || execution.state === 'warning'}
+            pattern={execution.state === 'running' ? 'pulse' : 'breathe'}
+            size={16}
+          />
         </span>
         <b>Воркер</b>
         {snapshot.host && <span>{snapshot.host}</span>}
@@ -30,8 +34,10 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
             ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
             : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
         </span>
-        {snapshot.paused && <Tag>Пауза — новые задачи не запускаются</Tag>}
       </div>
+      <p className={styles.execution} data-state={execution.state} role="status">
+        {execution.text}
+      </p>
       {snapshot.model && (
         <p className={styles.meta}>
           Модель: {snapshot.model}
@@ -43,6 +49,9 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
           {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
           {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
           {resources.minecraft && ' · идёт Minecraft'}
+          {resources.reason && ` · ${resources.reason}`}
+          {resources.memoryHighMiB != null && ` · бюджет воркера ${fmtGiB(resources.memoryHighMiB)}`}
+          {resources.memoryUsedMiB != null && ` · занято воркером ${fmtGiB(resources.memoryUsedMiB)}`}
         </p>
       )}
       {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
