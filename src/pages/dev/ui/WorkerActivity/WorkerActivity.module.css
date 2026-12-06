@@ -1,6 +1,5 @@
 .activity {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
   gap: 16px;
   margin-bottom: 32px;
 }
@@ -15,6 +14,23 @@
   min-width: 0;
   align-items: start;
   align-content: start;
+}
+.status {
+  position: fixed;
+  left: 20px;
+  top: calc(var(--header-h) + 20px);
+  z-index: 20;
+  width: 380px;
+  max-height: calc(100dvh - var(--header-h) - 40px);
+  overflow-y: auto;
+}
+@media (max-width: 1000px) {
+  .status {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-bottom: 16px;
+  }
 }
 .current {
   border-top: 2px solid var(--accent);
@@ -187,11 +203,6 @@
   font-size: 13px;
   line-height: 1.6;
   color: var(--text-3);
-}
-@media (max-width: 1000px) {
-  .activity {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 .history {
   display: grid;
