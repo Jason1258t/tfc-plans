@@ -32,8 +32,7 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 - The worker status card carries a queue sync indicator (`ui/WorkerActivity/QueueSync`) instead of a copy of the
   waiting list: it compares the worker's waiting entries with the site's `queued` order by `devId`, excluding the
   current task already accepted by the worker (environment preparation precedes the site's `doing` transition). Same list and
-  order — green «Очередь воркера совпадает с очередью сайта»; different — yellow «Очередь воркера расходится с
-  очередью сайта» and a «Показать очередь воркера» button that expands the queue the worker holds now, with positions
+  order — purple Focus «Очередь синхронизирована»; different — blue Orbit «Ожидаем синхронизацию очереди» and a «Показать очередь воркера» button that expands the queue the worker holds now, with positions
   and wait reasons. With a stale snapshot or the task list not loaded yet the queue is unknown (grey) and there is no
   button — the worker may be ahead. Worker entries stay visible there even when the tracker task is already `doing`
   (for example, between retries) and is absent from the editable `queued` list.

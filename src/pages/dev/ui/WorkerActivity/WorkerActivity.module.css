@@ -80,16 +80,16 @@
   align-items: center;
   gap: 14px;
   min-width: 0;
-  color: var(--success);
+  color: var(--amethyst);
 }
 .syncText {
   min-width: 0;
   font-size: 12px;
-  color: var(--success);
+  color: var(--amethyst);
 }
 .sync[data-state='outdated'] .syncState,
 .sync[data-state='outdated'] .syncText {
-  color: var(--imp-2);
+  color: var(--diamond);
 }
 .sync[data-state='unknown'] .syncState,
 .sync[data-state='unknown'] .syncText {
