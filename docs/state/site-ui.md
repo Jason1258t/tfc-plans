@@ -81,7 +81,10 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 - Icons and semantic colors use site tokens in both themes. Notifications appear at the bottom right, have Russian
   accessible labels and a close button; Alt+T focuses the notification area. They do not block the page.
 - `toast.copyText(text)` shows a selectable read-only field until closed when clipboard access fails.
-  Action confirmations remain separate dialogs; notifications do not replace a yes/no question.
+- `shared/ui/Confirm` — yes/no questions: `confirmDialog({ title, text, confirmText, cancelText, danger })` from
+  `@/shared/ui` returns `Promise<boolean>`; the app mounts one `ConfirmLayer` (a narrow `Modal`). Esc, a click
+  outside the card and «Отмена» mean `false`; `danger` makes the action button red and puts focus on «Отмена».
+  The site never calls browser `confirm()`; notifications do not replace a yes/no question.
 
 ## Styles (CSS Modules)
 

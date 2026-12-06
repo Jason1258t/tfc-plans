@@ -3,7 +3,7 @@ import { lazy, Suspense, useDeferredValue, useRef, useState } from 'react';
 import { saveGuide, type GuideDraft } from '@/data/guides';
 import { readNick } from '@/shared/lib/nick';
 import { cx } from '@/shared/lib';
-import { Button, Input, Select, Textarea, Card, contentStyles as content } from '@/shared/ui';
+import { Button, Input, Select, Textarea, Card, confirmDialog, contentStyles as content } from '@/shared/ui';
 import type { Guide, GuideChecked } from '@/entities/guide';
 import { ItemIcon, ItemPicker } from '@/shared/pack-data';
 import type { LiveMarkdownHandle } from '@/components/LiveMarkdown';
@@ -136,15 +136,14 @@ export function GuideEditor({
     const nick = readNick();
     if (!nick) return setError('Нет ника — укажите его вверху справа');
     if (!title.trim()) return setError('Нужен заголовок');
-    if (
-      started &&
-      guide &&
-      guide.updatedAt !== started.updatedAt &&
-      !confirm(
-        `Пока вы правили, статью сохранил ${guide.updatedBy}. Сохранить вашу версию поверх? Его правка останется в истории.`,
-      )
-    )
-      return;
+    if (started && guide && guide.updatedAt !== started.updatedAt) {
+      const overwrite = await confirmDialog({
+        title: 'Статью уже сохранили',
+        text: `Пока вы правили, статью сохранил ${guide.updatedBy}. Сохранить вашу версию поверх? Его правка останется в истории.`,
+        confirmText: 'Сохранить поверх',
+      });
+      if (!overwrite) return;
+    }
     const draft: GuideDraft = {
       section,
       title: title.trim(),
@@ -178,7 +177,17 @@ export function GuideEditor({
           <Button
             variant="ghost"
             className="small"
-            onClick={() => (!changed || confirm('Выйти без сохранения?')) && onClose(null)}
+            onClick={() => {
+              if (!changed) return onClose(null);
+              void confirmDialog({
+                title: 'Выйти без сохранения?',
+                text: 'Правки гайда не сохранятся.',
+                confirmText: 'Выйти',
+                danger: true,
+              }).then((ok) => {
+                if (ok) onClose(null);
+              });
+            }}
             disabled={saving}
           >
             Отмена

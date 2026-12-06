@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import type { WorkerSnapshot } from '../../model/api';
+import { queuesMatch } from '../../model/queueSync';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import styles from './WorkerActivity.module.css';
 
@@ -16,29 +17,32 @@ interface Props {
 
 /**
  * Синхронизация очереди: сайт хранит редактируемую очередь, воркер — свою (снимок; выполняет он её в том же
- * порядке, по queued_at). Совпали по составу и порядку — зелёный индикатор; разошлись — жёлтый и кнопка с очередью,
+ * порядке, по queued_at). Совпали по составу и порядку — фиолетовый Focus; разошлись — голубой Orbit и кнопка с очередью,
  * которая сейчас в воркере. Очередь неизвестна (нет связи — снимок старый; задачи сайта не загружены) — кнопки нет:
  * воркер мог уйти вперёд, а сравнивать не с чем. Матрица и текст — один блок: на узкой карточке текст переносится
- * внутри него, матрица остаётся у первой строки.
+ * внутри него. Текущую принятую задачу исключаем из очереди сайта: подготовка окружения идёт до статуса doing.
  */
 export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
   const [open, setOpen] = useState(false);
   const stale = workerStale(snapshot);
   const waiting = snapshot.waiting ?? [];
-  const workerIds = waiting.map((w) => w.devId);
-  const synced = queue !== null && workerIds.length === queue.length && workerIds.every((id, i) => id === queue[i]);
-  const unknown =
-    queue === null ? 'Очередь сайта не загружена' : stale ? 'Нет связи — очередь воркера неизвестна' : null;
+  const synced = queuesMatch(snapshot, queue);
+  const unknown = queue === null ? 'Очередь сайта не загружена' : stale ? 'Очередь воркера недоступна' : null;
   const state = unknown ? 'unknown' : synced ? 'synced' : 'outdated';
   const shown = state === 'outdated';
   return (
     <>
       <div className={styles.sync} data-state={state}>
         <span className={styles.syncState}>
-          <DotMatrix active={!unknown} pattern={synced ? 'pulse' : 'scan'} size={16} />
+          <DotMatrix
+            active
+            pattern={unknown ? 'moon' : synced ? 'plasma' : 'orbit'}
+            lattice={!unknown && synced ? 'circle' : 'square'}
+            grid={!unknown && synced ? 13 : 9}
+            size={48}
+          />
           <span className={styles.syncText}>
-            {unknown ??
-              (synced ? 'Очередь воркера совпадает с очередью сайта' : 'Очередь воркера расходится с очередью сайта')}
+            {unknown ?? (synced ? 'Очередь синхронизирована' : 'Ожидаем синхронизацию очереди')}
           </span>
         </span>
         {shown && (

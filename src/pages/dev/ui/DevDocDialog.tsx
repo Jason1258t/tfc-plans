@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MarkdownField } from '@/components/MarkdownField';
 import { useNick } from '@/entities/user';
 import { timeAgo } from '@/shared/lib';
-import { Button, ErrorBox, Input, Modal } from '@/shared/ui';
+import { Button, ErrorBox, Input, Modal, confirmDialog } from '@/shared/ui';
 import { DevError, devApi, type DevDoc } from '../model/api';
 import { DevMarkdown } from './DevMarkdown';
 import styles from './DevTaskDialog/DevTaskDialog.module.css';
@@ -69,7 +69,17 @@ export function DevDocDialog({
   return (
     <Modal
       wide
-      onClose={() => (!dirty || confirm('Закрыть без сохранения плана?')) && onClose()}
+      onClose={() => {
+        if (!dirty) return onClose();
+        void confirmDialog({
+          title: 'Закрыть без сохранения?',
+          text: 'Правки плана не сохранятся.',
+          confirmText: 'Закрыть',
+          danger: true,
+        }).then((ok) => {
+          if (ok) onClose();
+        });
+      }}
       title={doc ? (edit ? 'План' : doc.title) : 'План'}
       actions={
         doc &&

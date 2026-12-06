@@ -7,7 +7,7 @@ import { SCRIPT_FILE_RE } from '@/lib/kubejsFix';
 import { downloadScript } from '@/lib/kubejsScripts';
 import { cx, timeAgo } from '@/shared/lib';
 import type { KubejsScript } from '@/entities/datapack';
-import { Button, Input, Label, Textarea } from '@/shared/ui';
+import { Button, Input, Label, Textarea, confirmDialog } from '@/shared/ui';
 import styles from '../DatapacksPage/DatapacksPage.module.css';
 
 /** Отметка «Ставить в мир» / «Ставить на сервер» с подсказкой */
@@ -66,7 +66,15 @@ export function ScriptEditor({
   };
 
   const remove = async () => {
-    if (!confirm(`Удалить скрипт ${script.fileName}?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Удалить скрипт?',
+        text: script.fileName,
+        confirmText: 'Удалить',
+        danger: true,
+      }))
+    )
+      return;
     await kubejsScriptsStore.remove(script.id);
     onDeleted();
   };

@@ -11,7 +11,7 @@ import {
   Trash,
   WrapText,
 } from 'lucide-react';
-import { Button } from '@/shared/ui';
+import { Button, confirmDialog } from '@/shared/ui';
 import { useEffect, useRef, useState } from 'react';
 import { tasksStore } from '@/entities/task';
 import { askGemini, extractResources, geminiEnabled, geminiErrorText } from '@/shared/api';
@@ -238,7 +238,16 @@ export function AgentPanel(p: Props) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => confirm('Заменить весь документ этим ответом?') && p.onReplaceAll(m.text)}
+                      onClick={() =>
+                        void confirmDialog({
+                          title: 'Заменить весь документ?',
+                          text: 'Текущий текст документа заменится этим ответом.',
+                          confirmText: 'Заменить',
+                          danger: true,
+                        }).then((ok) => {
+                          if (ok) p.onReplaceAll(m.text);
+                        })
+                      }
                     >
                       <Replace size={13} /> Заменить всё
                     </Button>

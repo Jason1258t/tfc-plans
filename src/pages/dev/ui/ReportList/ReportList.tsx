@@ -1,4 +1,4 @@
-import { toast } from '@/shared/ui';
+import { confirmDialog, toast } from '@/shared/ui';
 import { Check, Copy, Download, Search as SearchIcon, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -33,6 +33,16 @@ export function ReportList({ kind, files, taskById, focusId, busyId, onDownload,
   useEffect(() => {
     focusRef.current?.scrollIntoView({ block: 'center' });
   }, [focusId, files.length]);
+
+  const remove = async (f: Report) => {
+    const ok = await confirmDialog({
+      title: 'Удалить отчёт?',
+      text: `«${f.name}»`,
+      confirmText: 'Удалить',
+      danger: true,
+    });
+    if (ok) onRemove(f);
+  };
 
   const copy = async (f: Report) => {
     const text = agentLine(f);
@@ -135,7 +145,7 @@ export function ReportList({ kind, files, taskById, focusId, busyId, onDownload,
                   variant="ghost"
                   size="sm"
                   icon
-                  onClick={() => confirm(`Удалить «${f.name}»?`) && onRemove(f)}
+                  onClick={() => void remove(f)}
                   disabled={busyId === f.id}
                   aria-label={`Удалить ${f.name}`}
                   title="Удалить"

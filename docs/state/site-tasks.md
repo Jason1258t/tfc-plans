@@ -10,6 +10,9 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   the insertion position and refuses if the queue changed during dragging. Each row offers «Снять с очереди»
   (back to `todo`) and shows resource waits with their reason. The autonomous OpenCode Worker pulls
   tasks in this order; a task is put into the queue by the «Передать воркеру» button in the task card.
+- The worker tab is a dark, locally themed agent workspace in both site themes, with Inter and IBM Plex Mono,
+  a local-time dot clock, a live action capsule (Dots Engine Agent status patterns), and coloured connectivity.
+  Orbit marks queue synchronisation; circular Plasma reproduces the Focus example for a matching queue.
 - Above the queue, `ui/WorkerActivity` shows worker connectivity, resources and a separate «Текущая задача» card:
   attempt, elapsed active time, steps, tool calls, tokens, latest message/actions and the live transcript with
   «Свежий лог». Below the queue, «История попыток» lists the latest snapshot's attempts (up to 30), with task
@@ -22,14 +25,15 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   The v2 reducer updates stable block ids; old transcripts append as before. Lazily loaded Dots Engine
   matrices mark worker connectivity, execution, queue sync, pending requests and live tool/reasoning blocks.
   The transcript header reflects explicit generation/reasoning/tool activity; connectivity is separate. Reduced motion uses a
-  static mark, offline/end/history never animate. Scrolling up pauses following; «К последнему» restores it.
+  static mark; work indicators stop offline/end/history. An unavailable queue uses a static light-grey dot crescent on a barely visible matrix.
+  The blinking face remains available as the reusable `WaitingFace` component. Scrolling up pauses following; «К последнему» restores it.
   Truncation is labelled; the existing raw log request remains available. Confirmed child sessions carry
   agent/model labels and the attempt's tier-selection notice; their completed content has independent replay.
   The API keeps a snapshot-based text view for already-open older clients (without `v=2`).
 - The worker status card carries a queue sync indicator (`ui/WorkerActivity/QueueSync`) instead of a copy of the
-  waiting list: it compares the worker's waiting entries with the site's `queued` order by `devId`. Same list and
-  order — green «Очередь воркера совпадает с очередью сайта»; different — yellow «Очередь воркера расходится с
-  очередью сайта» and a «Показать очередь воркера» button that expands the queue the worker holds now, with positions
+  waiting list: it compares the worker's waiting entries with the site's `queued` order by `devId`, excluding the
+  current task already accepted by the worker (environment preparation precedes the site's `doing` transition). Same list and
+  order — purple Focus «Очередь синхронизирована»; different — blue Orbit «Ожидаем синхронизацию очереди» and a «Показать очередь воркера» button that expands the queue the worker holds now, with positions
   and wait reasons. With a stale snapshot or the task list not loaded yet the queue is unknown (grey) and there is no
   button — the worker may be ahead. Worker entries stay visible there even when the tracker task is already `doing`
   (for example, between retries) and is absent from the editable `queued` list.

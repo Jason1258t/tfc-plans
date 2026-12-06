@@ -17,17 +17,20 @@ interface Props {
   wide?: boolean;
   /** Не закрывать по клику мимо/Esc (например, ввод ника) */
   locked?: boolean;
+  /** CSS-селектор элемента внутри окна, на который встать после открытия (по умолчанию — первый доступный) */
+  initialFocus?: string;
   label?: string;
 }
 
-export function Modal({ onClose, children, title, actions, footer, narrow, wide, locked, label }: Props) {
+export function Modal({ onClose, children, title, actions, footer, narrow, wide, locked, initialFocus, label }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current!;
     dialog.showModal();
+    if (initialFocus) dialog.querySelector<HTMLElement>(initialFocus)?.focus();
     return () => dialog.close();
-  }, []);
+  }, [initialFocus]);
 
   return createPortal(
     <dialog

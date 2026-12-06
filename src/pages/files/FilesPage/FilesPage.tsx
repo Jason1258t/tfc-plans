@@ -6,12 +6,20 @@ import { useNick } from '@/entities/user';
 import { useFiles } from '@/entities/file';
 import { useTasks } from '@/entities/task';
 import { schematicsStore } from '@/entities/schematic';
-import { downloadFile, filesEnabled, formatSize, MAX_FILE_SIZE, removeFile, uploadFile } from '@/entities/file';
+import {
+  downloadFile,
+  filesEnabled,
+  formatSize,
+  MAX_FILE_SIZE,
+  removeFile,
+  uploadFile,
+  type FileMeta,
+} from '@/entities/file';
 import { FILE_KINDS, fileKind, type FileKind } from '../../../lib/fileKinds';
 import { prepareFile, validateFiles } from '../../../lib/uploads';
 import { cx, timeAgo } from '@/shared/lib';
 import type { SavedSchematic } from '@/entities/schematic';
-import { Search, Segmented, Button, ErrorBox } from '@/shared/ui';
+import { Search, Segmented, Button, ErrorBox, confirmDialog } from '@/shared/ui';
 import styles from './FilesPage.module.css';
 
 const KINDS: { id: FileKind | 'all'; label: string }[] = [{ id: 'all', label: 'Все' }, ...FILE_KINDS];
@@ -66,6 +74,16 @@ export function FilesPage() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const askRemove = async (f: FileMeta) => {
+    const ok = await confirmDialog({
+      title: 'Удалить файл?',
+      text: `«${f.name}»`,
+      confirmText: 'Удалить',
+      danger: true,
+    });
+    if (ok) await run(f.id, () => removeFile(f));
   };
 
   const add = async (picked: File[]) => {
@@ -202,7 +220,7 @@ export function FilesPage() {
                   variant="ghost"
                   size="sm"
                   icon
-                  onClick={() => confirm(`Удалить файл «${f.name}»?`) && run(f.id, () => removeFile(f))}
+                  onClick={() => void askRemove(f)}
                   disabled={busyId === f.id || Boolean(schematic)}
                   aria-label={`Удалить ${f.name}`}
                   title={schematic ? 'Исходник схемы — удаляется вместе со схемой в библиотеке' : 'Удалить'}
