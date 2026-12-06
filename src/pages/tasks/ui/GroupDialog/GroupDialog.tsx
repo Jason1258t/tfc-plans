@@ -6,7 +6,7 @@ import { groupsStore } from '@/entities/group';
 import { tasksStore } from '@/entities/task';
 import type { Group } from '@/entities/group';
 import { ItemIcon, ItemPicker } from '@/shared/pack-data';
-import { Button, Input, Label, Modal } from '@/shared/ui';
+import { Button, Input, Label, Modal, confirmDialog } from '@/shared/ui';
 import styles from './GroupDialog.module.css';
 
 interface Props {
@@ -34,7 +34,15 @@ export function GroupDialog({ group, onClose, onDeleted }: Props) {
   const remove = async () => {
     if (!group) return;
     const inGroup = tasks.filter((t) => t.groupId === group.id);
-    if (!confirm(`Удалить группу «${group.name}»? Задачи (${inGroup.length}) останутся без группы.`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Удалить группу?',
+        text: `«${group.name}». Задачи (${inGroup.length}) останутся без группы.`,
+        confirmText: 'Удалить',
+        danger: true,
+      }))
+    )
+      return;
     await Promise.all(inGroup.map((t) => tasksStore.update(t.id, { groupId: null })));
     await groupsStore.remove(group.id);
     onDeleted();

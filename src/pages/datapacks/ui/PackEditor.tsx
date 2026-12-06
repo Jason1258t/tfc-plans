@@ -26,7 +26,7 @@ import { entryRecipeId, kubejsScript, scriptFileName } from '@/lib/kubejsFix';
 import { downloadScript } from '@/lib/kubejsScripts';
 import { cx, timeAgo, uid } from '@/shared/lib';
 import type { Datapack, DatapackEntry, DatapackDeployment } from '@/entities/datapack';
-import { Button } from '@/shared/ui';
+import { Button, confirmDialog } from '@/shared/ui';
 import { download } from '../model/download';
 import styles from '../DatapacksPage/DatapacksPage.module.css';
 
@@ -80,7 +80,15 @@ export function PackEditor({
   };
 
   const remove = async () => {
-    if (!confirm(`Удалить датапак «${pack.name}» со всеми файлами?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Удалить датапак?',
+        text: `«${pack.name}» уйдёт со всеми файлами.`,
+        confirmText: 'Удалить',
+        danger: true,
+      }))
+    )
+      return;
     await datapacksStore.remove(pack.id);
     onDeleted();
   };
@@ -91,7 +99,15 @@ export function PackEditor({
   const saveAsFile = async () => {
     const name = zipName(pack);
     const old = files.filter((f) => f.name === name && !f.taskId);
-    if (old.length && !confirm(`В «Документах» уже есть ${name} — заменить его текущей версией датапака?`)) return;
+    if (
+      old.length &&
+      !(await confirmDialog({
+        title: 'Файл уже есть в «Документах»',
+        text: `${name} заменится текущей версией датапака.`,
+        confirmText: 'Заменить',
+      }))
+    )
+      return;
     setSaving({ busy: true });
     try {
       await uploadFile(new File([buildZip(pack) as BlobPart], name, { type: 'application/zip' }), {

@@ -9,7 +9,7 @@ import { extractResources, geminiEnabled, geminiErrorText } from '@/shared/api';
 import { mergeResources } from '@/lib/resources';
 import { markArtifactDeleted, markTaskDeleted, removeOrphanImages } from '@/lib/planImages';
 import { timeAgo } from '@/shared/lib';
-import { Button, Modal } from '@/shared/ui';
+import { Button, Modal, confirmDialog } from '@/shared/ui';
 import { Attachments, Gallery, useFileIntake } from '@/features/task-files';
 import { TaskFields } from './TaskFields';
 import styles from './TaskDialog/TaskDialog.module.css';
@@ -63,7 +63,15 @@ export function EditTask({
       taskFiles.length && `${taskFiles.length} файл(ов)`,
     ].filter(Boolean);
     const extra = extras.length ? ` вместе с ${extras.join(' и ')}` : '';
-    if (!confirm(`Удалить задачу «${task.title}»${extra}? Это нельзя отменить.`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Удалить задачу?',
+        text: `«${task.title}»${extra}. Это нельзя отменить.`,
+        confirmText: 'Удалить',
+        danger: true,
+      }))
+    )
+      return;
     if (linked.length) {
       await artifactsStore.remove(linked.map((a) => a.id));
       linked.forEach((a) => markArtifactDeleted(a.id));

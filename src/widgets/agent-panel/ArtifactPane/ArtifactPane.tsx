@@ -1,5 +1,5 @@
 import { BookOpen, Columns2, Eye, ImagePlus, Maximize2, Minimize2, Pencil, Trash2, X } from 'lucide-react';
-import { Segmented, Button } from '@/shared/ui';
+import { Segmented, Button, confirmDialog } from '@/shared/ui';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useNick } from '@/entities/user';
 import { useArtifacts } from '@/entities/artifact';
@@ -144,7 +144,15 @@ function Editor({ artifact, variant, onClose, onToggleSize, onOpenTask, onDelete
   const append = (text: string) => change(`${content.trimEnd()}${content.trim() ? '\n\n' : ''}${text.trim()}\n`);
 
   const remove = async () => {
-    if (!confirm(`Удалить план «${artifact.title}»?`)) return;
+    if (
+      !(await confirmDialog({
+        title: 'Удалить план?',
+        text: `«${artifact.title}»`,
+        confirmText: 'Удалить',
+        danger: true,
+      }))
+    )
+      return;
     await artifactsStore.remove(artifact.id);
     markArtifactDeleted(artifact.id);
     // Картинки плана уходят вместе с ним — но только если на них не осталось ссылок в других планах и задачах

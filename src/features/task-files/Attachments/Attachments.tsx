@@ -1,5 +1,5 @@
 import { Download, Paperclip, Trash2, X } from 'lucide-react';
-import { Button, ErrorBox, Progress } from '@/shared/ui';
+import { Button, ErrorBox, Progress, confirmDialog } from '@/shared/ui';
 import { useRef, useState, type ReactNode } from 'react';
 import { formatSize } from '@/entities/file';
 import { dismissUpload, isImage, useUploads } from '@/lib/uploads';
@@ -64,7 +64,15 @@ function AttachmentsView({
     }
   };
 
-  const remove = (f: TaskFile) => confirm(`Удалить файл «${f.name}»?`) && run(f.id, () => source.remove(f));
+  const remove = async (f: TaskFile) => {
+    const ok = await confirmDialog({
+      title: 'Удалить файл?',
+      text: `«${f.name}»`,
+      confirmText: 'Удалить',
+      danger: true,
+    });
+    if (ok) await run(f.id, () => source.remove(f));
+  };
 
   if (!source.enabled) return <div className="faint small">Вложения доступны, когда подключён Firebase.</div>;
 
@@ -129,7 +137,7 @@ function AttachmentsView({
                 size="sm"
                 icon
                 className={styles.dangerGhost}
-                onClick={() => remove(f)}
+                onClick={() => void remove(f)}
                 disabled={busyId === f.id}
                 aria-label={`Удалить ${f.name}`}
                 title="Удалить"

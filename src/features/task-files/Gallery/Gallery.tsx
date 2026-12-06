@@ -1,4 +1,4 @@
-import { toast } from '@/shared/ui';
+import { confirmDialog, toast } from '@/shared/ui';
 import { ChevronLeft, ChevronRight, Download, ImagePlus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -68,7 +68,15 @@ function GalleryView({ taskId, pending, onRemovePending, onAdd, source, hidePick
 
   /** Убрать картинку из сетки — с подтверждением; из просмотра переходим к соседней */
   const remove = async (shot: Shot) => {
-    if (!confirm('Удалить изображение «' + shot.name + '»?')) return;
+    if (
+      !(await confirmDialog({
+        title: 'Удалить изображение?',
+        text: `«${shot.name}»`,
+        confirmText: 'Удалить',
+        danger: true,
+      }))
+    )
+      return;
     const i = shots.findIndex((s) => s.key === shot.key);
     const next = shots[i + 1] ?? shots[i - 1];
     if (shot.key === openKey) setOpenKey(next && next.key !== shot.key ? next.key : null);

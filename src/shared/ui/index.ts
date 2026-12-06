@@ -21,3 +21,4 @@ export { TooltipLayer, tooltipHandlers } from './Tooltip';
 export { contentStyles } from './contentStyles';
 export { tableStyles } from './tableStyles';
 export { toast, ToastLayer } from './Toast';
+export { confirmDialog, ConfirmLayer, type ConfirmOptions } from './Confirm';
