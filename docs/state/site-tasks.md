@@ -25,8 +25,8 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   The v2 reducer updates stable block ids; old transcripts append as before. Lazily loaded Dots Engine
   matrices mark worker connectivity, execution, queue sync, pending requests and live tool/reasoning blocks.
   The transcript header reflects explicit generation/reasoning/tool activity; connectivity is separate. Reduced motion uses a
-  static mark; work indicators stop offline/end/history. An unavailable queue uses a grey blinking dot face,
-  static under reduced motion. Scrolling up pauses following; «К последнему» restores it.
+  static mark; work indicators stop offline/end/history. An unavailable queue uses a static light-grey dot crescent on a barely visible matrix.
+  The blinking face remains available as the reusable `WaitingFace` component. Scrolling up pauses following; «К последнему» restores it.
   Truncation is labelled; the existing raw log request remains available. Confirmed child sessions carry
   agent/model labels and the attempt's tier-selection notice; their completed content has independent replay.
   The API keeps a snapshot-based text view for already-open older clients (without `v=2`).

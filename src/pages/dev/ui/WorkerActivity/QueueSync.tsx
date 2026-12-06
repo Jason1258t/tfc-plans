@@ -36,7 +36,7 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
         <span className={styles.syncState}>
           <DotMatrix
             active
-            pattern={unknown ? 'eyes' : synced ? 'plasma' : 'orbit'}
+            pattern={unknown ? 'moon' : synced ? 'plasma' : 'orbit'}
             lattice={!unknown && synced ? 'circle' : 'square'}
             grid={!unknown && synced ? 13 : 9}
             size={48}
