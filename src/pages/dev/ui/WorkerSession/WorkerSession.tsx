@@ -1,6 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, ErrorBox } from '@/shared/ui';
+import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { DevError, devApi, type SessionInfo } from '../../model/api';
 import { useWorkerSession } from '../../model/useWorkerSession';
 import { WorkerTranscript } from './WorkerTranscript';
@@ -15,7 +16,7 @@ export function WorkerSession({ taskId, attempt }: { taskId: number; attempt?: n
       <WorkerTranscript events={shown?.events ?? []} cut={shown?.cut ?? 0} follow online={online} error={error} />
       <div className={styles.logHead}>
         <Button size="sm" variant="ghost" onClick={requestLog} disabled={!online || log?.state === 'pending'}>
-          <RefreshCw size={14} /> Свежий лог
+          <DotMatrix active={online && !error && log?.state === 'pending'} pattern="scan" size={16} /> Свежий лог
         </Button>
         <span className={styles.muted} role="status" aria-label="Состояние журнала">
           {log?.state === 'pending' ? 'Запрашиваю у воркера…' : 'Последние 256 КиБ журнала по запросу'}
@@ -57,7 +58,7 @@ export function WorkerAttemptReport({ taskId, attempt }: { taskId: number; attem
     <div className={styles.session} aria-label="Отчёт попытки">
       {!result && (
         <p className={styles.muted} role="status">
-          Загружаю отчёт…
+          <DotMatrix active pattern="pulse" size={16} /> Загружаю отчёт…
         </p>
       )}
       {result?.error && <ErrorBox>{result.error}</ErrorBox>}
