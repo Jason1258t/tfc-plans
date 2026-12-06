@@ -25,7 +25,6 @@ export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
   const { current } = snapshot;
   const progress = current?.progress;
   const attempt = current?.attempt;
-  const tools = progress?.lastTools ?? [];
   const tokens = fmtTokens(progress?.tokens);
   const duration = attempt ? fmtDuration(attempt.activeMs) : fmtSince(current?.startedAt);
   return (
@@ -68,16 +67,7 @@ export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
               </p>
               {tokens && <p className={styles.meta}>Токены: {tokens}</p>}
               {progress?.error && <p className={styles.error}>{progress.error}</p>}
-              {progress?.lastText && <p className={styles.lastText}>{progress.lastText}</p>}
-              {!!tools.length && (
-                <ul className={styles.tools} aria-label="Последние действия">
-                  {tools.slice(-3).map((tool, i) => (
-                    <li key={i}>
-                      <time>{fmtDateTime(tool.at)}</time> <b>{tool.name}</b> {tool.title}
-                    </li>
-                  ))}
-                </ul>
-              )}
+
               {progress?.updatedAt && <p className={styles.meta}>Прогресс обновлён {timeAgo(progress.updatedAt)}</p>}
               <WorkerSession
                 key={`${current.queueId}-${attempt?.number}`}
