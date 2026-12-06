@@ -97,8 +97,8 @@ OpenCode и ключ NVIDIA в его базе учётных данных. Оч
 ### Безопасное обновление (`update.sh`)
 
 Для повторяемых обновлений используйте `server/opencode-worker/update.sh` — он делает то же, что ручная
-процедура выше, но безопасно: бэкап кода и SQLite, паузу с сохранением исходного состояния, атомарную замену
-каталога кода, перезапуск только API, bounded ожидание готовности, проверку версии и rollback при сбое.
+процедура выше, но безопасно: бэкап кода и SQLite, паузу с сохранением исходного состояния, замену
+каталога кода на той же файловой системе, перезапуск только API, bounded ожидание готовности, проверку версии и rollback при сбое.
 Агент не получает root: скрипт запускается владельцем установки (`sudo bash update.sh ...`).
 
 ```bash
@@ -123,11 +123,53 @@ sudo bash server/opencode-worker/update.sh --revision <полный SHA комм
 7. проверяет, что `/opt/opencode-worker/REVISION` совпадает с ожидаемым SHA;
 8. возвращает паузу в исходное состояние (снимает, если до обновления не была в паузе);
 9. пишет SHA manifest обновления в `/var/lib/ocworker/control/updates/update-<timestamp>.json`;
-10. при любой ошибке после бэкапа делает rollback: восстанавливает код и SQLite из бэкапа, перезапускает API,
-    возвращает паузу.
+10. при ошибке, явном выходе или SIGTERM/SIGINT возвращает прежний каталог кода, ждёт готовности API
+    и восстанавливает исходную паузу; если откат не удался, сообщает об этом и оставляет очередь в паузе.
 
-Очередь и пауза сохраняются: SQLite бэкапится перед изменениями и восстанавливается при отказе, а пауза
-возвращается в исходное состояние. Живая приёмка требует root и доступа к хосту — см. dev-задачу #527.
+Очередь сохраняется в живой SQLite: обновление кода не меняет схему и при откате не перезаписывает базу,
+чтобы не потерять результаты продолжающейся попытки. Согласованный онлайн-снимок SQLite (`VACUUM INTO`)
+остаётся для ручного восстановления. Блокировка запрещает параллельное обновление того же каталога состояния;
+неизвестное состояние паузы останавливает операцию до замены кода. Нужны Linux Bash 4.4+, `flock`, Node 24 и root.
+
+### Команда `ocw admin update`
+
+Команда запускается владельцем установки вне `ocw.service` (из SSH/терминала), через общий модуль `update.mjs`:
+
+```bash
+ocw admin update --revision <полный SHA коммита в main> [--timeout 60]
+```
+
+- `--revision SHA` — обязателен, полный 40-значный SHA выпуска, уже влитого в `main`.
+- `--timeout СЕК` — bounded ожидание готовности API после рестарта (по умолчанию 60 с).
+- `--json` — вывод полного структурированного результата.
+
+Что делает команда (через общий модуль `update.mjs`, тот же код, что и HTTP-маршрут):
+
+1. проверяет, что ревизия — полный 40-значный SHA;
+2. фиксирует «до»: модель, `modelSource`, `modelTier`, отпечаток ключа NVIDIA, состояние паузы и `ocw.service`;
+3. вызывает `sudo bash update.sh --revision <SHA> --timeout <N>` (требует root/passwordless sudo);
+4. после завершения скрипта проверяет `GET /status` (HTTP 2xx), что `/opt/opencode-worker/REVISION`
+   совпадает с ожидаемым SHA, что пауза восстановлена, что модель и ключ провайдера не изменились,
+   и что `ocw.service` активен;
+5. возвращает понятный результат: «Обновление завершено: ревизия X, API готов, ревизия подтверждена»
+   либо причину ошибки.
+
+### HTTP endpoint `POST /admin/update`
+
+MCP-обёртка с pinned SHA — тот же код обновления через HTTP API:
+
+```http
+POST /admin/update
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "revision": "<полный SHA>", "timeout": 60 }
+```
+
+Возвращает HTTP 200 с телом результата `update()` (включая `ok: false` и причину при неудаче);
+HTTP 400 при неверной ревизии; HTTP 401 без токена; браузерные `Origin`-запросы отклоняются (403).
+
+Живая приёмка обоих способов требует root/passwordless sudo и доступа к хосту — см. dev-задачу #546.
 
 ## Команды
 
@@ -155,6 +197,7 @@ ocw model
 ocw model --check
 ocw pause
 ocw resume
+ocw admin update --revision <SHA> [--timeout 60] [--json]
 ```
 
 `--file -` читает stdin, `--json` выдаёт JSON, `--config` задаёт клиентский файл, `--url` меняет адрес.
@@ -173,7 +216,7 @@ HTTP: `POST /tasks {project,text}`, `GET /tasks?status=pending,blocked,running`,
 `GET /tasks/:id/logs?attempt=1&offset=0&limit=262144&filter=&stream=output`,
 `GET /tasks/:id/diagnose`, `GET /tasks/:id/diff?attempt=`, `POST /tasks/:id/export`, `POST /tasks/:id/restore`,
 `POST /tasks/:id/cancel`, `POST /tasks/:id/retry {resume,force}`, `GET /status`, `GET /resources`,
-`GET /model`, `POST /model/check`, `POST /pause`, `POST /resume`.
+`GET /model`, `POST /model/check`, `POST /pause`, `POST /resume`, `POST /admin/update {revision, timeout?}`.
 Прогресс выполняющейся попытки runner пишет в `progress.json` каталога попытки: sessionId, шаги, токены
 из `step-finish` (вход/выход/кэш), счётчик и последние вызовы инструментов, последний текст. Рядом — `session.jsonl`,
 транскрипт v2 со стабильными id блоков: поток текста и опубликованных рассуждений, вход/вывод/ошибки инструментов,
