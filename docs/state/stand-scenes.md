@@ -33,6 +33,11 @@ kind=client scene=<name>`, `pack_client scene=<name>`). With `--scene` the run n
   for the title screen, then for `SCENE END` (or game exit, or `--timeout` from launch) instead of `--settle`/shots,
   takes `scene-<name>*` in-game shots by itself, and the summary gets «Сцена <name>: проверок OK n, FAIL m» plus every
   non-OK `SCENE` line; `ok` = `SCENE END PASS` and no crash report.
+
+scene.env из scenes[].env stand.json и флаг --env CLI addon-stand пробрасываются через очередь в клиентский процесс сцены (job.env → процесс client-stand.mjs). Они применяются ТОЛЬКО к процессу этой сцены/задания, не к глобальному env воркера, и отдельно от env сборки Gradle (buildJars).
+
+Звуковой lifecycle ≠ прослушивание. На headless-стенде OpenAL с null-backend (ALSOFT_DRIVERS=null) создаёт настоящее устройство и контекст, звуковой движок жив и тикает экземпляры звука, но слышимого аудиовыхода нет. Проверки жизненного цикла звука (создание/тиканье sound instances) возможны; «услышать звук» на headless нельзя.
+
 - **Scene on a saved world**: `addon_stand scene=… worldJob=<successful saved job>` starts in a copy of an accepted
   TFC world — regenerating the RealWorld world from scratch exceeds the run budget, while a saved-world client logs in
   in minutes. Saved-world scene startup allows 900 s after server-side login (still bounded by the overall run
