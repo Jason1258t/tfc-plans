@@ -9,7 +9,7 @@ tfc-addons; the step-by-step story of a change — the dev tracker. Nothing date
 - sources — repo [tfc-addons](https://github.com/Jason1258t/tfc-addons) — the `tools/` submodule here; one folder
   `tools/<name>-mod/` per addon
 - card — `tools/<mod>/addon.json` (id, version, jar, sha256, `side`, `blocks` for the page) — field meanings in
-  [docs/addons.md](../addons.md#поля-addon-json)
+  [docs/addons.md](../addons.md#поля-addonjson)
 - jar — pack-server blob by sha256 (not in git); the current one is copied to `/addons/` on the site
 - version record — Firestore `addonVersions/{mod}@{ver}`: changelog for players, status draft/released/withdrawn,
   `checked` + note, jar {file, sha256, size}; players edit text fields on the «Версии» tab
@@ -42,7 +42,8 @@ addon without the game; flags in parentheses are environment variables its scrip
   device API — [docs/addons.md](../addons.md#блок-устройство-electro-energetics)
 - **`destroy_extras` Destroy Extras** — chemical machines on Destroy: membrane electrolyzer (IE-style multiblock),
   etching bath, metallurgical processor, gas hardware. Checked: `test-server.sh` (`/destroyextratest …`),
-  `test-client.sh`, `stand.json`; flags `PROFILE`, `EE_VERSION`, `VERSION`. The laboratory fluid interface processes
+  `test-client.sh`, `stand.json`; flag `PROFILE` (`EE_VERSION`/`VERSION` come from gradle.properties). The laboratory
+  fluid interface processes
   separate batches of 25–1000 mB at 120 V / 1 A. It identifies etching solution using the bath's Fe(III) criterion,
   keeps the original Destroy composition and volume, and passes unrecognised fluids through unchanged. Input is on
   the player's right and output on the left when facing the front panel; a partial batch starts on right-click or
@@ -56,7 +57,8 @@ addon without the game; flags in parentheses are environment variables its scrip
   and quiet bubbling sound indicate actual electrolysis and stop when it waits or is dismantled. The panel works
   independently of particle settings. Model requirements — the addon's README, «Модели (OBJ)».
 - **`destroy_bridge` Destroy Bridge** — the TFC / EE / Create boundary for Destroy chemistry: process power device,
-  salt-water and HCl adapters, atomic fluid operations. Checked: `test-server.sh`; flags `PROFILE`,
+  salt-water and HCl adapters, atomic fluid operations. Checked: `test-server.sh` (jar names in the script are stale —
+  #600); flags `PROFILE`,
   `RCON_PORT`/`SERVER_PORT`. development dependency of Destroy Extras; the test controller is not in the release jar.
 - **`create_aeronautics_extra` Create Aeronautics Extra** — on-board systems: avionics boards, flight computer, fuel
   system (CDG fuel, pumps, hoses) Checked: `test-server.sh`, `stand.json`; flags `SABLE`, `KEEP`, `MODS`. ships are
@@ -96,9 +98,10 @@ addon without the game; flags in parentheses are environment variables its scrip
   stays unpublished (no sha256).
 - **`debug_tools` Debug Tools** — vein locate / check commands (`vein find`, `vein check`, `ore`) Checked: —. `manual`:
   install by name only; results are logged as `[tfcdebug]` because RCON misses deferred output.
-- **`tp_trace` TP Trace** — teleport diagnostics. Checked: — (`build.sh`) `unlisted`, server side.
+- **`tp_trace` TP Trace** — teleport diagnostics. Checked: —; `build.sh` is stale — its classpath points to the removed
+  `../ee-rectifier-mod` (#600). `unlisted`, server side.
 
-`stress-test-mod` is a test aid for Stress Fix, not a released addon.
+`stress-test-mod` is a client-stand load mod (no `addon.json`), used when Stress Fix was verified; not a released addon.
 
 ### Ports
 
