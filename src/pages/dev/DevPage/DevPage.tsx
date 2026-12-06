@@ -162,13 +162,13 @@ export function DevPage() {
 
   if (!firebaseEnabled)
     return (
-      <main className={styles.page}>
+      <main className={styles.page} data-section={section}>
         <ErrorBox>Задачи разработки доступны только с подключённым Firebase (нужен вход сайта).</ErrorBox>
       </main>
     );
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-section={section}>
       <div className={styles.head}>
         <h1>Разработка</h1>
         <span className={styles.hint}>задачи сайта, MCP, аддонов и сервера · журнал работ агентов</span>
@@ -179,6 +179,7 @@ export function DevPage() {
       </div>
 
       <Segmented
+        className={styles.sections}
         tabs
         label="Подраздел разработки"
         value={section}
