@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
@@ -134,7 +135,6 @@ function redact(text) {
   return text.replace(/(?:nvapi-|gh[pousr]_)[A-Za-z0-9_-]+/g, '[скрыто]');
 }
 function log(text) {
-  fs.writeFileSync(path.join(attempt.dir, 'heartbeat'), String(Date.now()), { mode: 0o600 });
   const value = redact(text);
   if (written + Buffer.byteLength(value) <= config.logMaxBytes) {
     fs.appendFileSync(logFile, value, { mode: 0o600 });
@@ -148,9 +148,21 @@ const SESSION_MAX = 4 * 1024 * 1024;
 let sessionBytes = 0;
 let sessionDropped = 0;
 let sessionHeartbeatAt = 0;
+const heartbeatEvents = new Map();
+function isUsefulProgress(event) {
+  if (['activity', 'session', 'error', 'end'].includes(event.k)) return false;
+  const { t, ...content } = event;
+  const key = event.id ?? event.k;
+  const signature = createHash('sha256').update(JSON.stringify(content)).digest('hex');
+  if (heartbeatEvents.get(key) === signature) return false;
+  heartbeatEvents.delete(key);
+  heartbeatEvents.set(key, signature);
+  while (heartbeatEvents.size > 400) heartbeatEvents.delete(heartbeatEvents.keys().next().value);
+  return true;
+}
 function sessionLine(event) {
   try {
-    if (Date.now() - sessionHeartbeatAt >= 1000) {
+    if (isUsefulProgress(event) && Date.now() - sessionHeartbeatAt >= 1000) {
       sessionHeartbeatAt = Date.now();
       fs.writeFileSync(path.join(attempt.dir, 'heartbeat'), String(sessionHeartbeatAt), { mode: 0o600 });
     }
@@ -422,6 +434,14 @@ Dev-задача уже взята от имени ${config.agentName}; отде
 Для dev tracker используй shell MCP: node ${workflowRepo}/scripts/mcp-call.mjs tfc-plans-dev <tool> '<json>'.
 Git-инструменты этого MCP относятся только к TFC clone ${workflowRepo}. Для другого репозитория выполняй Git по его AGENTS.md
 из его worktree, не сливай его ветку через TFC ship. Доступны npm, git и средства деплоя сайта.
+Если не хватает утилиты, сначала проверь PATH, доступные аналоги и зависимости репозитория.
+По возможности установи её без root в собственный HOME (например, ~/.local/bin, отдельный Python venv)
+из официального источника с закреплённой версией; не запускай скачанные shell-скрипты через curl | sh.
+Не меняй системные пакеты, права, sandbox, службы и общие конфиги ради обхода ограничения.
+Безопасный временный аналог допустим, если сохраняет смысл проверки и правила проекта.
+Если нужна установка администратором или обход оставляет ограничение, создай связанную dev-задачу:
+утилита и версия, зачем нужна, источник/пакет, команды установки и проверки; продолжай независимую работу.
+Не повторяй бесконечно отсутствующую команду и не выдавай обход за полноценную проверку.
 Если для нужного деплоя нет инструмента, доступа или среды, создай dev-задачу (dev_create) с описанием:
 что задеплоить; исходный репозиторий, ветка, полный SHA/артефакт; целевой сервер/сервис/путь;
 точные команды и порядок; чего не хватает; как проверить. Свяжи её с исходной задачей и укажи ссылку в итоговом отчёте.

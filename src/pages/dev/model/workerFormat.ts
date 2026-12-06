@@ -1,3 +1,4 @@
+import type { WorkerSnapshot } from './api';
 import type { WorkerTokens } from './api';
 
 /** Короткие человекочитаемые форматы для снимка воркера (панель очереди и карточка задачи) */
@@ -62,3 +63,22 @@ export const fmtTime = (t?: number | null): string => (t ? new Date(t).toLocaleT
 /** Начало или конец попытки: «3 дек, 21:40» */
 export const fmtDateTime = (t?: number | null): string =>
   t ? new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+
+/** Доступность API и возможность выполнять задачи — независимые состояния. */
+export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean) {
+  if (stale) return { state: 'offline', text: 'Состояние неизвестно — нет свежего снимка' };
+  if (snapshot.resources?.mode === 'critical')
+    return { state: 'critical', text: 'Выполнение заморожено — критическая нехватка памяти' };
+  if (['pressure', 'stand'].includes(snapshot.resources?.mode ?? ''))
+    return { state: 'warning', text: snapshot.current ? 'Работает с ограничением памяти' : 'Ожидает свободную память' };
+  if (snapshot.error) return { state: 'critical', text: 'Ошибка воркера — проверьте подробности' };
+  if (snapshot.paused)
+    return {
+      state: 'paused',
+      text: snapshot.current ? 'Пауза очереди — текущая задача ещё выполняется' : 'Пауза — новые задачи не запускаются',
+    };
+  if (snapshot.modelReady === false) return { state: 'warning', text: 'Ожидает настройки модели' };
+  if (snapshot.resources?.mode !== 'normal') return { state: 'offline', text: 'Состояние ресурсов неизвестно' };
+  if (snapshot.current) return { state: 'running', text: 'Выполняет задачу' };
+  return { state: 'idle', text: snapshot.waiting?.length ? 'Ожидает запуска задачи' : 'Ожидает задач' };
+}
