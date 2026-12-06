@@ -1,0 +1,50 @@
+import { timeAgo } from '@/shared/lib';
+import { Tag } from '@/shared/ui';
+import { DotMatrix } from '@/shared/ui/DotMatrix';
+import { fmtGiB, RESOURCE_MODE } from '../../model/workerFormat';
+import { workerStale } from '../../model/useWorkerSnapshot';
+import type { ActivityProps } from './WorkerActivity';
+import { QueueSync } from './QueueSync';
+import styles from './WorkerActivity.module.css';
+
+interface Props extends ActivityProps {
+  queue: number[] | null;
+}
+
+/** Прежняя карточка состояния воркера, вынесенная из основной колонки. */
+export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
+  const stale = workerStale(snapshot);
+  const { resources } = snapshot;
+  return (
+    <section className={styles.status} aria-label="Состояние воркера">
+      <div className={styles.head}>
+        <span className={styles.online} data-stale={stale}>
+          <DotMatrix active={!stale} pattern="pulse" size={16} />
+        </span>
+        <b>Воркер</b>
+        {snapshot.host && <span>{snapshot.host}</span>}
+        <span className={styles.connection} data-stale={stale}>
+          {stale
+            ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
+            : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
+        </span>
+        {snapshot.paused && <Tag>Пауза — новые задачи не запускаются</Tag>}
+      </div>
+      {snapshot.model && (
+        <p className={styles.meta}>
+          Модель: {snapshot.model}
+          {snapshot.modelReady === false ? ' — ключ недоступен' : snapshot.modelReady ? '' : ' — не проверена'}
+        </p>
+      )}
+      {resources && (
+        <p className={styles.meta}>
+          {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
+          {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
+          {resources.minecraft && ' · идёт Minecraft'}
+        </p>
+      )}
+      {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
+      <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
+    </section>
+  );
+}

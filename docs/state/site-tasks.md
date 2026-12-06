@@ -13,7 +13,10 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 - The worker tab is a dark, locally themed agent workspace in both site themes, with Inter and IBM Plex Mono,
   a local-time dot clock, a live action capsule (Dots Engine Agent status patterns), and coloured connectivity.
   Orbit marks queue synchronisation; circular Plasma reproduces the Focus example for a matching queue.
-- Above the queue, `ui/WorkerActivity` shows worker connectivity, resources and a separate «Текущая задача» card:
+- Worker connectivity, model, resources and queue sync live in a floating card at the top left below the site header
+  in the worker tab; it does not reserve a column or narrow the main content. At widths up to 1000 px the card
+  stays in the page flow above the current task. The card keeps its original typography, spacing and indicators. Its contents scroll within the viewport on desktop, and task
+  dialogs cover it. Above the queue, `ui/WorkerActivity` shows a full-width «Текущая задача» card:
   attempt, elapsed active time, steps, tool calls, tokens, latest message/actions and the live transcript with
   «Свежий лог». Below the queue, «История попыток» lists the latest snapshot's attempts (up to 30), with task
   titles, start/end times, duration, outcomes and the full error supplied by the snapshot. Outcome filters and
