@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/shared/ui';
+import { DotMatrix } from '@/shared/ui/DotMatrix';
 import type { WorkerSnapshot } from '../../model/api';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import styles from './WorkerActivity.module.css';
@@ -17,8 +18,8 @@ interface Props {
  * Синхронизация очереди: сайт хранит редактируемую очередь, воркер — свою (снимок; выполняет он её в том же
  * порядке, по queued_at). Совпали по составу и порядку — зелёный индикатор; разошлись — жёлтый и кнопка с очередью,
  * которая сейчас в воркере. Очередь неизвестна (нет связи — снимок старый; задачи сайта не загружены) — кнопки нет:
- * воркер мог уйти вперёд, а сравнивать не с чем. Точка и текст — один блок: на узкой карточке текст переносится
- * внутри него, точка остаётся у первой строки.
+ * воркер мог уйти вперёд, а сравнивать не с чем. Матрица и текст — один блок: на узкой карточке текст переносится
+ * внутри него, матрица остаётся у первой строки.
  */
 export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
   const [open, setOpen] = useState(false);
@@ -34,7 +35,7 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
     <>
       <div className={styles.sync} data-state={state}>
         <span className={styles.syncState}>
-          <span className={styles.syncDot} aria-hidden="true" />
+          <DotMatrix active={!unknown} pattern={synced ? 'pulse' : 'scan'} size={16} />
           <span className={styles.syncText}>
             {unknown ??
               (synced ? 'Очередь воркера совпадает с очередью сайта' : 'Очередь воркера расходится с очередью сайта')}

@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useNick } from '@/entities/user';
 import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Tag } from '@/shared/ui';
+import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
@@ -98,7 +99,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
       {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
       {!snapshot && !loaded && (
         <p className={styles.hint} role="status">
-          Загружаю состояние воркера…
+          <DotMatrix active pattern="pulse" size={16} /> Загружаю состояние воркера…
         </p>
       )}
       <h2 className={styles.heading}>
@@ -109,6 +110,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         задачу в «Надо».
       </p>
       <p className={styles.notice} role="status">
+        {busy && <DotMatrix active pattern="scan" size={16} />}
         {busy ? 'Сохраняю изменения очереди…' : notice}
       </p>
       {error && <ErrorBox>{error}</ErrorBox>}
