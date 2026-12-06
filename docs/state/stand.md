@@ -123,6 +123,10 @@ For direct `prepare|run|clean` commands, host paths and lifecycle, see
 - The compatibility profile removes only the exact incompatible OptiCore jar when paired with that sodium beta
   (`Opticores-1.0.9 - Neoforge-1.21.1.jar` + `sodium-neoforge-0.8.13-beta.1+mc1.21.1.jar`; mismatched `renderModel`
   signatures, there is no OptiCore mixin switch), with an explicit summary warning. Live pack files are untouched.
+- Headless sound option: `ALSOFT_DRIVERS=null` применяется штатно ко всем клиентским прогонам `client-stand.mjs`.
+  Null-device OpenAL Soft создаёт устройство и контекст без звуковой карты, звуковой движок остаётся живым (тикает
+  экземпляры звука), но слышимого аудиовыхода на headless нет. Нет необходимости в ручном devtest bootstrap
+  `JNA setenv(ALSOFT_DRIVERS=null)` в каждом аддоне.
 
 ### Scenes (addon client checks)
 
