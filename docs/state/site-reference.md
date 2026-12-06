@@ -37,7 +37,13 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   map — quest nodes at their book x/y with dependency lines and item icons (quest icon, first task item, or first
   member of a tag); quest card — subtitle, description, tasks (item/tag chips link to the item catalogue and
   tags), rewards, «Откроется после» and «Открывает» (also across chapters). Search across the whole book (`find=`).
-  URL: `ch=<filename>`, `quest=<id>`. Formatting codes are stripped; custom PNG icons and `{image:…}` are not shown — tracked as #446.
+  URL: `ch=<filename>`, `quest=<id>`. Formatting codes are stripped.
+- Custom PNG icons of quests and chapters (`ftbquests:custom_icon`) and `{image:…}` insertions in descriptions are
+  shown: the pack server copies the resource files from the pack (mod jars incl. jar-in-jar, KubeJS assets, resource
+  packs, Minecraft) into `public/quest-assets/`, and `quests.json` points to them (`iconUrl`, `image.url`).
+  A resource is looked up as FTB Library does it: `.png`/`.jpg` — the file `assets/<ns>/<path>`, anything else — the
+  block atlas sprite `assets/<ns>/textures/<path>.png`. Description pictures keep their width/height and alignment
+  (`align:1` and other unknown values mean centre, as in FTB Library).
 
 ### Geology
 

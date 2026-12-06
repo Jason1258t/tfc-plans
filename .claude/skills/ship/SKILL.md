@@ -1,11 +1,11 @@
 ---
 name: ship
-description: Finish a task in this repo — merge the worktree branch into main, deploy (rules/site/full), push, remove the worktree. Use when work is verified and ready ("пусти в деплой", "готово, выкатывай"), or before any firebase deploy.
+description: Finish a task in this repo — merge the worktree branch into main, deploy (rules/site/full), push, then remove the worktree as a separate step. Use when work is verified and ready ("пусти в деплой", "готово, выкатывай"), or before any firebase deploy.
 ---
 
-# Ship: merge → deploy → push → cleanup
+# Ship: merge → deploy → push; cleanup separately
 
-Git steps are automated by the **tfc-plans-dev** MCP server (git_state, commit, ship, worktree_remove). No deploy needed (docs, agent files, MCP tools, addon sources) → run tfc-plans-dev ship worktree=<short> confirm=true (merge → push → cleanup) and skip to §5. The raw commands below are for the deploy-ordering case.
+Git steps are automated by the **tfc-plans-dev** MCP server (git_state, commit, ship, worktree_remove). No deploy needed (docs, agent files, MCP tools, addon sources) → run tfc-plans-dev ship worktree=<short> confirm=true (merge → push), then perform the separate cleanup in §5. The raw commands below are for the deploy-ordering case.
 
 Main folder: `MAIN=/Users/ivan/vscodeProjects/tfc-taskmanager` (always on `main`). Your work is in
 `.claude/worktrees/<short>` on branch `feat|refactor|fix/<short>`.
@@ -42,17 +42,25 @@ The full safe procedure — skill `deploy` (`.claude/skills/deploy/SKILL.md`): v
 pack server; `firebase deploy --only hosting` stays blocked. `deploy:site` refuses when another deploy is running or the
 site holds a commit you don't have — then update `main` and rerun (skill `deploy` §6).
 
-## 4. Push and clean up
+## 4. Push
 
 ```bash
 git -C $MAIN push
 ```
 
-Then `tfc-plans-dev` `worktree_remove worktree=<short>`: it removes the worktree and the merged branch. Not plain
-`git worktree remove` — git refuses a worktree with the `tools/` submodule («working trees containing submodules cannot
-be moved or removed»), and the tool releases the submodule first (it refuses on uncommitted or unpushed `tools/` work).
+## 5. Remove the worktree (separate step)
 
-## 5. Report (in Russian)
+Ship only merges the branch into `main` and pushes `origin/main`; it does not remove the worktree or its branch.
+
+First move the session out of the worktree to the main checkout with `session.move` (the main repository root). Then
+run `tfc-plans-dev` `worktree_remove worktree=<short>`: it removes the worktree and the merged branch. The tool refuses
+to remove the directory from which its caller is running, so moving the session first is mandatory.
+
+Not plain `git worktree remove` — git refuses a worktree with the `tools/` submodule («working trees containing submodules
+cannot be moved or removed»), and the tool releases the submodule first (it refuses on uncommitted or unpushed `tools/`
+work).
+
+## 6. Report (in Russian)
 
 What changed for players, what was checked and how, what wasn't (in game — never), deploy/push done. No internal
 function names unless needed for an action.

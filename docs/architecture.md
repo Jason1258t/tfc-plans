@@ -77,7 +77,8 @@ The site is a static SPA. All "pack knowledge" is built locally by scripts and d
   with them)
 - **`config/ftbquests/quests/` (snapshot)** — `quests.mjs` (part `quests` of `npm run pack`; SNBT — `@tfc/core/snbt`,
   model — `@tfc/core/ftbQuests`) → `public/quests.json` — groups, chapters, quests (x/y, dependencies, tasks, rewards,
-  Russian texts with English fallback) for «Справочник → Квесты»
+  Russian texts with English fallback) for «Справочник → Квесты»; own PNG icons and `{image:…}` pictures →
+  `public/quest-assets/` (files from the pack: mod jars, KubeJS assets, resource packs, Minecraft)
 - **world save (`<world>/data/`)** — `world.mjs` → Firestore `config/world__{file}` — TFC calendar (month length set by
   command)
 - **server config zip/folder** — `serverconfig.mjs` → Firestore `config/{scope}__{path}`

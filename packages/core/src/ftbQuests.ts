@@ -33,6 +33,21 @@ export interface QuestReward {
   title?: string;
 }
 
+/** Картинка из описания FTB Quests: `{image:…}` */
+export interface QuestImage {
+  /** ResourceLocation ресурса в игре: `namespace:path` */
+  resource: string;
+  width: number;
+  height: number;
+  align: 'left' | 'center' | 'right';
+  fit: boolean;
+  /** путь на сайте после публикации данных сборки */
+  url?: string;
+}
+
+/** Часть описания: обычный текст или вставленная картинка */
+export type QuestDescPart = { kind: 'text'; text: string } | { kind: 'image'; image: QuestImage };
+
 export interface Quest {
   id: string;
   x: number;
@@ -42,8 +57,14 @@ export interface Quest {
   title: string;
   subtitle?: string;
   desc: string[];
+  /** описание с сохранёнными вставками картинок */
+  descRich?: QuestDescPart[][];
   /** предмет-иконка (свой или первого предмета задачи) */
   icon?: string;
+  /** своя иконка FTB Quests: ResourceLocation ресурса в игре */
+  iconResource?: string;
+  /** путь к своей иконке на сайте после публикации данных сборки */
+  iconUrl?: string;
   deps: string[];
   tasks: QuestTask[];
   rewards: QuestReward[];
@@ -61,6 +82,10 @@ export interface QuestChapter {
   title: string;
   subtitle?: string;
   icon?: string;
+  /** своя иконка FTB Quests: ResourceLocation ресурса в игре */
+  iconResource?: string;
+  /** путь к своей иконке на сайте после публикации данных сборки */
+  iconUrl?: string;
   quests: Quest[];
 }
 
@@ -112,6 +137,45 @@ export function plainQuestText(s: string): string {
     .trimEnd();
 }
 
+const imageTag = /\{image:([^{}]*)\}/g;
+
+/** Разбор `{image:resource width:… height:… align:… fit:…}` — как это делает FTB Library */
+function imageOfTag(body: string): QuestImage | null {
+  const [resource, ...props] = body.trim().split(/\s+/);
+  if (!resource) return null;
+  const values = new Map<string, string>();
+  for (const prop of props) {
+    const at = prop.indexOf(':');
+    if (at > 0) values.set(prop.slice(0, at), prop.slice(at + 1));
+  }
+  const width = Number.parseInt(values.get('width') ?? '', 10);
+  const height = Number.parseInt(values.get('height') ?? '', 10);
+  const align = values.get('align');
+  return {
+    resource,
+    width: Number.isFinite(width) && width > 0 ? width : 100,
+    height: Number.isFinite(height) && height > 0 ? height : 100,
+    align: align === 'left' || align === 'right' ? align : 'center',
+    fit: values.get('fit') === 'true',
+  };
+}
+
+/** Описание с вставками картинок: текст и `{image:…}` идут в исходном порядке */
+export function questDescriptionParts(s: string): QuestDescPart[] {
+  const parts: QuestDescPart[] = [];
+  let at = 0;
+  for (const match of s.matchAll(imageTag)) {
+    const text = plainQuestText(s.slice(at, match.index));
+    if (text) parts.push({ kind: 'text', text });
+    const image = imageOfTag(match[1]);
+    if (image) parts.push({ kind: 'image', image });
+    at = (match.index ?? 0) + match[0].length;
+  }
+  const text = plainQuestText(s.slice(at));
+  if (text) parts.push({ kind: 'text', text });
+  return parts;
+}
+
 const obj = (v: unknown): SnbtCompound | null =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as SnbtCompound) : null;
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
@@ -146,11 +210,16 @@ export function stackRefs(v: unknown): { refs: QuestRef[]; filter?: string } {
   return { refs: id ? [{ id, ...(count !== 1 ? { count } : {}) }] : [] };
 }
 
-/** Иконка объекта: предмет или null (свои картинки ftbquests:custom_icon сайт не показывает) */
-function iconOf(v: unknown): string | undefined {
-  const { refs } = stackRefs(v);
-  const id = refs[0]?.id;
-  return id && !id.startsWith('#') && id !== 'ftbquests:custom_icon' ? id : undefined;
+/** Иконка объекта: обычный предмет или своя картинка FTB Quests */
+function iconOf(v: unknown): { item?: string; resource?: string } {
+  const o = obj(v);
+  const id = str(o?.id) ?? '';
+  if (id === 'ftbquests:custom_icon') {
+    const resource = str(obj(o?.components)?.['ftbquests:icon']);
+    return resource ? { resource } : {};
+  }
+  const item = stackRefs(v).refs[0]?.id;
+  return item && !item.startsWith('#') ? { item } : {};
 }
 
 /** Тексты: выбранный язык поверх en_us */
@@ -167,6 +236,11 @@ export function questTexts(lang: Record<string, SnbtValue>, locale: string) {
       const v = get(k);
       const arr = typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
       return arr.map((x) => plainQuestText(x as string));
+    },
+    richLines: (k: string) => {
+      const v = get(k);
+      const arr = typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+      return arr.map((x) => questDescriptionParts(x as string));
     },
   };
 }
@@ -229,7 +303,7 @@ export function chapterOf(raw: SnbtValue, texts: ReturnType<typeof questTexts>):
   const c = obj(raw);
   const id = str(c?.id);
   if (!c || !id) return null;
-  const { text, lines } = texts;
+  const { text, lines, richLines } = texts;
   const quests: Quest[] = [];
   for (const qv of list(c.quests)) {
     const q = obj(qv);
@@ -254,13 +328,16 @@ export function chapterOf(raw: SnbtValue, texts: ReturnType<typeof questTexts>):
       tasks,
       rewards,
     };
+    const descRich = richLines(langKey('quest', qid, 'quest_desc'));
+    if (descRich.some((parts) => parts.some((part) => part.kind === 'image'))) quest.descRich = descRich;
     const size = snbtNum(q.size, 0);
     if (size) quest.size = size;
     if (str(q.shape)) quest.shape = str(q.shape);
     const subtitle = text(langKey('quest', qid, 'quest_subtitle'));
     if (subtitle) quest.subtitle = subtitle;
-    const icon = iconOf(q.icon) ?? firstItem;
-    if (icon) quest.icon = icon;
+    const icon = iconOf(q.icon);
+    if (icon.resource) quest.iconResource = icon.resource;
+    if (icon.item ?? firstItem) quest.icon = icon.item ?? firstItem;
     if (q.optional === true) quest.optional = true;
     if (q.invisible === true) quest.invisible = true;
     if (str(q.dependency_requirement)) quest.depMode = str(q.dependency_requirement);
@@ -277,7 +354,8 @@ export function chapterOf(raw: SnbtValue, texts: ReturnType<typeof questTexts>):
   const subtitle = texts.lines(langKey('chapter', id, 'chapter_subtitle')).join('\n');
   if (subtitle) chapter.subtitle = subtitle;
   const icon = iconOf(c.icon);
-  if (icon) chapter.icon = icon;
+  if (icon.resource) chapter.iconResource = icon.resource;
+  if (icon.item) chapter.icon = icon.item;
   return chapter;
 }
 
