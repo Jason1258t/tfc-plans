@@ -13,6 +13,7 @@
   display: grid;
   gap: 8px;
   min-width: 0;
+  align-items: start;
 }
 .current {
   border-top: 2px solid var(--accent);
@@ -108,7 +109,7 @@
 .workerQueue li {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: start;
   gap: 8px;
 }
 .workerQueuePos {
@@ -120,6 +121,9 @@
 }
 .workerQueueReason {
   color: var(--text-3);
+  margin-left: 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .metrics {
   display: grid;
