@@ -60,6 +60,10 @@ export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
                   <dt>Шаги</dt>
                   <dd>{fmtCount(progress?.steps) ?? '—'}</dd>
                 </div>
+                <div style={{ overflowWrap: 'anywhere' }}>
+                  <dt>Модель</dt>
+                  <dd>{snapshot.model || 'модель не выбрана'}</dd>
+                </div>
               </dl>
               <p className={styles.meta}>
                 Начало: {fmtDateTime(attempt?.startedAt ?? current.startedAt)}
