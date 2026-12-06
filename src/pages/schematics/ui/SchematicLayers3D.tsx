@@ -20,7 +20,6 @@ export function SchematicLayers3D({ schematic, replace, maxY, textured, selected
   return (
     <>
       <SchematicView3D
-        className={styles.view3D}
         schematic={schematic}
         replace={replace}
         maxY={maxY}

@@ -3,6 +3,10 @@
   margin: 0 auto;
 }
 
+.intro {
+  min-width: 0;
+}
+
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
