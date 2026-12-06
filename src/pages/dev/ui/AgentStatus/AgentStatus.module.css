@@ -2,6 +2,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  width: max-content;
   max-width: 100%;
   min-width: 0;
   padding: 8px 14px 8px 10px;
@@ -11,10 +12,15 @@
   color: var(--accent);
   font-size: 13px;
   line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
 }
 .pill > span:last-child {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pill[data-kind='tool'] {
   color: var(--agent-tool, var(--accent));
