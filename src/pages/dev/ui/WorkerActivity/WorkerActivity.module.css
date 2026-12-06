@@ -69,58 +69,23 @@
 }
 .syncState {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
-}
-.syncDot {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--success);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--success) 18%, transparent),
-    0 0 10px 2px color-mix(in srgb, var(--success) 55%, transparent);
-  animation: sync-pulse 2.4s ease-in-out infinite;
+  color: var(--success);
 }
 .syncText {
   min-width: 0;
   font-size: 12px;
   color: var(--success);
 }
-.sync[data-state='outdated'] .syncDot {
-  background: var(--imp-2);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--imp-2) 18%, transparent),
-    0 0 10px 2px color-mix(in srgb, var(--imp-2) 55%, transparent);
-}
+.sync[data-state='outdated'] .syncState,
 .sync[data-state='outdated'] .syncText {
   color: var(--imp-2);
 }
-.sync[data-state='unknown'] .syncDot {
-  background: var(--border-strong);
-  box-shadow: none;
-  animation: none;
-}
+.sync[data-state='unknown'] .syncState,
 .sync[data-state='unknown'] .syncText {
   color: var(--text-3);
-}
-@keyframes sync-pulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.65;
-    transform: scale(0.82);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .syncDot {
-    animation: none;
-  }
 }
 .workerQueue {
   display: grid;
@@ -259,4 +224,11 @@
     margin-left: 0;
     flex-basis: 100%;
   }
+}
+
+.running {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
 }

@@ -19,8 +19,9 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   Session logs live on this panel, outside the task dialog. `WorkerTranscript` renders both live and saved
   sessions as an OpenCode terminal pane: IBM Plex Mono with Latin/Cyrillic, themed semantic colours, Markdown
   assistant text, collapsible published reasoning and tools with input/output/error, steps and timestamps.
-  The v2 reducer updates stable block ids; old transcripts append as before. A single lazily loaded Dots Engine
-  matrix reflects explicit generation/reasoning/tool activity; connectivity is separate. Reduced motion uses a
+  The v2 reducer updates stable block ids; old transcripts append as before. Lazily loaded Dots Engine
+  matrices mark worker connectivity, execution, queue sync, pending requests and live tool/reasoning blocks.
+  The transcript header reflects explicit generation/reasoning/tool activity; connectivity is separate. Reduced motion uses a
   static mark, offline/end/history never animate. Scrolling up pauses following; «К последнему» restores it.
   Truncation is labelled; the existing raw log request remains available. Confirmed child sessions carry
   agent/model labels and the attempt's tier-selection notice; their completed content has independent replay.

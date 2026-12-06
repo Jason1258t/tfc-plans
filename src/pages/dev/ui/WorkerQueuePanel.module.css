@@ -196,3 +196,10 @@
     width: 18px;
   }
 }
+
+.hint[role='status'],
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

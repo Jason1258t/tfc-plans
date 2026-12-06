@@ -1,6 +1,6 @@
-import { Bot } from 'lucide-react';
 import { timeAgo } from '@/shared/lib';
 import { Tag } from '@/shared/ui';
+import { DotMatrix } from '@/shared/ui/DotMatrix';
 import type { WorkerSnapshot } from '../../model/api';
 import {
   fmtCount,
@@ -40,7 +40,7 @@ export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
     <div className={styles.activity}>
       <section className={styles.status} aria-label="Состояние воркера">
         <div className={styles.head}>
-          <Bot size={18} />
+          <DotMatrix active={!stale} pattern="pulse" size={16} />
           <b>Воркер</b>
           {snapshot.host && <span>{snapshot.host}</span>}
           <span className={styles.connection} data-stale={stale}>
@@ -69,7 +69,12 @@ export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
       <section className={styles.current} aria-label="Текущая задача воркера" data-stale={stale}>
         <div className={styles.head}>
           <h2>Текущая задача</h2>
-          {current && <Tag>{stale ? 'Последний снимок' : 'Выполняется'}</Tag>}
+          {current && (
+            <span className={styles.running}>
+              <DotMatrix active={!stale} pattern="orbit" size={16} />
+              <Tag>{stale ? 'Последний снимок' : 'Выполняется'}</Tag>
+            </span>
+          )}
         </div>
         {current ? (
           <>

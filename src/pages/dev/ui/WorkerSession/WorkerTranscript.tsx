@@ -1,4 +1,4 @@
-import { ArrowDown, Check, CircleAlert, TerminalSquare, Wrench } from 'lucide-react';
+import { ArrowDown, Check, CircleAlert, TerminalSquare } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -92,7 +92,7 @@ export function WorkerTranscript({
           .filter((event) => event.k !== 'activity')
           .map((event, index) => (
             <li key={event.id ?? index} className={styles.row} data-kind={event.k} data-status={event.status}>
-              <TranscriptBlock event={event} />
+              <TranscriptBlock event={event} animate={Boolean(follow && connected && !end)} />
               {event.truncated && (
                 <p className={styles.notice}>Вывод сокращён по размеру. Подробности — в журнале попытки.</p>
               )}
@@ -110,7 +110,7 @@ export function WorkerTranscript({
   );
 }
 
-function TranscriptBlock({ event: e }: { event: SessionEvent }) {
+function TranscriptBlock({ event: e, animate }: { event: SessionEvent; animate: boolean }) {
   const time = <time className={styles.time}>{fmtTime(e.t)}</time>;
   if (e.k === 'session')
     return (
@@ -130,7 +130,7 @@ function TranscriptBlock({ event: e }: { event: SessionEvent }) {
     return (
       <details className={styles.tool}>
         <summary>
-          <Wrench size={14} />
+          <DotMatrix active={animate && e.status === 'running'} pattern="scan" size={16} />
           <b>{e.name ?? 'Инструмент'}</b>
           {e.parentID && e.agent && <span className={styles.source}>{e.agent}</span>}
           <span className={styles.toolTitle}>{e.title}</span>
@@ -164,7 +164,8 @@ function TranscriptBlock({ event: e }: { event: SessionEvent }) {
     return (
       <details className={styles.reasoning}>
         <summary>
-          Рассуждения <span>{e.status === 'running' ? '…' : ''}</span>
+          <DotMatrix active={animate && e.status === 'running'} pattern="pulse" size={16} />
+          Рассуждения
           {time}
         </summary>
         <pre>{e.text}</pre>
