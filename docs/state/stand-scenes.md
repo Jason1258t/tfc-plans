@@ -85,8 +85,11 @@ building, checking, freezing, submitting and judging an addon check in the full 
   their `evidence/<step>/world` folders make it a few MB, the limit is 50 MB).
 
 `tools/<mod>/stand.json` (optional, per addon; without it a scene still runs with defaults): `"scenes": { "<name>":
-{ note, timeout, env, classes, shots, expectFail, failOn } }` and `"chains": { "<name>": { note, env, classes, steps }
-}`.
+{ note, timeout, env, classes, shots, expectFail, failOn, profiles } }` and `"chains": { "<name>": { note, env, classes, steps } }`.
+`profiles` — array of `{ id, nominal, voltage: { min, max } }` (board parameters instead of numbers in scene code):
+the scene is submitted as one queue job per profile with `STAND_BOARD_NOMINAL`, `STAND_BOARD_VOLT_MIN`,
+`STAND_BOARD_VOLT_MAX` in its env (one build and freeze for all); the result waits for every job and judges per
+profile (`verdict.json` `profiles[]`, evidence per profile).
 
 ### Chains: server save → restart → client
 
