@@ -50,6 +50,21 @@ HTTP слушает только `127.0.0.1:8790`; можно настроить
 `/home/master/.config/ocw/client.json`; удалённый клиент — свой файл с url/token (0600) или `OCW_URL`/`OCW_TOKEN`.
 Для доступа с компьютера по умолчанию нужен SSH tunnel `ssh -L 8790:127.0.0.1:8790 master@test1a`.
 
+## Доступ к GitHub
+
+Агент пушит своим deploy key из `agent/.ssh/`: runner передаёт `GIT_SSH_COMMAND="ssh -F <agentHome>/.ssh/config …"`.
+`-F` отключает чтение системного `/etc/ssh/ssh_config`, а он в песочнице агента (`PrivateUsers=yes`) отвергается по
+владельцу. Поэтому **ручная** проверка `ssh -T git@github.com` внутри песочницы падает с
+`Bad owner or permissions on /etc/ssh/ssh_config.d/…` — это не отсутствие доступа. Проверять нужно так же, как git:
+
+```bash
+ssh -F "$HOME/.ssh/config" -o BatchMode=yes -T git@github.com   # «Hi <repo>!», а не Bad owner
+git -C /var/lib/ocworker/projects/tfc-plans push --dry-run origin main
+```
+
+Сбой сдачи «main отвергнут (non-fast-forward)» — не про доступ: пока шли проверки, кто-то слил в `origin/main`;
+`ship` в этом случае возвращает локальный `main` к прежнему состоянию, и сдачу повторяют поверх свежего `main`.
+
 ## Обновление
 
 На `test1a` обновление выполняется тем же установщиком из временного клона, закреплённого на нужном коммите.
