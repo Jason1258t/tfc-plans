@@ -260,8 +260,8 @@ Step declarations, jar selection, world artifacts and per-step acceptance:
 ## Standalone package `@tfc/minecraft-stand`
 
 The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand);
-`@tfc/scripts` pins the public 0.12.1 archive by npm integrity. Register distributions explicitly; contracts and
-installation are in its own docs.
+`@tfc/scripts` pins the public release archive by npm integrity — which release, see `scripts/package.json`.
+Register distributions explicitly; contracts and installation are in its own docs.
 
 The installed SDK identity, service, queue and frontend profile paths are listed in
 [SDK profile and installed paths](../stand-operations.md#sdk-profile-and-installed-paths).
