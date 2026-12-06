@@ -35,10 +35,10 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
       <div className={styles.sync} data-state={state}>
         <span className={styles.syncState}>
           <DotMatrix
-            active={!unknown}
-            pattern={synced ? 'plasma' : 'orbit'}
-            lattice={synced ? 'circle' : 'square'}
-            grid={synced ? 13 : 9}
+            active
+            pattern={unknown ? 'eyes' : synced ? 'plasma' : 'orbit'}
+            lattice={!unknown && synced ? 'circle' : 'square'}
+            grid={!unknown && synced ? 13 : 9}
             size={48}
           />
           <span className={styles.syncText}>
