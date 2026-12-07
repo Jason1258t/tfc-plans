@@ -36,11 +36,22 @@
   min-width: 0;
 }
 .section {
+  position: relative;
+  overflow: hidden;
   flex: 1 1 0;
   min-width: 2px;
   border-radius: 3px;
   background: var(--surface-3);
   transition: background 200ms ease;
+}
+/* Оценка исполнителя по текущей секции: заполняем часть полосы, остальное остаётся фоном */
+.fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  opacity: 0.75;
 }
 .section[data-state='done'] {
   background: var(--accent);

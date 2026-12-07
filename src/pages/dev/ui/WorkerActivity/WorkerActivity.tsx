@@ -1,7 +1,7 @@
 import { timeAgo } from '@/shared/lib';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
-import type { WorkerSnapshot } from '../../model/api';
-import { fmtCount, fmtDateTime, fmtDuration, fmtSince, fmtTokens } from '../../model/workerFormat';
+import type { WorkerPlanItem, WorkerSnapshot } from '../../model/api';
+import { fmtCount, fmtDateTime, fmtDuration, fmtSince } from '../../model/workerFormat';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import { WorkerSession } from '../WorkerSession';
 import { WorkerProgressBar } from '../WorkerProgressBar';
@@ -19,15 +19,16 @@ export interface ActivityProps {
 interface Props extends ActivityProps {
   /** devId задач сайта в статусе queued — в порядке выполнения; null — задачи ещё не загружены */
   queue: number[] | null;
+  /** План текущей задачи крупными подзадачами: чек-лист dev-задачи, иначе копия из снимка воркера */
+  plan: WorkerPlanItem[] | null;
 }
 
 /** Состояние воркера и отдельная карточка задачи с последними действиями и живым журналом. */
-export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
+export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) {
   const stale = workerStale(snapshot);
   const { current } = snapshot;
   const progress = current?.progress;
   const attempt = current?.attempt;
-  const tokens = fmtTokens(progress?.tokens);
   const duration = attempt ? fmtDuration(attempt.activeMs) : fmtSince(current?.startedAt);
   return (
     <>
@@ -62,18 +63,18 @@ export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
                   <dt>Шаги</dt>
                   <dd>{fmtCount(progress?.steps) ?? '—'}</dd>
                 </div>
-                <div style={{ overflowWrap: 'anywhere' }}>
-                  <dt>Модель</dt>
-                  <dd>{snapshot.model || 'модель не выбрана'}</dd>
-                </div>
               </dl>
-              <WorkerProgressBar progress={progress ?? null} />
+              <WorkerProgressBar progress={progress ?? null} plan={plan} />
               <p className={styles.meta}>
                 Начало: {fmtDateTime(attempt?.startedAt ?? current.startedAt)}
                 {attempt?.branch && ` · ветка ${attempt.branch}`}
               </p>
-              {tokens && <p className={styles.meta}>Токены: {tokens}</p>}
-              <WorkerTokenUsage tokens={progress?.tokens ?? null} contextLimit={progress?.contextLimit ?? null} />
+              <WorkerTokenUsage
+                tokens={progress?.tokens ?? null}
+                contextTokens={progress?.contextTokens}
+                tokenUsageScope={progress?.tokenUsageScope}
+                contextLimit={progress?.contextLimit ?? null}
+              />
               {progress?.error && <p className={styles.error}>{progress.error}</p>}
 
               {progress?.updatedAt && <p className={styles.meta}>Прогресс обновлён {timeAgo(progress.updatedAt)}</p>}

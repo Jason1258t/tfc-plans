@@ -49,6 +49,23 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
     setDrop(null);
   };
   const title = useTitles(tasks ?? []);
+  // План текущей задачи — чек-лист из трекера (он обновляется опросом списка), иначе копия из снимка воркера.
+  const plan = (() => {
+    const devId = snapshot?.current?.devId;
+    const task = devId ? tasks?.find((t) => t.id === devId) : null;
+    const published = snapshot?.current?.progress?.plan ?? [];
+    if (task?.checklist.length) {
+      // Отметки берём из трекера, оценку заполнения — из снимка воркера, если исполнитель её прислал.
+      const byNum = new Map(published.filter((item) => item.num !== undefined).map((item) => [item.num, item]));
+      return task.checklist.map(({ num, text, done }, index) => ({
+        num,
+        text,
+        done,
+        percent: (num !== undefined ? byNum.get(num) : published[index])?.percent,
+      }));
+    }
+    return published.length ? published : null;
+  })();
 
   const queue = useMemo(
     () =>
@@ -99,6 +116,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         <WorkerActivity
           snapshot={snapshot}
           queue={tasks ? queue.map((t) => t.id) : null}
+          plan={plan}
           title={title}
           onOpen={onOpen}
         />

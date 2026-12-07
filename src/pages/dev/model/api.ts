@@ -155,18 +155,33 @@ export interface WorkerTokens {
   cacheRead?: number;
   cacheWrite?: number;
 }
+/** Крупная подзадача плана: пункт чек-листа dev-задачи, по которому воркер публикует прогресс. */
+export interface WorkerPlanItem {
+  /** Номер пункта в чек-листе; нет у плана старого формата */
+  num?: number;
+  text: string;
+  done?: boolean;
+  /** 0…100 — заполнение секции, если исполнитель прислал оценку; иначе секция показывает shim */
+  percent?: number;
+}
 export interface WorkerProgress {
   state?: string;
   sessionId?: string | null;
   startedAt?: number;
   updatedAt?: number;
   steps?: number;
+  /** Накопленный расход дерева сессии при tokenUsageScope=session; старые воркеры присылали последний шаг. */
   tokens?: WorkerTokens | null;
+  tokenUsageScope?: 'session';
+  /** Токены последнего запроса основной сессии, отдельно от накопленного расхода. */
+  contextTokens?: WorkerTokens | null;
   /** Лимит контекста текущей модели (из данных opencode); воркер может не присылать */
   contextLimit?: number | null;
   toolCalls?: number;
   lastTools?: { name?: string; title?: string; at?: number }[];
   lastText?: string;
+  /** План попытки крупными подзадачами (копия чек-листа dev-задачи на момент публикации) */
+  plan?: WorkerPlanItem[];
   error?: string;
 }
 interface WorkerEntry {
