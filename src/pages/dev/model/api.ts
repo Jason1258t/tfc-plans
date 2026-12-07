@@ -240,6 +240,8 @@ export interface WorkerSnapshot {
   history?: WorkerHistoryEntry[];
   /** Все модели в подписке воркера с признаком доступности (опционально) */
   models?: WorkerModel[];
+  /** Активная версия воркера (REVISION/снимок); null — версия неизвестна */
+  version?: string | null;
   updatedAt?: number;
   publishedAt: number;
   publishedBy?: string;
@@ -387,6 +389,16 @@ export const devApi = {
   reorderQueue: (ids: number[], by: string) => call<{ tasks: DevTask[] }>('POST', 'queue', { ids, by }),
   /** Живой снимок воркера; null — воркер ещё не публиковал состояние */
   workerSnapshot: () => call<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => r.worker),
+  /**
+   * Поставить воркер на паузу: новые задачи не берутся, текущая доигрывает.
+   * Ответ — тело worker.status() воркера (снимок состояния после паузы).
+   */
+  workerPause: () => call<{ worker: WorkerSnapshot | null }>('POST', 'worker/pause'),
+  /**
+   * Возобновить воркер после паузы: снова берёт задачи из очереди.
+   * Ответ — тело worker.status() воркера (снимок состояния после возобновления).
+   */
+  workerResume: () => call<{ worker: WorkerSnapshot | null }>('POST', 'worker/resume'),
   /** Завершённые сессии воркера по задаче — итоги попыток на сервере сборки, свежие сверху */
   sessions: (id: number) => call<{ sessions: SessionMeta[] }>('GET', `sessions/${id}`).then((r) => r.sessions),
   session: (id: number, attempt: string) =>
@@ -407,3 +419,6 @@ export const devApi = {
   unlink: (from: string, to: string, kind: DevLink['kind']) =>
     call('DELETE', `links?${new URLSearchParams({ from, to, kind })}`),
 };
+
+/** Результат паузы/возобновления воркера: тело worker.status() — снимок состояния воркера */
+export type WorkerControlResult = Awaited<ReturnType<typeof devApi.workerPause>>;
