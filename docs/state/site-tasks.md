@@ -27,7 +27,10 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   The workspace heading and idle card are compact; tabs and outcome filters scroll within their own area on small screens.
   Above the queue, `ui/WorkerActivity` shows a full-width «Текущая задача» card:
   attempt, elapsed active time, steps, tool calls, tokens, «Прогресс работы» and the live transcript with
-  «Свежий лог». Progress sections are the large subtasks from the task checklist (`ui/WorkerProgressBar`):
+  «Свежий лог». Token statistics with `tokenUsageScope=session` accumulate the main session and its executors,
+  including resumed history; context occupancy uses only the main session's latest request and includes cache reads/writes.
+  Older worker snapshots are labelled «Токены последнего шага» instead of claiming session totals.
+  Progress sections are the large subtasks from the task checklist (`ui/WorkerProgressBar`):
   completed items are filled, the first open one is the current shim (or a partial fill when an executor reports
   a percent), the rest stay empty; a failed attempt marks only the current item. Without a plan the bar keeps one
   shim section instead of a section per model step — the step count is in «Шаги». Below the queue, «История попыток» lists the latest snapshot's attempts (up to 30), with task

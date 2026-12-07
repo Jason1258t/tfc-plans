@@ -1,7 +1,7 @@
 import { timeAgo } from '@/shared/lib';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import type { WorkerPlanItem, WorkerSnapshot } from '../../model/api';
-import { fmtCount, fmtDateTime, fmtDuration, fmtSince, fmtTokens } from '../../model/workerFormat';
+import { fmtCount, fmtDateTime, fmtDuration, fmtSince } from '../../model/workerFormat';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import { WorkerSession } from '../WorkerSession';
 import { WorkerProgressBar } from '../WorkerProgressBar';
@@ -29,7 +29,6 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
   const { current } = snapshot;
   const progress = current?.progress;
   const attempt = current?.attempt;
-  const tokens = fmtTokens(progress?.tokens);
   const duration = attempt ? fmtDuration(attempt.activeMs) : fmtSince(current?.startedAt);
   return (
     <>
@@ -70,8 +69,12 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
                 Начало: {fmtDateTime(attempt?.startedAt ?? current.startedAt)}
                 {attempt?.branch && ` · ветка ${attempt.branch}`}
               </p>
-              {tokens && <p className={styles.meta}>Токены: {tokens}</p>}
-              <WorkerTokenUsage tokens={progress?.tokens ?? null} contextLimit={progress?.contextLimit ?? null} />
+              <WorkerTokenUsage
+                tokens={progress?.tokens ?? null}
+                contextTokens={progress?.contextTokens}
+                tokenUsageScope={progress?.tokenUsageScope}
+                contextLimit={progress?.contextLimit ?? null}
+              />
               {progress?.error && <p className={styles.error}>{progress.error}</p>}
 
               {progress?.updatedAt && <p className={styles.meta}>Прогресс обновлён {timeAgo(progress.updatedAt)}</p>}
