@@ -1,10 +1,15 @@
+import { useState } from 'react';
+import { Pause, Play, Settings } from 'lucide-react';
 import { timeAgo } from '@/shared/lib';
+import { Button, ErrorBox, Modal } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
+import { devApi } from '../../model/api';
 import { fmtGiB, RESOURCE_MODE, workerExecutionStatus } from '../../model/workerFormat';
 import { useWorkerCardDrag } from '../../model/useWorkerCardDrag';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import type { ActivityProps } from './WorkerActivity';
 import { QueueSync } from './QueueSync';
+import { WorkerSettings } from './WorkerSettings';
 import styles from './WorkerActivity.module.css';
 
 interface Props extends ActivityProps {
@@ -14,9 +19,25 @@ interface Props extends ActivityProps {
 /** Прежняя карточка состояния воркера, вынесенная из основной колонки. */
 export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
   const { cardRef, handle } = useWorkerCardDrag();
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const stale = workerStale(snapshot);
   const { resources } = snapshot;
   const execution = workerExecutionStatus(snapshot, stale);
+  const runControl = async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await action();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Не удалось изменить паузу воркера');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const onPause = () => void runControl(() => devApi.workerPause());
+  const onResume = () => void runControl(() => devApi.workerResume());
   return (
     <section ref={cardRef} className={styles.status} aria-label="Состояние воркера">
       <div className={styles.head} {...handle}>
@@ -29,6 +50,36 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         </span>
         <b>Воркер</b>
         {snapshot.host && <span>{snapshot.host}</span>}
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          aria-pressed={snapshot.paused === true}
+          onClick={snapshot.paused ? onResume : onPause}
+          onPointerDown={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          {snapshot.paused ? (
+            <>
+              <Play size={14} /> Возобновить
+            </>
+          ) : (
+            <>
+              <Pause size={14} /> Поставить на паузу
+            </>
+          )}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon
+          aria-label="Настройки воркера"
+          onClick={() => setSettingsOpen(true)}
+          onPointerDown={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          <Settings size={14} />
+        </Button>
         <span className={styles.connection} data-stale={stale}>
           {stale
             ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
@@ -38,6 +89,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
       <p className={styles.execution} data-state={execution.state} role="status">
         {execution.text}
       </p>
+      {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
       {snapshot.model && (
         <p className={styles.meta}>
           Модель: {snapshot.model}
@@ -55,7 +107,21 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         </p>
       )}
       {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
+      {actionError && <ErrorBox>{actionError}</ErrorBox>}
       <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
+      {settingsOpen && (
+        <Modal
+          title="Настройки воркера"
+          onClose={() => setSettingsOpen(false)}
+          footer={
+            <Button variant="ghost" onClick={() => setSettingsOpen(false)}>
+              Закрыть
+            </Button>
+          }
+        >
+          <WorkerSettings snapshot={snapshot} onClose={() => setSettingsOpen(false)} />
+        </Modal>
+      )}
     </section>
   );
 }
