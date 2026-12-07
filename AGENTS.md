@@ -67,8 +67,9 @@ feat/<short> main`; prefixes `feat/`, `refactor/`, `fix/` + latin kebab-case), a
   feature. **Delegation:** a role with a subagent (`agents/`) → the subagent; a broad read-only search → the harness's
   read-only subagent. A session drifting into several unrelated features — finish it and start a new one instead of
   growing the context.
-- **Repeatable work is a skill/MCP candidate**: did it by hand and will do again — log a dev task saying what the tool
-  should do.
+- **Repeatable work → a skill**: did it by hand and will do again — after a profile task, if the work is reproducible
+  and repeatable, a skill is created for it (`.claude/skills/`), or a dev task is logged to create one. See skill
+  `dev-session`.
 
 ## Documentation
 

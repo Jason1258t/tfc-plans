@@ -35,12 +35,14 @@ main`, then `git submodule update --init tools` — `worktree_add` fills the sub
   what was done, when and how it was verified; never add that to a doc. `npm run agent:docs` — size of the agent files
   against their budgets; one is over — a separate optimization task.
 
-### Checklist items
+### After a profile task — create a skill if the work repeats
 
-Items have stable numbers (`#175.3`), shown by `dev_get`. Change them with `dev_check id done=[2,3]` (also `undone`,
-`add`, `remove`, `edit`, `move`) — no `baseRev`, nothing else in the task changes. Mark an item right after its milestone
-is verified; a journal note alone marks nothing. Items are created with `dev_create checklist=…` or `dev_check add=…`;
-`dev_update` no longer takes them. Closed tasks with the old format are read-only until reopened.
+When a profile task is done and the work is **reproducible and repeatable** (you did it by hand and will do it again),
+create a skill for it in `.claude/skills/<name>/SKILL.md`, or log a dev task to create one. One skill per repeatable
+procedure; agent docs grow by improving skills, never by adding paragraphs. This is AGENTS.md «Repeatable work → a
+skill».
+
+### Checklist items
 
 ### Reading and small edits
 
