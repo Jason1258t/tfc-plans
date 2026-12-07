@@ -28,6 +28,32 @@ reached with `OCW_URL`/`OCW_TOKEN` or `~/.config/ocw/client.json`. When the work
 another host), `worker_diagnose` and `worker_control show` fall back to the snapshot the worker published on the
 build server — fewer details, but honest; the other actions fail with the reason.
 
+## MCP `tfc-plans-ocw` — удалённый доступ к данным воркера (dev #517)
+
+Third stdio MCP server, `scripts/mcp-ocw/server.mjs`, registered as `tfc-plans-ocw`. It gives the agent's computer
+remote access to the autonomous OpenCode Worker data **without SSH and without publishing the worker loopback API
+(127.0.0.1:8790) to the internet**: it reuses the existing worker API (OCW_URL/OCW_TOKEN or
+~/.config/ocw/client.json) for live answers and the authorized build server (TFC_PACK_URL/TFC_PACK_TOKEN) for the
+saved result (tracker, sessions, attachments) and the worker's published snapshot (GET /dev/worker). Live answer /
+saved result / shortened snapshot are distinguished in every response.
+
+Tools: `ocw_state` (worker state: link freshness, current task/attempt, progress, pause, resources, model), `ocw_queue`
+(tracker queue in execution order `order=queue` with position/project/devId/queueId, plus live current/waiting and the
+snapshot with mismatches), `ocw_find` (search worker records and attempt history by dev task number and/or project,
+filters and pagination), `ocw_diagnose` (full attempt diagnostics: outcome, reason, stage, network error, duration,
+last useful step, active command, loop detection, recovery/cleanup, worktrees, linked dev task), `ocw_errors`
+(unsuccessful/blocked runs with filters and pagination), `ocw_logs` (attempt log with byte cursor offset/next/size/complete
+for streams output|journal|tools|system), `ocw_sessions` (saved session transcripts per dev task from the build server),
+`ocw_live` (live worker→build-server channel via SSE one-shot read: latest messages/actions/progress, status
+ok/timeout/worker_offline/no_task/server_error, no endless subscription), `ocw_diff` (attempt change summary and related
+worktrees), `ocw_export` (attempt artifacts tar.gz: attempt number, size, restore-archive presence; delivered to the
+agent as a dev-task attachment fetchable with `dev_file_get` or a local cache file — the worker path itself is not a
+delivery), `ocw_control` (show/cancel/retry/retry-resume/restore/export with state checks, `force` for loops, signed by
+the agent). Tool descriptions are in English, output in Russian; tokens/secrets are masked.
+
+Mutating actions (`ocw_control` cancel/retry/retry-resume/restore/export, `ocw_export`) go only through the live worker
+API — without it they are refused; `show` and the read tools also work from the published snapshot.
+
 The session workflow (task → worktree → commit → ship) — skill `dev-session` (`.claude/skills/dev-session/SKILL.md`);
 finish/deploy — skill `ship`.
 
