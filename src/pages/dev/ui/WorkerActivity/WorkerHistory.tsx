@@ -1,13 +1,13 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Segmented } from '@/shared/ui';
-import { fmtDateTime, fmtDuration, fmtOutcome } from '../../model/workerFormat';
+import { fmtDateTime, fmtOutcome } from '../../model/workerFormat';
 import { WorkerAttemptReport } from '../WorkerSession';
 import type { ActivityProps } from './WorkerActivity';
 import styles from './WorkerActivity.module.css';
 
 /** Каждая строка — отдельная попытка; отчёт читается лениво и строго по ключу этой попытки. */
-export function WorkerHistory({ snapshot, title, onOpen }: ActivityProps) {
+export function WorkerHistory({ snapshot, title }: ActivityProps) {
   const [filter, setFilter] = useState('all');
   const [all, setAll] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -45,23 +45,18 @@ export function WorkerHistory({ snapshot, title, onOpen }: ActivityProps) {
         {shown.map((h) => {
           const key = `${h.queueId}#${h.number}`;
           const open = expanded === key;
-          const duration = h.finishedAt ? fmtDuration(h.finishedAt - h.startedAt) : null;
           return (
             <li key={key} className={styles.entry} data-outcome={h.outcome}>
               <div className={styles.head}>
                 <span className={styles.outcome} data-outcome={h.outcome}>
                   {fmtOutcome(h.outcome)}
                 </span>
-                <span className={styles.meta}>Попытка {h.number}</span>
-                <span className={styles.meta}>{duration}</span>
+                <span className={styles.meta}>#{h.devId}</span>
+                <span className={styles.meta}>попытка {h.number}</span>
+                <span className={styles.meta}>
+                  {fmtDateTime(h.startedAt)} — {h.finishedAt ? fmtDateTime(h.finishedAt) : '—'}
+                </span>
               </div>
-              <button className={styles.task} onClick={() => onOpen(h.devId)}>
-                {title(h.devId)}
-              </button>
-              <p className={styles.meta}>
-                {fmtDateTime(h.startedAt)} — {h.finishedAt ? fmtDateTime(h.finishedAt) : 'время завершения неизвестно'}
-              </p>
-              {h.error && <p className={styles.error}>{h.error}</p>}
               <Button
                 size="sm"
                 variant="ghost"
@@ -74,6 +69,7 @@ export function WorkerHistory({ snapshot, title, onOpen }: ActivityProps) {
               </Button>
               {open && (
                 <div id={`worker-report-${key}`} className={styles.report}>
+                  <p className={styles.meta}>{title(h.devId)}</p>
                   <WorkerAttemptReport key={key} taskId={h.devId} attempt={key} />
                 </div>
               )}

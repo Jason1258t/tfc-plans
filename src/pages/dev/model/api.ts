@@ -162,6 +162,8 @@ export interface WorkerProgress {
   updatedAt?: number;
   steps?: number;
   tokens?: WorkerTokens | null;
+  /** Лимит контекста текущей модели (из данных opencode); воркер может не присылать */
+  contextLimit?: number | null;
   toolCalls?: number;
   lastTools?: { name?: string; title?: string; at?: number }[];
   lastText?: string;
@@ -192,6 +194,15 @@ export interface WorkerHistoryEntry {
   outcome: string;
   error?: string | null;
 }
+/** Одна модель из подписки воркера (только Nvidia). */
+export interface WorkerModel {
+  id: string;
+  name: string;
+  provider: 'nvidia';
+  tier: 'S' | 'A' | 'B' | 'C';
+  enabled: boolean;
+}
+
 export interface WorkerSnapshot {
   host?: string;
   model?: string | null;
@@ -212,6 +223,8 @@ export interface WorkerSnapshot {
   current?: WorkerCurrent | null;
   waiting?: WorkerWaiting[];
   history?: WorkerHistoryEntry[];
+  /** Все модели в подписке воркера с признаком доступности (опционально) */
+  models?: WorkerModel[];
   updatedAt?: number;
   publishedAt: number;
   publishedBy?: string;

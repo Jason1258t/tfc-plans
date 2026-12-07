@@ -4,7 +4,9 @@ import type { WorkerSnapshot } from '../../model/api';
 import { fmtCount, fmtDateTime, fmtDuration, fmtSince, fmtTokens } from '../../model/workerFormat';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import { WorkerSession } from '../WorkerSession';
+import { WorkerProgressBar } from '../WorkerProgressBar';
 import { AgentStatus } from '../AgentStatus';
+import { WorkerTokenUsage } from '../WorkerTokenUsage';
 import { WorkerStatus } from './WorkerStatus';
 import styles from './WorkerActivity.module.css';
 
@@ -65,11 +67,13 @@ export function WorkerActivity({ snapshot, title, onOpen, queue }: Props) {
                   <dd>{snapshot.model || 'модель не выбрана'}</dd>
                 </div>
               </dl>
+              <WorkerProgressBar progress={progress ?? null} />
               <p className={styles.meta}>
                 Начало: {fmtDateTime(attempt?.startedAt ?? current.startedAt)}
                 {attempt?.branch && ` · ветка ${attempt.branch}`}
               </p>
               {tokens && <p className={styles.meta}>Токены: {tokens}</p>}
+              <WorkerTokenUsage tokens={progress?.tokens ?? null} contextLimit={progress?.contextLimit ?? null} />
               {progress?.error && <p className={styles.error}>{progress.error}</p>}
 
               {progress?.updatedAt && <p className={styles.meta}>Прогресс обновлён {timeAgo(progress.updatedAt)}</p>}
