@@ -26,8 +26,11 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   Queue rows place kind, area and wait metadata below the title, leaving more room for the task name and its controls.
   The workspace heading and idle card are compact; tabs and outcome filters scroll within their own area on small screens.
   Above the queue, `ui/WorkerActivity` shows a full-width «Текущая задача» card:
-  attempt, elapsed active time, steps, tool calls, tokens, latest message/actions and the live transcript with
-  «Свежий лог». Below the queue, «История попыток» lists the latest snapshot's attempts (up to 30), with task
+  attempt, elapsed active time, steps, tool calls, tokens, «Прогресс работы» and the live transcript with
+  «Свежий лог». Progress sections are the large subtasks from the task checklist (`ui/WorkerProgressBar`):
+  completed items are filled, the first open one is the current shim (or a partial fill when an executor reports
+  a percent), the rest stay empty; a failed attempt marks only the current item. Without a plan the bar keeps one
+  shim section instead of a section per model step — the step count is in «Шаги». Below the queue, «История попыток» lists the latest snapshot's attempts (up to 30), with task
   titles, start/end times, duration, outcomes and the full error supplied by the snapshot. Outcome filters and
   «Показать все» keep the list compact. «Открыть отчёт» loads that attempt's saved transcript and latest message
   on demand, without a live subscription or a connection to the worker; an unavailable report offers a retry.
