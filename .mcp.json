@@ -10,6 +10,10 @@
     "tfc-plans-dev": {
       "command": "node",
       "args": ["scripts/mcp-dev/server.mjs"]
+    },
+    "tfc-plans-ocw": {
+      "command": "node",
+      "args": ["scripts/mcp-ocw/server.mjs"]
     }
   }
 }
