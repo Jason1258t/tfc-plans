@@ -7,6 +7,7 @@ import { DotClock, DotMatrix } from '@/shared/ui/DotMatrix';
 import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
+import { WorkerModels } from './WorkerModels';
 import styles from './WorkerQueuePanel.module.css';
 
 interface Props {
@@ -233,7 +234,12 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           ))}
         </ul>
       )}
-      {snapshot && <WorkerHistory snapshot={snapshot} title={title} onOpen={onOpen} />}
+      {snapshot && (
+        <div className={styles.workerBottom}>
+          <WorkerHistory snapshot={snapshot} title={title} onOpen={onOpen} />
+          <WorkerModels snapshot={snapshot} />
+        </div>
+      )}
     </div>
   );
 }

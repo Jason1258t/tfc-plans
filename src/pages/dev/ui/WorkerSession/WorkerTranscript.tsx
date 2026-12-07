@@ -34,6 +34,10 @@ export function WorkerTranscript({
   const [following, setFollowing] = useState(follow);
   const end = events.findLast((event) => event.k === 'end');
   const activity = events.findLast((event) => event.k === 'activity');
+  /** Модель и агент текущей сессии — из последнего события сессии, а не из настроек по умолчанию */
+  const sessionEvent = events.findLast((event) => event.k === 'session');
+  const sessionModel = sessionEvent?.model ?? null;
+  const sessionAgent = sessionEvent?.agent ?? null;
   const connected = online === true && !error;
   const active =
     follow && connected && !end && ['starting', 'generating', 'reasoning', 'tool'].includes(activity?.status ?? '');
@@ -62,6 +66,8 @@ export function WorkerTranscript({
           <TerminalSquare size={16} />
           <b>OpenCode</b>
           <span>/ сессия воркера</span>
+          {sessionModel && <span>{sessionModel}</span>}
+          {sessionAgent && <span>{sessionAgent}</span>}
         </span>
         <span className={styles.connection} data-online={connected}>
           {follow ? (connected ? 'На связи' : 'Нет связи') : 'Архив'}
