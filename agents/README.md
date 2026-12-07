@@ -10,12 +10,17 @@ name), `description` (when to use it — the main agent picks a subagent by this
 tool names**; the harness matches names and ignores wildcards, so `task_*` would do nothing), optional `color`,
 `maxTurns`, `skills`.
 
-| Name          | For                                                                                                                                                                                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mods-addons` | Mod and addon engineering: read a pack mod's bytecode / decompiled code, develop an addon in `tools/<mod>-mod/`, build it (JDK 21, Gradle), debug on the dev server (RCON, logs, crash reports), check resources and models, get it accepted on the full-pack stand |
+| Name             | For                                                                                                                                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mods-addons`    | Mod and addon engineering: read a pack mod's bytecode / decompiled code, develop an addon in `tools/<mod>-mod/`, build it (JDK 21, Gradle), debug on the dev server (RCON, logs, crash reports), check resources and models, get it accepted on the full-pack stand |
+| `ocw-site`       | OCW-профиль сайта: FSD/CSS Modules по действующим правилам, доступный OCW браузер, боевой Firestore, чистота общих данных и доказательства. Тонкая надстройка над css-modules/dev-session.                                                                          |
+| `ocw-pack`       | OCW-профиль пака: рецепты/KubeJS/конфиги/datapacks, существующие recipe-dev и tfc-pack, факты из модов, overlay, предложения хозяину, границы подтверждения. Тонкая надстройка над recipe-dev.                                                                      |
+| `ocw-addons`     | OCW-профиль аддонов: адаптация mods-addons/addon-dev к Linux, JDK/Gradle и sender bridge; различие проверки кода и живой приёмки. Тонкая надстройка над addon-dev/recipe-dev.                                                                                       |
+| `ocw-cli-server` | OCW-профиль CLI/сервера/MCP: границы пакетов, проверки, разделение клона исходников и установленного сервиса, доставка.                                                                                                                                             |
+| `ocw-worker`     | OCW-профиль самого OCW: исходники, установленный демон и активная попытка; проверка изменений без самовольной перезагрузки собственной попытки.                                                                                                                     |
+| `ocw-review`     | OCW-профиль ревью: проверка артефакта, доказательств, ограничений среды и незавершённых действий поверх стандартного ревью.                                                                                                                                         |
 
-Not written yet, add when a need repeats: site (`src/`, FSD layers, CSS Modules, `ui:boundaries` / `ui:classes`),
-pack and datapacks (KubeJS, `recipe-dev`, `config_propose`, `datapack_*`), docs and tracker (`dev_*`, `guide_*`).
+Навыки OCW (`ocw-environment`, `ocw-browser-check`, `ocw-stand-check`, `ocw-delivery`, `ocw-recovery`, `ocw-report`) — см. `.claude/skills/` и AGENTS.md → «Skills».
 
 ## Adding a subagent
 
