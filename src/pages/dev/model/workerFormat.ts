@@ -9,7 +9,7 @@ const compact = new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFra
 export const fmtCount = (n?: number | null): string | null =>
   n === undefined || n === null ? null : compact.format(n);
 
-/** Токены шага одной строкой: «вход 12,3 тыс. · выход 5,6 тыс.» */
+/** Токены одной строкой: «вход 12,3 тыс. · выход 5,6 тыс.» */
 export function fmtTokens(t?: WorkerTokens | null): string | null {
   if (!t) return null;
   const parts: string[] = [];

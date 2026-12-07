@@ -170,7 +170,11 @@ export interface WorkerProgress {
   startedAt?: number;
   updatedAt?: number;
   steps?: number;
+  /** Накопленный расход дерева сессии при tokenUsageScope=session; старые воркеры присылали последний шаг. */
   tokens?: WorkerTokens | null;
+  tokenUsageScope?: 'session';
+  /** Токены последнего запроса основной сессии, отдельно от накопленного расхода. */
+  contextTokens?: WorkerTokens | null;
   /** Лимит контекста текущей модели (из данных opencode); воркер может не присылать */
   contextLimit?: number | null;
   toolCalls?: number;
