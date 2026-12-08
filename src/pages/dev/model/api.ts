@@ -218,6 +218,15 @@ export interface WorkerModel {
   enabled: boolean;
 }
 
+/** Статус техработ, установленный админом — виден на сайте даже когда воркер не на связи. */
+export interface WorkerMaintenance {
+  /** 'maintenance' — тех работы, 'update' — обновление, null — без техработ */
+  status: 'maintenance' | 'update' | null;
+  note?: string | null;
+  updatedAt?: number;
+  updatedBy?: string | null;
+}
+
 /** Состояние автообновления Open Code CLI в воркере (раздел openCodeAutoUpdate его конфигурации) */
 export interface WorkerOpencodeState {
   /** Автопроверка версии включена в конфигурации воркера */
@@ -282,6 +291,10 @@ export interface WorkerSnapshot {
   modelReady?: boolean;
   paused?: boolean;
   error?: string | null;
+  /** Ошибка публикации снимка/сверки очереди — видна на сайте, пока не обновится успешно */
+  syncError?: string | null;
+  /** Статус техработ, установленный админом (виден даже когда воркер не на связи) */
+  maintenance?: WorkerMaintenance | null;
   /** Состояние автообновления Open Code CLI (null — воркер его не публикует) */
   opencode?: WorkerOpencodeState | null;
   /** Проверка обновления самого воркера (null — воркер её не публикует) */
@@ -378,6 +391,13 @@ export interface SessionInfo extends Omit<SessionMeta, 'events'> {
 
 export const BASE = PACK_SERVER_URL;
 
+/** Роль текущего пользователя из Firebase custom claims (player / admin / …) — для админ-кнопок. */
+export async function currentUserRole(): Promise<string | null> {
+  const r = await auth?.currentUser?.getIdTokenResult();
+  const role = r?.claims?.role;
+  return typeof role === 'string' ? role : null;
+}
+
 export async function headers(): Promise<Record<string, string>> {
   await authReady;
   const h: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -463,6 +483,12 @@ export const devApi = {
    * Ответ — тело worker.status() воркера (снимок состояния после возобновления).
    */
   workerResume: () => call<{ worker: WorkerSnapshot | null }>('POST', 'worker/resume'),
+  /**
+   * Поставить или снять статус техработ (админ): 'maintenance' — тех работы, 'update' — обновление,
+   * null — снять статус. Виден на сайте даже когда воркер не на связи.
+   */
+  workerMaintenance: (body: { status: string | null; note?: string | null }) =>
+    call<{ worker: WorkerSnapshot | null }>('PUT', 'worker/maintenance', body),
   /**
    * Поставить задание обновления Open Code CLI в очередь воркера вручную — работает и при выключенном
    * автообновлении (force). Версия из body.version; пусто — целевая из конфигурации воркера.
