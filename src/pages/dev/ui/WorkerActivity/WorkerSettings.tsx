@@ -40,16 +40,20 @@ export function WorkerSettings({ snapshot }: Props) {
   const opencode = snapshot.opencode ?? null;
   const enabled = opencode?.enabled === true;
   const update = updateState(opencode?.status);
-  const [version, setVersion] = useState(opencode?.targetVersion ?? '');
-  const [lastTarget, setLastTarget] = useState(opencode?.targetVersion ?? '');
+  const targetVersion = opencode?.targetVersion ?? '';
+  const [version, setVersion] = useState(targetVersion);
+  const [lastTarget, setLastTarget] = useState(targetVersion);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<WorkerOpencodeUpdateResult | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
 
-  // Воркер сменил целевую версию — подставляем её в поле (правки пользователя не затираем, пока цель не менялась)
-  if (opencode?.targetVersion !== lastTarget) {
-    setLastTarget(opencode?.targetVersion ?? '');
-    setVersion(opencode?.targetVersion ?? '');
+  // Синхронизация поля «Целевая версия» с opencode — нормализация значения один раз
+  // и сравнение нормализованных величин. Это React-паттерн «Adjusting state when a prop changes»
+  // (react.dev/reference/react/useState#storing-information-from-previous-renders).
+  // Render-phase setState допустим: цикл сходится, так как после setLastTarget условие становится ложным.
+  if (targetVersion !== lastTarget) {
+    setLastTarget(targetVersion);
+    setVersion(targetVersion);
   }
 
   /** Ручная постановка задания обновления: работает и при выключенном автообновлении (force) */
