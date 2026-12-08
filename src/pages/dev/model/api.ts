@@ -209,11 +209,11 @@ export interface WorkerHistoryEntry {
   outcome: string;
   error?: string | null;
 }
-/** Одна модель из подписки воркера (только Nvidia). */
+/** Одна модель из подписки воркера; provider — владелец каталога (nvidia, moonshotai, …). */
 export interface WorkerModel {
   id: string;
   name: string;
-  provider: 'nvidia';
+  provider: string;
   tier: 'S' | 'A' | 'B' | 'C';
   enabled: boolean;
 }
