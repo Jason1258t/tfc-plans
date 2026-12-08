@@ -1,5 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Button, ErrorBox } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { DevError, devApi, type SessionInfo } from '../../model/api';
@@ -40,6 +42,8 @@ export function WorkerAttemptReport({ taskId, attempt }: { taskId: number; attem
     };
   }, [taskId, attempt, refresh]);
   const info = result?.info;
+  /** Последнее текстовое сообщение модели — общий итоговый ответ, а именно «отчёт» задачи. */
+  const lastMessage = info?.events.filter((e) => e.k === 'text' && e.text?.trim()).at(-1);
   return (
     <div className={styles.session} aria-label="Отчёт попытки">
       {!result && (
@@ -48,7 +52,19 @@ export function WorkerAttemptReport({ taskId, attempt }: { taskId: number; attem
         </p>
       )}
       {result?.error && <ErrorBox>{result.error}</ErrorBox>}
-      {info && <WorkerTranscript events={info.events} cut={info.truncated} />}
+      {info && (
+        <>
+          {lastMessage && (
+            <section className={styles.summary} aria-label="Итоговый отчёт">
+              <h2 className={styles.summaryTitle}>Итоговый отчёт</h2>
+              <div className={styles.summaryBody}>
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{lastMessage.text}</ReactMarkdown>
+              </div>
+            </section>
+          )}
+          <WorkerTranscript events={info.events} cut={info.truncated} />
+        </>
+      )}
       {result && (
         <Button
           size="sm"
