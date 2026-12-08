@@ -7,6 +7,20 @@
         "TFC_FIRESTORE_KEY": "${TFC_FIRESTORE_KEY:-~/.config/tfc/mcp-firestore.json}"
       }
     },
+    "tfc-pack-read": {
+      "command": "node",
+      "args": ["scripts/mcp/server-read.mjs"],
+      "env": {
+        "TFC_FIRESTORE_KEY": "${TFC_FIRESTORE_KEY:-~/.config/tfc/mcp-firestore.json}"
+      }
+    },
+    "tfc-pack-write": {
+      "command": "node",
+      "args": ["scripts/mcp/server-write.mjs"],
+      "env": {
+        "TFC_FIRESTORE_KEY": "${TFC_FIRESTORE_KEY:-~/.config/tfc/mcp-firestore.json}"
+      }
+    },
     "tfc-plans-dev": {
       "command": "node",
       "args": ["scripts/mcp-dev/server.mjs"]

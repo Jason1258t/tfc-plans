@@ -1,7 +1,7 @@
 # MCP `tfc-plans-dev` (git/workflow)
 
-A second stdio MCP server, next to `tfc-pack` (`scripts/mcp/`) — but only for operations on the **project repository**
-itself: worktrees, branches, commit, ship. Dev tasks, their log and their attachments live on the pack server, not in
+A second stdio MCP server, next to `tfc-pack-read` / `tfc-pack-write` (`scripts/mcp/`) — but only for operations on the
+**project repository** itself: worktrees, branches, commit, ship. Dev tasks, their log and their attachments live on the pack server, not in
 Firestore: tasks and attachment metadata in SQLite `<DATA_DIR>/dev.db`, attachment content as files
 `<DATA_DIR>/dev-files/<sha256>` (`server/pack-server/lib/dev.mjs`, `dev-files.mjs`). `dev_get` lists a task's
 attachments from the task record and explicitly reports lookup failures.
