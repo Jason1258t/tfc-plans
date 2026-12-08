@@ -90,6 +90,9 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         {execution.text}
       </p>
       {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
+      {snapshot.update?.available && (
+        <p className={styles.meta}>{snapshot.update.message || `Доступно обновление до ${snapshot.update.latest}`}</p>
+      )}
       {snapshot.model && (
         <p className={styles.meta}>
           Модель: {snapshot.model}

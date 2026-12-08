@@ -256,6 +256,26 @@ export interface WorkerOpencodeUpdateResult {
   message?: string;
 }
 
+/** Проверка обновления самого воркера: сравнение его версии с целевой (раздел workerUpdate конфигурации) */
+export interface WorkerUpdateState {
+  /** Проверка обновлений включена в конфигурации воркера */
+  enabled: boolean;
+  /** Целевая версия из конфигурации; null — цели нет */
+  targetVersion: string | null;
+  /** Момент последней проверки, мс */
+  checkedAt: number | null;
+  /** Текущая версия воркера */
+  current: string | null;
+  /** Известная целевая версия */
+  latest: string | null;
+  /** Доступно ли обновление (целевая версия новее текущей) */
+  available: boolean;
+  /** Сообщение о доступном обновлении */
+  message: string | null;
+  /** Ошибка последней проверки */
+  error: string | null;
+}
+
 export interface WorkerSnapshot {
   host?: string;
   model?: string | null;
@@ -264,6 +284,8 @@ export interface WorkerSnapshot {
   error?: string | null;
   /** Состояние автообновления Open Code CLI (null — воркер его не публикует) */
   opencode?: WorkerOpencodeState | null;
+  /** Проверка обновления самого воркера (null — воркер её не публикует) */
+  update?: WorkerUpdateState | null;
   resources?: {
     reason?: string;
     memoryHighMiB?: number | null;
@@ -280,7 +302,7 @@ export interface WorkerSnapshot {
   history?: WorkerHistoryEntry[];
   /** Все модели в подписке воркера с признаком доступности (опционально) */
   models?: WorkerModel[];
-  /** Активная версия воркера (REVISION/снимок); null — версия неизвестна */
+  /** Версия воркера (семвер из package.json воркера); null — версия неизвестна */
   version?: string | null;
   updatedAt?: number;
   publishedAt: number;

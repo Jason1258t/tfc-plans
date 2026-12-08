@@ -96,6 +96,20 @@ export function WorkerSettings({ snapshot }: Props) {
             <dt>Активная версия</dt>
             <dd className={styles.mono}>{snapshot.version ?? 'неизвестна'}</dd>
           </div>
+          {snapshot.update && (
+            <div className={styles.row}>
+              <dt></dt>
+              <dd className={styles.mono}>
+                {snapshot.update.available
+                  ? snapshot.update.message
+                    ? `Доступно обновление: ${snapshot.update.message}`
+                    : `Доступно обновление до ${snapshot.update.latest}`
+                  : snapshot.update.enabled
+                    ? 'Версия актуальна'
+                    : null}
+              </dd>
+            </div>
+          )}
         </dl>
       </section>
 
