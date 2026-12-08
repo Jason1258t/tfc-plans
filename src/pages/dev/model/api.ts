@@ -427,6 +427,8 @@ export const devApi = {
   note: (id: number, text: string, by: string) => call<DevTaskFull>('POST', `tasks/${id}/notes`, { text, by }),
   /** Порядок очереди воркера: полный список queued-задач, первая — выполняется следующей */
   reorderQueue: (ids: number[], by: string) => call<{ tasks: DevTask[] }>('POST', 'queue', { ids, by }),
+  /** Вернуть задачу в очередь воркера после сбоя (из любого состояния, кроме уже в очереди) */
+  requeue: (id: number, by: string) => call<DevTaskFull>('POST', `tasks/${id}/requeue`, { by }),
   /** Живой снимок воркера; null — воркер ещё не публиковал состояние */
   workerSnapshot: () => call<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => r.worker),
   /**

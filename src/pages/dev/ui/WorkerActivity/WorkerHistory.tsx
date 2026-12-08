@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Segmented } from '@/shared/ui';
 import { fmtDuration, fmtOutcome, fmtStart } from '../../model/workerFormat';
@@ -7,10 +7,11 @@ import type { ActivityProps } from './WorkerActivity';
 import styles from './WorkerActivity.module.css';
 
 /** Каждая строка — отдельная попытка; отчёт читается лениво и строго по ключу этой попытки. */
-export function WorkerHistory({ snapshot, title, onOpen }: ActivityProps) {
+export function WorkerHistory({ snapshot, title, onOpen, onRequeue }: ActivityProps) {
   const [filter, setFilter] = useState('all');
   const [all, setAll] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [requeueing, setRequeueing] = useState<number | null>(null);
   const history = [...(snapshot.history ?? [])].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
   const filtered = history.filter((h) => filter === 'all' || h.outcome === filter);
   const shown = all ? filtered : filtered.slice(0, 5);
@@ -62,6 +63,28 @@ export function WorkerHistory({ snapshot, title, onOpen }: ActivityProps) {
                 <span className={styles.historyTime}>
                   начало {fmtStart(h.startedAt)} · {duration}
                 </span>
+                {h.outcome === 'failed' && onRequeue && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={requeueing === h.devId || requeueing !== null}
+                    onClick={() => {
+                      const requeue = onRequeue;
+                      if (!requeue) return;
+                      setRequeueing(h.devId);
+                      void requeue(h.devId).finally(() => setRequeueing(null));
+                    }}
+                    aria-label={`Вернуть задачу #${h.devId} в очередь`}
+                  >
+                    {requeueing === h.devId ? (
+                      'Вернуть…'
+                    ) : (
+                      <>
+                        <RefreshCw size={14} /> Вернуть в очередь
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
               <Button
                 size="sm"
