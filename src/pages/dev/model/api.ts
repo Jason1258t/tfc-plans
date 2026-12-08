@@ -218,12 +218,52 @@ export interface WorkerModel {
   enabled: boolean;
 }
 
+/** Состояние автообновления Open Code CLI в воркере (раздел openCodeAutoUpdate его конфигурации) */
+export interface WorkerOpencodeState {
+  /** Автопроверка версии включена в конфигурации воркера */
+  enabled: boolean;
+  /** Целевая версия из конфигурации; null — берётся тег latest */
+  targetVersion: string | null;
+  /** Интервал автопроверки, мс */
+  intervalMs: number;
+  /** Состояние проверки/обновления: unknown, current, queued-owner, applied, error */
+  status: string;
+  /** Установленная версия CLI, если её удалось определить */
+  installedVersion: string | null;
+  /** Номер задания обновления в очереди воркера */
+  jobId: string | null;
+  /** Ошибка последней проверки или обновления */
+  error: string | null;
+  /** Идёт проверка версии */
+  checking: boolean;
+  /** Сколько заданий обновления ждёт в очереди */
+  pending: number;
+}
+
+/** Ответ воркера на постановку задания обновления Open Code CLI */
+export interface WorkerOpencodeUpdateResult {
+  /** current — обновление не требуется; queued-owner — задание ждёт владельца установки */
+  status: string;
+  jobId?: string | null;
+  kind?: string;
+  targetVersion?: string | null;
+  installedVersion?: string | null;
+  /** Команду обновления выполняет владелец установки (нужен root) */
+  requiresRoot?: boolean;
+  ownerCommand?: string | null;
+  /** Dev-задача, в которую уходит отчёт об обновлении */
+  devTaskId?: number | null;
+  message?: string;
+}
+
 export interface WorkerSnapshot {
   host?: string;
   model?: string | null;
   modelReady?: boolean;
   paused?: boolean;
   error?: string | null;
+  /** Состояние автообновления Open Code CLI (null — воркер его не публикует) */
+  opencode?: WorkerOpencodeState | null;
   resources?: {
     reason?: string;
     memoryHighMiB?: number | null;
@@ -399,6 +439,12 @@ export const devApi = {
    * Ответ — тело worker.status() воркера (снимок состояния после возобновления).
    */
   workerResume: () => call<{ worker: WorkerSnapshot | null }>('POST', 'worker/resume'),
+  /**
+   * Поставить задание обновления Open Code CLI в очередь воркера вручную — работает и при выключенном
+   * автообновлении (force). Версия из body.version; пусто — целевая из конфигурации воркера.
+   */
+  workerOpencodeUpdate: (body: { version?: string | null; force?: boolean }) =>
+    call<WorkerOpencodeUpdateResult>('POST', 'worker/opencode-update', body),
   /** Завершённые сессии воркера по задаче — итоги попыток на сервере сборки, свежие сверху */
   sessions: (id: number) => call<{ sessions: SessionMeta[] }>('GET', `sessions/${id}`).then((r) => r.sessions),
   session: (id: number, attempt: string) =>
