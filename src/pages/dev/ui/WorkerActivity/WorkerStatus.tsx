@@ -32,6 +32,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
       await action();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : 'Не удалось изменить паузу воркера');
+      setTimeout(() => setActionError(null), 5000);
     } finally {
       setBusy(false);
     }
@@ -50,6 +51,39 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         </span>
         <b>Воркер</b>
         {snapshot.host && <span>{snapshot.host}</span>}
+        <span className={styles.connection} data-stale={stale}>
+          {stale
+            ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
+            : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
+        </span>
+      </div>
+      <p className={styles.execution} data-state={execution.state} role="status">
+        {execution.text}
+      </p>
+      {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
+
+      {resources && (
+        <>
+          <p className={styles.meta}>
+            {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
+            {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
+          </p>
+          <p className={styles.meta}>
+            {resources.minecraft && 'Идёт Minecraft'}
+            {resources.reason && `${resources.reason}`}
+          </p>
+          <p className={styles.meta}>
+            {resources.memoryHighMiB != null && `Бюджет воркера ${fmtGiB(resources.memoryHighMiB)}`}
+            {resources.memoryUsedMiB != null && `Используется воркером ${fmtGiB(resources.memoryUsedMiB)}`}
+          </p>
+        </>
+      )}
+      {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
+
+      <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
+
+      {actionError && <ErrorBox>{actionError}</ErrorBox>}
+      <div className={styles.workerActions}>
         <Button
           size="sm"
           variant="ghost"
@@ -80,35 +114,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         >
           <Settings size={14} />
         </Button>
-        <span className={styles.connection} data-stale={stale}>
-          {stale
-            ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
-            : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
-        </span>
       </div>
-      <p className={styles.execution} data-state={execution.state} role="status">
-        {execution.text}
-      </p>
-      {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
-      {snapshot.model && (
-        <p className={styles.meta}>
-          Модель: {snapshot.model}
-          {snapshot.modelReady === false ? ' — ключ недоступен' : snapshot.modelReady ? '' : ' — не проверена'}
-        </p>
-      )}
-      {resources && (
-        <p className={styles.meta}>
-          {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
-          {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
-          {resources.minecraft && ' · идёт Minecraft'}
-          {resources.reason && ` · ${resources.reason}`}
-          {resources.memoryHighMiB != null && ` · бюджет воркера ${fmtGiB(resources.memoryHighMiB)}`}
-          {resources.memoryUsedMiB != null && ` · занято воркером ${fmtGiB(resources.memoryUsedMiB)}`}
-        </p>
-      )}
-      {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
-      {actionError && <ErrorBox>{actionError}</ErrorBox>}
-      <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
       {settingsOpen && (
         <Modal
           title="Настройки воркера"
