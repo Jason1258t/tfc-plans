@@ -1,5 +1,7 @@
-import { Cpu, Layers, MemoryStick } from 'lucide-react';
-import type { WorkerSnapshot } from '../../model/api';
+import { useState } from 'react';
+import { Cpu, Layers, MemoryStick, RefreshCw } from 'lucide-react';
+import { Button, ErrorBox, Input } from '@/shared/ui';
+import { devApi, type WorkerOpencodeUpdateResult, type WorkerSnapshot } from '../../model/api';
 import { fmtGiB } from '../../model/workerFormat';
 import styles from './WorkerSettings.module.css';
 
@@ -17,7 +19,16 @@ function modelReadyState(ready: boolean | undefined): { text: string; state: 'ok
   return { text: 'не проверена', state: 'unknown' };
 }
 
-/** Содержимое оверлея «Настройки воркера»: модель, провайдер, лимиты памяти, скиллы. */
+/** Текст и тон статуса обновления Open Code CLI по статусу воркера */
+function updateState(status: string | undefined): { text: string; state: 'ok' | 'bad' | 'unknown' } {
+  if (status === 'current') return { text: 'актуальная версия', state: 'ok' };
+  if (status === 'applied') return { text: 'обновлено', state: 'ok' };
+  if (status === 'queued-owner') return { text: 'в очереди — ждёт владельца', state: 'unknown' };
+  if (status === 'error') return { text: 'ошибка обновления', state: 'bad' };
+  return { text: 'неизвестно', state: 'unknown' };
+}
+
+/** Содержимое оверлея «Настройки воркера»: модель, провайдер, лимиты памяти, скиллы, обновление Open Code CLI. */
 export function WorkerSettings({ snapshot }: Props) {
   const resources = snapshot.resources;
   const ready = modelReadyState(snapshot.modelReady);
@@ -26,6 +37,36 @@ export function WorkerSettings({ snapshot }: Props) {
     tier,
     items: models.filter((m) => m.tier === tier),
   })).filter((group) => group.items.length > 0);
+  const opencode = snapshot.opencode ?? null;
+  const enabled = opencode?.enabled === true;
+  const update = updateState(opencode?.status);
+  const [version, setVersion] = useState(opencode?.targetVersion ?? '');
+  const [lastTarget, setLastTarget] = useState(opencode?.targetVersion ?? '');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<WorkerOpencodeUpdateResult | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+
+  // Воркер сменил целевую версию — подставляем её в поле (правки пользователя не затираем, пока цель не менялась)
+  if (opencode?.targetVersion !== lastTarget) {
+    setLastTarget(opencode?.targetVersion ?? '');
+    setVersion(opencode?.targetVersion ?? '');
+  }
+
+  /** Ручная постановка задания обновления: работает и при выключенном автообновлении (force) */
+  const onUpdate = async () => {
+    setBusy(true);
+    setUpdateError(null);
+    setResult(null);
+    try {
+      const target = version.trim();
+      const res = await devApi.workerOpencodeUpdate({ version: target ? target : null, force: true });
+      setResult(res);
+    } catch (e) {
+      setUpdateError(e instanceof Error ? e.message : 'Не удалось поставить задание обновления Open Code CLI');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className={styles.settings}>
@@ -52,6 +93,67 @@ export function WorkerSettings({ snapshot }: Props) {
             <dd className={styles.mono}>{snapshot.version ?? 'неизвестна'}</dd>
           </div>
         </dl>
+      </section>
+
+      <section className={styles.section} aria-labelledby="worker-settings-opencode">
+        <h3 id="worker-settings-opencode" className={styles.sectionTitle}>
+          <RefreshCw size={14} aria-hidden /> Автообновление Open Code CLI
+        </h3>
+        <dl className={styles.rows}>
+          <div className={styles.row}>
+            <dt>Автообновление</dt>
+            <dd>
+              <label className="toggle" title="Переключается в конфигурации воркера (openCodeAutoUpdate.enabled)">
+                <input type="checkbox" checked={enabled} disabled readOnly aria-label="Автообновление Open Code CLI" />
+                {enabled ? 'включено' : 'выключено'}
+              </label>
+            </dd>
+          </div>
+          <div className={styles.row}>
+            <dt>Целевая версия</dt>
+            <dd>
+              <Input
+                value={version}
+                onChange={(e) => setVersion(e.target.value)}
+                placeholder="latest"
+                aria-label="Целевая версия Open Code CLI"
+              />
+            </dd>
+          </div>
+          <div className={styles.row}>
+            <dt>Установлено</dt>
+            <dd>
+              <span className={styles.mono}>{opencode?.installedVersion ?? 'неизвестно'}</span>{' '}
+              <span className={styles.status} data-state={update.state}>
+                {update.text}
+              </span>
+            </dd>
+          </div>
+          <div className={styles.row}>
+            <dt>Очередь обновлений</dt>
+            <dd>{opencode?.pending ? `${opencode.pending} заданий` : 'нет'}</dd>
+          </div>
+          <div className={styles.row}>
+            <dt>Обновить сейчас</dt>
+            <dd>
+              <Button size="sm" variant="primary" disabled={busy} onClick={() => void onUpdate()}>
+                {busy ? 'Ставим…' : 'Обновить сейчас'}
+              </Button>
+            </dd>
+          </div>
+        </dl>
+        {updateError && <ErrorBox>{updateError}</ErrorBox>}
+        {result && (
+          <p className={styles.note}>
+            {result.message ?? `Задание ${result.jobId ?? ''} поставлено в очередь`}
+            {result.ownerCommand ? ` — выполняет владелец установки (нужен root): ${result.ownerCommand}` : ''}
+          </p>
+        )}
+        {opencode?.error && <p className={styles.note}>Ошибка воркера: {opencode.error}</p>}
+        <p className={styles.note}>
+          Кнопка работает и при выключенном автообновлении: задание обновления выполняет владелец установки (нужен
+          root).
+        </p>
       </section>
 
       <section className={styles.section} aria-labelledby="worker-settings-memory">

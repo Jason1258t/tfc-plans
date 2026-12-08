@@ -60,6 +60,10 @@ export const fmtOutcome = (v?: string | null): string =>
 /** Момент события транскрипта: «21:40:05» */
 export const fmtTime = (t?: number | null): string => (t ? new Date(t).toLocaleTimeString('ru-RU') : '');
 
+/** Время начала попытки: «21:40» */
+export const fmtStart = (t?: number | null): string =>
+  t ? new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '';
+
 /** Начало или конец попытки: «3 дек, 21:40» */
 export const fmtDateTime = (t?: number | null): string =>
   t ? new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
