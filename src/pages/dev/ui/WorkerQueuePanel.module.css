@@ -54,6 +54,12 @@
   font-size: 13px;
 }
 
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .hint {
   margin: 0 0 8px;
   color: var(--text-3);

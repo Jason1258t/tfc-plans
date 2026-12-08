@@ -265,6 +265,21 @@ export interface WorkerOpencodeUpdateResult {
   message?: string;
 }
 
+/** Одно измерение статистики модели, собранное обёрткой воркера за попытки. */
+export interface WorkerModelStat {
+  model: string;
+  attempts: number;
+  completed: number;
+  failed: number;
+  tokens: WorkerTokens | null;
+  toolCalls: number;
+  errors: number;
+  toolErrors: number;
+  delays: number;
+  durationMs: number;
+  lastAt: number;
+}
+
 /** Проверка обновления самого воркера: сравнение его версии с целевой (раздел workerUpdate конфигурации) */
 export interface WorkerUpdateState {
   /** Проверка обновлений включена в конфигурации воркера */
@@ -315,6 +330,8 @@ export interface WorkerSnapshot {
   history?: WorkerHistoryEntry[];
   /** Все модели в подписке воркера с признаком доступности (опционально) */
   models?: WorkerModel[];
+  /** Статистика по моделям, собранная обёрткой воркера (токены, ошибки, задержки, время). */
+  stats?: WorkerModelStat[];
   /** Версия воркера (семвер из package.json воркера); null — версия неизвестна */
   version?: string | null;
   updatedAt?: number;
@@ -495,6 +512,8 @@ export const devApi = {
    */
   workerOpencodeUpdate: (body: { version?: string | null; force?: boolean }) =>
     call<WorkerOpencodeUpdateResult>('POST', 'worker/opencode-update', body),
+  /** Статистика по моделям, собранная обёрткой воркера. */
+  workerStats: () => call<WorkerModelStat[]>('GET', 'stats'),
   /** Завершённые сессии воркера по задаче — итоги попыток на сервере сборки, свежие сверху */
   sessions: (id: number) => call<{ sessions: SessionMeta[] }>('GET', `sessions/${id}`).then((r) => r.sessions),
   session: (id: number, attempt: string) =>

@@ -9,6 +9,7 @@ import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
 import { WorkerModels } from './WorkerModels';
 import { WorkerState } from './WorkerState';
+import { WorkerStats } from './WorkerStats';
 import styles from './WorkerQueuePanel.module.css';
 
 interface Props {
@@ -44,6 +45,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   const [dragging, setDragging] = useState<number | null>(null);
   const [drop, setDrop] = useState<{ id: number; after: boolean } | null>(null);
   const [notice, setNotice] = useState('');
+  const [showStats, setShowStats] = useState(false);
   const clearDrag = () => {
     drag.current = null;
     setDragging(null);
@@ -122,7 +124,17 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           <h2>Пространство агента</h2>
           <p>От замысла до готового изменения</p>
         </div>
-        <DotClock />
+        <div className={styles.headActions}>
+          <DotClock />
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setShowStats(!showStats)}
+            aria-label={showStats ? 'Скрыть статистику моделей' : 'Показать статистику моделей'}
+          >
+            {showStats ? 'Скрыть статистику моделей' : 'Показать статистику моделей'}
+          </Button>
+        </div>
       </header>
       <WorkerState snapshot={snapshot} loaded={loaded} title={title} />
       {snapshot ? (
@@ -271,6 +283,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           <WorkerModels snapshot={snapshot} />
         </div>
       )}
+      {showStats && snapshot && <WorkerStats snapshot={snapshot} />}
     </div>
   );
 }
