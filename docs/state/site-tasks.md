@@ -82,6 +82,11 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   `useDevTaskDialog.ts` (load, draft, save, checklist, notes) and `useDevTaskFiles.ts` (attachments). Fields: status,
   kind, area and priority in one row, assignee and branch in the next. The footer holds «Удалить» and «Отменить
   задачу» (status «Отменена» — the task stays in the closed list and can be brought back by the status field).
+- The task window also lists the worker's sessions of the task: «Сессии · N» with the attempt number, its outcome,
+  start and end time, and the token spend of that session (`pages/dev/ui/DevSessions`, `model/useTaskSessions`).
+  The session list from the pack server carries no tokens, so the spend is counted from the transcript of each
+  session separately — the sum of its own steps; the first eight sessions are counted automatically, the rest on
+  request. A cut-off transcript marks its sum as incomplete, an older attempt without token events has no data.
 - The links section in a dev task card starts collapsed and shows the number of links.
 - Dev task descriptions use the live Markdown editor with preview and inline task toggles; there are bug/addon
   description templates, editable checklist text with a progress count, and close protection for pending files and
