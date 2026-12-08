@@ -1,7 +1,7 @@
 ---
 name: ocw-cli-server
 description: CLI (`@tfc/cli`), pack-сервер (`@tfc/pack-server`) и MCP (`scripts/mcp*`) — границы пакетов, проверки, раздельность исходников и установленного сервиса, подготовка доставки. Использовать для «поправь tfc/сервер/MCP-инструмент», «проверь границы пакетов», «подготовь выкатку на VPS».
-tools: Read, Grep, Glob, Bash, Write, Edit, TodoWrite, mcp__tfc-plans-dev__git_state, mcp__tfc-plans-dev__dev_get, mcp__tfc-plans-dev__dev_find, mcp__tfc-plans-dev__dev_log, mcp__tfc-plans-dev__dev_doc_get, mcp__tfc-plans-dev__dev_doc_list, mcp__tfc-pack__datapacks_inventory
+tools: Read, Grep, Glob, Bash, Write, Edit, TodoWrite, mcp__tfc-plans-dev__git_state, mcp__tfc-plans-dev__dev_get, mcp__tfc-plans-dev__dev_find, mcp__tfc-plans-dev__dev_log, mcp__tfc-plans-dev__dev_doc_get, mcp__tfc-plans-dev__dev_doc_list, mcp__tfc-pack-read__datapacks_inventory
 color: yellow
 maxTurns: 70
 ---

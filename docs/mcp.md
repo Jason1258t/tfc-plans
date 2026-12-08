@@ -10,8 +10,16 @@ section; adding a tool and the code layout — in [scripts/mcp/AGENTS.md](../scr
 
 ## Connection
 
-- Server — `scripts/mcp/server.mjs`, stdio, registered in `.mcp.json` at the project root. Claude Code starts it when
-  the project is open; other agents — their own config, see [agents.md](agents.md).
+- Сервер чтения фактов pack — `scripts/mcp/server-read.mjs` (`tfc-pack-read`), только чтение: предметы, рецепты, теги,
+  справочник, гайды, jar, байткод, логи, моды, KubeJS, книги, квесты, блоки, ресурсы, сайт, схемы, карта.
+  ≈ 55,7 КБ, 75 инструментов.
+- Сервер действий и записей — `scripts/mcp/server-write.mjs` (`tfc-pack-write`), только действия: запись в Firestore
+  (гайды, конфиги, квесты, задачи, артефакты, датапаки, схемы, версии аддонов) и на стенд (stand_submit, pack_client,
+  pack_devserver, addon_stand, schematic_print_check). ≈ 30,3 КБ, 18 инструментов.
+- Оба сервера зарегистрированы в `.mcp.json` в корне проекта. Claude Code starts it when the project is open; other
+  agents — their own config, see [agents.md](agents.md).
+- Оригинальный объединённый сервер `scripts/mcp/server.mjs` (`tfc-pack`, все 95 инструментов, ≈ 86,9 КБ) оставлен для
+  обратной совместимости.
 - No dependencies: the MCP protocol (line-delimited JSON-RPC 2.0) is implemented in the server itself, without
   `@modelcontextprotocol/sdk`.
 - Firestore is read with the MCP service key (`TFC_FIRESTORE_KEY` in `.mcp.json`, default

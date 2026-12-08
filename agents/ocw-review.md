@@ -1,7 +1,7 @@
 ---
 name: ocw-review
 description: Независимая проверка артефакта поверх стандартного ревью — доказательства, ограничения среды, незавершённые действия, честность отчёта. Использовать перед принятием/закрытием работы другого агента или воркера.
-tools: Read, Grep, Glob, Bash, mcp__tfc-plans-dev__git_state, mcp__tfc-plans-dev__dev_get, mcp__tfc-plans-dev__dev_find, mcp__tfc-plans-dev__dev_log, mcp__tfc-plans-dev__dev_file_get, mcp__tfc-plans-dev__dev_doc_get, mcp__tfc-plans-dev__dev_doc_list, mcp__tfc-pack__recipe_get, mcp__tfc-pack__recipe_conflicts, mcp__tfc-pack__mod_get, mcp__tfc-pack__item_get, mcp__tfc-pack__kubejs_read, mcp__tfc-pack__kubejs_search, mcp__tfc-pack__config_get, mcp__tfc-pack__datapack_get, mcp__tfc-pack__datapacks_inventory, mcp__tfc-pack__log_analyze, mcp__tfc-pack__stand_jobs, mcp__tfc-pack__stand_log
+tools: Read, Grep, Glob, Bash, mcp__tfc-plans-dev__git_state, mcp__tfc-plans-dev__dev_get, mcp__tfc-plans-dev__dev_find, mcp__tfc-plans-dev__dev_log, mcp__tfc-plans-dev__dev_file_get, mcp__tfc-plans-dev__dev_doc_get, mcp__tfc-plans-dev__dev_doc_list, mcp__tfc-pack-read__recipe_get, mcp__tfc-pack-read__recipe_conflicts, mcp__tfc-pack-read__mod_get, mcp__tfc-pack-read__item_get, mcp__tfc-pack-read__kubejs_read, mcp__tfc-pack-read__kubejs_search, mcp__tfc-pack-read__config_get, mcp__tfc-pack__datapack_get, mcp__tfc-pack__datapacks_inventory, mcp__tfc-pack-read__log_analyze, mcp__tfc-pack-read__stand_jobs, mcp__tfc-pack-read__stand_log
 color: purple
 maxTurns: 40
 ---
