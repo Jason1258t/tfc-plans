@@ -302,7 +302,8 @@
 }
 .historyName {
   display: inline-flex;
-  align-items: center;
+  align-items: start;
+  text-align: start;
   gap: 6px;
   min-width: 0;
   font-weight: 600;
