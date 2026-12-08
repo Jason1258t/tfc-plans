@@ -38,12 +38,12 @@ export function WorkerModels({ snapshot, models: modelsProp }: WorkerModelsProps
         ))}
         {!models.length && <li className={styles.empty}>Нет моделей Nvidia в снимке.</li>}
       </ul>
-      {models.length && (
+      {models.length > 0 && (
         <Button size="sm" variant="ghost" className={styles.detailBtn} onClick={() => setOpen(true)}>
           Подробно
         </Button>
       )}
-      {open && models.length && (
+      {open && models.length > 0 && (
         <Modal onClose={() => setOpen(false)} title="Модели воркера" label="Модели воркера">
           <div className={styles.panel}>
             {TIERS.map((tier) => {
