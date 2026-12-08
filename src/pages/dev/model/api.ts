@@ -218,6 +218,43 @@ export interface WorkerModel {
   enabled: boolean;
 }
 
+/** Состояние слота FreeLLMAPI во воркере: модель, готовность, тир слота и квота. */
+export interface WorkerFreellmapiQuota {
+  /** Лимит токенов из конфигурации воркера (null — не задан, остаток неизвестен). */
+  limit: number | null;
+  /** Уже зарезервировано локальным учётом воркера. */
+  reservedTokens: number;
+  /** Остаток квоты (null, если лимит не задан). */
+  remaining: number | null;
+  /** Остаток неизвестен, потому что лимит не задан. */
+  unknownRemaining: boolean;
+}
+/** Состояние слота FreeLLMAPI во воркере: модель, готовность, тир слота и квота. */
+export interface WorkerFreellmapi {
+  /** Включён ли второй слот FreeLLMAPI. */
+  enabled: boolean;
+  /** Текущая модель слота (id каталога без префикса провайдера). */
+  model: string | null;
+  /** Модель готова к работе (ключ + каталог + контрольный запрос пройдены). */
+  ready: boolean;
+  /** Слот помечен нерабочим после сбоя проверки. */
+  failed: boolean;
+  /** Момент последней проверки каталога и модели. */
+  checkedAt: number | null;
+  /** Сколько моделей в каталоге провайдера. */
+  catalogCount: number;
+  /** Первые модели каталога, отсортированные по приоритету. */
+  candidates: string[];
+  /** Ошибка последней проверки, если слот нерабочий. */
+  error: string | null;
+  /** Пауза между попытками после неудачного контрольного запроса. */
+  cooldownUntil: number | null;
+  /** Тир слота FreeLLMAPI (A, B или C); S зарезервирован за NVIDIA. */
+  tier: 'A' | 'B' | 'C' | null;
+  /** Квота: лимит, резерв и остаток токенов. */
+  quota: WorkerFreellmapiQuota;
+}
+
 /** Статус техработ, установленный админом — виден на сайте даже когда воркер не на связи. */
 export interface WorkerMaintenance {
   /** 'maintenance' — тех работы, 'update' — обновление, null — без техработ */
@@ -332,6 +369,8 @@ export interface WorkerSnapshot {
   models?: WorkerModel[];
   /** Статистика по моделям, собранная обёрткой воркера (токены, ошибки, задержки, время). */
   stats?: WorkerModelStat[];
+  /** Состояние слота FreeLLMAPI (второй слот воркера): модель, доступность, тир и квота. */
+  freellmapi?: WorkerFreellmapi | null;
   /** Версия воркера (семвер из package.json воркера); null — версия неизвестна */
   version?: string | null;
   updatedAt?: number;
