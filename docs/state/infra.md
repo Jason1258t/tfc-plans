@@ -257,12 +257,13 @@ of truth; every `CLAUDE.md` is `@AGENTS.md` + Claude-only notes (root). Skills s
 the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup — [docs/agents.md](../agents.md).
 
 - Claude Code: loads nested `@AGENTS.md` imports.
-- DeepSeek Harness (DSH): both MCP servers (`tfc-pack`, `tfc-plans-dev`) connect through the DSH profile patch; tools
-  appear as `mcp__tfc-pack__*`.
-- OpenCode: `opencode.json` in the repo root (`mcp.servers`, relative `node scripts/mcp/server.mjs`, nick `OpenCode`);
-  only `opencode.json(c)` / `.opencode/opencode.json(c)` count, found from the session directory up to `/` (a
-  gitignored `.opencode.local.json` is never read). Known limit: a relative command resolves from the session
-  directory, so a session started in a subfolder (`tools/…`) needs the global config with absolute paths.
+- DeepSeek Harness (DSH): both MCP servers (`tfc-pack-read`, `tfc-pack-write`) connect through the DSH profile patch;
+  tools appear as `mcp__tfc-pack-read__*` / `mcp__tfc-pack-write__*`.
+- OpenCode: `opencode.json` in the repo root (`mcp.servers`, relative `node scripts/mcp/server-read.mjs` and
+  `server-write.mjs`, nick `OpenCode`); only `opencode.json(c)` / `.opencode/opencode.json(c)` count, found from the
+  session directory up to `/` (a gitignored `.opencode.local.json` is never read). Known limit: a relative command
+  resolves from the session directory, so a session started in a subfolder (`tools/…`) needs the global config with
+  absolute paths.
 - Codex, Gemini CLI, Cursor: not set up — accepted: each is configured when someone starts using it; the shapes
   are in [agents.md](../agents.md).
 

@@ -9,12 +9,12 @@ site work log.
 
 ## Shared pieces
 
-| Piece         | Where                                                                    | Who reads it as is                                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rules         | `AGENTS.md` (+ nested)                                                   | Codex, Cursor, OpenCode, Copilot, Zed, … natively; Claude Code via `@AGENTS.md` in `CLAUDE.md`; Gemini CLI after the setting below                                        |
-| Skills        | `.claude/skills/<name>/SKILL.md`, symlink `.agents/skills` → same folder | Claude Code (`.claude/skills`), Codex (`.agents/skills`); others — open the file by hand, AGENTS.md lists them                                                            |
-| MCP server    | `scripts/mcp/server.mjs` (stdio, no deps, Node 24)                       | Claude Code via `.mcp.json`; others — own config, below                                                                                                                   |
-| Preview ports | `.claude/launch.json` (local, gitignored)                                | Claude Code app only (the app reads the main checkout's file; worktree entries — `worktree_add`/`worktree_preview`); others run `npm run dev -- --port 5176 --strictPort` |
+| Piece         | Where                                                                                                        | Who reads it as is                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rules         | `AGENTS.md` (+ nested)                                                                                       | Codex, Cursor, OpenCode, Copilot, Zed, … natively; Claude Code via `@AGENTS.md` in `CLAUDE.md`; Gemini CLI after the setting below                                        |
+| Skills        | `.claude/skills/<name>/SKILL.md`, symlink `.agents/skills` → same folder                                     | Claude Code (`.claude/skills`), Codex (`.agents/skills`); others — open the file by hand, AGENTS.md lists them                                                            |
+| MCP servers   | `scripts/mcp/server-read.mjs` + `server-write.mjs` (stdio, no deps, Node 24); combined `server.mjs` kept for | Claude Code via `.mcp.json`; others — own config, below                                                                                                                   |
+| Preview ports | `.claude/launch.json` (local, gitignored)                                                                    | Claude Code app only (the app reads the main checkout's file; worktree entries — `worktree_add`/`worktree_preview`); others run `npm run dev -- --port 5176 --strictPort` |
 
 `.agents/skills` is a git symlink: on Windows it needs `git config core.symlinks true` (Developer Mode), otherwise it
 checks out as a text file — then point the agent at `.claude/skills` directly.
@@ -35,7 +35,20 @@ Firestore permissions for the Hosting account are needed.
 
 ## MCP `tfc-pack` for any agent
 
-The server is one command: `node <repo>/scripts/mcp/server.mjs`. Environment:
+The pack MCP is split into two stdio servers so an agent that only needs pack facts does not pay for the whole
+`tools/list`:
+
+- `tfc-pack-read` — `scripts/mcp/server-read.mjs` — only facts: items, recipes, tags, reference, guides, jars,
+  bytecode, mods, KubeJS, books, blocks, resources, site lists, schematics, map. ≈ 55,7 КБ, 75 инструментов.
+- `tfc-pack-write` — `scripts/mcp/server-write.mjs` — only writes and actions: guides, configs, quests, tasks,
+  artefacts, datapacks, schematics, addon versions in Firestore; pack server and stand (stand_submit, pack_client,
+  pack_devserver, addon_stand, schematic_print_check). ≈ 30,3 КБ, 18 инструментов.
+
+The original combined server `scripts/mcp/server.mjs` (`tfc-pack`, all 95 tools, ≈ 86,9 КБ) is kept for backward
+compatibility. Give an agent both servers when a session spans areas (addons: code + resources + stand) — there is no
+saving there.
+
+Both servers: one command `node <repo>/scripts/mcp/server-read.mjs` (or `server-write.mjs`). Environment:
 
 - `TFC_FIRESTORE_KEY` — service key for site content (default `~/.config/tfc/mcp-firestore.json`, setup in
   `scripts/mcp/firestore-key.example.md`). Use an absolute path: `${VAR:-default}` expansion is Claude Code syntax.
@@ -55,17 +68,22 @@ Paths differ per system: on Windows `~` is `%USERPROFILE%`, and the `tfc` app ke
 address and player/admin key) at `%APPDATA%\tfc\config.json` — not in `~/.config/tfc`, where only the MCP Firestore key
 lives (`configDir()` in `cli/lib/config.mjs`); `npm run pack:fetch` reads the same file.
 
-Point the agent at the main checkout's `server.mjs` (absolute path) — then it works from any worktree. Config shapes
-below come from the tools' docs; the ones not marked «checked» were not run here (those harnesses are not at hand) —
-check the current docs if one fails.
+Point the agent at the main checkout's `server-read.mjs` / `server-write.mjs` (absolute path) — then it works from any
+worktree. Config shapes below come from the tools' docs; the ones not marked «checked» were not run here (those harnesses
+are not at hand) — check the current docs if one fails.
 
 **Codex** — `~/.codex/config.toml` (or project `.codex/config.toml` in a trusted project); reads `AGENTS.md` and
 `.agents/skills` itself:
 
 ```toml
-[mcp_servers.tfc-pack]
+[mcp_servers.tfc-pack-read]
 command = "node"
-args = ["/abs/path/to/tfc-taskmanager/scripts/mcp/server.mjs"]
+args = ["/abs/path/to/tfc-taskmanager/scripts/mcp/server-read.mjs"]
+env = { TFC_FIRESTORE_KEY = "/abs/home/.config/tfc/mcp-firestore.json", TFC_AGENT_NICK = "Codex" }
+
+[mcp_servers.tfc-pack-write]
+command = "node"
+args = ["/abs/path/to/tfc-taskmanager/scripts/mcp/server-write.mjs"]
 env = { TFC_FIRESTORE_KEY = "/abs/home/.config/tfc/mcp-firestore.json", TFC_AGENT_NICK = "Codex" }
 ```
 
@@ -76,16 +94,22 @@ env = { TFC_FIRESTORE_KEY = "/abs/home/.config/tfc/mcp-firestore.json", TFC_AGEN
 {
   "context": { "fileName": ["AGENTS.md"] },
   "mcpServers": {
-    "tfc-pack": {
+    "tfc-pack-read": {
       "command": "node",
-      "args": ["/abs/path/to/tfc-taskmanager/scripts/mcp/server.mjs"],
+      "args": ["/abs/path/to/tfc-taskmanager/scripts/mcp/server-read.mjs"],
+      "env": { "TFC_FIRESTORE_KEY": "/abs/home/.config/tfc/mcp-firestore.json", "TFC_AGENT_NICK": "Gemini" }
+    },
+    "tfc-pack-write": {
+      "command": "node",
+      "args": ["/abs/path/to/tfc-taskmanager/scripts/mcp/server-write.mjs"],
       "env": { "TFC_FIRESTORE_KEY": "/abs/home/.config/tfc/mcp-firestore.json", "TFC_AGENT_NICK": "Gemini" }
     }
   }
 }
 ```
 
-**Cursor** — `.cursor/mcp.json` or `~/.cursor/mcp.json`, same `mcpServers` shape as above (`TFC_AGENT_NICK: "Cursor"`).
+**Cursor** — `.cursor/mcp.json` or `~/.cursor/mcp.json`, same `mcpServers` shape as above (`TFC_AGENT_NICK: "Cursor"`):
+use both `tfc-pack-read` and `tfc-pack-write` entries pointing at `server-read.mjs` / `server-write.mjs`.
 
 **OpenCode** — checked on v2.1.4. Schema is `mcp.servers` (not `mcp` — V1 shape), substitution is
 `{env:NAME}` only (no `${VAR:-default}`, no shell expansion). Config files: global `~/.config/opencode/opencode.json(c)`
@@ -102,9 +126,17 @@ one of the names above (checked: a hand-made local file stayed invisible while `
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "servers": {
-      "tfc-pack": {
+      "tfc-pack-read": {
         "type": "local",
-        "command": ["node", "scripts/mcp/server.mjs"],
+        "command": ["node", "scripts/mcp/server-read.mjs"],
+        "environment": {
+          "TFC_FIRESTORE_KEY": "~/.config/tfc/mcp-firestore.json",
+          "TFC_AGENT_NICK": "OpenCode"
+        }
+      },
+      "tfc-pack-write": {
+        "type": "local",
+        "command": ["node", "scripts/mcp/server-write.mjs"],
         "environment": {
           "TFC_FIRESTORE_KEY": "~/.config/tfc/mcp-firestore.json",
           "TFC_AGENT_NICK": "OpenCode"
@@ -125,12 +157,13 @@ directory**, so start OpenCode at the repo or worktree root: from a subfolder (`
 Outside the repo tree — the global config with absolute paths (CLI keeps the rest of the file):
 
 ```bash
-opencode mcp add --global tfc-pack \
-  --env TFC_FIRESTORE_KEY=/abs/home/.config/tfc/mcp-firestore.json --env TFC_AGENT_NICK=OpenCode \
-  -- node /abs/path/to/tfc-taskmanager/scripts/mcp/server.mjs
+opencode mcp add --global tfc-pack-read --env TFC_FIRESTORE_KEY=/abs/home/.config/tfc/mcp-firestore.json --env TFC_AGENT_NICK=OpenCode \
+  -- node /abs/path/to/tfc-taskmanager/scripts/mcp/server-read.mjs
+opencode mcp add --global tfc-pack-write --env TFC_FIRESTORE_KEY=/abs/home/.config/tfc/mcp-firestore.json --env TFC_AGENT_NICK=OpenCode \
+  -- node /abs/path/to/tfc-taskmanager/scripts/mcp/server-write.mjs
 opencode mcp add --global tfc-plans-dev --env TFC_AGENT_NICK=OpenCode \
   -- node /abs/path/to/tfc-taskmanager/scripts/mcp-dev/server.mjs
-opencode mcp list      # ✓ tfc-pack connected
+opencode mcp list      # ✓ tfc-pack-read / tfc-pack-write connected
 ```
 
 Check: `opencode debug config` (which files were read) + `opencode mcp list`. OpenCode reads `AGENTS.md` and
@@ -138,18 +171,30 @@ Check: `opencode debug config` (which files were read) + `opencode mcp list`. Op
 
 **DeepSeek Harness (DSH)** — checked: servers are added in the profile patch
 `~/.dsh/profiles/desktop/cordis.patch.yml` (outside the repo) as `insert` entries of `@deepseek-ai/dsh-mcp-client`. The
-running app picks the patch up in place (no restart) and the tools appear as `mcp__tfc-pack__*`. Give an **absolute**
-`node` path — a GUI-launched app has no fnm/nvm `PATH` — and keep `cwd` at the main checkout:
+running app picks the patch up in place (no restart) and the tools appear as `mcp__tfc-pack-read__*` and
+`mcp__tfc-pack-write__*`. Give an **absolute** `node` path — a GUI-launched app has no fnm/nvm `PATH` — and keep `cwd`
+at the main checkout:
 
 ```yaml
 - insert:
-    - id: mcp-tfc-pack
+    - id: mcp-tfc-pack-read
       name: '@deepseek-ai/dsh-mcp-client'
       config:
-        serverName: tfc-pack
+        serverName: tfc-pack-read
         transport: stdio
         command: /abs/home/.local/share/fnm/aliases/default/bin/node
-        args: ['/abs/path/to/tfc-taskmanager/scripts/mcp/server.mjs']
+        args: ['/abs/path/to/tfc-taskmanager/scripts/mcp/server-read.mjs']
+        cwd: /abs/path/to/tfc-taskmanager
+        env:
+          TFC_FIRESTORE_KEY: /abs/home/.config/tfc/mcp-firestore.json
+          TFC_AGENT_NICK: DeepSeek
+    - id: mcp-tfc-pack-write
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: tfc-pack-write
+        transport: stdio
+        command: /abs/home/.local/share/fnm/aliases/default/bin/node
+        args: ['/abs/path/to/tfc-taskmanager/scripts/mcp/server-write.mjs']
         cwd: /abs/path/to/tfc-taskmanager
         env:
           TFC_FIRESTORE_KEY: /abs/home/.config/tfc/mcp-firestore.json
@@ -168,10 +213,20 @@ in ZCode's own canonical shape; the schema is strict and a server with a wrong f
 {
   "mcp": {
     "servers": {
-      "tfc-pack": {
+      "tfc-pack-read": {
         "type": "stdio",
         "command": "/abs/home/.local/share/fnm/aliases/default/bin/node",
-        "args": ["/abs/path/to/tfc-taskmanager/scripts/mcp/server.mjs"],
+        "args": ["/abs/path/to/tfc-taskmanager/scripts/mcp/server-read.mjs"],
+        "env": {
+          "TFC_FIRESTORE_KEY": "/abs/home/.config/tfc/mcp-firestore.json",
+          "TFC_AGENT_NICK": "ZCode"
+        },
+        "timeoutMs": 60000
+      },
+      "tfc-pack-write": {
+        "type": "stdio",
+        "command": "/abs/home/.local/share/fnm/aliases/default/bin/node",
+        "args": ["/abs/path/to/tfc-taskmanager/scripts/mcp/server-write.mjs"],
         "env": {
           "TFC_FIRESTORE_KEY": "/abs/home/.config/tfc/mcp-firestore.json",
           "TFC_AGENT_NICK": "ZCode"
@@ -196,14 +251,14 @@ in ZCode's own canonical shape; the schema is strict and a server with a wrong f
 - **Absolute `node` path**: ZCode is a GUI app and does not see the terminal's fnm/nvm `PATH`; a bare `node` fails with
   ENOENT. The fnm `default` alias follows whatever version fnm considers default — Node 24.
 - `~` in paths is not expanded — absolute paths only. Saving the file is picked up by the running session without a
-  restart (the tools appear as `mcp__tfc-pack__*`, `mcp__tfc-plans-dev__*`).
+  restart (the tools appear as `mcp__tfc-pack-read__*`, `mcp__tfc-pack-write__*`, `mcp__tfc-plans-dev__*`).
 - Commit trailer: `Co-authored-by: ZCode <zcode@agents.invalid>` (placeholder address, not a mailbox).
 - Skills: ZCode scans `.zcode/skills/` and `.agents/skills/`, **not `.claude/skills/`** — the repo's `.agents/skills`
   symlink to `.claude/skills` is what makes them load. Subagents: `<project>/.zcode/agents/*.md`, built once at session
   start (the `agents/` folder in the repo is copied there by `npm run agents:sync`); a definition added later is seen
   only by a new session.
 - Without the servers connected: the same tools from a shell with `TFC_AGENT_NICK=ZCode` exported
-  (`node scripts/mcp-call.mjs …`), otherwise writes are signed «Агент?».
+  (`node scripts/mcp-call.mjs …`), otherwise writes are signed «Агент?»**.
 
 **Others** — any harness with stdio MCP: same command, args and env; skills load if it scans `.claude/skills` or
 `.agents/skills`, otherwise AGENTS.md tells it to open `SKILL.md` by hand.
@@ -214,7 +269,8 @@ in ZCode's own canonical shape; the schema is strict and a server with a wrong f
 **`tfc-plans-dev`** (git/workflow + dev work log) — a second stdio server `node <repo>/scripts/mcp-dev/server.mjs`. It
 finds the main checkout via `git rev-parse --git-common-dir` (`TFC_PLANS_REPO` overrides). **Set `TFC_AGENT_NICK` here
 too** — the dev log (`dev_*`) signs every write with it, and without it the server falls back to `Claude`. Add it as a
-second `mcpServers` entry next to `tfc-pack`, with the same `env` (`TFC_AGENT_NICK: "<your name>"`). Tools: `git_state`, `worktree_add`, `commit`, `ship`, `worktree_remove` — see [mcp-dev.md](mcp-dev.md).
+second `mcpServers` entry next to `tfc-pack-read` / `tfc-pack-write`, with the same `env` (`TFC_AGENT_NICK: "<your name>"`).
+Tools: `git_state`, `worktree_add`, `commit`, `ship`, `worktree_remove` — see [mcp-dev.md](mcp-dev.md).
 
 Personal configs (absolute paths, keys) stay out of git; commit a shared one only when it has no machine paths.
 

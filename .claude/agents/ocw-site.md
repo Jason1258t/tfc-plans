@@ -1,7 +1,7 @@
 ---
 name: ocw-site
 description: Сайт (src/, FSD, CSS Modules) — правки страниц и компонентов, проверка границ слоёв, скриншоты до/после, чистота общих данных Firestore. Использовать для «поправь страницу/компонент/стили», «проверь, что ничего не поехало», «проверь данные сайта против пака».
-tools: Read, Grep, Glob, Bash, Write, Edit, TodoWrite, mcp__tfc-pack__item_get, mcp__tfc-pack__items_search, mcp__tfc-pack__recipe_get, mcp__tfc-pack__recipes_for, mcp__tfc-pack__recipes_using, mcp__tfc-pack__tags_of, mcp__tfc-pack__tag_members, mcp__tfc-pack__lang_search, mcp__tfc-pack__mod_get
+tools: Read, Grep, Glob, Bash, Write, Edit, TodoWrite, mcp__tfc-pack-read__item_get, mcp__tfc-pack-read__items_search, mcp__tfc-pack-read__recipe_get, mcp__tfc-pack-read__recipes_for, mcp__tfc-pack-read__recipes_using, mcp__tfc-pack-read__tags_of, mcp__tfc-pack-read__tag_members, mcp__tfc-pack-read__lang_search, mcp__tfc-pack-read__mod_get
 skills: css-modules
 color: green
 maxTurns: 60
