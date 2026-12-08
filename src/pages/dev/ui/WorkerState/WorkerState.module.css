@@ -1,0 +1,178 @@
+.root {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.root[data-state='stale'] {
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.connection {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.connection[data-state='running'] {
+  color: var(--success);
+  font-weight: 600;
+}
+.connection[data-state='warning'] {
+  color: var(--imp-2);
+  font-weight: 600;
+}
+.connection[data-state='critical'],
+.connection[data-state='offline'] {
+  color: var(--text-3);
+}
+
+.current {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.task {
+  font-weight: 600;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.task:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0;
+}
+.metrics dt {
+  color: var(--text-3);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.metrics dd {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.meta {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.idle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.queue {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.queueHead {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.queueList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.queueItem {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.queueTask {
+  font-weight: 600;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.queueTask:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.queueReason {
+  color: var(--imp-2);
+  font-size: 11px;
+  margin-left: 24px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.queueMore {
+  font-size: 12px;
+  color: var(--text-3);
+  padding-left: 24px;
+}
+
+@media (max-width: 640px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
