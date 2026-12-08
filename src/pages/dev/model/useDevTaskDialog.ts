@@ -191,6 +191,16 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
       return f.task;
     });
 
+  /** Вернуть задачу в очередь воркера после сбоя (из любого состояния) */
+  const requeue = () =>
+    run(async () => {
+      if (!full || id === null) return undefined;
+      const f = await devApi.requeue(id, nick);
+      setFull(f);
+      setDraft((d) => ({ ...d, status: f.task.status, assignee: f.task.assignee }));
+      return f.task;
+    });
+
   /** Новый план (документ) задачи; отдаёт его номер */
   const newDoc = () =>
     run(async () => {
@@ -235,6 +245,7 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
     remove,
     cancel,
     queue,
+    requeue,
     newDoc,
     checkOp,
     reloadLinks,

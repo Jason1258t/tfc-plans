@@ -14,6 +14,8 @@ export interface ActivityProps {
   snapshot: WorkerSnapshot;
   title: (devId: number) => string;
   onOpen: (id: number) => void;
+  /** Вернуть задачу в очередь воркера после неудачной попытки */
+  onRequeue?: (id: number) => Promise<void>;
 }
 
 interface Props extends ActivityProps {
