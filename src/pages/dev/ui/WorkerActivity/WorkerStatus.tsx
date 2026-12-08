@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pause, Play, Settings } from 'lucide-react';
 import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Modal } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
-import { devApi } from '../../model/api';
+import { devApi, currentUserRole } from '../../model/api';
 import { fmtGiB, RESOURCE_MODE, workerExecutionStatus } from '../../model/workerFormat';
 import { useWorkerCardDrag } from '../../model/useWorkerCardDrag';
 import { workerStale } from '../../model/useWorkerSnapshot';
@@ -16,15 +16,24 @@ interface Props extends ActivityProps {
   queue: number[] | null;
 }
 
+/** Технический статус воркера, установленный админом — виден даже когда воркер не на связи. */
+const MAINTENANCE_LABEL: Record<string, string> = {
+  maintenance: 'Тех работы',
+  update: 'Обновление',
+};
+
 /** Прежняя карточка состояния воркера, вынесенная из основной колонки. */
 export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
   const { cardRef, handle } = useWorkerCardDrag();
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [adminRole, setAdminRole] = useState<string | null>(null);
+  const [adminChecked, setAdminChecked] = useState(false);
   const stale = workerStale(snapshot);
   const { resources } = snapshot;
   const execution = workerExecutionStatus(snapshot, stale);
+  const maintenance = snapshot.maintenance;
   const runControl = async (action: () => Promise<unknown>) => {
     setBusy(true);
     setActionError(null);
@@ -32,12 +41,37 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
       await action();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : 'Не удалось изменить паузу воркера');
+      setTimeout(() => setActionError(null), 5000);
     } finally {
       setBusy(false);
     }
   };
   const onPause = () => void runControl(() => devApi.workerPause());
   const onResume = () => void runControl(() => devApi.workerResume());
+
+  /** Установить или снять технический статус воркера (админ). */
+  const setMaintenance = async (status: string | null) => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await devApi.workerMaintenance({ status, note: null });
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Не удалось установить технический статус');
+      setTimeout(() => setActionError(null), 5000);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Роль текущего пользователя из Firebase custom claims — определяет, показывать ли админ-кнопки техстатуса.
+  useEffect(() => {
+    void (async () => {
+      const role = await currentUserRole();
+      setAdminRole(role ?? null);
+      setAdminChecked(true);
+    })();
+  }, []);
+
   return (
     <section ref={cardRef} className={styles.status} aria-label="Состояние воркера">
       <div className={styles.head} {...handle}>
@@ -50,6 +84,13 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         </span>
         <b>Воркер</b>
         {snapshot.host && <span>{snapshot.host}</span>}
+        <span className={styles.connection} data-stale={stale}>
+          {maintenance?.status
+            ? `Тех статус: ${MAINTENANCE_LABEL[maintenance.status] ?? maintenance.status}`
+            : stale
+              ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
+              : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
+        </span>
         <Button
           size="sm"
           variant="ghost"
@@ -80,15 +121,46 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         >
           <Settings size={14} />
         </Button>
-        <span className={styles.connection} data-stale={stale}>
-          {stale
-            ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
-            : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
-        </span>
+        {adminChecked && adminRole === 'admin' && (
+          <>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy === true}
+              aria-pressed={Boolean(maintenance?.status)}
+              onClick={() => void setMaintenance(maintenance?.status ? null : 'maintenance')}
+              onPointerDown={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              {maintenance?.status ? 'Снять тех статус' : 'Тех работы'}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy === true}
+              aria-pressed={maintenance?.status === 'update'}
+              onClick={() => void setMaintenance(maintenance?.status === 'update' ? null : 'update')}
+              onPointerDown={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              {maintenance?.status === 'update' ? 'Снять обновление' : 'Обновление'}
+            </Button>
+          </>
+        )}
       </div>
-      <p className={styles.execution} data-state={execution.state} role="status">
-        {execution.text}
-      </p>
+      {maintenance?.status && (
+        <p className={styles.execution} data-state="warning" role="status">
+          Технический статус: {MAINTENANCE_LABEL[maintenance.status] ?? maintenance.status}
+          {maintenance.note && ` — ${maintenance.note}`}
+          {maintenance.updatedAt && ` · установлен ${timeAgo(maintenance.updatedAt)}`}
+          {maintenance.updatedBy && ` (${maintenance.updatedBy})`}
+        </p>
+      )}
+      {!maintenance?.status && (
+        <p className={styles.execution} data-state={execution.state} role="status">
+          {execution.text}
+        </p>
+      )}
       {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
       {snapshot.update?.available && (
         <p className={styles.meta}>{snapshot.update.message || `Доступно обновление до ${snapshot.update.latest}`}</p>
@@ -110,6 +182,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         </p>
       )}
       {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
+      {snapshot.syncError && <p className={styles.error}>Синхронизация: {snapshot.syncError}</p>}
       {actionError && <ErrorBox>{actionError}</ErrorBox>}
       <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
       {settingsOpen && (
