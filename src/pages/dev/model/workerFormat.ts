@@ -36,11 +36,11 @@ export const fmtGiB = (mib?: number | null): string | null =>
 
 /** Режим ресурсов снимка по-русски */
 export const RESOURCE_MODE: Record<string, string> = {
-  normal: 'ресурсы в норме',
-  pressure: 'нагрузка на память',
-  stand: 'ждёт стенд Minecraft',
-  critical: 'критическая нехватка памяти',
-  unknown: 'состояние неизвестно',
+  normal: 'Ресурсы в норме',
+  pressure: 'Нагрузка на память',
+  stand: 'Ждёт стенд Minecraft',
+  critical: 'Критическая нехватка памяти',
+  unknown: 'Состояние неизвестно',
 };
 
 /** Исход попытки воркера по-русски; неизвестный — как есть */

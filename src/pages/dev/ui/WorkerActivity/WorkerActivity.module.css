@@ -145,6 +145,13 @@
 .sync[data-state='unknown'] .syncText {
   color: var(--text-3);
 }
+.workerActions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+
 .workerQueue {
   display: grid;
   gap: 4px;
@@ -302,7 +309,8 @@
 }
 .historyName {
   display: inline-flex;
-  align-items: center;
+  align-items: start;
+  text-align: start;
   gap: 6px;
   min-width: 0;
   font-weight: 600;
