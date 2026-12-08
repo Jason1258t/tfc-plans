@@ -17,6 +17,30 @@ export function mergeSessionEvents(previous: SessionEvent[], updates: SessionEve
   return result.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
 }
 
+/** Расход токенов одной сессии: всего и сколько шагов (запросов к модели) учтено */
+export interface SessionUsage {
+  /** Всего токенов сессии; null — шагов с токенами нет (старая попытка: токены тогда не считали) */
+  tokens: number | null;
+  /** Сколько шагов (запросов к модели) попало в сумму */
+  steps: number;
+}
+
+/**
+ * Расход токенов сессии по её транскрипту: в событии шага `tokens` — уже итог шага
+ * (вход + выход + рассуждения + кэш), поэтому расход сессии — сумма её шагов.
+ * Считается по одной сессии: шаги разных сессий не смешиваются.
+ */
+export function sumSessionTokens(events: SessionEvent[]): SessionUsage {
+  let tokens = 0;
+  let steps = 0;
+  for (const event of events) {
+    if (typeof event.tokens !== 'number' || !Number.isFinite(event.tokens)) continue;
+    tokens += event.tokens;
+    steps += 1;
+  }
+  return { tokens: steps ? tokens : null, steps };
+}
+
 export const SESSION_STATUS: Record<string, string> = {
   starting: 'Запускается',
   generating: 'Генерирует ответ',

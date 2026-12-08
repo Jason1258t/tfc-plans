@@ -8,6 +8,7 @@ import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
 import { WorkerModels } from './WorkerModels';
+import { WorkerState } from './WorkerState';
 import { WorkerStats } from './WorkerStats';
 import styles from './WorkerQueuePanel.module.css';
 
@@ -135,6 +136,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           </Button>
         </div>
       </header>
+      <WorkerState snapshot={snapshot} loaded={loaded} title={title} />
       {snapshot ? (
         <WorkerActivity
           snapshot={snapshot}

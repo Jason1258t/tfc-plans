@@ -7,11 +7,9 @@ import { cx, timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Search, Segmented, Select, Tag } from '@/shared/ui';
 import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
 import { useDevTasks } from '../model/useDevTasks';
-import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
 import { WorkerQueuePanel } from '../ui/WorkerQueuePanel';
-import { WorkerState } from '../ui/WorkerState';
 import { CopyRef } from '../ui/CopyRef';
 import { DevDocDialog } from '../ui/DevDocDialog';
 import { DevTaskDialog } from '../ui/DevTaskDialog';
@@ -46,14 +44,11 @@ const STATUS_CLASS: Record<DevStatus, string | undefined> = {
 
 export function DevPage() {
   const { tasks, error, refreshing, reload, put, drop } = useDevTasks();
-  const { snapshot: workerSnapshot, loaded: workerLoaded } = useWorkerSnapshot();
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState<View>('open');
   const [kind, setKind] = useState('');
   const [area, setArea] = useState('');
   const [query, setQuery] = useState('');
-  // Названия задач по номерам — для состояния воркера и ссылок из снимка
-  const title = useTitles(tasks ?? []);
 
   // Список файлов Firestore (отчёты игроков) подписывается только во вкладках отчётов, не у задач
   const section =
@@ -265,8 +260,6 @@ export function DevPage() {
             </Search>
           </div>
 
-          <WorkerState snapshot={workerSnapshot} loaded={workerLoaded} title={title} />
-
           {error && (
             <ErrorBox>
               {error}{' '}
@@ -384,10 +377,4 @@ function DevRow({ task: t, quiet, onOpen }: { task: DevTask; quiet?: boolean; on
       <CopyRef task={t} className={styles.copy} />
     </li>
   );
-}
-
-/** Название задачи по номеру: в карточке только номер, заголовок берём из загруженного списка задач. */
-function useTitles(tasks: DevTask[]) {
-  const titles = useMemo(() => new Map(tasks.map((t) => [t.id, t.title])), [tasks]);
-  return (devId: number) => `#${devId}${titles.get(devId) ? ` ${titles.get(devId)}` : ''}`;
 }
