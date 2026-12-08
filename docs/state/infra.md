@@ -269,10 +269,20 @@ the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup 
 
 ## Autonomous OpenCode Worker
 
-The autonomous worker lives in `server/opencode-worker/` (Node 24, built-in SQLite, no runtime dependencies): its own
-queue and clone on `test1a`, separate from Minecraft Stand. Installation and update, the `ocw` CLI and HTTP API,
-attempts, journals and diagnostics, retries and network waits, resource limits, the OpenCode proxy, the NVIDIA
-model tiers, advisor-led delegation and the colocated-stand task setup — [worker operations](../../server/opencode-worker/README.md).
+The autonomous worker is a separate project — its own repository
+[opencode-worker](https://github.com/Jason1258t/opencode-worker) (Node 24, built-in SQLite, no runtime dependencies):
+its own queue and project clone on `test1a`, separate from Minecraft Stand. Installation clones that repository —
+`OCW_WORKER_REPO` (default `https://github.com/Jason1258t/opencode-worker.git`) — instead of copying the code out of
+this repository; the code in `server/opencode-worker/` stays here as the source for the new repository (it is not
+deleted while that repository is not published) and is not an installation path.
+
+Installation and update, the `ocw` CLI and HTTP API, attempts, journals and diagnostics, retries and network waits,
+resource limits, the OpenCode proxy, the NVIDIA model tiers, advisor-led delegation and the colocated-stand task setup
+— [worker operations](../../server/opencode-worker/README.md) (the README of the worker repository).
+
+The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (the contract) and
+`tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another
+adapter, not a change of the worker core.
 
 Integration points: the queue is the dev tracker's (status `queued` «В очереди воркера»; UI, live snapshot and
 session transcripts — [site tasks](site-tasks.md#dev-section-improvements)); agents read attempts and logs through
