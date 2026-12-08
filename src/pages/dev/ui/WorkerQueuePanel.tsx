@@ -8,6 +8,7 @@ import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
 import { WorkerModels } from './WorkerModels';
+import { WorkerState } from './WorkerState';
 import styles from './WorkerQueuePanel.module.css';
 
 interface Props {
@@ -123,6 +124,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         </div>
         <DotClock />
       </header>
+      <WorkerState snapshot={snapshot} loaded={loaded} title={title} />
       {snapshot ? (
         <WorkerActivity
           snapshot={snapshot}
