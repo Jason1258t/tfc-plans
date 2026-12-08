@@ -103,6 +103,17 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   };
   const release = (t: DevTask) => void run(() => devApi.update(t.id, t.rev, { status: 'todo' }, nick));
 
+  const requeueTask = async (devId: number) => {
+    const t = (tasks ?? []).find((x) => x.id === devId);
+    if (!t) return;
+    try {
+      await devApi.requeue(devId, nick);
+      setNotice(`Задача #${devId} возвращена в очередь`);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
   return (
     <div className={styles.studio}>
       <header className={styles.studioHead}>
@@ -254,7 +265,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
       )}
       {snapshot && (
         <div className={styles.workerBottom}>
-          <WorkerHistory snapshot={snapshot} title={title} onOpen={onOpen} />
+          <WorkerHistory snapshot={snapshot} title={title} onOpen={onOpen} onRequeue={requeueTask} />
           <WorkerModels snapshot={snapshot} />
         </div>
       )}
