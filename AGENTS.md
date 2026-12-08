@@ -97,7 +97,7 @@ Code that the site **and** Node (`scripts/`, MCP, `cli/`, `server/`) both run li
 
 Step-by-step procedures in `.claude/skills/<name>/SKILL.md` (standard `SKILL.md` format; `.agents/skills` is a symlink
 to the same folder for Codex and other agents that look there): `dev-session`, `ship`, `deploy`, `release`, `addon-dev`,
-`addon-release`, `integration-plan`, `update-plan`, `recipe-dev`, `css-modules`. If your harness doesn't load skills, open
+`addon-release`, `integration-plan`, `update-plan`, `recipe-dev`, `css-modules`, `design`. If your harness doesn't load skills, open
 the `SKILL.md` and follow it. Edit skills only in `.claude/skills/`.
 
 **Subagents** (definitions in `agents/`, one file per role, copied into the harness's agent folder by
