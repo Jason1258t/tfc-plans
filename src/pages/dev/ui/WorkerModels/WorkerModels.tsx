@@ -18,9 +18,9 @@ interface WorkerModelsProps {
   models?: WorkerModel[];
 }
 
-/** Виджет со списком моделей воркера (только Nvidia) с оверлеем по тирам. */
+/** Виджет со списком моделей воркера со сгруппированным по тирам оверлеем. */
 export function WorkerModels({ snapshot, models: modelsProp }: WorkerModelsProps) {
-  const models = (modelsProp ?? snapshot?.models ?? []).filter((m) => m.provider === 'nvidia');
+  const models = modelsProp ?? snapshot?.models ?? [];
   const [open, setOpen] = useState(false);
 
   return (
@@ -36,7 +36,7 @@ export function WorkerModels({ snapshot, models: modelsProp }: WorkerModelsProps
             </span>
           </li>
         ))}
-        {!models.length && <li className={styles.empty}>Нет моделей Nvidia в снимке.</li>}
+        {!models.length && <li className={styles.empty}>Нет моделей в снимке воркера.</li>}
       </ul>
       {models.length > 0 && (
         <Button size="sm" variant="ghost" className={styles.detailBtn} onClick={() => setOpen(true)}>
@@ -58,9 +58,14 @@ export function WorkerModels({ snapshot, models: modelsProp }: WorkerModelsProps
                         <span className={styles.modelIndicator} title={m.enabled ? 'Доступна' : 'Отключена'}>
                           <DotMatrix active={m.enabled} pattern="pulse" size={16} />
                         </span>
-                        <span className={styles.modelName} title={m.name}>
-                          {m.name}
-                        </span>
+                        <div className={styles.modelNameWrap}>
+                          <span className={styles.modelName} title={m.name}>
+                            {m.name}
+                          </span>
+                          <span className={styles.modelMeta}>
+                            {m.id} · {m.provider}
+                          </span>
+                        </div>
                       </li>
                     ))}
                   </ul>
