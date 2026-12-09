@@ -19,6 +19,7 @@ import { SchematicsPage } from '@/pages/schematics';
 import { BuilderPage } from '@/pages/builder';
 import { StatsPage } from '@/pages/stats';
 import { DevPage } from '@/pages/dev';
+import { AgentPage } from '@/pages/dev/ui/AgentPage';
 import { TasksPage } from '@/pages/tasks';
 import { HomePage } from '@/pages/home';
 import { legacyTasksTarget, mapReferenceTarget, recipesReferenceTarget, tagsReferenceTarget } from '@/shared/lib';
@@ -126,6 +127,14 @@ export default function App() {
                 <Suspense fallback={<p role="status">Загрузка отчёта…</p>}>
                   <DevReportPage />
                 </Suspense>
+              </KeyRequired>
+            }
+          />
+          <Route
+            path="/dev/agent/:provider"
+            element={
+              <KeyRequired section="Разработка">
+                <AgentPage />
               </KeyRequired>
             }
           />

@@ -1,0 +1,319 @@
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 36px);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.head h1 {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 500;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.statusBlock,
+.taskBlock,
+.queueBlock,
+.historyBlock {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 20px;
+  margin-bottom: 20px;
+  min-width: 0;
+}
+
+.statusBlock h2,
+.taskBlock h2,
+.queueBlock h2,
+.historyBlock h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.statusList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.statusRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.statusRow dt {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.statusRow dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.value.ok {
+  color: var(--success);
+}
+
+.value.bad {
+  color: var(--danger);
+}
+
+.problem {
+  margin: 8px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.empty {
+  margin: 16px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.taskLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.taskLink:hover {
+  text-decoration: underline;
+}
+
+.taskMeta {
+  margin: 8px 0 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.progress {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.progress h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.progressList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progressRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.progressRow dt {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.progressRow dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lastText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.updated {
+  margin: 8px 0 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.queueList,
+.historyList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.queueItem,
+.historyItem {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.queueId,
+.queueTitle,
+.queueStatus,
+.queueReason,
+.queueTime,
+.historyLink,
+.historyOutcome,
+.historyTime,
+.historyError {
+  font-size: 13px;
+}
+
+.queueId {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.queueTitle {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.queueStatus {
+  margin-left: auto;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.queueReason {
+  color: var(--imp-2);
+  font-style: italic;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.queueTime {
+  color: var(--text-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.historyLink {
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.historyLink:hover {
+  text-decoration: underline;
+}
+
+.historyOutcome {
+  margin-left: auto;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.historyTime {
+  color: var(--text-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.historyError {
+  color: var(--danger);
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin: 0 0 10px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .head {
+    flex-direction: column;
+    align-items: start;
+  }
+  .statusList {
+    grid-template-columns: 1fr;
+  }
+  .queueItem,
+  .historyItem {
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+  }
+  .queueStatus,
+  .historyOutcome,
+  .queueTime,
+  .historyTime {
+    margin-left: 0;
+  }
+  .queueReason {
+    margin-left: 0;
+  }
+}
