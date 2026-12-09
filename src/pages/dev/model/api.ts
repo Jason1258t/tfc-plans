@@ -196,9 +196,26 @@ export interface WorkerCurrent extends WorkerEntry {
   attempt?: { number: number; startedAt: number; activeMs: number; branch?: string } | null;
   progress?: WorkerProgress | null;
 }
+/** Активная задача одного провайдера (параллельный слот воркера): публикуется в снимке. */
+export interface WorkerActiveAgent {
+  devId: number;
+  queueId: string;
+  provider: string;
+  /** 0 — основной слот NVIDIA, 1 — слот FreeLLMAPI */
+  slot: number;
+  status: string;
+  startedAt: number | null;
+  attempt?: { number: number; startedAt: number | null; branch?: string | null } | null;
+  model: string | null;
+  tier: string | null;
+  reason: string | null;
+}
 export interface WorkerWaiting extends WorkerEntry {
   status: string;
   reason?: string | null;
+  /** Провайдер, которому воркер назначил ждущую задачу; нет, если подбор ещё не выполнялся */
+  provider?: string | null;
+  providerReason?: string | null;
 }
 export interface WorkerHistoryEntry {
   devId: number;
@@ -363,6 +380,8 @@ export interface WorkerSnapshot {
     checkedAt?: number;
   };
   current?: WorkerCurrent | null;
+  /** Активные задачи по провайдерам: ключ — «nvidia» | «freellmapi», значение null — слот свободен */
+  activeByProvider?: Record<string, WorkerActiveAgent | null> | null;
   waiting?: WorkerWaiting[];
   history?: WorkerHistoryEntry[];
   /** Все модели в подписке воркера с признаком доступности (опционально) */

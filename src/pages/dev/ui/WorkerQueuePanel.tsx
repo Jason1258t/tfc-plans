@@ -6,6 +6,7 @@ import { Button, ErrorBox, Tag } from '@/shared/ui';
 import { DotClock, DotMatrix } from '@/shared/ui/DotMatrix';
 import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
+import { AgentList } from './AgentList';
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
 import { WorkerFreellmapi } from './WorkerFreellmapi';
 import { WorkerModels } from './WorkerModels';
@@ -137,13 +138,16 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
       </header>
       <WorkerState snapshot={snapshot} loaded={loaded} title={title} />
       {snapshot ? (
-        <WorkerActivity
-          snapshot={snapshot}
-          queue={tasks ? queue.map((t) => t.id) : null}
-          plan={plan}
-          title={title}
-          onOpen={onOpen}
-        />
+        <>
+          <WorkerActivity
+            snapshot={snapshot}
+            queue={tasks ? queue.map((t) => t.id) : null}
+            plan={plan}
+            title={title}
+            onOpen={onOpen}
+          />
+          <AgentList snapshot={snapshot} />
+        </>
       ) : null}
       {snapshotError && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
       {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
