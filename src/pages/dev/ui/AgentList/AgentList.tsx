@@ -10,7 +10,7 @@ interface AgentListProps {
   snapshot: WorkerSnapshot | null;
 }
 
-/** Список параллельно работающих агентов с базовым статусом: доступен, токены, в работе, очередь, проблемы. */
+/** Список параллельных агентов с базовым статусом: доступен, токены, в работе, очередь, проблемы. */
 export function AgentList({ snapshot }: AgentListProps) {
   const navigate = useNavigate();
   const views = snapshot ? agentViews(snapshot) : [];
@@ -23,24 +23,17 @@ export function AgentList({ snapshot }: AgentListProps) {
     );
   }
 
-  const activeViews = views.filter((v) => v.active !== null);
-
   return (
     <section className={styles.section} aria-label="Параллельные агенты">
       <div className={styles.head}>
         <h2>Параллельные агенты</h2>
         <p className={styles.hint}>Агенты воркера по своим слотам: модель, базовый статус, текущая задача и очередь.</p>
       </div>
-      {activeViews.length === 0 && (
-        <p className={styles.empty}>
-          Нет параллельно работающих агентов — снимок не содержит активных задач по провайдерам.
-        </p>
-      )}
       <ul className={styles.list} role="list">
-        {activeViews.map((v) => {
-          const a = v.active!;
+        {views.map((v) => {
+          const a = v.active;
           const modelName = v.model ?? '—';
-          const working = v.state === 'working';
+          const working = a !== null;
           const queue = v.queued;
 
           return (
@@ -69,7 +62,7 @@ export function AgentList({ snapshot }: AgentListProps) {
                     <span className={styles.metaLabel}>В очереди</span>
                     <span className={styles.metaValue}>{queue}</span>
                   </span>
-                  {a.startedAt && (
+                  {a?.startedAt && (
                     <span className={styles.metaItem}>
                       <span className={styles.metaLabel}>Начато</span>
                       <span className={styles.metaValue}>{fmtDateTime(a.startedAt)}</span>
@@ -82,7 +75,7 @@ export function AgentList({ snapshot }: AgentListProps) {
                   </span>
                 )}
               </button>
-              {working && (
+              {a && (
                 <div className={styles.currentTask}>
                   <span className={styles.currentLabel}>Текущая задача</span>
                   <button
