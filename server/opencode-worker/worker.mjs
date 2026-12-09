@@ -1,5 +1,5 @@
 import { ensureAdvisorAgents } from './advisor.mjs';
-import { selectTierModel, subscriptionModels } from './model-tiers.mjs';
+import { subscriptionModels } from './model-tiers.mjs';
 import { assessTask, eligiblePairs, selectAssignment } from './assessment.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -35,6 +35,14 @@ import {
   candidates as freellmCandidates,
   freellmapiCooldownMs,
 } from './freellmapi.mjs';
+import {
+  PROVIDER_NVIDIA,
+  PROVIDER_FREELLM,
+  fullModel,
+  pickBest,
+  providerOfModel,
+  tierCandidatesMulti,
+} from './model-picker.mjs';
 import { TrackerClient } from './tracker-client.mjs';
 import { SessionChannel } from './session.mjs';
 import { LATEST_VERSION, VERSION_PATTERN, compareVersions } from './version.mjs';
@@ -246,6 +254,7 @@ export class Worker {
       checking: Boolean(this.model.checking),
       progress: this.model.progress,
       model: this.config.model,
+      provider: providerOfModel(this.config.model),
       source: this.config.modelSource,
       checkedAt: this.model.checkedAt || null,
       catalogCount: this.model.catalogCount,
@@ -281,6 +290,29 @@ export class Worker {
       remaining,
       unknownRemaining: remaining === null,
       cooldownUntil: this.freellm.cooldownUntil ?? null,
+    };
+  }
+  /** Состояние FreeLLMAPI для снимка сайта: модель, готовность, тир слота и квота. */
+  freellmapiSnapshotState() {
+    const state = this.freellmapiState();
+    const quota = this.freellmapiQuotaState();
+    return {
+      enabled: state.enabled,
+      model: state.model,
+      ready: state.ready,
+      failed: state.failed,
+      checkedAt: state.checkedAt,
+      catalogCount: state.catalogCount,
+      candidates: state.candidates,
+      error: state.error,
+      cooldownUntil: state.cooldownUntil,
+      tier: this.config.freellmapiModelTier ?? null,
+      quota: {
+        limit: quota.limit,
+        reservedTokens: quota.reservedTokens,
+        remaining: quota.remaining,
+        unknownRemaining: quota.unknownRemaining,
+      },
     };
   }
   /** Провайдер задачи: провайдер запущенной попытки, иначе слот из стора, иначе NVIDIA. */
@@ -346,17 +378,25 @@ export class Worker {
         key: true,
         ready: this.providerAvailable ?? true,
         slot: 0,
+        tier: null,
         catalog: [...catalog],
       },
     ];
     if (this.config.freellmapiEnabled) {
+      // FreeLLMAPI получает только модели своего тира слота (A/B/C) — обязательный S остаётся у NVIDIA.
+      const flCatalog = [];
+      const flTier = this.config.freellmapiModelTier;
+      for (const id of this.freellm.candidates ?? []) {
+        if (modelTiers[flTier]?.includes(id)) flCatalog.push(id);
+      }
       providers.push({
         name: SLOT_FREELLM,
         enabled: true,
         key: Boolean(this.config.freellmapiKey || this.environment().FREELLMAPI_API_KEY),
         ready: Boolean(this.freellm.model) && !this.freellm.failed,
         slot: 1,
-        catalog: [...(this.freellm.candidates ?? [])],
+        tier: flTier,
+        catalog: flCatalog,
       });
     }
     return providers;
@@ -467,6 +507,7 @@ export class Worker {
       version: workerVersion(),
       update: this.workerUpdateState(),
       model: this.config.model || null,
+      provider: providerOfModel(this.config.model) || null,
       modelReady: (await this.providerReady()) || false,
       models: this.modelsSnapshot(),
       paused: this.store.paused() || Boolean(this.model.waiting),
@@ -504,7 +545,7 @@ export class Worker {
             }
           : null,
       activeByProvider,
-      freellmapi: this.freellmapiQuotaState(),
+      freellmapi: this.freellmapiSnapshotState(),
       evaluation: this.lastEvaluation ?? null,
       waiting: tasks
         .filter((t) => ['pending', 'blocked'].includes(t.status))
@@ -519,6 +560,7 @@ export class Worker {
           };
         }),
       opencode: this.opencodeUpdateState(),
+      stats: this.store.modelStats(),
       history: tasks
         .flatMap((t) =>
           t.attempts
@@ -1068,10 +1110,8 @@ export class Worker {
     if (!force && this.model.checkedAt && now - this.model.checkedAt < wait)
       return this.model.failed ? { ok: false, error: this.model.error } : { ok: true, model: this.config.model };
     const env = this.environment();
-    const key = await readProviderKey({ opencode: this.config.opencode, home: this.config.agentHome, env });
-    // Общий deadline на всю проверку модели: должен укладываться в клиентский таймаут (120 000 мс).
-    const deadlineAt = now + this.config.modelCheckDeadlineMs;
-    let catalog;
+    const nvidiaKey = await readProviderKey({ opencode: this.config.opencode, home: this.config.agentHome, env });
+    const freellmKey = this.config.freellmapiEnabled ? await freellmReadProviderKey({ env }) : null;
     this.model = {
       ...this.model,
       checkedAt: now,
@@ -1081,96 +1121,226 @@ export class Worker {
       progress: { phase: 'catalog', percent: 0 },
       error: null,
     };
+    let nvidiaCatalog;
+    let freellmCatalog;
     try {
-      catalog = await fetchCatalog({
+      nvidiaCatalog = await fetchCatalog({
         url: this.config.modelCatalogUrl,
-        key,
+        key: nvidiaKey,
         timeoutMs: this.config.modelCatalogTimeoutMs,
       });
     } catch (e) {
-      // Каталог недоступен: работающую настройку не меняем, ошибку показываем в состоянии.
-      // Сообщение сохраняет прежний вид и дополняется адресом, статусом и кодом причины.
+      // Каталог NVIDIA недоступен: работающую настройку не меняем, ошибку показываем в состоянии.
       const error = e.message || failureText(e.network ?? { operation: 'catalog', cause: { message: 'неизвестно' } });
       this.model = { ...this.model, checkedAt: now, checking: false, failed: true, catalogCount: 0, error };
       if (this.config.modelTier) {
         this.model.waiting = true;
         this.model.selection = null;
         this.model.delegation = null;
+        // Фолбэк NVIDIA → FreeLLMAPI: каталог NVIDIA недоступен — пробуем второго провайдера.
+        if (this.config.freellmapiEnabled && freellmKey && freellmCatalog) {
+          const fallback = await this.tryFallback({
+            fromProvider: PROVIDER_NVIDIA,
+            modelTier: this.config.modelTier,
+            nvidiaKey: null,
+            nvidiaCatalog: null,
+            freellmKey,
+            freellmCatalog,
+            now,
+          });
+          if (fallback) return fallback;
+        }
         return { ok: false, error };
       }
       if (this.config.model) return { ok: true, model: this.config.model, warning: error, unavailable: true };
+      // Фолбэк NVIDIA → FreeLLMAPI: каталог NVIDIA недоступен, нет своей модели — пробуем второго провайдера.
+      if (this.config.freellmapiEnabled && freellmKey) {
+        try {
+          freellmCatalog = await freellmFetchCatalog({
+            url: this.config.freellmapiUrl,
+            key: freellmKey,
+            timeoutMs: this.config.freellmapiCatalogTimeoutMs,
+          });
+        } catch {
+          freellmCatalog = null;
+        }
+        const fallback = await this.tryFallback({
+          fromProvider: PROVIDER_NVIDIA,
+          modelTier: null,
+          nvidiaKey: null,
+          nvidiaCatalog: null,
+          freellmKey,
+          freellmCatalog,
+          now,
+        });
+        if (fallback) return fallback;
+      }
       return { ok: false, error: `${error}. Укажите model в config.json — выбрать модель без каталога нельзя.` };
     }
-    if (this.config.modelTier) {
-      const checks = new Map();
-      const check = (model) => {
-        if (!checks.has(model))
-          checks.set(
-            model,
-            controlRequest({
-              url: this.config.modelChatUrl,
-              key,
-              model,
-              timeoutMs: this.config.modelControlTimeoutMs,
-            }),
-          );
-        return checks.get(model);
-      };
-      const tiers = ['S', 'A', 'B', 'C'];
-      const delegation = {};
-      for (let tierIndex = 0; tierIndex < tiers.length; tierIndex++) {
-        const requested = tiers[tierIndex];
-        this.model.progress = {
-          phase: 'tiers',
-          tier: requested,
-          checked: tierIndex,
-          total: tiers.length,
-          percent: Math.round((tierIndex / tiers.length) * 100),
+    if (this.config.freellmapiEnabled && freellmKey) {
+      try {
+        freellmCatalog = await freellmFetchCatalog({
+          url: this.config.freellmapiUrl,
+          key: freellmKey,
+          timeoutMs: this.config.freellmapiCatalogTimeoutMs,
+        });
+      } catch (e) {
+        freellmCatalog = null;
+        this.freellm = {
+          ...this.freellm,
+          checkedAt: now,
+          failed: true,
+          error: e.message || 'Каталог FreeLLMAPI недоступен',
         };
-        delegation[requested] = await selectTierModel({
-          requested,
-          catalog,
-          check,
-          deadlineAt,
-          concurrency: this.config.modelProbeConcurrency,
-          onProgress: (entry) => {
-            this.model.progress = {
-              phase: 'tiers',
-              tier: requested,
-              candidate: entry.id,
-              ok: entry.ok,
-              checked: tierIndex,
-              total: tiers.length,
-              percent: Math.round((tierIndex / tiers.length) * 100),
-            };
-          },
+      }
+    }
+    if (this.config.modelTier) {
+      // Контрольные запросы candidates: ключ, URL и таймаут específicas провайдера.
+      const checks = new Map();
+      const checkFor = ({ providerName, model, key, controlTimeoutMs, chatUrl }) => {
+        const ck = `${providerName}:${model}`;
+        if (!checks.has(ck)) {
+          const started = Date.now();
+          checks.set(
+            ck,
+            (async () => {
+              const result = await (providerName === PROVIDER_FREELLM
+                ? freellmControlRequest({ url: chatUrl, key, model, timeoutMs: controlTimeoutMs })
+                : controlRequest({ url: chatUrl, key, model, timeoutMs: controlTimeoutMs }));
+              return { ...result, durationMs: result.durationMs ?? Date.now() - started };
+            })(),
+          );
+        }
+        return checks.get(ck);
+      };
+
+      // Кандидаты от обоих провайдеров: NVIDIA — все тиры S/A/B/C; FreeLLMAPI — только свой тир слота A/B/C.
+      const providers = [
+        {
+          name: PROVIDER_NVIDIA,
+          catalog: nvidiaCatalog,
+          key: nvidiaKey,
+          ready: Boolean(nvidiaKey),
+          tier: null,
+          chatUrl: this.config.modelChatUrl,
+          controlTimeoutMs: this.config.modelControlTimeoutMs,
+        },
+      ];
+      if (this.config.freellmapiEnabled && freellmCatalog) {
+        providers.push({
+          name: PROVIDER_FREELLM,
+          catalog: freellmCatalog,
+          key: freellmKey,
+          ready: Boolean(freellmKey),
+          tier: this.config.freellmapiModelTier,
+          chatUrl: `${this.config.freellmapiUrl.replace(/\/+$/, '')}/v1/chat/completions`,
+          controlTimeoutMs: this.config.freellmapiControlTimeoutMs,
         });
       }
-      const selection = delegation[this.config.modelTier];
+
+      const tierCandidates = tierCandidatesMulti({
+        requested: this.config.modelTier,
+        providers: providers.map((p) => ({
+          name: p.name,
+          catalog: p.catalog,
+          tier: p.tier,
+        })),
+      });
+      const delegation = {};
+      const failures = [];
+      let checked = 0;
+      const total = tierCandidates.length;
+      for (let i = 0; i < total; i++) {
+        const cand = tierCandidates[i];
+        const prov = providers.find((p) => p.name === cand.provider);
+        this.model.progress = {
+          phase: 'tiers',
+          tier: this.config.modelTier,
+          checked,
+          total,
+          percent: Math.round((i / total) * 100),
+        };
+        const result = await checkFor({
+          providerName: prov.name,
+          model: cand.id,
+          key: prov.key,
+          controlTimeoutMs: prov.controlTimeoutMs,
+          chatUrl: prov.chatUrl,
+        });
+        checked++;
+        const entry = {
+          id: cand.id,
+          tier: cand.tier,
+          ok: Boolean(result.ok),
+          detail: result.detail || '',
+          durationMs: result.durationMs ?? 0,
+        };
+        if (entry.ok) failures.push(`${cand.id}: ok`);
+        else failures.push(`${cand.id}: ${entry.detail}`);
+        delegation[cand.tier] = delegation[cand.tier] || [];
+        delegation[cand.tier].push({ ...entry, provider: prov.name, fullModel: cand.fullModel });
+      }
+
+      // Лучшая модель для запрошенного тира: качество (тир) → квота FreeLLMAPI → скорость (durationMs).
+      const quotaState = this.freellmapiQuotaState();
+      const quotaOk = quotaState.enabled && quotaState.remaining !== null ? quotaState.remaining > 0 : true;
+      const bestCandidates = tierCandidates.map((c) => {
+        const prov = providers.find((p) => p.name === c.provider);
+        const checkedEntry = delegation[c.tier]?.find((e) => e.id === c.id && e.provider === prov.name);
+        return {
+          id: c.id,
+          provider: c.provider,
+          tier: c.tier,
+          fullModel: c.fullModel,
+          durationMs: checkedEntry?.durationMs,
+          quotaOk: c.provider === PROVIDER_FREELLM ? quotaOk : true,
+          ok: checkedEntry?.ok ?? false,
+        };
+      });
+      const best = pickBest(bestCandidates.filter((c) => c.ok));
+      const selection = best
+        ? {
+            id: best.id,
+            provider: best.provider,
+            tier: best.tier,
+            fullModel: best.fullModel,
+            durationMs: best.durationMs,
+            detail: `Тир ${best.tier}: ${best.fullModel} (${best.provider}, ${best.durationMs ?? 0} мс)`,
+            failures,
+            checked: delegation,
+          }
+        : {
+            id: null,
+            tier: this.config.modelTier,
+            detail: 'Нет доступных моделей для тира',
+            failures,
+            checked: delegation,
+          };
+
       this.model = {
         ...this.model,
         checkedAt: now,
         checking: false,
         failed: !selection.id,
         waiting: !selection.id,
-        catalogCount: catalog.length,
-        candidates: selection.id ? [selection.id] : [],
+        catalogCount: nvidiaCatalog.length + (freellmCatalog ? freellmCatalog.length : 0),
+        candidates: selection.id ? [selection.fullModel] : [],
         selection,
         delegation,
         progress: { phase: 'done', percent: 100 },
-        error: selection.id ? null : `${selection.detail}. ${selection.failures.join('; ')}`,
+        error: selection.id ? null : `${selection.detail}. ${failures.filter((f) => !f.includes(': ok')).join('; ')}`,
       };
       if (!selection.id) return { ok: false, error: this.model.error };
       const previous = this.config.model;
-      const model = nvidiaProviderModel(selection.id);
+      const model = fullModel(selection.provider, selection.id);
       ensureOpencodeModel(this.config, model);
-      if (previous !== model) saveModelChoice(this.config, { model });
+      if (previous !== model) saveModelChoice(this.config, { model, source: 'auto' });
       this.model.replaced =
         previous !== model ? { from: previous, to: model, at: now, reason: selection.detail } : null;
       return { ok: true, model, changed: previous !== model };
     }
     const decision = resolveModel({
-      catalog,
+      catalog: nvidiaCatalog,
       model: this.config.model,
       source: this.config.modelSource,
     });
@@ -1180,7 +1350,7 @@ export class Worker {
         checkedAt: now,
         checking: false,
         failed: false,
-        catalogCount: catalog.length,
+        catalogCount: nvidiaCatalog.length,
         candidates: decision.candidates,
         error: null,
         progress: { phase: 'done', percent: 100 },
@@ -1191,12 +1361,25 @@ export class Worker {
     if (decision.action === 'require') {
       const list = decision.candidates.slice(0, 5).join(', ');
       const error = `${decision.reason}. Доступные модели: ${list || 'нет'}. Укажите model в config.json.`;
+      // Фолбэк NVIDIA → FreeLLMAPI: настроенная модель отсутствует в каталоге NVIDIA — пробуем второго провайдера.
+      if (this.config.freellmapiEnabled && freellmKey && freellmCatalog) {
+        const fallback = await this.tryFallback({
+          fromProvider: PROVIDER_NVIDIA,
+          modelTier: null,
+          nvidiaKey,
+          nvidiaCatalog,
+          freellmKey,
+          freellmCatalog,
+          now,
+        });
+        if (fallback) return fallback;
+      }
       this.model = {
         ...this.model,
         checkedAt: now,
         checking: false,
         failed: true,
-        catalogCount: catalog.length,
+        catalogCount: nvidiaCatalog.length,
         candidates: decision.candidates,
         error,
         progress: { phase: 'done', percent: 100 },
@@ -1209,7 +1392,7 @@ export class Worker {
     for (const id of decision.candidates.slice(0, 3)) {
       const control = await controlRequest({
         url: this.config.modelChatUrl,
-        key,
+        key: nvidiaKey,
         model: id,
         timeoutMs: this.config.modelControlTimeoutMs,
       });
@@ -1220,13 +1403,26 @@ export class Worker {
       failures.push(`${id}: ${control.detail}`);
     }
     if (!chosen) {
+      // Фолбэк NVIDIA → FreeLLMAPI: все модели NVIDIA не прошли контрольный запрос — пробуем второго провайдера.
+      if (this.config.freellmapiEnabled && freellmKey && freellmCatalog) {
+        const fallback = await this.tryFallback({
+          fromProvider: PROVIDER_NVIDIA,
+          modelTier: null,
+          nvidiaKey,
+          nvidiaCatalog,
+          freellmKey,
+          freellmCatalog,
+          now,
+        });
+        if (fallback) return fallback;
+      }
       const error = `Ни одна доступная модель не ответила. ${failures.join('; ')}`;
       this.model = {
         ...this.model,
         checkedAt: now,
         checking: false,
         failed: true,
-        catalogCount: catalog.length,
+        catalogCount: nvidiaCatalog.length,
         candidates: decision.candidates,
         error,
         progress: { phase: 'done', percent: 100 },
@@ -1242,7 +1438,7 @@ export class Worker {
       checkedAt: now,
       checking: false,
       failed: false,
-      catalogCount: catalog.length,
+      catalogCount: nvidiaCatalog.length,
       candidates: decision.candidates,
       error: null,
       progress: { phase: 'done', percent: 100 },
@@ -1250,6 +1446,92 @@ export class Worker {
     };
     console.log(`Модель worker: ${previous ? `${previous} → ` : ''}${model} (${decision.reason})`);
     return { ok: true, model, changed: true };
+  }
+  /**
+   * Записать выбор модели после автосмены провайдера: сохранить в config (source: 'auto'),
+   * зафиксировать replaced и сообщить в консоль. Молчаливая смена без kontrol'nogo zaprosa
+   * недопустима — вызывается только после успешного controlRequest кандидата.
+   */
+  applyModelChoice(model, provider, fromProvider, now, reason) {
+    const previous = this.config.model;
+    saveModelChoice(this.config, { model, source: 'auto' });
+    ensureOpencodeModel(this.config, model);
+    this.model.replaced = {
+      from: previous,
+      to: model,
+      at: now,
+      reason: `Автосмены провайдера ${fromProvider} → ${provider}: ${reason}`,
+    };
+    console.log(
+      `Модель worker: ${previous} → ${model} (автосмены провайдера ${fromProvider} → ${provider}: ${reason})`,
+    );
+    return { ok: true, model, changed: true, provider, replaced: this.model.replaced };
+  }
+  /**
+   * Автосмены провайдера с fallback: если основной провайдер недоступен (нет ключа,
+   * каталог недоступен, все его модели не прошли контрольный запрос), пробует второго
+   * провайдера с kontrol'nym zaprosom. Возвращает результат выбора или null.
+   */
+  async tryFallback({ fromProvider, modelTier, nvidiaKey, nvidiaCatalog, freellmKey, freellmCatalog, now }) {
+    const toProvider = fromProvider === PROVIDER_NVIDIA ? PROVIDER_FREELLM : PROVIDER_NVIDIA;
+    if (toProvider === PROVIDER_FREELLM) {
+      if (!this.config.freellmapiEnabled || !freellmKey || !freellmCatalog) return null;
+      let flCandidates;
+      if (modelTier) {
+        flCandidates = tierCandidatesMulti({
+          requested: modelTier,
+          providers: [
+            {
+              name: PROVIDER_FREELLM,
+              catalog: freellmCatalog,
+              tier: this.config.freellmapiModelTier,
+              enabled: true,
+              ready: true,
+              key: freellmKey,
+            },
+          ],
+        });
+      } else {
+        flCandidates = freellmCandidates(freellmCatalog).ordered.map((id) => ({
+          id,
+          provider: PROVIDER_FREELLM,
+          fullModel: freellmProviderModel(id),
+        }));
+      }
+      if (!flCandidates.length) return null;
+      const cand = flCandidates[0];
+      const model = cand.fullModel;
+      const control = await freellmControlRequest({
+        url: this.config.freellmapiUrl,
+        key: freellmKey,
+        model,
+        timeoutMs: this.config.freellmapiControlTimeoutMs,
+      });
+      if (!control.ok) return null;
+      return this.applyModelChoice(model, toProvider, fromProvider, now, 'контрольный запрос пройден');
+    }
+    // toProvider === PROVIDER_NVIDIA
+    if (!nvidiaKey || !nvidiaCatalog) return null;
+    const decision = resolveModel({ catalog: nvidiaCatalog, model: this.config.model, source: 'auto' });
+    if (decision.action !== 'replace' && decision.action !== 'select') return null;
+    const failures = [];
+    let chosen = '';
+    for (const id of decision.candidates.slice(0, 3)) {
+      const control = await controlRequest({
+        url: this.config.modelChatUrl,
+        key: nvidiaKey,
+        model: id,
+        timeoutMs: this.config.modelControlTimeoutMs,
+      });
+      if (control.ok) {
+        chosen = id;
+        break;
+      }
+      failures.push(`${id}: ${control.detail}`);
+    }
+    if (!chosen) return null;
+    const model = nvidiaProviderModel(chosen);
+    return this.applyModelChoice(model, toProvider, fromProvider, now, 'контрольный запрос пройден');
   }
   /**
    * Планировщик заданий: worker ставит в него задание обновления Open Code CLI.
@@ -1611,7 +1893,10 @@ export class Worker {
   async launch(task, provider = SLOT_NVIDIA, { reason = null } = {}) {
     if (this.config.modelTier) {
       for (const selection of Object.values(this.model.delegation)) {
-        if (selection.id) ensureOpencodeModel(this.config, nvidiaProviderModel(selection.id));
+        const list = Array.isArray(selection) ? selection : [selection];
+        for (const sel of list) {
+          if (sel?.id && sel.provider !== 'freellmapi') ensureOpencodeModel(this.config, nvidiaProviderModel(sel.id));
+        }
       }
       ensureAdvisorAgents(this.config, this.model.delegation);
     }
@@ -1620,11 +1905,22 @@ export class Worker {
     const short = task.id.replaceAll('-', '');
     const unit = `ocw-${short}-${n}.service`;
     const dir = path.join(this.config.stateDir, 'runs', task.id, String(n));
-    // Модель конкретного провайдера: NVIDIA — config.model; FreeLLMAPI — freellmapi model из каталога.
+    // Модель конкретного провайдера: строго из профиля исполнителя для его тира.
+    // NVIDIA — delegation[modelTier] с provider nvidia; FreeLLMAPI — delegation[freellmapiModelTier] с provider freellmapi.
     let model = this.config.model;
     let freellmapiKey = null;
-    if (provider === SLOT_FREELLM) {
+    if (this.config.modelTier) {
+      const tier = provider === SLOT_FREELLM ? this.config.freellmapiModelTier : this.config.modelTier;
+      const tierSelections = Array.isArray(this.model.delegation?.[tier]) ? this.model.delegation[tier] : [];
+      const selected = tierSelections.find((s) => s.provider === provider) ?? tierSelections[0];
+      if (selected?.fullModel) model = selected.fullModel;
+      else if (provider === SLOT_FREELLM) model = this.freellm.model ?? this.config.model;
+    } else if (provider === SLOT_FREELLM) {
       model = this.freellm.model ?? this.config.model;
+      const env = this.environment();
+      freellmapiKey = env.FREELLMAPI_API_KEY ?? null;
+    }
+    if (provider === SLOT_FREELLM && !freellmapiKey) {
       const env = this.environment();
       freellmapiKey = env.FREELLMAPI_API_KEY ?? null;
     }
@@ -1653,6 +1949,8 @@ export class Worker {
     });
     task = this.store.update(task.id, {
       status: 'running',
+      // Занятый слот: планировщик не запускает вторую задачу на того же провайдера.
+      slot: provider === SLOT_FREELLM ? 1 : 0,
       recovery: null,
       startedAt: Date.now(),
       error: null,
@@ -1825,6 +2123,20 @@ export class Worker {
         error: `Попытка прервана без результата (systemd: ${state.Result ?? 'неизвестно'})`,
         retryable: false,
       };
+    }
+    // Статистика модели, собранная обёрткой воркера за эту попытку (токены, ошибки, задержки, время).
+    const modelStats = result?.modelStats;
+    if (modelStats) {
+      this.store.recordModelStats({
+        model: `${attempt.provider}:${attempt.model}`,
+        tokens: modelStats.tokens,
+        toolCalls: modelStats.toolCalls,
+        errors: modelStats.errors,
+        toolErrors: modelStats.toolErrors,
+        delays: modelStats.delays,
+        durationMs: modelStats.durationMs,
+        outcome: result.ok ? 'completed' : 'failed',
+      });
     }
     const unitResult = state.Result ?? '';
     const outcome = result.ok ? 'completed' : 'failed';
@@ -2062,6 +2374,38 @@ export class Worker {
       detail: `задача #${nextDevId} поставлена в очередь после #${currentDevId}`,
     });
     return { devId: nextDevId, queueId: created.id, title: next.title ?? null };
+  }
+  /**
+   * Создать задачу-продолжение после родительской, закрытой с оговоркой (действие должен выполнить хост
+   * или другой более уполномоченный исполнитель). Исходная задача считается выполненной; продолжение —
+   * без исполнителя, статус «Надо», высокий приоритет. Обязательно создаётся при закрытии с оговоркой,
+   * иначе работа считается недоделанной.
+   */
+  async createContinuation(parentDevId, followup) {
+    if (!this.tracker) throw new Error('Трекер не настроен');
+    const { task: parent } = await this.tracker.request('GET', `tasks/${parentDevId}`);
+    if (!parent) throw new Error(`Не удалось прочитать родительскую задачу #${parentDevId}`);
+    const title = `Продолжение #${parentDevId} «${parent.title || ''}»`;
+    const body =
+      (followup || 'Требуется действие хоста или другого более уполномоченного исполнителя.') +
+      `\n\nИсходная задача #${parentDevId} считается выполненной. Продолжение создано по инструкции #650 «Воркер: инструкции».`;
+    const created = await this.tracker.create({
+      title,
+      body,
+      kind: parent.kind ?? 'feature',
+      area: parent.area ?? null,
+      status: 'todo',
+      priority: 3,
+      assignee: null,
+      branch: null,
+      note: `Продолжение задачи #${parentDevId} — исполнитель пустой, статус «Надо», приоритет высокий`,
+      by: this.config.agentName,
+    });
+    const contId = created.task?.id ?? created.id ?? null;
+    if (contId) {
+      await this.tracker.note(parentDevId, `Создано продолжение задачи #${contId} — ${title}`);
+    }
+    return { parentDevId, continuation: contId, title };
   }
   /**
    * Общая последовательная стадия выпуска (doc:90, «Изоляция, захват и выпуск»).
@@ -2386,6 +2730,9 @@ export class Worker {
       const freellmKey = Boolean(this.config.freellmapiKey || env.FREELLMAPI_API_KEY);
       if (!freellmapiEnabled) {
         // Старая логика: один NVIDIA-слот, обратная совместимость.
+        // Пока задача выполняется, следующую не берём: иначе каждый тик запускает ещё одну
+        // и очередь из нескольких задач уходит в параллельный запуск (слот здесь не проверялся).
+        if (this.store.list().some((t) => t.status === 'running')) return;
         // Порядок берём свежий: пересортировка на сайте должна дойти до запуска.
         if (this.tracker && Date.now() - (this.queueOrderAt ?? 0) >= this.config.queueOrderTtlMs) {
           try {

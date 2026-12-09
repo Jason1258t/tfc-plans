@@ -1,0 +1,189 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.empty {
+  grid-area: empty;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--muted-foreground);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.table th {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 2px solid var(--border);
+  color: var(--muted-foreground);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.table tr:last-child td {
+  border-bottom: none;
+}
+
+.model {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.tokens {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ok {
+  background: var(--success);
+  color: #064e3b;
+}
+
+.bad {
+  background: var(--destructive);
+  color: #ffffff;
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.bench {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.benchHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.benchHead h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.benchNote {
+  margin: 0 0 10px;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.benchList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.benchItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+.benchItem:hover {
+  border-color: var(--border-strong);
+}
+.benchBody {
+  flex: 1;
+  min-width: 0;
+}
+.benchTop {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.benchName {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.typeStream {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.typeQuality {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.benchStars {
+  font-size: 0.75rem;
+  color: var(--text-3);
+  margin-left: auto;
+}
+.benchNameBig {
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.benchDesc {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.85rem;
+}
+.benchLink {
+  color: var(--text-3);
+}
+.benchLink:hover {
+  color: var(--accent);
+}

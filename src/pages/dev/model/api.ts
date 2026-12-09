@@ -196,9 +196,26 @@ export interface WorkerCurrent extends WorkerEntry {
   attempt?: { number: number; startedAt: number; activeMs: number; branch?: string } | null;
   progress?: WorkerProgress | null;
 }
+/** Активная задача одного провайдера (параллельный слот воркера): публикуется в снимке. */
+export interface WorkerActiveAgent {
+  devId: number;
+  queueId: string;
+  provider: string;
+  /** 0 — основной слот NVIDIA, 1 — слот FreeLLMAPI */
+  slot: number;
+  status: string;
+  startedAt: number | null;
+  attempt?: { number: number; startedAt: number | null; branch?: string | null } | null;
+  model: string | null;
+  tier: string | null;
+  reason: string | null;
+}
 export interface WorkerWaiting extends WorkerEntry {
   status: string;
   reason?: string | null;
+  /** Провайдер, которому воркер назначил ждущую задачу; нет, если подбор ещё не выполнялся */
+  provider?: string | null;
+  providerReason?: string | null;
 }
 export interface WorkerHistoryEntry {
   devId: number;
@@ -216,6 +233,55 @@ export interface WorkerModel {
   provider: string;
   tier: 'S' | 'A' | 'B' | 'C';
   enabled: boolean;
+}
+
+/** Состояние слота FreeLLMAPI во воркере: модель, готовность, тир слота и квота. */
+export interface WorkerFreellmapiQuota {
+  /** Лимит токенов из конфигурации воркера (null — не задан, остаток неизвестен). */
+  limit: number | null;
+  /** Уже зарезервировано локальным учётом воркера. */
+  reservedTokens: number;
+  /** Остаток квоты (null, если лимит не задан). */
+  remaining: number | null;
+  /** Остаток неизвестен, потому что лимит не задан. */
+  unknownRemaining: boolean;
+}
+/**
+ * Состояние слота FreeLLMAPI во воркере: модель, готовность, тир слота и квота.
+ * Сайт и воркер выкладываются отдельно, поэтому панель обязана переживать снимок старой версии:
+ * до появления `quota`/`tier`/`candidates` воркер публиковал квоту плоскими полями (ниже).
+ */
+export interface WorkerFreellmapi {
+  /** Включён ли второй слот FreeLLMAPI. */
+  enabled: boolean;
+  /** Текущая модель слота (id каталога без префикса провайдера). */
+  model?: string | null;
+  /** Модель готова к работе (ключ + каталог + контрольный запрос пройдены). */
+  ready?: boolean;
+  /** Слот помечен нерабочим после сбоя проверки. */
+  failed?: boolean;
+  /** Момент последней проверки каталога и модели. */
+  checkedAt?: number | null;
+  /** Сколько моделей в каталоге провайдера. */
+  catalogCount?: number;
+  /** Первые модели каталога, отсортированные по приоритету. */
+  candidates?: string[];
+  /** Ошибка последней проверки, если слот нерабочий. */
+  error?: string | null;
+  /** Пауза между попытками после неудачного контрольного запроса. */
+  cooldownUntil?: number | null;
+  /** Тир слота FreeLLMAPI (A, B или C); S зарезервирован за NVIDIA. */
+  tier?: 'A' | 'B' | 'C' | null;
+  /** Квота: лимит, резерв и остаток токенов (нет в снимке старого воркера). */
+  quota?: WorkerFreellmapiQuota;
+  /** Старая плоская форма квоты: лимит токенов. */
+  limit?: number | null;
+  /** Старая плоская форма квоты: зарезервировано локальным учётом. */
+  reservedTokens?: number;
+  /** Старая плоская форма квоты: остаток. */
+  remaining?: number | null;
+  /** Старая плоская форма квоты: остаток неизвестен (лимит не задан). */
+  unknownRemaining?: boolean;
 }
 
 /** Статус техработ, установленный админом — виден на сайте даже когда воркер не на связи. */
@@ -265,6 +331,21 @@ export interface WorkerOpencodeUpdateResult {
   message?: string;
 }
 
+/** Одно измерение статистики модели, собранное обёрткой воркера за попытки. */
+export interface WorkerModelStat {
+  model: string;
+  attempts: number;
+  completed: number;
+  failed: number;
+  tokens: WorkerTokens | null;
+  toolCalls: number;
+  errors: number;
+  toolErrors: number;
+  delays: number;
+  durationMs: number;
+  lastAt: number;
+}
+
 /** Проверка обновления самого воркера: сравнение его версии с целевой (раздел workerUpdate конфигурации) */
 export interface WorkerUpdateState {
   /** Проверка обновлений включена в конфигурации воркера */
@@ -311,10 +392,16 @@ export interface WorkerSnapshot {
     checkedAt?: number;
   };
   current?: WorkerCurrent | null;
+  /** Активные задачи по провайдерам: ключ — «nvidia» | «freellmapi», значение null — слот свободен */
+  activeByProvider?: Record<string, WorkerActiveAgent | null> | null;
   waiting?: WorkerWaiting[];
   history?: WorkerHistoryEntry[];
   /** Все модели в подписке воркера с признаком доступности (опционально) */
   models?: WorkerModel[];
+  /** Статистика по моделям, собранная обёрткой воркера (токены, ошибки, задержки, время). */
+  stats?: WorkerModelStat[];
+  /** Состояние слота FreeLLMAPI (второй слот воркера): модель, доступность, тир и квота. */
+  freellmapi?: WorkerFreellmapi | null;
   /** Версия воркера (семвер из package.json воркера); null — версия неизвестна */
   version?: string | null;
   updatedAt?: number;
@@ -495,6 +582,8 @@ export const devApi = {
    */
   workerOpencodeUpdate: (body: { version?: string | null; force?: boolean }) =>
     call<WorkerOpencodeUpdateResult>('POST', 'worker/opencode-update', body),
+  /** Статистика по моделям, собранная обёрткой воркера. */
+  workerStats: () => call<WorkerModelStat[]>('GET', 'stats'),
   /** Завершённые сессии воркера по задаче — итоги попыток на сервере сборки, свежие сверху */
   sessions: (id: number) => call<{ sessions: SessionMeta[] }>('GET', `sessions/${id}`).then((r) => r.sessions),
   session: (id: number, attempt: string) =>
