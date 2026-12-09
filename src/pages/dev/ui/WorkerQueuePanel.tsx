@@ -6,8 +6,12 @@ import { Button, ErrorBox, Tag } from '@/shared/ui';
 import { DotClock, DotMatrix } from '@/shared/ui/DotMatrix';
 import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
+import { AgentList } from './AgentList';
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
+import { WorkerFreellmapi } from './WorkerFreellmapi';
 import { WorkerModels } from './WorkerModels';
+import { WorkerState } from './WorkerState';
+import { WorkerStats } from './WorkerStats';
 import styles from './WorkerQueuePanel.module.css';
 
 interface Props {
@@ -43,6 +47,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   const [dragging, setDragging] = useState<number | null>(null);
   const [drop, setDrop] = useState<{ id: number; after: boolean } | null>(null);
   const [notice, setNotice] = useState('');
+  const [showStats, setShowStats] = useState(false);
   const clearDrag = () => {
     drag.current = null;
     setDragging(null);
@@ -103,15 +108,13 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   };
   const release = (t: DevTask) => void run(() => devApi.update(t.id, t.rev, { status: 'todo' }, nick));
 
-  const requeueTask = async (devId: number) => {
+  const requeueTask = (devId: number) => {
     const t = (tasks ?? []).find((x) => x.id === devId);
-    if (!t) return;
-    try {
+    if (!t) return Promise.resolve();
+    return run(async () => {
       await devApi.requeue(devId, nick);
       setNotice(`Задача #${devId} возвращена в очередь`);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+    });
   };
 
   return (
@@ -121,16 +124,30 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           <h2>Пространство агента</h2>
           <p>От замысла до готового изменения</p>
         </div>
-        <DotClock />
+        <div className={styles.headActions}>
+          <DotClock />
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setShowStats(!showStats)}
+            aria-label={showStats ? 'Скрыть статистику моделей' : 'Показать статистику моделей'}
+          >
+            {showStats ? 'Скрыть статистику моделей' : 'Показать статистику моделей'}
+          </Button>
+        </div>
       </header>
+      <WorkerState snapshot={snapshot} loaded={loaded} title={title} />
       {snapshot ? (
-        <WorkerActivity
-          snapshot={snapshot}
-          queue={tasks ? queue.map((t) => t.id) : null}
-          plan={plan}
-          title={title}
-          onOpen={onOpen}
-        />
+        <>
+          <WorkerActivity
+            snapshot={snapshot}
+            queue={tasks ? queue.map((t) => t.id) : null}
+            plan={plan}
+            title={title}
+            onOpen={onOpen}
+          />
+          <AgentList snapshot={snapshot} />
+        </>
       ) : null}
       {snapshotError && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
       {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
@@ -267,8 +284,10 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         <div className={styles.workerBottom}>
           <WorkerHistory snapshot={snapshot} title={title} onOpen={onOpen} onRequeue={requeueTask} />
           <WorkerModels snapshot={snapshot} />
+          <WorkerFreellmapi snapshot={snapshot} loaded={loaded} />
         </div>
       )}
+      {showStats && snapshot && <WorkerStats snapshot={snapshot} />}
     </div>
   );
 }

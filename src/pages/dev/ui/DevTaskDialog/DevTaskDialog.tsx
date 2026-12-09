@@ -27,6 +27,7 @@ import { useDevTaskFiles } from '../../model/useDevTaskFiles';
 import { useWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
 import { DevPriority } from '../DevPriority';
 import { DevProgress } from '../DevProgress';
+import { DevSessions } from '../DevSessions';
 import { CopyRef } from '../CopyRef';
 import { DevLinks, brokenRefs } from '../DevLinks';
 import { DevMarkdown } from '../DevMarkdown';
@@ -396,6 +397,8 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
           </div>
 
           {id !== null && snapshot && <WorkerStateLine snapshot={snapshot} taskId={id} status={draft.status} />}
+
+          {id !== null && <DevSessions taskId={id} />}
 
           <section>
             {id === null && overLimit <= 0 && (

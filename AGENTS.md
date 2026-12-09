@@ -10,13 +10,8 @@ schematics, datapacks, recipes, reference, world map, pack updates.
   (Firestore eur3, anonymous auth, App Check reCAPTCHA Enterprise, AI Logic/Gemini).
 - **State:** [docs/STATE.md](docs/STATE.md) is a short index — read it; open `docs/state/<topic>.md` only for the topic
   at hand. State files describe **how things are now** — no dates, no change log (that lives in the dev tracker).
-- More, on demand: code map and data pipeline — [docs/architecture.md](docs/architecture.md); MCP tools —
-  [docs/mcp.md](docs/mcp.md); addons — [docs/addons.md](docs/addons.md) (+ `tools/AGENTS.md`); pack server —
-  [docs/pack-server.md](docs/pack-server.md); `tfc` app — [docs/tfc-app.md](docs/tfc-app.md); feature plans —
-  `docs/plans/`; human docs — README.md.
-- **Folder rules — read before editing there** (not every harness loads them itself): editing `src/` — read
-  `src/AGENTS.md`; likewise `packages/core/AGENTS.md`, `scripts/AGENTS.md`,
-  `scripts/mcp/AGENTS.md`, `cli/AGENTS.md`, `server/AGENTS.md`, `tools/AGENTS.md`.
+- More on demand: [docs/architecture.md](docs/architecture.md) (code map, data pipeline), [docs/mcp.md](docs/mcp.md) (MCP tools), [docs/addons.md](docs/addons.md) (addons), [docs/pack-server.md](docs/pack-server.md), [docs/tfc-app.md](docs/tfc-app.md), [docs/plans/](docs/plans/) (feature plans), README.md (human docs).
+- **Folder rules** (read before editing there): editing `src/` — `src/AGENTS.md`; likewise `packages/core/AGENTS.md`, `scripts/AGENTS.md`, `scripts/mcp/AGENTS.md`, `cli/AGENTS.md`, `server/AGENTS.md`, `tools/AGENTS.md`.
 
 ## Packages (npm workspaces)
 
@@ -67,6 +62,7 @@ feat/<short> main`; prefixes `feat/`, `refactor/`, `fix/` + latin kebab-case), a
   feature. **Delegation:** a role with a subagent (`agents/`) → the subagent; a broad read-only search → the harness's
   read-only subagent. A session drifting into several unrelated features — finish it and start a new one instead of
   growing the context.
+- Сессии воркера: не использовать `/compact`, особенно повторяющийся — готовить `handoff.md` и передавать в новую сессию. Токены ведут по одной сессии; в панели задачи показывают количество сессий и расход в каждой. `handoff.md` в корне worktree содержит ошибки и неверные пути, что готово, где остановились, что дальше и как НЕ надо.
 - **Repeatable work → a skill**: did it by hand and will do again — after a profile task, if the work is reproducible
   and repeatable, a skill is created for it (`.claude/skills/`), or a dev task is logged to create one. See skill
   `dev-session`.
@@ -107,21 +103,20 @@ others — see `agents/README.md`. Use them for their role instead of doing it i
 ## Commands
 
 ```bash
-npm run dev            # Vite; mod data from the pack server first (scripts/ensure-mods.mjs, no jars needed)
-npm run dev -- --port 5176 --strictPort   # preview port for agents (5177 if busy); offline — TFC_KEEP_MODS=1
-npm run pack:fetch     # pack jars → ~/.cache/tfc-plans/pack (outside the repo) for MCP, npm run mods, addons
-npx tsc -b             # types (part of build)
-npm run lint           # oxlint src scripts packages cli server; old set-state-in-effect / only-export-components warnings — don't fix in passing
-npx prettier --write <files>   # singleQuote, printWidth 120; don't run on all of src
-npm run deploy:site    # deploy the site; pack data on Hosting stays as the pack server published it (no jars; works from a worktree)
-# npx firebase deploy --only hosting — blocked (would upload local pack data); pack data → pack server, see docs/pack-server.md
-npm run deploy:rules   # Firestore rules; Firebase CLI wrapper picks Node
-npm run firebase -- <command>   # any Firebase CLI command through the same wrapper
-npm run ui:classes -- --css <file>   # where CSS classes are used (own / shared / dead / library) — skill css-modules
-npm run ui:boundaries                # FSD layer imports: shared must not import pages/entities, pages must not import app
-npm run boundaries                   # package boundaries: no ../other-package imports, dependencies declared per package
-npm run ui:shots -- capture before --only <page>   # desktop+mobile screenshots; then `capture after`, `diff before after`
-npm run mods | serverconfig | kubejs | world | pack | guides | pack:fetch | pack:publish | freshness   # see docs/architecture.md
+npm run dev -- --port 5176 --strictPort   # Vite; offline — TFC_KEEP_MODS=1
+npm run pack:fetch                        # pack jars → ~/.cache/tfc-plans/pack for MCP, npm run mods, addons
+npx tsc -b                                # types
+npm run lint                              # zero errors; old warnings — don't fix in passing
+npx prettier --write <files>              # singleQuote, printWidth 120
+npm run deploy:site                       # deploy the site (works from a worktree)
+# firebase deploy --only hosting — blocked; pack data → pack server, see docs/pack-server.md
+npm run deploy:rules                      # Firestore rules
+npm run firebase -- <command>             # any Firebase CLI command
+npm run ui:classes -- --css <file>        # CSS class audit — skill css-modules
+npm run ui:boundaries                     # FSD layer imports
+npm run boundaries                        # package boundaries
+npm run ui:shots -- capture before --only <page>   # screenshots; then `capture after`, `diff before after`
+npm run mods | serverconfig | kubejs | world | pack | guides | pack:fetch | pack:publish | freshness   # docs/architecture.md
 ```
 
 No tests. Verification — in the browser (below) and one-off node scripts in a temp folder outside the repo.

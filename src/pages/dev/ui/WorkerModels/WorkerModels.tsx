@@ -18,51 +18,26 @@ interface WorkerModelsProps {
   models?: WorkerModel[];
 }
 
-/** Виджет со списком моделей воркера: все модели из снимка, сгруппированные по тирам. */
+/** Виджет со списком моделей воркера со сгруппированным по тирам оверлеем. */
 export function WorkerModels({ snapshot, models: modelsProp }: WorkerModelsProps) {
   const models = modelsProp ?? snapshot?.models ?? [];
   const [open, setOpen] = useState(false);
-  const groups = TIERS.map((tier) => ({
-    ...tier,
-    models: models.filter((m) => m.tier === tier.value),
-  })).filter((group) => group.models.length > 0);
 
   return (
     <section className={styles.models} aria-label="Модели воркера">
-      <div className={styles.head}>
-        <h2>Модели</h2>
-        <span className={styles.count}>{models.length}</span>
-      </div>
-      {!models.length ? (
-        <p className={styles.empty}>В снимке нет моделей.</p>
-      ) : (
-        <div className={styles.groups}>
-          {groups.map((group) => (
-            <div key={group.value} className={styles.group}>
-              <div className={styles.tierHead}>Тир {group.label}</div>
-              <ul className={styles.modelsList}>
-                {group.models.map((m) => (
-                  <li key={m.id} className={styles.modelItem} data-enabled={m.enabled}>
-                    <span
-                      className={styles.modelIndicator}
-                      data-enabled={m.enabled}
-                      title={m.enabled ? 'Доступна' : 'Отключена'}
-                    >
-                      <DotMatrix active={m.enabled} pattern="pulse" size={16} />
-                    </span>
-                    <span className={styles.modelName} title={m.name}>
-                      {m.name}
-                    </span>
-                    <span className={styles.modelId} title={m.id}>
-                      {m.id}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
+      <ul className={styles.modelsList}>
+        {models.map((m) => (
+          <li key={m.id} className={styles.modelItem}>
+            <span className={styles.modelIndicator} title={m.enabled ? 'Доступна' : 'Отключена'}>
+              <DotMatrix active={m.enabled} pattern="pulse" size={16} />
+            </span>
+            <span className={styles.modelName} title={m.name}>
+              {m.name}
+            </span>
+          </li>
+        ))}
+        {!models.length && <li className={styles.empty}>Нет моделей в снимке воркера.</li>}
+      </ul>
       {models.length > 0 && (
         <Button size="sm" variant="ghost" className={styles.detailBtn} onClick={() => setOpen(true)}>
           Подробно
@@ -71,37 +46,32 @@ export function WorkerModels({ snapshot, models: modelsProp }: WorkerModelsProps
       {open && models.length > 0 && (
         <Modal onClose={() => setOpen(false)} title="Модели воркера" label="Модели воркера">
           <div className={styles.panel}>
-            {groups.map((group) => (
-              <div key={group.value} className={styles.tier}>
-                <div className={styles.tierHead}>
-                  Тир {group.label}
-                  <span className={styles.tierCount}>{group.models.length}</span>
+            {TIERS.map((tier) => {
+              const tierModels = models.filter((m) => m.tier === tier.value);
+              if (!tierModels.length) return null;
+              return (
+                <div key={tier.value} className={styles.tier}>
+                  <div className={styles.tierHead}>{tier.label}</div>
+                  <ul className={styles.tierList}>
+                    {tierModels.map((m) => (
+                      <li key={m.id} className={styles.tierItem}>
+                        <span className={styles.modelIndicator} title={m.enabled ? 'Доступна' : 'Отключена'}>
+                          <DotMatrix active={m.enabled} pattern="pulse" size={16} />
+                        </span>
+                        <div className={styles.modelNameWrap}>
+                          <span className={styles.modelName} title={m.name}>
+                            {m.name}
+                          </span>
+                          <span className={styles.modelMeta}>
+                            {m.id} · {m.provider}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ul className={styles.tierList}>
-                  {group.models.map((m) => (
-                    <li key={m.id} className={styles.tierItem} data-enabled={m.enabled}>
-                      <span
-                        className={styles.modelIndicator}
-                        data-enabled={m.enabled}
-                        title={m.enabled ? 'Доступна' : 'Отключена'}
-                      >
-                        <DotMatrix active={m.enabled} pattern="pulse" size={16} />
-                      </span>
-                      <span className={styles.modelText}>
-                        <span className={styles.modelName} title={m.name}>
-                          {m.name}
-                        </span>
-                        <span className={styles.modelMeta}>
-                          <span className={styles.modelId}>{m.id}</span>
-                          <span className={styles.modelProvider}>{m.provider}</span>
-                        </span>
-                      </span>
-                      <span className={styles.modelState}>{m.enabled ? 'доступна' : 'отключена'}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </Modal>
       )}

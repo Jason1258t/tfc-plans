@@ -1,89 +1,47 @@
 .models {
   display: grid;
-  gap: 10px;
-  align-content: start;
+  gap: 8px;
   font-size: 13px;
-  min-width: 0;
-}
-.head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.head h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 500;
-}
-.count {
-  color: var(--text-3);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.groups {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-  min-width: 0;
-}
-.group {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
 }
 .modelsList {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 2px;
-  align-content: start;
-  min-width: 0;
+  gap: 6px;
 }
 .modelItem {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 3px 0;
+  gap: 10px;
   color: var(--text);
-}
-.modelItem[data-enabled='false'] {
-  color: var(--text-3);
 }
 .modelIndicator {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  color: var(--text-3);
-}
-.modelIndicator[data-enabled='true'] {
   color: var(--success);
 }
 .modelName {
-  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  display: block;
 }
-.modelId {
-  flex: 0 1 auto;
+.modelNameWrap {
   min-width: 0;
-  max-width: 45%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-3);
-  font-family: var(--font-mono);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.modelMeta {
+  min-width: 0;
   font-size: 11px;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
 }
 .empty {
-  margin: 0;
   color: var(--text-3);
 }
 .detailBtn {
+  margin-top: 6px;
   align-self: start;
 }
 .panel {
@@ -95,8 +53,7 @@
 }
 .tier {
   display: grid;
-  gap: 6px;
-  min-width: 0;
+  gap: 8px;
 }
 .tierHead {
   display: flex;
@@ -108,62 +65,23 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
-.tierCount {
-  color: var(--text-3);
-  font-weight: 400;
-  letter-spacing: 0;
-}
 .tierList {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
-  min-width: 0;
+  gap: 6px;
 }
 .tierItem {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 0;
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
 }
-.tierItem[data-enabled='false'] {
-  color: var(--text-3);
-}
-.modelText {
-  display: grid;
-  gap: 2px;
-  flex: 1 1 auto;
+.tierItem .modelName {
   min-width: 0;
-}
-.modelText .modelName {
-  max-width: 100%;
-}
-.modelMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-  color: var(--text-3);
-  font-size: 11px;
-}
-.modelMeta .modelId {
-  max-width: 100%;
-}
-.modelProvider {
-  font-family: var(--font-mono);
-}
-.modelState {
-  flex: none;
-  color: var(--text-3);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.tierItem[data-enabled='true'] .modelState {
-  color: var(--success);
+  overflow-wrap: anywhere;
 }

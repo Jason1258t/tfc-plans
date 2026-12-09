@@ -67,10 +67,19 @@ const progress = {
   steps: 0,
   tokens: null,
   contextTokens: null,
+  contextLimit: null,
   tokenUsageScope: 'session',
   toolCalls: 0,
   lastTools: [],
   lastText: '',
+  /** Модель и провайдер попытки: provider/model из конфига запуска. */
+  model: `${provider}:${model ?? config.model}`,
+  /** Ошибки модели и её ответов, накопленные за попытку. */
+  errors: 0,
+  /** Ошибки вызовов инструментов, накопленные за попытку. */
+  toolErrors: 0,
+  /** Задержки (retry-after / сетевые паузы), накопленные за попытку. */
+  delays: 0,
   /** Крупные подзадачи плана: пункты чек-листа dev-задачи; по ним сайт рисует секции прогресса. */
   plan: [],
 };
@@ -245,9 +254,21 @@ function toolTitle(part) {
     .trim()
     .slice(0, 200);
 }
+function modelStats() {
+  return {
+    model: progress.model,
+    tokens: progress.tokens ? { ...progress.tokens } : null,
+    toolCalls: progress.toolCalls,
+    errors: progress.errors,
+    toolErrors: progress.toolErrors,
+    delays: progress.delays,
+    durationMs: Date.now() - progress.startedAt,
+  };
+}
 function save(result) {
   const out = {
     ...result,
+    modelStats: modelStats(),
     sessionId,
     toolUsed,
     agentStarted,
@@ -653,6 +674,7 @@ ${JSON.stringify(detail, null, 2)}
         if (event.type === 'error' || event.part?.type === 'error') {
           errorEvent = redact(JSON.stringify(event));
           errorInfo = describeFailure(event);
+          progress.errors++;
           appendJournal(attempt.dir, {
             stage: 'model',
             event: 'error',
@@ -692,6 +714,7 @@ ${JSON.stringify(detail, null, 2)}
           // История инструментов отдельным потоком: по ней видно ход работы без разбора журнала OpenCode
           const toolState = p.state?.status ?? event.state?.status ?? null;
           const failed = toolState === 'error';
+          if (failed) progress.toolErrors++;
           appendTool(attempt.dir, {
             name: tool.name,
             title: tool.title ?? null,
@@ -713,7 +736,10 @@ ${JSON.stringify(detail, null, 2)}
           saveProgress();
         }
         const retry = event.error?.retryAfter ?? event.retryAfter ?? event.error?.headers?.['retry-after'];
-        if (retry !== undefined) retryAfterMs = retryAfter(retry);
+        if (retry !== undefined) {
+          retryAfterMs = retryAfter(retry);
+          progress.delays++;
+        }
       } catch {
         /* Диагностика OpenCode может содержать обычный текст. */
       }
