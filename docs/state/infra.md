@@ -288,3 +288,14 @@ Integration points: the queue is the dev tracker's (status `queued` «В оче�
 session transcripts — [site tasks](site-tasks.md#dev-section-improvements)); agents read attempts and logs through
 the MCP tools `worker_diagnose`, `worker_logs`, `worker_control` ([mcp-dev](../mcp-dev.md)); live stand access goes
 through the sender bridge ([stand operations](../stand-operations.md#sdk-profile-and-installed-paths)).
+
+### Доступ к репозиторию воркера (deploy-ключ)
+
+Код воркера живёт в отдельном репозитории [opencode-worker](https://github.com/Jason1258t/opencode-worker). Установщик клонирует его по `OCW_WORKER_REPO` (по умолчанию `https://github.com/Jason1258t/opencode-worker.git`), поэтому для пуша и клонирования с test1a нужен отдельный deploy-ключ с правом записи:
+
+- Пара ключей сгенерирована (`ed25519`), публичная часть добавлена в репозиторий как deploy key `OpenCode Worker deploy key` (read/write).
+- Приватную часть ставить на test1a в `/var/lib/ocworker/agent/.ssh/id_ed25519_opencode-worker` (права 0600, владелец `ocworker`).
+- В `agent/.ssh/config` добавить блок `Host github.com` с `IdentityFile` на этот ключ и `IdentitiesOnly yes`; проверка — `ssh -F "$HOME/.ssh/config" -o BatchMode=yes -T git@github.com` должна ответить `Hi Jason1258t/opencode-worker!`.
+- `GIT_CONFIG_GLOBAL` в менеджере ocw не задавать — agente читают конфиги из HOME.
+
+Ключ добавляется хостом на сервере; публичную часть можно сверить через `gh api repos/Jason1258t/opencode-worker/keys`. Приватная часть в git не попадает.
