@@ -88,9 +88,9 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
       if (!fl) {
         problems.push('Нет данных о слоте FreeLLMAPI');
       } else {
-        ready = fl.enabled && fl.ready && !fl.failed;
+        ready = !!(fl.enabled && fl.ready && !fl.failed);
         if (!model) model = fl.model ?? modelFor('freellmapi');
-        if (!tier) tier = fl.tier;
+        if (!tier) tier = fl.tier ?? null;
         if (!fl.enabled) problems.push('Слот FreeLLMAPI выключен в конфигурации воркера');
         else if (fl.failed) problems.push(fl.error || 'Слот FreeLLMAPI нерабочий (контрольный запрос не прошёл)');
         else if (!fl.ready) problems.push('Слот FreeLLMAPI ещё не готов');
@@ -99,7 +99,8 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
           problems.push(
             `Пауза после сбоя до ${new Date(cooldown).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`,
           );
-        if (fl.quota.limit != null && fl.quota.remaining === 0 && !fl.quota.unknownRemaining)
+        const quota = fl.quota;
+        if (quota && quota.limit != null && quota.remaining === 0 && !quota.unknownRemaining)
           problems.push('Лимит квоты FreeLLMAPI исчерпан');
       }
     }
