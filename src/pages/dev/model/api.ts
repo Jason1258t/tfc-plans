@@ -229,30 +229,42 @@ export interface WorkerFreellmapiQuota {
   /** Остаток неизвестен, потому что лимит не задан. */
   unknownRemaining: boolean;
 }
-/** Состояние слота FreeLLMAPI во воркере: модель, готовность, тир слота и квота. */
+/**
+ * Состояние слота FreeLLMAPI во воркере: модель, готовность, тир слота и квота.
+ * Сайт и воркер выкладываются отдельно, поэтому панель обязана переживать снимок старой версии:
+ * до появления `quota`/`tier`/`candidates` воркер публиковал квоту плоскими полями (ниже).
+ */
 export interface WorkerFreellmapi {
   /** Включён ли второй слот FreeLLMAPI. */
   enabled: boolean;
   /** Текущая модель слота (id каталога без префикса провайдера). */
-  model: string | null;
+  model?: string | null;
   /** Модель готова к работе (ключ + каталог + контрольный запрос пройдены). */
-  ready: boolean;
+  ready?: boolean;
   /** Слот помечен нерабочим после сбоя проверки. */
-  failed: boolean;
+  failed?: boolean;
   /** Момент последней проверки каталога и модели. */
-  checkedAt: number | null;
+  checkedAt?: number | null;
   /** Сколько моделей в каталоге провайдера. */
-  catalogCount: number;
+  catalogCount?: number;
   /** Первые модели каталога, отсортированные по приоритету. */
-  candidates: string[];
+  candidates?: string[];
   /** Ошибка последней проверки, если слот нерабочий. */
-  error: string | null;
+  error?: string | null;
   /** Пауза между попытками после неудачного контрольного запроса. */
-  cooldownUntil: number | null;
+  cooldownUntil?: number | null;
   /** Тир слота FreeLLMAPI (A, B или C); S зарезервирован за NVIDIA. */
-  tier: 'A' | 'B' | 'C' | null;
-  /** Квота: лимит, резерв и остаток токенов. */
-  quota: WorkerFreellmapiQuota;
+  tier?: 'A' | 'B' | 'C' | null;
+  /** Квота: лимит, резерв и остаток токенов (нет в снимке старого воркера). */
+  quota?: WorkerFreellmapiQuota;
+  /** Старая плоская форма квоты: лимит токенов. */
+  limit?: number | null;
+  /** Старая плоская форма квоты: зарезервировано локальным учётом. */
+  reservedTokens?: number;
+  /** Старая плоская форма квоты: остаток. */
+  remaining?: number | null;
+  /** Старая плоская форма квоты: остаток неизвестен (лимит не задан). */
+  unknownRemaining?: boolean;
 }
 
 /** Статус техработ, установленный админом — виден на сайте даже когда воркер не на связи. */

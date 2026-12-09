@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Tag } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { Table, TableWrap } from '@/shared/ui/Table';
-import type { WorkerFreellmapi, WorkerSnapshot } from '@/pages/dev/model/api';
+import type { WorkerFreellmapi, WorkerFreellmapiQuota, WorkerSnapshot } from '@/pages/dev/model/api';
 import { fmtDuration, fmtSince, fmtTokens } from '@/pages/dev/model/workerFormat';
 import styles from './WorkerFreellmapi.module.css';
 
@@ -34,12 +34,24 @@ function slotStatus(fl: WorkerFreellmapi): { label: string; state: 'ok' | 'bad' 
   return { label: 'Проверяется', state: 'unknown' };
 }
 
+/** Квота слота: в снимке новой версии — объект `quota`, в старой — плоские поля того же смысла. */
+function quotaOf(fl: WorkerFreellmapi): WorkerFreellmapiQuota {
+  if (fl.quota) return fl.quota;
+  return {
+    limit: fl.limit ?? null,
+    reservedTokens: fl.reservedTokens ?? 0,
+    remaining: fl.remaining ?? null,
+    unknownRemaining: fl.unknownRemaining ?? fl.limit == null,
+  };
+}
+
 /** Причина, по которой модель недоступна (или null, если доступна). */
 function unavailableReason(fl: WorkerFreellmapi | null): string | null {
   if (!fl) return null;
   if (!fl.enabled) return 'Слот FreeLLMAPI выключен в конфигурации воркера';
   if (fl.failed) return fl.error || 'Сбой проверки слота FreeLLMAPI';
-  if (fl.quota.limit != null && fl.quota.remaining === 0 && !fl.quota.unknownRemaining) return 'Лимит квоты исчерпан';
+  const quota = quotaOf(fl);
+  if (quota.limit != null && quota.remaining === 0 && !quota.unknownRemaining) return 'Лимит квоты исчерпан';
   return null;
 }
 
@@ -117,11 +129,12 @@ export function WorkerFreellmapi({
   }
 
   const tierText = fl.tier ? `${TIER_LABEL[fl.tier] ?? fl.tier}` : 'не задан';
+  const quota = quotaOf(fl);
   const quotaText =
-    fl.quota.limit == null
+    quota.limit == null
       ? 'лимит не задан (остаток неизвестен)'
-      : `${fl.quota.remaining === null ? '?' : fl.quota.remaining} из ${fl.quota.limit} токенов` +
-        (fl.quota.reservedTokens ? ` · зарезервировано ${fl.quota.reservedTokens}` : '');
+      : `${quota.remaining === null ? '?' : quota.remaining} из ${quota.limit} токенов` +
+        (quota.reservedTokens ? ` · зарезервировано ${quota.reservedTokens}` : '');
 
   return (
     <section className={styles.root} aria-label="Информационная панель FreeLLMAPI">
@@ -149,7 +162,7 @@ export function WorkerFreellmapi({
           </div>
           <div className={styles.row}>
             <dt>В каталоге</dt>
-            <dd>{fl.catalogCount} моделей</dd>
+            <dd>{fl.catalogCount != null ? `${fl.catalogCount} моделей` : 'каталог не проверен'}</dd>
           </div>
           {fl.checkedAt && (
             <div className={styles.row}>
