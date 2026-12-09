@@ -297,10 +297,12 @@
   display: grid;
   gap: 20px;
   margin-top: 24px;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  /* Колонки не тянутся друг до друга: история и виджет моделей занимают свою высоту */
+  align-items: start;
 }
 @media (min-width: 1024px) {
   .workerBottom {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
