@@ -107,15 +107,13 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   };
   const release = (t: DevTask) => void run(() => devApi.update(t.id, t.rev, { status: 'todo' }, nick));
 
-  const requeueTask = async (devId: number) => {
+  const requeueTask = (devId: number) => {
     const t = (tasks ?? []).find((x) => x.id === devId);
-    if (!t) return;
-    try {
+    if (!t) return Promise.resolve();
+    return run(async () => {
       await devApi.requeue(devId, nick);
       setNotice(`Задача #${devId} возвращена в очередь`);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+    });
   };
 
   return (
