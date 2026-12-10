@@ -295,7 +295,8 @@ through the sender bridge ([stand operations](../stand-operations.md#sdk-profile
 
 - Пара ключей сгенерирована (`ed25519`), публичная часть добавлена в репозиторий как deploy key `OpenCode Worker deploy key` (read/write).
 - Приватную часть ставить на home-server в `/var/lib/ocworker/agent/.ssh/id_ed25519_opencode-worker` (права 0600, владелец `ocworker`).
-- В `agent/.ssh/config` добавить блок `Host github.com` с `IdentityFile` на этот ключ и `IdentitiesOnly yes`; проверка — `ssh -F "$HOME/.ssh/config" -o BatchMode=yes -T git@github.com` должна ответить `Hi Jason1258t/opencode-worker!`.
-- `GIT_CONFIG_GLOBAL` в менеджере ocw не задавать — agente читают конфиги из HOME.
+- В `agent/.ssh/config` у каждого репозитория свой блок-алиас, и блоки в этот файл только **добавляют**: `Host github.com` уже занят ключом tfc-plans ([worker operations](../../server/opencode-worker/README.md), «Доступ к GitHub»), и ещё один блок `Host github.com` с другим ключом перекрывает сдачу задач. Ключ воркера выбирает блок `Host github-worker` (`HostName github.com`, `IdentityFile` на этот ключ, `IdentitiesOnly yes`); для записи в репозиторий воркера remote клона — `git@github-worker:Jason1258t/opencode-worker.git`.
+- Проверка ключа — `ssh -F "$HOME/.ssh/config" -o BatchMode=yes -T git@github-worker` отвечает `Hi Jason1258t/opencode-worker!`; после любого изменения этого файла — `git -C /var/lib/ocworker/projects/tfc-plans push --dry-run origin main`. Ответ `Hi Jason1258t/opencode-worker!` на `ssh -T git@github.com` означает, что ключ tfc-plans перекрыт.
+- `GIT_CONFIG_GLOBAL` в менеджере ocw не задавать — агенты читают конфиги из HOME.
 
 Ключ добавляется хостом на сервере; публичную часть можно сверить через `gh api repos/Jason1258t/opencode-worker/keys`. Приватная часть в git не попадает.
