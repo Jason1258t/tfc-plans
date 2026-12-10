@@ -19,7 +19,7 @@ npm run agents:sync                                 # validate agents/*.md and c
 npm run boundaries                                  # package boundaries: no ../other-package imports, dependencies declared per package
 npm run stand:smoke                                 # stand regression without Minecraft or SSH (CI)
 npm run hooks:smoke                                 # git hooks: refusal and success in isolated copies (CI)
-npm run stand-queue -- submit|wait|list|log|cancel    # the stand queue on test1a (usually through MCP stand_submit / stand_wait)
+npm run stand-queue -- submit|wait|list|log|cancel    # the stand queue on home-server (usually through MCP stand_submit / stand_wait)
 npm run client-stand -- prepare|run|clean            # full Minecraft client with the pack on a virtual display (via the queue: MCP pack_client)
 npm run addon-stand -- run|result|scenes             # addon acceptance on the full pack (via MCP: addon_stand)
 ```

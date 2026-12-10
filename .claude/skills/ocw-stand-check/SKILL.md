@@ -1,14 +1,14 @@
 ---
 name: ocw-stand-check
-description: Проверки на стенде test1a в OCW-задаче через sender bridge — stand_submit → stand_wait без опроса лога, сохранение доказательств, отличие снимка очереди от живого API worker. Использовать, когда нужна проверка в реальном паке/игре.
+description: Проверки на стенде home-server в OCW-задаче через sender bridge — stand_submit → stand_wait без опроса лога, сохранение доказательств, отличие снимка очереди от живого API worker. Использовать, когда нужна проверка в реальном паке/игре.
 ---
 
-# OCW: проверка на стенде test1a
+# OCW: проверка на стенде home-server
 
 Тонкая надстройка; процедуры стенда сюда не копируются — они в `docs/state/stand.md` и MCP `tfc-pack`.
 
 Базовые навыки и документы (ссылки, не копии): `dev-session` — задача/worktree и вложения `dev_file_put`;
-`docs/state/stand.md` — какой стенд под какую проверку, хост `test1a`, сценарии, RCON, очереди; MCP `tfc-pack` —
+`docs/state/stand.md` — какой стенд под какую проверку, хост `home-server`, сценарии, RCON, очереди; MCP `tfc-pack` —
 `stand_submit`, `stand_wait`, `stand_log`, `stand_jobs`, `stand_runtime`, `pack_devserver`, `pack_client`, `addon_stand`;
 shell-вариант — `node scripts/mcp-call.mjs tfc-pack <tool> '<json>' --timeout <s>` или `npm run stand-queue -- …`.
 
@@ -30,11 +30,11 @@ shell-вариант — `node scripts/mcp-call.mjs tfc-pack <tool> '<json>' --t
 - Живое состояние — повторный вызов MCP/`stand_runtime` (при необходимости `update=true` — одна безопасная команда,
   без активных заданий и остановленного idle-worker). Расхождение снимка и живого API фиксировать в отчёте как
   расхождение, а не «чинить» подгонкой.
-- AutoLab/Docker/Ollama на test1a — не наши, не трогать.
+- AutoLab/Docker/Ollama на home-server — не наши, не трогать.
 
 ## Hard rules
 
-- Не править файлы на хосте test1a, не трогать `/opt/opencode-worker`, systemd, чужие джобы; обновление рантайма —
+- Не править файлы на хосте home-server, не трогать `/opt/opencode-worker`, systemd, чужие джобы; обновление рантайма —
   только через `stand_runtime` и только когда это разрешено контекстом.
 - Не запускать повторный прогон «потому что долго»: сначала `stand_wait`/`stand_jobs`, потом решение вместе с
   вызывающим.

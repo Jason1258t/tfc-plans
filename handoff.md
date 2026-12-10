@@ -16,7 +16,7 @@
 
 - Worktree создан: `feat/ocw-630-8eec6e39-1` в директории
   `.claude/worktrees/ocw-8eec6e396fc44de883b918bf5cad4d85-1`.
-- Репозиторий tfc-plans развёрнут на сервере test1a (linux).
+- Репозиторий tfc-plans развёрнут на сервере home-server (linux).
 - Создан файл `handoff.md` в корне репозитория.
 - Основной clone оставлен на `main` без изменений веток.
 

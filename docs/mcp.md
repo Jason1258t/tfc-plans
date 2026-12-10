@@ -121,7 +121,7 @@ Server instructions: `INSTRUCTIONS` in `tools.mjs`.
   `tools/<mod>/stand.json`.
 - Pack config changes → `config_propose`, not "edit the file".
 - Other pack file changes (KubeJS scripts, lang, resources, whole files) → check the overlay on the whole pack
-  first — `pack_devserver overlay=<dir>` (production dedicated server with full KubeJS, no game needed; on `test1a`
+  first — `pack_devserver overlay=<dir>` (production dedicated server with full KubeJS, no game needed; on `home-server`
   — `stand_submit kind=server overlay=<dir>`; client-side resources, GUI or client crashes — `pack_client
 overlay=<dir> world=flat`) — then `npm run tfc -- admin propose <overlay dir> --note …` (agent key in the `tfc`
   app settings — see `cli/lib/config.mjs`); the host approves via `tfc admin updates`.

@@ -271,7 +271,7 @@ the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup 
 
 The autonomous worker is a separate project — its own repository
 [opencode-worker](https://github.com/Jason1258t/opencode-worker) (Node 24, built-in SQLite, no runtime dependencies):
-its own queue and project clone on `test1a`, separate from Minecraft Stand. Installation clones that repository —
+its own queue and project clone on `home-server`, separate from Minecraft Stand. Installation clones that repository —
 `OCW_WORKER_REPO` (default `https://github.com/Jason1258t/opencode-worker.git`) — instead of copying the code out of
 this repository; the code in `server/opencode-worker/` stays here as the source for the new repository (it is not
 deleted while that repository is not published) and is not an installation path.
@@ -291,10 +291,10 @@ through the sender bridge ([stand operations](../stand-operations.md#sdk-profile
 
 ### Доступ к репозиторию воркера (deploy-ключ)
 
-Код воркера живёт в отдельном репозитории [opencode-worker](https://github.com/Jason1258t/opencode-worker). Установщик клонирует его по `OCW_WORKER_REPO` (по умолчанию `https://github.com/Jason1258t/opencode-worker.git`), поэтому для пуша и клонирования с test1a нужен отдельный deploy-ключ с правом записи:
+Код воркера живёт в отдельном репозитории [opencode-worker](https://github.com/Jason1258t/opencode-worker). Установщик клонирует его по `OCW_WORKER_REPO` (по умолчанию `https://github.com/Jason1258t/opencode-worker.git`), поэтому для пуша и клонирования с home-server нужен отдельный deploy-ключ с правом записи:
 
 - Пара ключей сгенерирована (`ed25519`), публичная часть добавлена в репозиторий как deploy key `OpenCode Worker deploy key` (read/write).
-- Приватную часть ставить на test1a в `/var/lib/ocworker/agent/.ssh/id_ed25519_opencode-worker` (права 0600, владелец `ocworker`).
+- Приватную часть ставить на home-server в `/var/lib/ocworker/agent/.ssh/id_ed25519_opencode-worker` (права 0600, владелец `ocworker`).
 - В `agent/.ssh/config` добавить блок `Host github.com` с `IdentityFile` на этот ключ и `IdentitiesOnly yes`; проверка — `ssh -F "$HOME/.ssh/config" -o BatchMode=yes -T git@github.com` должна ответить `Hi Jason1258t/opencode-worker!`.
 - `GIT_CONFIG_GLOBAL` в менеджере ocw не задавать — agente читают конфиги из HOME.
 
