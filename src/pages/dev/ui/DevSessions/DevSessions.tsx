@@ -25,15 +25,6 @@ export function DevSessions({ taskId }: { taskId: number }) {
     currentNumber !== null ? (list.find((m) => m.number === currentNumber)?.attempt ?? null) : null;
 
   const [open, setOpen] = useState<Set<string>>(new Set());
-  /** По умолчанию развернуты основная (первая) и текущая (живая) попытка */
-  useEffect(() => {
-    const next = new Set<string>();
-    if (mainAttempt) next.add(mainAttempt);
-    if (currentAttempt && currentAttempt !== mainAttempt) next.add(currentAttempt);
-    // Разворачиваем только существующие попытки
-    for (const attempt of next) if (list.some((m) => m.attempt === attempt)) openAttempt(attempt);
-    setOpen(next);
-  }, [list, mainAttempt, currentAttempt]);
 
   const openAttempt = (attempt: string) => setOpen((cur) => new Set(cur).add(attempt));
   const closeAttempt = (attempt: string) =>
@@ -43,6 +34,16 @@ export function DevSessions({ taskId }: { taskId: number }) {
       return n;
     });
   const isOpen = (attempt: string) => open.has(attempt);
+
+  /** По умолчанию развернуты основная (первая) и текущая (живая) попытка */
+  useEffect(() => {
+    const next = new Set<string>();
+    if (mainAttempt) next.add(mainAttempt);
+    if (currentAttempt && currentAttempt !== mainAttempt) next.add(currentAttempt);
+    // Разворачиваем только существующие попытки
+    for (const attempt of next) if (list.some((m) => m.attempt === attempt)) openAttempt(attempt);
+    setOpen(next);
+  }, [list, mainAttempt, currentAttempt]);
 
   const total = usageReady(usage);
   const allCounted = total.tokens !== null;
