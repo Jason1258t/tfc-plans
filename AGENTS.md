@@ -144,7 +144,7 @@ or run live `confirm` without the host's explicit confirmation.**
 
 ## Whole-pack test stand
 
-Server and client checks of the full pack run on Ubuntu `test1a` through a queue: MCP `stand_submit`
+Server and client checks of the full pack run on Ubuntu `home-server` through a queue: MCP `stand_submit`
 (`kind=server|client`) → `stand_wait id=…` — one call until the result, never poll the log over SSH. Commands, ports,
 what to use when, pitfalls — [docs/state/stand.md](docs/state/stand.md). AutoLab, Docker and Ollama on that host are
 not ours.

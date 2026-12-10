@@ -1,4 +1,4 @@
-# Stand operations on test1a
+# Stand operations on home-server
 
 Use this reference for host access, frontend maintenance and isolated worker setup. Stand architecture, check
 selection is in [state/stand.md](state/stand.md); addon scene and acceptance criteria are in
@@ -9,7 +9,7 @@ follow that source rather than copying its procedures here.
 ## Host access and prerequisites
 
 Join the host owner's Tailscale network; host identity and toolchain paths are in
-[Host `test1a` and access](state/stand.md#host-test1a-and-access).
+[Host `home-server` and access](state/stand.md#host-home-server-and-access).
 The Mac keeps the host key under the host's LAN address, so SSH reuses that entry with `HostKeyAlias` and host key
 checking stays enabled:
 
@@ -23,7 +23,7 @@ tfc_host=master@100.109.147.20
 - If IPv4 SSH is flaky, the advertised Tailscale IPv6 route works with the same verified host key: transfers use a
   fixed rsync destination alias that carries the real `HostName`, with the user passed separately; host key checking
   stays on. Full saved results (long logs, summary, PNG, worlds) come back over the same path.
-- `maven.neoforged.net` times out on `test1a` — accepted: the loader comes from the pack server's fat installer
+- `maven.neoforged.net` times out on `home-server` — accepted: the loader comes from the pack server's fat installer
   (client stand `prepare`, `tfc admin neoforge build`) or `libraries/` is synced from a working NeoForge stand cache of
   the same loader version (`~/.cache/tfc-plans/stand/neoforge-<version>/libraries/` on both hosts; the source must
   contain that version's `unix_args.txt`).
@@ -98,7 +98,7 @@ DATA_DIR=/var/lib/tfc-pack node cli.mjs key add print-worker --role worker`, wri
 
 ## SDK profile and installed paths
 
-On test1a:
+On home-server:
 
 - Installed read-only at `~/.local/lib/minecraft-stand/0.12.1-9fff3f7e`; code identity
   `9fff3f7e81b10830d3284f0eeae3a941982b357ada11bee3cc1f6f7cb4a0f150`.
@@ -166,14 +166,14 @@ to the worker's socket, CAS and results (the autonomous worker `ocworker`):
 }
 ```
 
-- The bridge is a service of the queue owner (on `test1a` — `master`): its own socket, a token per sender, job
+- The bridge is a service of the queue owner (on `home-server` — `master`): its own socket, a token per sender, job
   ownership and upload spool in its own directory. It changes nothing in the queue, the runner or the worker
   configuration, and it does not give the sender any OS rights. Its setup (catalog, tokens, systemd unit, target file)
   is in the SDK's [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md#мост-отправителя).
 - Check the connection from the sender side: `node cli.mjs bridge check --target <file>` — version, readiness and the
   sender's own jobs. `stand_jobs standalone` (MCP) shows the same state in Russian.
 - The worker must be the same release as the sender's SDK: a declaration carries the runner identity, and the bridge
-  refuses a job whose runner differs from the installed worker. The installed version and identity on `test1a` are listed in
+  refuses a job whose runner differs from the installed worker. The installed version and identity on `home-server` are listed in
   [SDK profile and installed paths](#sdk-profile-and-installed-paths).
 
 ## Isolated network worker

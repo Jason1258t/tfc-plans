@@ -277,7 +277,7 @@ printing — from a shell pass `--timeout 3600`. One run at a time: `runStand` t
 `scripts/mcp/print-check.kubejs.js`, in the stand `kubejs/server_scripts/zz_print_check.js` (Rhino): `var` in
 loops, classes via `Java.loadClass`, stacks via `AllItems.X.asStack()` / `Item.of`, ids via `BuiltInRegistries`.
 
-**Background status:** the check of every library schematic (`scripts/print-worker.mjs` on test1a) is surfaced by
+**Background status:** the check of every library schematic (`scripts/print-worker.mjs` on home-server) is surfaced by
 `schematics_list`, `schematic_get` and `schematic_print_recheck` via the pack server `GET /print-checks` — cached
 1 min, 0 extra Firestore reads. Per schematic: queue position or result group, checked revision, snapshot +
 addons, causes of groups 2–4 by block. A schematic edited after the server last saw it counts as queued, as on

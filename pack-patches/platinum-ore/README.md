@@ -36,7 +36,7 @@ Dev-задача [#362](https://tfc-plans-fd2c.web.app/dev?task=362). До не�
 
 - Через MCP: у платины, палладия и родия не было ни одного рабочего источника; API блоков KubeJS 2101.7.2 и
   размещение жил TFC 4.2.9 (`VeinFeature`, `ClusterVeinFeature`, `Metaballs3D`) прочитаны в jar.
-- Стенд test1a, полная сборка + накладка: KubeJS 8/8 стартовых и 88/88 серверных скриптов без ошибок, ошибок разбора
+- Стенд home-server, полная сборка + накладка: KubeJS 8/8 стартовых и 88/88 серверных скриптов без ошибок, ошибок разбора
   рецептов `tfc_plans:platinum_ore/*` нет; `setblock` руды, теги `#tfc:prospectable`, `#tfc:can_collapse`,
   `#minecraft:needs_iron_tool`; таблица добычи даёт кусок сперрилита.
 - Жила: копия накладки с редкостью 1, габбро на весь чанк — `place feature tfc_plans:vein/platinum` поставила 27 блоков

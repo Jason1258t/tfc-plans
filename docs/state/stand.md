@@ -9,7 +9,7 @@ How the Minecraft stands work now, for an agent that has to run a check without 
 ## Which tool for which check
 
 - **Whole-pack server with RCON commands** — MCP `pack_devserver` (runs on the Mac that started the MCP server) or
-  `stand_submit kind=server` (queued on `test1a`). With `failFast`/`failOn`/scenario lines the stand judges itself
+  `stand_submit kind=server` (queued on `home-server`). With `failFast`/`failOn`/scenario lines the stand judges itself
   (below).
 - **Whole-pack client with frames** — `pack_client` (goes through the queue: submit + wait; returns the summary and
   the last PNGs as images; shell: `node scripts/mcp-call.mjs tfc-pack pack_client '{"world":"new"}' --timeout 1500`)
@@ -24,9 +24,9 @@ How the Minecraft stands work now, for an agent that has to run a check without 
 run|result|scenes`. `npm run stand:smoke` checks MCP/queue contracts, scene+world rules, frozen retry, checkout
   divergence etc. on fixtures (no Minecraft/SSH/credentials) — run it after changing stand code.
 
-## Host `test1a` and access
+## Host `home-server` and access
 
-Ubuntu `test1a` (`100.109.147.20`, user `master`) is in the owner's Tailscale network; Node.js 24 and Java 21 live in
+Ubuntu `home-server` (`100.109.147.20`, user `master`) is in the owner's Tailscale network; Node.js 24 and Java 21 live in
 `~/.local/opt/tfc-stand/{node,java}`. [Host access and prerequisites](../stand-operations.md#host-access-and-prerequisites)
 covers verified SSH, linger, NeoForge cache preparation and legacy direct runs. The configured SDK queue owns
 staging, ports and cleanup; AutoLab, its Docker containers and Ollama are outside the stand (accepted: other projects).
@@ -154,7 +154,7 @@ Scene API, world preparation, enablement and saved-world checks:
   but is pool parallelism, not a promise of one physical thread — accepted: it is not shipped as a substitute for the
   guard.
 
-## Stand queue on `test1a`
+## Stand queue on `home-server`
 
 Agents queue stand runs instead of holding the stand from their session and polling its log: `stand_wait` answers
 «done» in one call.
@@ -240,7 +240,7 @@ shows the result (badge in «Библиотека схем», block «Прове
 { state: queued|running|done, position, current, previous } } }`; `worker` or admin key: `POST /print-checks/claim
 { worker, max }`, `/progress { batch, stage, note }`, `/result { batch, result }` or `{ batch, error, log }`,
   `/recheck { ids } | { all: true }`. Reads Firestore only through the 5-minute schematic list cache.
-- **Worker — `test1a`**: `scripts/print-worker.mjs --once`, run by the stand queue worker when it is idle. Claims a
+- **Worker — `home-server`**: `scripts/print-worker.mjs --once`, run by the stand queue worker when it is idle. Claims a
   batch, `fetchPack` if the cached snapshot differs, downloads addon jars by sha256 to
   `~/.cache/tfc-plans/print-addons`, copies pack + NeoForge to `/dev/shm`, runs `printCheck` (survival, restart,
   addons as `mods`) in a child process, heartbeats every minute, posts the result. Child crash or kill → `error` + log
@@ -276,7 +276,7 @@ Sender configuration and SDK updates: [Sender configuration](../stand-operations
 
 ### Sender bridge for a second account (SDK 0.10.0)
 
-The standalone worker on `test1a` runs as `master`: its socket is 0600, the CAS store and the results are not readable
+The standalone worker on `home-server` runs as `master`: its socket is 0600, the CAS store and the results are not readable
 by other accounts, and wide ACLs would allow CAS substitution. A sender that works under its own account (the
 autonomous OpenCode Worker `ocworker`) gets limited access through a **sender bridge** — a service of the queue owner:
 
@@ -293,7 +293,7 @@ autonomous OpenCode Worker `ocworker`) gets limited access through a **sender br
 
 Deployment (catalog, tokens, systemd unit, target file) is described in the SDK's
 [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md#мост-отправителя). The live deployment on
-`test1a` belongs to the owner of the installation. Sender and worker identities must match; installed paths and
+`home-server` belongs to the owner of the installation. Sender and worker identities must match; installed paths and
 identity are listed in [SDK profile and installed paths](../stand-operations.md#sdk-profile-and-installed-paths).
 
 Installing and diagnosing the worker on the host:
@@ -310,7 +310,7 @@ Support: Linux worker and macOS sender. Native Windows is #451.
 
 ### Game-chain network isolation (netns, `scripts/stand-netns.mjs`)
 
-The production SDK worker on `test1a` isolates game execution by default; the TFC frontend and input preparation
+The production SDK worker on `home-server` isolates game execution by default; the TFC frontend and input preparation
 keep host networking. The production profile requires per-run inside/outside evidence. `bwrap --unshare-net` isolates
 the game chain: `lo` is the only interface (bwrap raises it itself), no routes outside loopback, external TCP and DNS
 fail, loopback TCP (RCON, server, client) works; unix
