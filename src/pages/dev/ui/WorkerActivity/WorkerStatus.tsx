@@ -91,6 +91,91 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
               ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
               : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
         </span>
+
+        <p className={styles.execution} data-state={execution.state} role="status">
+          {maintenance?.status
+            ? `Технический статус: ${MAINTENANCE_LABEL[maintenance.status] ?? maintenance.status}${
+                maintenance.note ? ` — ${maintenance.note}` : ''
+              }${maintenance.updatedAt ? ` · установлен ${timeAgo(maintenance.updatedAt)}` : ''}${
+                maintenance.updatedBy ? ` (${maintenance.updatedBy})` : ''
+              }`
+            : execution.text}
+        </p>
+
+        {adminChecked && adminRole === 'admin' && (
+          <>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy === true}
+              aria-pressed={Boolean(maintenance?.status)}
+              onClick={() => void setMaintenance(maintenance?.status ? null : 'maintenance')}
+              onPointerDown={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              {maintenance?.status ? 'Снять тех статус' : 'Тех работы'}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy === true}
+              aria-pressed={maintenance?.status === 'update'}
+              onClick={() => void setMaintenance(maintenance?.status === 'update' ? null : 'update')}
+              onPointerDown={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              {maintenance?.status === 'update' ? 'Снять обновление' : 'Обновление'}
+            </Button>
+          </>
+        )}
+        {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
+        {snapshot.update?.available && (
+          <p className={styles.meta}>{snapshot.update.message || `Доступно обновление до ${snapshot.update.latest}`}</p>
+        )}
+        {snapshot.model && (
+          <p className={styles.meta}>
+            Модель: {snapshot.model}
+            {snapshot.modelReady === false ? ' — ключ недоступен' : snapshot.modelReady ? '' : ' — не проверена'}
+          </p>
+        )}
+        {resources && (
+          <>
+            <p className={styles.meta}>
+              {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
+              {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
+            </p>
+            <p className={styles.meta}>
+              {resources.minecraft && 'Идёт Minecraft'}
+              {resources.reason && `${resources.reason}`}
+            </p>
+            <p className={styles.meta}>
+              {resources.memoryHighMiB != null && `Бюджет воркера ${fmtGiB(resources.memoryHighMiB)}`}
+              {resources.memoryUsedMiB != null && `Занято воркером ${fmtGiB(resources.memoryUsedMiB)}`}
+            </p>
+          </>
+        )}
+        {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
+        {snapshot.syncError && <p className={styles.error}>Синхронизация: {snapshot.syncError}</p>}
+        {actionError && <ErrorBox>{actionError}</ErrorBox>}
+
+        <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
+      </div>
+
+      {settingsOpen && (
+        <Modal
+          title="Настройки воркера"
+          onClose={() => setSettingsOpen(false)}
+          footer={
+            <Button variant="ghost" onClick={() => setSettingsOpen(false)}>
+              Закрыть
+            </Button>
+          }
+        >
+          <WorkerSettings snapshot={snapshot} onClose={() => setSettingsOpen(false)} />
+        </Modal>
+      )}
+
+      <div>
         <Button
           size="sm"
           variant="ghost"
@@ -121,79 +206,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         >
           <Settings size={14} />
         </Button>
-        {adminChecked && adminRole === 'admin' && (
-          <>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy === true}
-              aria-pressed={Boolean(maintenance?.status)}
-              onClick={() => void setMaintenance(maintenance?.status ? null : 'maintenance')}
-              onPointerDown={(event) => event.stopPropagation()}
-              onKeyDown={(event) => event.stopPropagation()}
-            >
-              {maintenance?.status ? 'Снять тех статус' : 'Тех работы'}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy === true}
-              aria-pressed={maintenance?.status === 'update'}
-              onClick={() => void setMaintenance(maintenance?.status === 'update' ? null : 'update')}
-              onPointerDown={(event) => event.stopPropagation()}
-              onKeyDown={(event) => event.stopPropagation()}
-            >
-              {maintenance?.status === 'update' ? 'Снять обновление' : 'Обновление'}
-            </Button>
-          </>
-        )}
-        <p className={styles.execution} data-state={execution.state} role="status">
-          {maintenance?.status
-            ? `Технический статус: ${MAINTENANCE_LABEL[maintenance.status] ?? maintenance.status}${
-                maintenance.note ? ` — ${maintenance.note}` : ''
-              }${maintenance.updatedAt ? ` · установлен ${timeAgo(maintenance.updatedAt)}` : ''}${
-                maintenance.updatedBy ? ` (${maintenance.updatedBy})` : ''
-              }`
-            : execution.text}
-        </p>
-        {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
-        {snapshot.update?.available && (
-          <p className={styles.meta}>{snapshot.update.message || `Доступно обновление до ${snapshot.update.latest}`}</p>
-        )}
-        {snapshot.model && (
-          <p className={styles.meta}>
-            Модель: {snapshot.model}
-            {snapshot.modelReady === false ? ' — ключ недоступен' : snapshot.modelReady ? '' : ' — не проверена'}
-          </p>
-        )}
-        {resources && (
-          <p className={styles.meta}>
-            {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
-            {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
-            {resources.minecraft && ' · идёт Minecraft'}
-            {resources.reason && ` · ${resources.reason}`}
-            {resources.memoryHighMiB != null && ` · бюджет воркера ${fmtGiB(resources.memoryHighMiB)}`}
-            {resources.memoryUsedMiB != null && ` · занято воркером ${fmtGiB(resources.memoryUsedMiB)}`}
-          </p>
-        )}
-        {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
-        {snapshot.syncError && <p className={styles.error}>Синхронизация: {snapshot.syncError}</p>}
-        {actionError && <ErrorBox>{actionError}</ErrorBox>}
-        <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
       </div>
-      {settingsOpen && (
-        <Modal
-          title="Настройки воркера"
-          onClose={() => setSettingsOpen(false)}
-          footer={
-            <Button variant="ghost" onClick={() => setSettingsOpen(false)}>
-              Закрыть
-            </Button>
-          }
-        >
-          <WorkerSettings snapshot={snapshot} onClose={() => setSettingsOpen(false)} />
-        </Modal>
-      )}
     </section>
   );
 }

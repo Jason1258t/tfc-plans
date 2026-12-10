@@ -88,7 +88,7 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
             </>
           ) : (
             <div className={styles.idle}>
-              <DotMatrix active={!stale} pattern="breathe" lattice="circle" size={64} grid={13} />
+              <DotMatrix active={!stale} pattern="breathe" shape="circle" size={64} grid={13} />
               <h3>{stale ? 'Ожидаем связь' : 'Готов к следующей задаче'}</h3>
               <p>
                 {stale

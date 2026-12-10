@@ -44,7 +44,7 @@ export function WorkerTokenUsage({
     <section className={styles.usage} aria-label={cumulative ? 'Токены текущей сессии' : 'Токены последнего шага'}>
       <div className={styles.head}>
         <h3>{cumulative ? 'Токены сессии' : 'Токены последнего шага'}</h3>
-        <DotMatrix active={high} pattern={high ? 'pulse' : 'breathe'} lattice="circle" grid={5} size={16} />
+        <DotMatrix active={high} pattern={high ? 'pulse' : 'breathe'} shape="circle" grid={5} size={16} />
       </div>
       {!tokens ? (
         <p className={styles.empty}>Данные о токенах ещё не поступили от воркера.</p>

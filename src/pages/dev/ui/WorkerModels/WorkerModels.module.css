@@ -18,7 +18,6 @@
 }
 .modelIndicator {
   flex: none;
-  color: var(--success);
 }
 .modelName {
   min-width: 0;

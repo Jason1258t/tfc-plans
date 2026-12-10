@@ -10,7 +10,7 @@ import { AgentList } from './AgentList';
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
 import { WorkerFreellmapi } from './WorkerFreellmapi';
 import { WorkerModels } from './WorkerModels';
-import { WorkerState } from './WorkerState';
+
 import { WorkerStats } from './WorkerStats';
 import styles from './WorkerQueuePanel.module.css';
 
@@ -47,7 +47,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   const [dragging, setDragging] = useState<number | null>(null);
   const [drop, setDrop] = useState<{ id: number; after: boolean } | null>(null);
   const [notice, setNotice] = useState('');
-  const [showStats, setShowStats] = useState(false);
+
   const clearDrag = () => {
     drag.current = null;
     setDragging(null);
@@ -126,17 +126,9 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         </div>
         <div className={styles.headActions}>
           <DotClock />
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setShowStats(!showStats)}
-            aria-label={showStats ? 'Скрыть статистику моделей' : 'Показать статистику моделей'}
-          >
-            {showStats ? 'Скрыть статистику моделей' : 'Показать статистику моделей'}
-          </Button>
         </div>
       </header>
-      <WorkerState snapshot={snapshot} loaded={loaded} title={title} />
+
       {snapshot ? (
         <>
           <WorkerActivity
@@ -156,7 +148,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           <DotMatrix active pattern="pulse" size={16} /> Загружаю состояние воркера…
         </p>
       )}
-      <h2 className={styles.heading}>
+      <h2 className={styles.heading} style={{ marginTop: 48 }}>
         В очереди <span>{queue.length}</span>
       </h2>
       <p className={styles.hint}>
@@ -284,10 +276,11 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         <div className={styles.workerBottom}>
           <WorkerHistory snapshot={snapshot} title={title} onOpen={onOpen} onRequeue={requeueTask} />
           <WorkerModels snapshot={snapshot} />
-          <WorkerFreellmapi snapshot={snapshot} loaded={loaded} />
         </div>
       )}
-      {showStats && snapshot && <WorkerStats snapshot={snapshot} />}
+      {snapshot && <div style={{ height: 48 }}></div>}
+      {snapshot && <WorkerFreellmapi snapshot={snapshot} loaded={loaded} />}
+      {snapshot && <WorkerStats snapshot={snapshot} />}
     </div>
   );
 }

@@ -49,7 +49,7 @@ export function AgentStatus({
     active && status === 'tool' && tool?.title ? `${verbs[kind as keyof typeof verbs] ?? label}: ${tool.title}` : label;
   return (
     <span className={styles.pill} data-kind={kind} data-active={active}>
-      <DotMatrix active={active} pattern={patterns[kind]} lattice="circle" grid={5} />
+      <DotMatrix active={active} pattern={patterns[kind]} shape="circle" grid={5} />
       <span>{shown}</span>
     </span>
   );

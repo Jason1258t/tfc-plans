@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/shared/ui';
-import { DotMatrix } from '@/shared/ui/DotMatrix';
+import { DotMatrix, moon } from '@/shared/ui/DotMatrix';
 import type { WorkerSnapshot } from '../../model/api';
 import { queuesMatch } from '../../model/queueSync';
 import { workerStale } from '../../model/useWorkerSnapshot';
@@ -36,8 +36,8 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
         <span className={styles.syncState}>
           <DotMatrix
             active
-            pattern={unknown ? 'moon' : synced ? 'plasma' : 'orbit'}
-            lattice={!unknown && synced ? 'circle' : 'square'}
+            pattern={unknown ? moon : synced ? 'plasma' : 'orbit'}
+            shape={!unknown && synced ? 'circle' : 'square'}
             grid={!unknown && synced ? 13 : 9}
             size={48}
           />

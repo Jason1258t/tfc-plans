@@ -25,11 +25,20 @@ export function WorkerModels({ snapshot, models: modelsProp }: WorkerModelsProps
 
   return (
     <section className={styles.models} aria-label="Модели воркера">
+      <div className={styles.head}>
+        <h2>Модели воркера</h2>
+      </div>
       <ul className={styles.modelsList}>
         {models.map((m) => (
           <li key={m.id} className={styles.modelItem}>
             <span className={styles.modelIndicator} title={m.enabled ? 'Доступна' : 'Отключена'}>
-              <DotMatrix active={m.enabled} pattern="pulse" size={16} />
+              <DotMatrix
+                active
+                pattern={m.enabled ? 'pulse' : 'scan'}
+                shape={m.enabled ? 'circle' : 'square'}
+                size={16}
+                color={m.enabled ? 'var(--success)' : 'var(--text-3)'}
+              />
             </span>
             <span className={styles.modelName} title={m.name}>
               {m.name}
@@ -56,7 +65,13 @@ export function WorkerModels({ snapshot, models: modelsProp }: WorkerModelsProps
                     {tierModels.map((m) => (
                       <li key={m.id} className={styles.tierItem}>
                         <span className={styles.modelIndicator} title={m.enabled ? 'Доступна' : 'Отключена'}>
-                          <DotMatrix active={m.enabled} pattern="pulse" size={16} />
+                          <DotMatrix
+                            active
+                            pattern={m.enabled ? 'pulse' : 'scan'}
+                            shape={m.enabled ? 'circle' : 'square'}
+                            size={16}
+                            color={m.enabled ? 'var(--success)' : 'var(--text-3)'}
+                          />
                         </span>
                         <div className={styles.modelNameWrap}>
                           <span className={styles.modelName} title={m.name}>
