@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { devApi, type SessionMeta } from './api';
 import { sumSessionTokens, type SessionUsage } from './sessionEvents';
 
@@ -22,6 +22,16 @@ interface SessionsState {
 const CONCURRENCY = 3;
 /** Столько сессий считаем сразу; остальные — по кнопке (их транскрипты тяжёлые) */
 const AUTO_LIMIT = 8;
+
+/** Итог по всем сессиям задачи (основная + субагенты): сумма токенов и шагов */
+export interface SessionTotals {
+  /** Общая сумма токенов по всем сессиям задачи; null — ещё не считаны */
+  tokens: number | null;
+  /** Общее число шагов по всем сессиям */
+  steps: number;
+  /** Attempt основной (ведущей) сессии — первой попытки задачи */
+  mainAttempt: string | null;
+}
 
 /** Очередь с ограничением: одновременно не больше limit запросов */
 async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>) {
@@ -94,6 +104,8 @@ export function useTaskSessions(taskId: number) {
   }, [sessions, usage, countUsage, taskId]);
 
   useEffect(() => {
+    // taskId = 0 — компонент смонтирован без задачи (например, воркер простаивает): запрос не нужен
+    if (!taskId) return;
     const mine = ++gen.current;
     // чтение асинхронное: состояние меняется после ответа, а не в теле эффекта
     void (async () => {
@@ -114,5 +126,21 @@ export function useTaskSessions(taskId: number) {
   // Сессии, расход которых считаем по кнопке: их транскрипты тяжёлые
   const pending = (sessions ?? []).slice(AUTO_LIMIT).filter((m) => usage[m.attempt]?.state === 'idle').length;
 
-  return { sessions, usage, error, refreshing, pending, reload, loadRest };
+  /** Общая сумма токенов по всем уже посчитанным сессиям (основная + субагенты) */
+  const total = useMemo<SessionTotals>(() => {
+    let tokens = 0;
+    let steps = 0;
+    let any = false;
+    for (const state of Object.values(usage)) {
+      if (state.state === 'ready' && state.usage.tokens !== null) {
+        tokens += state.usage.tokens;
+        steps += state.usage.steps;
+        any = true;
+      }
+    }
+    const main = sessions?.[0]?.attempt ?? null;
+    return { tokens: any ? tokens : null, steps, mainAttempt: main };
+  }, [usage, sessions]);
+
+  return { sessions, usage, error, refreshing, pending, reload, loadRest, ...total };
 }

@@ -8,6 +8,7 @@ import { WorkerProgressBar } from '../WorkerProgressBar';
 import { AgentStatus } from '../AgentStatus';
 import { WorkerTokenUsage } from '../WorkerTokenUsage';
 import { WorkerStatus } from './WorkerStatus';
+import { useTaskSessions } from '../../model/useTaskSessions';
 import styles from './WorkerActivity.module.css';
 
 export interface ActivityProps {
@@ -32,6 +33,10 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
   const progress = current?.progress;
   const attempt = current?.attempt;
   const duration = attempt ? fmtDuration(attempt.activeMs) : fmtSince(current?.startedAt);
+  /** Общий расход токенов по всем сессиям задачи (основная ведущая + субагенты/исполнители).
+   * Вызывается безусловно — хук не делает запроса, пока taskId не задан. */
+  const { tokens: totalTokens, steps: totalSteps } = useTaskSessions(current?.devId ?? 0);
+
   return (
     <>
       <WorkerStatus snapshot={snapshot} title={title} onOpen={onOpen} queue={queue} />
@@ -71,12 +76,22 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
                 Начало: {fmtDateTime(attempt?.startedAt ?? current.startedAt)}
                 {attempt?.branch && ` · ветка ${attempt.branch}`}
               </p>
-              <WorkerTokenUsage
-                tokens={progress?.tokens ?? null}
-                contextTokens={progress?.contextTokens}
-                tokenUsageScope={progress?.tokenUsageScope}
-                contextLimit={progress?.contextLimit ?? null}
-              />
+              <div className={styles.tokenRow}>
+                <WorkerTokenUsage
+                  tokens={progress?.tokens ?? null}
+                  contextTokens={progress?.contextTokens}
+                  tokenUsageScope={progress?.tokenUsageScope}
+                  contextLimit={progress?.contextLimit ?? null}
+                />
+                {totalTokens !== null && (
+                  <div className={styles.tokenTotal}>
+                    <dt>Всего по сессиям</dt>
+                    <dd>
+                      {fmtCount(totalTokens)} · {totalSteps} шагов
+                    </dd>
+                  </div>
+                )}
+              </div>
               {progress?.error && <p className={styles.error}>{progress.error}</p>}
 
               {progress?.updatedAt && <p className={styles.meta}>Прогресс обновлён {timeAgo(progress.updatedAt)}</p>}
