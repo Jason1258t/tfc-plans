@@ -23,6 +23,17 @@ are pruned); `commit` stages everything (`git add -A`) and refuses on `main`; `s
 pushes `origin/main`, removes the worktree and the branch; `worktree_remove` deletes the branch only if merged;
 `hooks_smoke` runs the git-hooks smoke and returns the path of the protocol file (attach it with `dev_file_put`).
 
+## Code Mode (прямые вызовы без MCP-обёртки)
+
+Все 30 инструментов `tfc-plans-dev` доступны как именованные async-функции из
+`scripts/mcp-dev/code-mode-dev.mjs` с сигнатурой `(args) => Promise<string | { text, images[] }>`. Handler'ы берутся
+из `tools.mjs` — те же самые, что использует `server.mjs`, поэтому ответы идентичны MCP-версии и инструменты не
+зависят от транспорта: `import { git_state, commit, ship } from './code-mode-dev.mjs'`.
+
+`server.mjs` импортирует `* as cm` из `code-mode-dev.mjs` и строит `byName` с `handler: cm[t.name]`; `name`,
+`description` и `inputSchema` берутся из `TOOLS` (tools.mjs). MCP-сервер продолжает использовать те же
+handler-функции; ответы идентичны.
+
 The worker tools `worker_diagnose`, `worker_logs`, `worker_control` mirror `ocw diagnose/logs/…`; the worker API is
 reached with `OCW_URL`/`OCW_TOKEN` or `~/.config/ocw/client.json`. When the worker is unreachable (MCP running on
 another host), `worker_diagnose` and `worker_control show` fall back to the snapshot the worker published on the
@@ -53,6 +64,17 @@ the agent). Tool descriptions are in English, output in Russian; tokens/secrets 
 
 Mutating actions (`ocw_control` cancel/retry/retry-resume/restore/export, `ocw_export`) go only through the live worker
 API — without it they are refused; `show` and the read tools also work from the published snapshot.
+
+## Code Mode (прямые вызовы без MCP-обёртки)
+
+Все 11 инструментов `tfc-plans-ocw` доступны как именованные async-функции из
+`scripts/mcp-ocw/code-mode-ocw.mjs` с сигнатурой `(args) => Promise<string | { text, images[] }>`. Handler'ы берутся
+из `tools.mjs` — те же самые, что использует `server.mjs`, поэтому ответы идентичны MCP-версии и инструменты не
+зависят от транспорта: `import { ocw_state, ocw_queue } from './code-mode-ocw.mjs'`.
+
+`server.mjs` импортирует `* as cm` из `code-mode-ocw.mjs` и строит `byName` с `handler: cm[t.name]`; `name`,
+`description` и `inputSchema` берутся из `TOOLS` (tools.mjs). MCP-сервер продолжает использовать те же
+handler-функции; ответы идентичны.
 
 The session workflow (task → worktree → commit → ship) — skill `dev-session` (`.claude/skills/dev-session/SKILL.md`);
 finish/deploy — skill `ship`.
