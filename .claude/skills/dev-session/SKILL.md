@@ -26,7 +26,7 @@ main`, then `git submodule update --init tools` — `worktree_add` fills the sub
 
 ## 2. Work
 
-- Edit and verify (the relevant skill or MCP tools); `npm run check -- --base main` runs the full CI suite. Never touch the main checkout; do not take another agent’s task.
+- Edit and verify (the relevant skill or MCP tools); `npm run check -- --base main` runs the steps CI runs. Never touch the main checkout; do not take another agent’s task.
 - Verified milestone — `dev_check id=<id> done=[<item numbers>]`, numbers from `dev_get`; they never shift.
 - Findings and progress — `dev_note`; a bigger plan — `dev_doc_put task=<id>`. Found a separate problem along the way —
   a new dev task.
