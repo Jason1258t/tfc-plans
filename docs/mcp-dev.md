@@ -11,10 +11,9 @@ attachments from the task record and explicitly reports lookup failures.
 - The main checkout is found via `git rev-parse --git-common-dir` (so it works from any worktree); `TFC_PLANS_REPO`
   overrides. Worktrees — `.claude/worktrees/<name>`, branches `feat|refactor|fix/<name>`.
 - Safety: no `--force`; mutating tools refuse when the main checkout is dirty or not on `main` (parallel agents);
-  `ship` is a dry-run preview unless `confirm=true`. Both `commit` and `ship` run the shared
-  `npm run check` suite used by CI: lint, stand/media smoke, types, layer/package boundaries, agent definitions,
-  documentation budgets, the git-hooks smoke and changed-file formatting. A missing runner or an invalid base is a
-  failure; stale branches must merge main before shipping.
+  `ship` is a dry-run preview unless `confirm=true`. Both `commit` and `ship` run the shared `npm run check` suite (the
+  same steps CI runs): lint, stand/media smoke, types, layer/package boundaries, agent definitions and changed-file
+  formatting. A missing runner or an invalid base is a failure; stale branches must merge main before shipping.
 
 Tools: `git_state`, `worktree_add`, `worktree_preview`, `commit`, `ship`, `worktree_remove`, `hooks_smoke`. What their
 descriptions don't say: `worktree_add` also writes the Claude app preview entry into the main checkout's
