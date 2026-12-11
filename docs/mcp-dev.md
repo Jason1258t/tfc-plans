@@ -86,7 +86,7 @@ Hooks are local protection and can be bypassed explicitly with Git options; they
 
 The git-hooks smoke (`npm run hooks:smoke`, MCP `hooks_smoke`) checks the protection itself: in a temporary clone with
 a linked worktree and a temporary bare remote it runs the real `pre-commit`/`pre-push` — refusal on a syntax error,
-refusal on an exceeded documentation budget, refusal of a push whose early commit has a format error, successful commit
-and push, the shared `core.hooksPath` and the cleanup of `GIT_DIR`/`GIT_INDEX_FILE`. No live origin, no network, no
+refusal on an unknown `--only` step, refusal of a push whose early commit has a format error, successful commit and
+push, the shared `core.hooksPath` and the cleanup of `GIT_DIR`/`GIT_INDEX_FILE`. No live origin, no network, no
 Firestore; the protocol is written to `~/.cache/tfc-plans/git-hooks-smoke/`. In the clone the check runs only the fast
-steps (`--only lint,docs,format` of `scripts/quality-check.mjs`) — the stand, media and type checks are CI's job.
+steps (`--only lint,format` of `scripts/quality-check.mjs`) — the stand, media and type checks are CI's job.
