@@ -25,3 +25,5 @@ jobs:
             CHECK_BASE="$(git rev-list --max-parents=0 HEAD)"
           fi
           npm run check -- --base "$CHECK_BASE"
+      - name: Бюджет агентских файлов (контекст модели)
+        run: npm run agent:docs -- --ci
