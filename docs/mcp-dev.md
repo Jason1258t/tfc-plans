@@ -11,9 +11,10 @@ attachments from the task record and explicitly reports lookup failures.
 - The main checkout is found via `git rev-parse --git-common-dir` (so it works from any worktree); `TFC_PLANS_REPO`
   overrides. Worktrees — `.claude/worktrees/<name>`, branches `feat|refactor|fix/<name>`.
 - Safety: no `--force`; mutating tools refuse when the main checkout is dirty or not on `main` (parallel agents);
-  `ship` is a dry-run preview unless `confirm=true`. Both `commit` and `ship` run the shared `npm run check` suite (the
-  same steps CI runs): lint, stand/media smoke, types, layer/package boundaries, agent definitions and changed-file
-  formatting. A missing runner or an invalid base is a failure; stale branches must merge main before shipping.
+  `ship` is a dry-run preview unless `confirm=true`. Both `commit` and `ship` run `scripts/quality-check.mjs`
+  before writing: `commit` — the fast static gate, `ship` — the full CI gate (static, infra smokes, build; steps
+  outside the gate or outside the changed paths are skipped). A missing runner or an invalid base is a
+  failure; stale branches must merge main before shipping.
 
 Tools: `git_state`, `worktree_add`, `worktree_preview`, `commit`, `ship`, `worktree_remove`, `hooks_smoke`. What their
 descriptions don't say: `worktree_add` also writes the Claude app preview entry into the main checkout's
@@ -78,10 +79,13 @@ unstaged/untracked files, so the checked code matches the index. `pre-push` requ
 branch HEAD and checks the whole outgoing range. Other branch heads must be checked out before pushing; branch
 deletions and tags do not run branch checks. Missing tools, refs or dependencies stop the operation.
 
-Manual check: `npm run check -- --base <commit>` (default `HEAD`, including local changes and untracked files).
-CI takes the PR base or the push's previous SHA, covering all commits in a multi-commit push. The site deploy command
-also requires clean main and runs this suite, including with `--no-build` and `--dry-run`, before network access.
-Hooks are local protection and can be bypassed explicitly with Git options; they are not server branch protection.
+Manual check: `npm run check -- --base <commit>` (default `HEAD`, including local changes and untracked files;
+runs every step). `--gate commit|push|ci|deploy` takes a gateway's set instead: `commit` — fast static steps only,
+`push`/`ci` — static, infra smokes and build, `deploy` — static and build without stand smokes. Steps outside the
+gate or outside the changed paths are skipped and listed with the reason. CI takes the PR base or the push's
+previous SHA, covering all commits in a multi-commit push. The site deploy command also requires clean main and runs
+the deploy gate, including with `--no-build` and `--dry-run`, before network access. Hooks are local protection and
+can be bypassed explicitly with Git options; they are not server branch protection.
 
 The git-hooks smoke (`npm run hooks:smoke`, MCP `hooks_smoke`) checks the protection itself: in a temporary clone with
 a linked worktree and a temporary bare remote it runs the real `pre-commit`/`pre-push` — refusal on a syntax error,
