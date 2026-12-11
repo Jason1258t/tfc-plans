@@ -32,6 +32,7 @@
     "format": "prettier --write",
     "format:check": "prettier --check",
     "rules:files": "firestore-files rules --config packages/core/src/files.config.ts --write firestore.rules",
+    "rules:check": "firestore-files rules --config packages/core/src/files.config.ts --write firestore.rules --check",
     "serverconfig": "node scripts/serverconfig.mjs",
     "config": "node scripts/serverconfig.mjs",
     "kubejs": "node scripts/kubejs.mjs",
