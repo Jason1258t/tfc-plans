@@ -14,11 +14,11 @@ npm run guides -- pull <folder> | push <file.md|folder>   # guides ↔ Markdown 
 npm run pack:fetch [-- --kubejs] [--data|--data-only]     # current pack from the pack server → ~/.cache/tfc-plans/pack (and data)
 npm run pack:publish -- <data folder> --dry-run           # what would be published (Hosting diff, config, packUpdates)
 npm run freshness [-- --if-older 6h --soft]              # mod freshness (Modrinth + CurseForge) → public/pack-freshness.json
-npm run agent:docs                                  # size of every agent file against its budget; journal in docs/state (--ci: budgets only)
+npm run agent:docs                                  # size of every agent file against its budget; journal in docs/state (--ci: budgets only, CI)
 npm run agents:sync                                 # validate agents/*.md and copy them to .zcode/agents and .claude/agents (--check: CI)
 npm run boundaries                                  # package boundaries: no ../other-package imports, dependencies declared per package
 npm run stand:smoke                                 # stand regression without Minecraft or SSH (CI)
-npm run hooks:smoke                                 # git hooks: refusal and success in isolated copies (CI)
+npm run hooks:smoke                                 # git hooks: refusal and success in isolated copies (on demand; MCP hooks_smoke)
 npm run stand-queue -- submit|wait|list|log|cancel    # the stand queue on home-server (usually through MCP stand_submit / stand_wait)
 npm run client-stand -- prepare|run|clean            # full Minecraft client with the pack on a virtual display (via the queue: MCP pack_client)
 npm run addon-stand -- run|result|scenes             # addon acceptance on the full pack (via MCP: addon_stand)
