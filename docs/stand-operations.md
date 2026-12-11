@@ -100,8 +100,8 @@ DATA_DIR=/var/lib/tfc-pack node cli.mjs key add print-worker --role worker`, wri
 
 On home-server:
 
-- Installed read-only at `~/.local/lib/minecraft-stand/0.12.1-9fff3f7e`; code identity
-  `9fff3f7e81b10830d3284f0eeae3a941982b357ada11bee3cc1f6f7cb4a0f150`.
+- Installed read-only at `~/.local/lib/minecraft-stand/0.12.2-1b189421`; code identity
+  `1b1894211d94b4f5a114e42d031aed99d701010f12b48a6b3377bb62888686ac`.
 - User service `minecraft-stand.service` owns `~/tfc-stand/standalone-430/v061/queue`; this is data, not a checkout.
   Node 24, Java 21 and Xvfb are registered explicitly. Do not copy/move a queue blindly: saved jobs carry absolute
   paths; only immutable CAS blobs may be shared.
@@ -150,7 +150,8 @@ hex>` read-only; re-running the command changes nothing.
 
 ## Sender configuration
 
-`TFC_STAND_TARGET` or `~/.config/tfc/minecraft-stand-target.json`, and `TFC_STAND_CACHE`, configure the sender.
+`TFC_STAND_TARGET` or `~/.config/tfc/minecraft-stand-target.json`, `TFC_STAND_CACHE` (declarations) and `TFC_STAND_RESULTS`
+(queue results; under a bridge also the sender's own jobs) configure the sender.
 Follow the SDK's [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md) for sender setup and
 explicit SDK updates. TFC frontend updates are separate: see [Frontend update and recovery](#frontend-update-and-recovery).
 
@@ -175,6 +176,25 @@ to the worker's socket, CAS and results (the autonomous worker `ocworker`):
 - The worker must be the same release as the sender's SDK: a declaration carries the runner identity, and the bridge
   refuses a job whose runner differs from the installed worker. The installed version and identity on `home-server` are listed in
   [SDK profile and installed paths](#sdk-profile-and-installed-paths).
+
+**Bridge mode.** With a bridge target the TFC tools change transport, not answers: `stand_submit kind=…`, `pack_client`,
+`addon_stand`, `stand_wait`, `stand_log`, `stand_jobs` and `stand_runtime` go through the bridge and never use SSH. The
+sender does what the queue executor does on the host (`scripts/stand-bridge.mjs`): pins the pack snapshot, translates the
+stand arguments into a declaration, freezes the inputs into its own store and hands the missing blobs to the bridge; the
+results come back in the usual layout. It needs `TFC_PACK_URL` / `TFC_PACK_TOKEN` (the snapshot comes from the pack
+server) and one file next to the target — `stand-bridge-profile.json`, a copy of the owner's `standalone-profile.json`:
+the sender takes `environment` and `networkIsolation` from it and substitutes its own paths and SDK identity.
+
+- Copy the profile when the bridge token is issued: `<target dir>/stand-bridge-profile.json`, readable by the sender. It
+  matters again only when the registered distributions change (Java, Minecraft, loader). `stand_runtime` names a missing or
+  invalid profile and an SDK package that differs from the worker's release (`npm ci` in the sender's checkout).
+- Jobs live in `~/.cache/tfc-plans/stand-queue` (`TFC_STAND_RESULTS`): `jobs/<id>/` records, `packs/`, `store/` and the
+  results `<id>/` in the same layout as the legacy route; the last 40 finished jobs are kept. A step with `after` or
+  `--world-job` is handed to the worker at its first wait, after the previous step has passed — the SDK has no dependencies
+  between jobs, and the previous world must exist before the freeze. A step whose dependency failed is cancelled without
+  submission.
+- Not available to a bridge sender: the worker's reports (publishing stays with the queue owner) and
+  `stand_runtime update=true` — the queue checkout belongs to the owner.
 
 ## Isolated network worker
 
