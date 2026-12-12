@@ -45,7 +45,7 @@ export function AgentPage() {
   if (snapshotError) {
     return (
       <section className={styles.page} aria-label={`Агент ${label}`}>
-        <p className={styles.error}>Не удалось загрузить состояние агента: {snapshotError}</p>
+        <p className={styles.problem}>Не удалось загрузить состояние агента: {snapshotError}</p>
       </section>
     );
   }

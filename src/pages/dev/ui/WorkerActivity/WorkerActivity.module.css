@@ -145,13 +145,6 @@
 .sync[data-state='unknown'] .syncText {
   color: var(--text-3);
 }
-.workerActions {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 16px;
-  margin-bottom: 8px;
-}
-
 .workerQueue {
   display: grid;
   gap: 4px;
@@ -196,30 +189,6 @@
   font-size: 17px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-.lastText {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  font-size: 13px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 180px;
-  overflow-y: auto;
-}
-.tools {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-}
-.tools time {
-  color: var(--text-3);
 }
 .idle {
   display: grid;
