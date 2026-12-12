@@ -272,13 +272,12 @@ the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup 
 The autonomous worker is a separate project — its own repository
 [opencode-worker](https://github.com/Jason1258t/opencode-worker) (Node 24, built-in SQLite, no runtime dependencies):
 its own queue and project clone on `home-server`, separate from Minecraft Stand. Installation clones that repository —
-`OCW_WORKER_REPO` (default `https://github.com/Jason1258t/opencode-worker.git`) — instead of copying the code out of
-this repository; the code in `server/opencode-worker/` stays here as the source for the new repository (it is not
-deleted while that repository is not published) and is not an installation path.
+`OCW_WORKER_REPO` (default `https://github.com/Jason1258t/opencode-worker.git`). Worker source code and its CI live
+only in that repository; this repository keeps the pack server, site and MCP sides of the API contracts.
 
 Installation and update, the `ocw` CLI and HTTP API, attempts, journals and diagnostics, retries and network waits,
 resource limits, the OpenCode proxy, the NVIDIA model tiers, advisor-led delegation and the colocated-stand task setup
-— [worker operations](../../server/opencode-worker/README.md) (the README of the worker repository).
+— [worker operations](https://github.com/Jason1258t/opencode-worker/blob/main/README.md) (the README of the worker repository).
 
 The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (the contract) and
 `tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another
@@ -293,6 +292,6 @@ through the sender bridge ([stand operations](../stand-operations.md#sdk-profile
 
 The worker uses a separate writable deploy key for each repository. The complete alias configuration, the rule to
 append blocks without replacing `agent/.ssh/config`, and the SSH/dry-run write checks live in
-[worker operations — GitHub access](../../server/opencode-worker/README.md#доступ-к-github).
+[worker operations — GitHub access](https://github.com/Jason1258t/opencode-worker/blob/main/README.md#доступ-к-github).
 The worker repository's public deploy key can be inspected with `gh api repos/Jason1258t/opencode-worker/keys`;
 private keys never enter Git.
