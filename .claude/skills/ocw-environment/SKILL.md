@@ -18,6 +18,9 @@ description: Определить окружение OCW-задачи до на�
 - **Проект и репозиторий**: репозиторий `/var/lib/ocworker/projects/tfc-plans`, своя рабочая копия — **worktree
   задачи** (в контексте сессии указан явно, напр. `.claude/worktrees/ocw-<id>-…`, ветка `feat/ocw-<id>-…`). Главный
   checkout на `main` не трогать, ветки не переключать, worktree не создавать — это делает вызывающий.
+- **Код самого воркера**: только отдельный [opencode-worker](https://github.com/Jason1258t/opencode-worker).
+  Worktree tfc-plans содержит его интеграции по API; для правки воркера вызывающий выдаёт worktree его репозитория.
+  Проверки и работа с ветками описаны в README воркера.
 - **Задача**: dev-задача (например #526) через `tfc-plans-dev` `dev_get` / `dev_list`; статус `doing` и assignee —
   твой ник; чужую задачу не брать.
 - **Инструменты**: MCP `tfc-pack` (данные пака, джары, рецепты, стенд), `tfc-plans-dev` (git/worktree, dev-трекер,

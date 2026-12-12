@@ -31,8 +31,8 @@ never into a doc.
   Addon scenes and acceptance — [stand-scenes.md](state/stand-scenes.md) (11 KB); host maintenance —
   [stand-operations.md](stand-operations.md).
 - [infra.md](state/infra.md) — 25 KB — data builders, file storage, the pack server (VPS), config edits, proposed pack
-  updates, dev tracker, multi-agent setup, the autonomous worker (separate repo `opencode-worker`; short index here,
-  details in its README).
+  updates, dev tracker, multi-agent setup, integration with the autonomous worker (code and CI in
+  [opencode-worker](https://github.com/Jason1258t/opencode-worker); operations in its README).
 - [cli.md](state/cli.md) — 15 KB — the `tfc` program: how its commands behave — pull, addons, reports, launcher
   integration, datapacks, upgrade, install.
 - [addons.md](state/addons.md) — 9 KB — what each addon is, how it is checked, its quirks, ports.

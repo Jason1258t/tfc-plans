@@ -13,6 +13,10 @@ push, удаление worktree; `deploy` — Firebase: правила Firestore
 чистого `main`; `release` — версия по эффекту для пользователя и changelog. Проверки перед коммитом — `AGENTS.md`
 (lint, prettier, `npm run agent:docs`).
 
+Для кода самого воркера используется отдельный [opencode-worker](https://github.com/Jason1258t/opencode-worker):
+его README задаёт проверки, слияние и обновление службы. `tfc-plans-dev ship` работает с tfc-plans; изменения воркера
+проверяются его собственным CI. Ниже — доставка изменений этого проекта.
+
 ## Порядок
 
 1. **Commit** — только из worktree задачи, сообщение одной строкой «Раздел: что сделано» (по-русски); перед коммитом

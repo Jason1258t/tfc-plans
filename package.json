@@ -61,7 +61,6 @@
     "media:smoke": "node scripts/media-smoke.mjs",
     "mcp:contract": "node scripts/mcp-contract.mjs",
     "hooks:smoke": "node scripts/git-hooks-smoke.mjs",
-    "worker:smoke": "node server/opencode-worker/smoke.mjs",
     "check": "node scripts/quality-check.mjs",
     "test:firestore-rules": "vitest run test/firestore-rules/",
     "prepare": "node scripts/git-hooks.mjs install",
