@@ -127,6 +127,20 @@
   flex-shrink: 0;
   min-width: 0;
 }
+.statusText {
+  font-size: 13px;
+  color: var(--text);
+}
+.tierBadge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
 
 .meta {
   display: flex;

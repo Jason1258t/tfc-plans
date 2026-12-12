@@ -7,6 +7,9 @@
   gap: 4px;
   font-size: 13px;
 }
+.toggle {
+  /* кнопка «развернуть/свернуть попытку» — стили от .sessionItem button, класс — маркер для аудита */
+}
 
 .title {
   font-weight: 600;

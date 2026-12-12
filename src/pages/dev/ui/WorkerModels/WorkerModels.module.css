@@ -3,6 +3,9 @@
   gap: 8px;
   font-size: 13px;
 }
+.head {
+  margin-bottom: 12px;
+}
 .modelsList {
   list-style: none;
   margin: 0;

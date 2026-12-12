@@ -23,6 +23,17 @@ are pruned); `commit` stages everything (`git add -A`) and refuses on `main`; `s
 pushes `origin/main`, removes the worktree and the branch; `worktree_remove` deletes the branch only if merged;
 `hooks_smoke` runs the git-hooks smoke and returns the path of the protocol file (attach it with `dev_file_put`).
 
+## Code Mode (прямые вызовы без MCP-обёртки)
+
+Все 30 инструментов `tfc-plans-dev` доступны как именованные async-функции из
+`scripts/mcp-dev/code-mode-dev.mjs` с сигнатурой `(args) => Promise<string | { text, images[] }>`. Handler'ы берутся
+из `tools.mjs` — те же самые, что использует `server.mjs`, поэтому ответы идентичны MCP-версии и инструменты не
+зависят от транспорта: `import { git_state, commit, ship } from './code-mode-dev.mjs'`.
+
+`server.mjs` импортирует `* as cm` из `code-mode-dev.mjs` и строит `byName` с `handler: cm[t.name]`; `name`,
+`description` и `inputSchema` берутся из `TOOLS` (tools.mjs). MCP-сервер продолжает использовать те же
+handler-функции; ответы идентичны.
+
 The worker tools `worker_diagnose`, `worker_logs`, `worker_control` mirror `ocw diagnose/logs/…`; the worker API is
 reached with `OCW_URL`/`OCW_TOKEN` or `~/.config/ocw/client.json`. When the worker is unreachable (MCP running on
 another host), `worker_diagnose` and `worker_control show` fall back to the snapshot the worker published on the
@@ -54,6 +65,17 @@ the agent). Tool descriptions are in English, output in Russian; tokens/secrets 
 Mutating actions (`ocw_control` cancel/retry/retry-resume/restore/export, `ocw_export`) go only through the live worker
 API — without it they are refused; `show` and the read tools also work from the published snapshot.
 
+## Code Mode (прямые вызовы без MCP-обёртки)
+
+Все 11 инструментов `tfc-plans-ocw` доступны как именованные async-функции из
+`scripts/mcp-ocw/code-mode-ocw.mjs` с сигнатурой `(args) => Promise<string | { text, images[] }>`. Handler'ы берутся
+из `tools.mjs` — те же самые, что использует `server.mjs`, поэтому ответы идентичны MCP-версии и инструменты не
+зависят от транспорта: `import { ocw_state, ocw_queue } from './code-mode-ocw.mjs'`.
+
+`server.mjs` импортирует `* as cm` из `code-mode-ocw.mjs` и строит `byName` с `handler: cm[t.name]`; `name`,
+`description` и `inputSchema` берутся из `TOOLS` (tools.mjs). MCP-сервер продолжает использовать те же
+handler-функции; ответы идентичны.
+
 The session workflow (task → worktree → commit → ship) — skill `dev-session` (`.claude/skills/dev-session/SKILL.md`);
 finish/deploy — skill `ship`.
 
@@ -82,7 +104,9 @@ deletions and tags do not run branch checks. Missing tools, refs or dependencies
 Manual check: `npm run check -- --base <commit>` (default `HEAD`, including local changes and untracked files;
 runs every step). `--gate commit|push|ci|deploy` takes a gateway's set instead: `commit` — fast static steps only,
 `push`/`ci` — static, infra smokes and build, `deploy` — static and build without stand smokes. Steps outside the
-gate or outside the changed paths are skipped and listed with the reason. CI takes the PR base or the push's
+gate or outside the changed paths are skipped and listed with the reason. Among the static steps is `classes`
+(`scripts/ui/classes.mjs --check`): it fails on a mistyped `styles.x` key missing from a CSS module and on
+module classes nobody takes, so a dead class or a typo turns the gate red. CI takes the PR base or the push's
 previous SHA, covering all commits in a multi-commit push. The site deploy command also requires clean main and runs
 the deploy gate, including with `--no-build` and `--dry-run`, before network access. Hooks are local protection and
 can be bypassed explicitly with Git options; they are not server branch protection.
