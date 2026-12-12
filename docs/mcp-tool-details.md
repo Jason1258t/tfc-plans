@@ -144,8 +144,8 @@ With declaration=<local JSON>, freeze and queue a self-contained client/server g
 - `scene`: client: devtest scene name (tools/stand-scene; pass its devtest jar in mods) — the scene makes its own TFC world (with world/worldJob — runs inside that saved world), the run ends on SCENE END, scene-* shots come back, SCENE OK/FAIL lines in the summary
 - `failFast`: server: stop sending commands after the first failure (ASSERTFAIL, command exception/syntax error, failOn, failed expect or negative check); untilLog is skipped. Commands also take "!cmd" — negative check, must fail — and "expect A=4.95±0.002 A+B-C=0±1e-7 B=5±1% C<=1e-11" — numbers (Name:1.5d / Name=1.5) from the last sent command reply. Any of these turns on the scenario: summary line «Сценарий: ПРОЙДЕН|ПРОВАЛ», scenario.json (measured/expected/tolerance), failure — non-zero result; without them runs are unchanged
 - `declaration`: Local self-contained job spec JSON; freezes inputs and submits to installed standalone worker configured by TFC_STAND_TARGET, no git. The target may be the worker's socket directly or a sender bridge (`kind: bridge`) — the bridge accepts only the sender's own jobs and needs the same SDK release as the sender
-- `runtime`: main by default; worktree freezes and uploads local stand source files for this job, no manual SSH/git needed
-- `after`: run only after this job id finished and passed (else it is cancelled) — a hand-made chain
+- `runtime`: main by default; worktree freezes and uploads local stand source files for this job, no manual SSH/git needed. With a bridge target the sender's own code translates the arguments for every job
+- `after`: run only after this job id finished and passed (else it is cancelled) — a hand-made chain. With a bridge target the job is handed to the worker at its first wait, after the previous one has passed
 - `worldJob`: start on the world saved by this job (its saveWorld); usually together with after
 
 ## addon_stand
@@ -157,7 +157,7 @@ Acceptance of an addon devtest scene on the full-pack client stand (scripts/addo
 
 ## stand_runtime
 
-Queue runtime on home-server: status reports pinned standalone worker health/identity when TFC_STAND_PROFILE is set, without Git; update=true explicitly updates the TFC frontend checkout ~/tfc-stand/print-worker/repo, not the SDK release. It refuses when a job or print check is active or the checkout has local changes/index.lock; stops the idle worker, holds the queue flock so cron cannot restart mid-update, fetches origin/main, fast-forwards, or preserves a diverged HEAD in branch archive/stand-before-update-* and moves main to origin/main; runs npm ci when package-lock.json changed; verifies the checkout and waits for the new worker.head. Use when stand_submit/addon_stand refuses because the runtime is stale; never repair the checkout by hand.
+Queue runtime on home-server: status reports pinned standalone worker health/identity when TFC_STAND_PROFILE is set, without Git; update=true explicitly updates the TFC frontend checkout ~/tfc-stand/print-worker/repo, not the SDK release. It refuses when a job or print check is active or the checkout has local changes/index.lock; stops the idle worker, holds the queue flock so cron cannot restart mid-update, fetches origin/main, fast-forwards, or preserves a diverged HEAD in branch archive/stand-before-update-* and moves main to origin/main; runs npm ci when package-lock.json changed; verifies the checkout and waits for the new worker.head. Use when stand_submit/addon_stand refuses because the runtime is stale; never repair the checkout by hand. With a bridge target (a sender without SSH to the host, like the worker ocworker) the status goes through the bridge instead: worker readiness and release, the sender's SDK package and the owner's profile copy next to the target; update=true is refused — the queue checkout belongs to the owner.
 
 ## schematic_print_check
 

@@ -938,7 +938,7 @@ export async function chainResult(fz, { timeout, wait = waitJob }) {
     const j = r.view.job;
     return {
       ok: null,
-      text: `Цепочка ${c.chain}: последний шаг ${last} ещё ${j.state === 'queued' ? `в очереди (место ${r.view.position}; ждёт предыдущие)` : 'идёт'}; ждать дальше — тот же вызов.`,
+      text: `Цепочка ${c.chain}: последний шаг ${last} ещё ${j.state === 'queued' ? `в очереди (место ${r.view.position ?? '—'}; ждёт предыдущие)` : 'идёт'}; ждать дальше — тот же вызов.`,
       images: [],
     };
   }
@@ -1267,7 +1267,7 @@ async function profileResult(fz, { timeout, wait = waitJob }) {
       const j = w.view.job;
       return {
         ok: null,
-        text: `Профиль ${js.profile.id} (задание ${js.job}) ещё ${j.state === 'queued' ? `в очереди (место ${w.view.position})` : 'идёт'}; ждать дальше — тот же вызов.`,
+        text: `Профиль ${js.profile.id} (задание ${js.job}) ещё ${j.state === 'queued' ? `в очереди (место ${w.view.position ?? '—'})` : 'идёт'}; ждать дальше — тот же вызов.`,
         images: [],
       };
     }
@@ -1352,7 +1352,7 @@ export async function addonStandResult(jobId, { timeout = 1800 } = {}) {
   if (r.view.reason !== 'final')
     return {
       ok: null,
-      text: `Задание ${jobId} ещё ${job.state === 'queued' ? `в очереди (место ${r.view.position})` : 'идёт'}; ждать дальше — тот же вызов.`,
+      text: `Задание ${jobId} ещё ${job.state === 'queued' ? `в очереди (место ${r.view.position ?? '—'})` : 'идёт'}; ждать дальше — тот же вызов.`,
       images: [],
     };
   if (!r.local) throw new Error(`задание ${jobId}: результаты не забраны со стенда (${job.error ?? job.state})`);

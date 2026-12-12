@@ -290,6 +290,10 @@ autonomous OpenCode Worker `ocworker`) gets limited access through a **sender br
   recreated worker socket does not stop the bridge — it reads the worker address on every request.
 - Sender target: `{"kind":"bridge","socket":"…","tokenFile":"…"}`; `TFC_STAND_TARGET` points to a file with it.
   `stand_jobs standalone` shows the worker version, its SHA256 and whether the stand is busy with someone else's job.
+- With a bridge target the TFC tools work unchanged (`stand_submit kind=…`, `pack_client`, `addon_stand`, `stand_wait`,
+  `stand_log`, `stand_jobs`, `stand_runtime`): the sender prepares the job itself, only the transport differs, and it
+  requests the `world` tree for chains. Setup — the owner's profile copy next to the target: see
+  [Sender configuration](../stand-operations.md#sender-configuration).
 
 Deployment (catalog, tokens, systemd unit, target file) is described in the SDK's
 [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md#мост-отправителя). The live deployment on
