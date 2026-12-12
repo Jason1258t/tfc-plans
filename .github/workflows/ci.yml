@@ -47,6 +47,6 @@ jobs:
           java-version: 21
       - run: npm ci
       - name: Тесты правил Firestore (эмулятор + vitest)
+        # JAVA_HOME и PATH выставляет actions/setup-java сам; переопределять их здесь нельзя — у действия
+        # нет output JAVA_HOME (есть path), пустое значение ломает поиск java в scripts/test-firestore-rules.mjs.
         run: node scripts/test-firestore-rules.mjs
-        env:
-          JAVA_HOME: ${{ steps.setup-java.outputs.JAVA_HOME }}
