@@ -61,8 +61,13 @@ and command, jar names in `release.sh`.
   `neoforge:mod_loaded` conditions (docs/addons.md).
 - `libs.sh` lists the dependency jars (`compileOnly`, plus their `META-INF/jarjar/*.jar`). Jars come from the snapshot
   cache `~/.cache/tfc-plans/pack/mods` (`npm run pack:fetch`), the same from any worktree; `MODS=<dir>` overrides.
-- JDK 21: scripts set `JAVA_HOME=$HOME/.gradle/local-tools/jdk21/Contents/Home`; `./gradlew build` (first run
-  downloads NeoForge ~400 MB; maven handshake errors — retry).
+- JDK 21: `scripts/mc-server.mjs` `javaHome()` (also used by `addon_stand`) checks
+  `~/.gradle/local-tools/jdk21/Contents/Home` (macOS), `~/.gradle/local-tools/jdk21` (Linux), then `JAVA_HOME`.
+  Check `bin/java -version` and `bin/javac -version`; on Linux also try `~/.local/opt/tfc-stand/java` and
+  `update-alternatives --list java`. Missing Java in PATH alone does not prove a missing JDK; reuse an existing JDK 21.
+  Set its `JAVA_HOME` and prepend its `bin` to PATH for every Gradle call. After `./libs.sh`, run
+  `./gradlew compileJava compileDevtestJava` (devtest if present), then `./gradlew build` (first run downloads
+  NeoForge ~400 MB; maven handshake errors — retry). On failure record the JDK, command and first error with file:line.
 - `test-server.sh`: read defaults from the scripts, never from memory:
   `rg -n '^(RCON_PORT|SERVER_PORT|PORT)=' tools/*/test-server.sh`. Each script checks both ports through
   `tools/check-test-ports.py` (Python 3 + `lsof`) before building or changing its run directory. Occupied — set
