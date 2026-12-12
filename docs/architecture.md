@@ -100,7 +100,8 @@ visited), `visits` + `visitDays` (the site's own analytics, `/stats`; not cleane
 
 - No real auth: anonymous sign-in + nick cookie. Rules check data shape and `nick(...)`, not ownership.
 - `config` and creating `packUpdates` are closed to the site — only scripts write them.
-- The `files` block in `firestore.rules` is generated: `npm run rules:files`, don't edit between the markers.
+- The `files` block in `firestore.rules` is generated: `npm run rules:files`, don't edit between the markers;
+  `npm run rules:check` (and the `rules` step of the checks) fails when the config was changed without regenerating.
 - Shared CRUD — `src/shared/api/store.ts` (`createCollectionStore<T, N>('collection')`), with a localStorage fallback
   without Firebase. It knows nothing about entities: the collections themselves are created by their entity
   (`src/entities/<x>/store.ts`).
