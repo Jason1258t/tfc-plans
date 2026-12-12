@@ -283,6 +283,12 @@ The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (t
 `tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another
 adapter, not a change of the worker core.
 
+Starting a queued task as `OCWorker` can transfer the legacy `OpenCode` assignment only with `queueClaim: {id,
+generation}` in `POST /dev/tasks/:id/start`: the current queue generation must match, and that queue-id/dev-id
+pair must appear in a worker snapshot published within two minutes by the same admin/worker key. Site login,
+player keys, stale queue generations and another agent's `doing` task do not authorize this transition. The worker
+keeps its `OCWorker` signature in the resulting task and journal.
+
 Integration points: the queue is the dev tracker's (status `queued` «В очереди воркера»; UI, live snapshot and
 session transcripts — [site tasks](site-tasks.md#dev-section-improvements)); agents read attempts and logs through
 the MCP tools `worker_diagnose`, `worker_logs`, `worker_control` ([mcp-dev](../mcp-dev.md)); live stand access goes
