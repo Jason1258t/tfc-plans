@@ -1,0 +1,47 @@
+name: Ночные проверки полного набора
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    # Не блокирует PR-гейт: не зависит от push/pull_request и не требуется для мержа.
+    # Падение — только уведомление/задача, никогда не требуется для слияния.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Полный набор проверок (check, без пропусков шлюза)
+        run: npm run check
+      - name: Бюджет агентских файлов
+        run: npm run agent:docs -- --ci
+      - name: Свежесть модов (мягко — не роняет прогон без кэша модов/ключей)
+        run: npm run freshness -- --soft
+      - name: Отчёт в job summary
+        if: always()
+        run: |
+          echo "## Ночные проверки полного набора" >> $GITHUB_STEP_SUMMARY
+          echo "Прогон: ${{ github.run_id }}" >> $GITHUB_STEP_SUMMARY
+          echo "Ветка: ${{ github.ref_name }} · коммит ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+      - name: Завести задачу в трекер при падении
+        if: failure()
+        run: |
+          gh issue create \
+            --repo ${{ github.repository }} \
+            --title "Ночные проверки упали: ${{ github.run_id }}" \
+            --body "Ночной прогон полного набора не прошёл. См. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --label nightly-check,проверки
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
