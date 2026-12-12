@@ -104,7 +104,9 @@ deletions and tags do not run branch checks. Missing tools, refs or dependencies
 Manual check: `npm run check -- --base <commit>` (default `HEAD`, including local changes and untracked files;
 runs every step). `--gate commit|push|ci|deploy` takes a gateway's set instead: `commit` — fast static steps only,
 `push`/`ci` — static, infra smokes and build, `deploy` — static and build without stand smokes. Steps outside the
-gate or outside the changed paths are skipped and listed with the reason. CI takes the PR base or the push's
+gate or outside the changed paths are skipped and listed with the reason. Among the static steps is `classes`
+(`scripts/ui/classes.mjs --check`): it fails on a mistyped `styles.x` key missing from a CSS module and on
+module classes nobody takes, so a dead class or a typo turns the gate red. CI takes the PR base or the push's
 previous SHA, covering all commits in a multi-commit push. The site deploy command also requires clean main and runs
 the deploy gate, including with `--no-build` and `--dry-run`, before network access. Hooks are local protection and
 can be bypassed explicitly with Git options; they are not server branch protection.
