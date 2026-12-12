@@ -34,7 +34,7 @@ kind=client scene=<name>`, `pack_client scene=<name>`). With `--scene` the run n
   takes `scene-<name>*` in-game shots by itself, and the summary gets «Сцена <name>: проверок OK n, FAIL m» plus every
   non-OK `SCENE` line; `ok` = `SCENE END PASS` and no crash report.
 
-scene.env из scenes[].env stand.json и флаг --env CLI addon-stand пробрасываются через очередь в клиентский процесс сцены (job.env → процесс client-stand.mjs). Они применяются ТОЛЬКО к процессу этой сцены/задания, не к глобальному env воркера, и отдельно от env сборки Gradle (buildJars).
+scene.env из scenes[].env stand.json и флаг --env CLI addon-stand уходят в декларацию шага (step.env) и файлом env.json в кандидата; SDK 0.13.0 и новее применяет их к процессу клиента сцены в любом режиме, включая самостоятельный профиль. Профили (profiles) задают STAND_BOARD_* каждому заданию серии тем же путём. Переменные действуют ТОЛЬКО на процесс этой сцены/задания, не на глобальное окружение worker, и отдельно от env сборки Gradle (buildJars).
 
 Звуковой lifecycle ≠ прослушивание. На headless-стенде OpenAL с null-backend (ALSOFT_DRIVERS=null) создаёт настоящее устройство и контекст, звуковой движок жив и тикает экземпляры звука, но слышимого аудиовыхода нет. Проверки жизненного цикла звука (создание/тиканье sound instances) возможны; «услышать звук» на headless нельзя.
 
