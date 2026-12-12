@@ -84,9 +84,12 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   задачу» (status «Отменена» — the task stays in the closed list and can be brought back by the status field).
 - The task window also lists the worker's sessions of the task: «Сессии · N» with the attempt number, its outcome,
   start and end time, and the token spend of that session (`pages/dev/ui/DevSessions`, `model/useTaskSessions`).
-  The session list from the pack server carries no tokens, so the spend is counted from the transcript of each
-  session separately — the sum of its own steps; the first eight sessions are counted automatically, the rest on
-  request. A cut-off transcript marks its sum as incomplete, an older attempt without token events has no data.
+  The pack server now returns the token summary the worker attaches to each finished attempt (`GET /dev/sessions/:taskId`
+  carries `usage` per attempt — role, title, model, status, times, tokens by category and steps), so the site no
+  longer downloads transcripts to count tokens. Each session row shows a compact widget (total tokens and share of the
+  task) and expands into a per-category breakdown (input, output, reasoning, cache read/write) with steps and share.
+  An overall summary above the list sums every session. Older attempts without a server summary keep the previous
+  client-side calculation from the transcript (first eight automatically, the rest on request).
 - The links section in a dev task card starts collapsed and shows the number of links.
 - Dev task descriptions use the live Markdown editor with preview and inline task toggles; there are bug/addon
   description templates, editable checklist text with a progress count, and close protection for pending files and

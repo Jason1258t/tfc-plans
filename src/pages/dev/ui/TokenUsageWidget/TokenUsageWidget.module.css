@@ -1,0 +1,164 @@
+.widget {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: 12px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.label {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.value {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.share {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  font-size: 12px;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--bg-muted);
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+  list-style: none;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--bg-muted);
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+.arrow {
+  font-size: 10px;
+  color: var(--text-2);
+  transition: transform 0.2s ease;
+}
+
+.details[open] .arrow {
+  transform: rotate(90deg);
+}
+
+.body {
+  padding: 0 12px 12px;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.table th {
+  color: var(--text-3);
+  font-weight: 600;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.row td {
+  color: var(--text);
+}
+
+.titleCell {
+  max-width: 150px;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.roleCell,
+.modelCell,
+.outcomeCell,
+.timeCell {
+  color: var(--text-2);
+}
+
+.numCell {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.totalRow {
+  font-weight: 600;
+  color: var(--text);
+  border-top: 2px solid var(--border);
+  background: var(--bg-muted);
+}
+
+.totalRow .totalLabel {
+  color: var(--text-2);
+}
+
+.hint {
+  margin: 6px 0 0;
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.mini {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.miniValue {
+  color: var(--text-3);
+}
+
+@media (max-width: 600px) {
+  .table th,
+  .table td {
+    padding: 3px 4px;
+    font-size: 10px;
+  }
+  .titleCell {
+    max-width: 100px;
+  }
+}

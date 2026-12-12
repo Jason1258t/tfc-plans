@@ -1,4 +1,4 @@
-import type { SessionEvent } from './api';
+import type { SessionEvent, SessionTokenUsage } from './api';
 
 /** v2 — полные снимки блока по id; строки старых попыток дописываются без преобразования. */
 export function mergeSessionEvents(previous: SessionEvent[], updates: SessionEvent[]): SessionEvent[] {
@@ -39,6 +39,19 @@ export function sumSessionTokens(events: SessionEvent[]): SessionUsage {
     steps += 1;
   }
   return { tokens: steps ? tokens : null, steps };
+}
+
+/** Сумма токенов и шагов по итогу сервера (usage[] одной попытки). */
+export function sumServerUsage(usage: SessionTokenUsage[]): SessionUsage {
+  let tokens = 0;
+  let steps = 0;
+  let any = false;
+  for (const u of usage) {
+    tokens += Object.values(u.tokens).reduce((a, b) => a + b, 0);
+    steps += u.steps;
+    any = true;
+  }
+  return { tokens: any ? tokens : null, steps };
 }
 
 export const SESSION_STATUS: Record<string, string> = {

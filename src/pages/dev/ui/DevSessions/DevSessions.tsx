@@ -6,16 +6,16 @@ import type { SessionMeta } from '../../model/api';
 import { fmtCount, fmtDateTime, fmtDuration, fmtOutcome } from '../../model/workerFormat';
 import { useTaskSessions, type SessionUsageState } from '../../model/useTaskSessions';
 import { useWorkerSession } from '../../model/useWorkerSession';
-import { WorkerAttemptReport } from '../WorkerSession';
+import { TokenUsageWidget } from '../TokenUsageWidget';
 import styles from './DevSessions.module.css';
 
 /**
  * Сессии воркера по задаче: сколько их было и расход токенов в каждой.
- * Расход считается по транскрипту самой сессии — по сессии отдельно, и общий итог — по всем
- * сессиям задачи вместе (основная ведущая + субагенты/исполнители).
+ * Итог берётся с сервера (воркер приложил его к финалу попытки) — транскрипты
+ * не скачиваются. Старые попытки без итога считаются по транскрипту, как раньше.
  */
 export function DevSessions({ taskId }: { taskId: number }) {
-  const { sessions, usage, error, refreshing, pending, reload, loadRest, mainAttempt } = useTaskSessions(taskId);
+  const { sessions, usage, error, refreshing, pending, reload, loadRest, ...totals } = useTaskSessions(taskId);
   const { live } = useWorkerSession(taskId);
   const list = sessions ?? [];
   /** Номер попытки живой сессии (текущей), чтобы пометить её «текущая» и развернуть по умолчанию */
@@ -38,15 +38,15 @@ export function DevSessions({ taskId }: { taskId: number }) {
   /** По умолчанию развернуты основная (первая) и текущая (живая) попытка */
   useEffect(() => {
     const next = new Set<string>();
-    if (mainAttempt) next.add(mainAttempt);
-    if (currentAttempt && currentAttempt !== mainAttempt) next.add(currentAttempt);
+    if (totals.mainAttempt) next.add(totals.mainAttempt);
+    if (currentAttempt && currentAttempt !== totals.mainAttempt) next.add(currentAttempt);
     // Разворачиваем только существующие попытки
     for (const attempt of next) if (list.some((m) => m.attempt === attempt)) openAttempt(attempt);
     setOpen(next);
-  }, [list, mainAttempt, currentAttempt]);
+  }, [list, totals.mainAttempt, currentAttempt]);
 
-  const total = usageReady(usage);
-  const allCounted = total.tokens !== null;
+  const allCounted = totals.tokens !== null;
+  const totalTokens = totals.tokens ?? 0;
 
   return (
     <details open>
@@ -54,7 +54,7 @@ export function DevSessions({ taskId }: { taskId: number }) {
         Сессии · {sessions === null ? '…' : list.length}
         {allCounted && (
           <span className={styles.total}>
-            · всего токенов {fmtCount(total.tokens)} ({total.steps} шагов)
+            · всего токенов {fmtCount(totalTokens)} ({totals.steps} шагов)
           </span>
         )}
       </summary>
@@ -68,36 +68,39 @@ export function DevSessions({ taskId }: { taskId: number }) {
       {!!list.length && (
         <>
           <ul className={styles.list}>
-            {list.map((meta) => (
-              <li key={meta.attempt} className={styles.sessionItem}>
-                <button
-                  className={styles.toggle}
-                  onClick={() => (isOpen(meta.attempt) ? closeAttempt(meta.attempt) : openAttempt(meta.attempt))}
-                  aria-expanded={isOpen(meta.attempt)}
-                  aria-label={`Отчёт попытки ${meta.number}`}
-                >
-                  {isOpen(meta.attempt) ? '▼' : '▶'}
-                </button>
-                <span className={styles.title}>
-                  Попытка {meta.number}
-                  {meta.attempt === mainAttempt && (
-                    <span className={styles.tag} title="Ведущая сессия">
-                      ведущая
-                    </span>
-                  )}
-                  {meta.attempt === currentAttempt && (
-                    <span className={styles.tag} title="Текущая попытка">
-                      текущая
-                    </span>
-                  )}
-                </span>
-                <span className={styles.meta}>{sessionTime(meta)}</span>
-                <span className={styles.tokens} title={usageError(usage[meta.attempt])}>
-                  {usageText(usage[meta.attempt], meta)}
-                </span>
-                <span className={styles.outcome}>{fmtOutcome(meta.outcome)}</span>
-              </li>
-            ))}
+            {list.map((meta) => {
+              const state = usage[meta.attempt];
+              return (
+                <li key={meta.attempt} className={styles.sessionItem}>
+                  <button
+                    className={styles.toggle}
+                    onClick={() => (isOpen(meta.attempt) ? closeAttempt(meta.attempt) : openAttempt(meta.attempt))}
+                    aria-expanded={isOpen(meta.attempt)}
+                    aria-label={`Отчёт попытки ${meta.number}`}
+                  >
+                    {isOpen(meta.attempt) ? '▼' : '▶'}
+                  </button>
+                  <span className={styles.title}>
+                    Попытка {meta.number}
+                    {meta.attempt === totals.mainAttempt && (
+                      <span className={styles.tag} title="Ведущая сессия">
+                        ведущая
+                      </span>
+                    )}
+                    {meta.attempt === currentAttempt && (
+                      <span className={styles.tag} title="Текущая попытка">
+                        текущая
+                      </span>
+                    )}
+                  </span>
+                  <span className={styles.meta}>{sessionTime(meta)}</span>
+                  <span className={styles.tokens} title={usageError(state, meta)}>
+                    {miniUsageText(state, meta, totalTokens)}
+                  </span>
+                  <span className={styles.outcome}>{fmtOutcome(meta.outcome)}</span>
+                </li>
+              );
+            })}
           </ul>
           <div className={styles.actions}>
             <Button size="sm" variant="ghost" onClick={reload} disabled={refreshing}>
@@ -111,31 +114,13 @@ export function DevSessions({ taskId }: { taskId: number }) {
           </div>
           {list.map((meta) => (
             <section key={meta.attempt} className={isOpen(meta.attempt) ? styles.open : styles.closed}>
-              {isOpen(meta.attempt) && <WorkerAttemptReport taskId={taskId} attempt={meta.attempt} />}
+              {isOpen(meta.attempt) && <TokenUsageWidget usage={meta.usage ?? undefined} total={totalTokens} />}
             </section>
           ))}
         </>
       )}
     </details>
   );
-}
-
-/** Сколько сессий уже посчитаны — общий итог по всем (основная + субагенты) */
-function usageReady(usage: Record<string, SessionUsageState> | undefined): {
-  tokens: number | null;
-  steps: number;
-} {
-  let tokens = 0;
-  let steps = 0;
-  let any = false;
-  for (const state of Object.values(usage ?? {})) {
-    if (state.state === 'ready' && state.usage.tokens !== null) {
-      tokens += state.usage.tokens;
-      steps += state.usage.steps;
-      any = true;
-    }
-  }
-  return { tokens: any ? tokens : null, steps };
 }
 
 /** Когда сессия началась и сколько длилась */
@@ -146,21 +131,31 @@ function sessionTime(meta: SessionMeta): string {
   return `${from} → ${to}${duration ? ` · ${duration}` : ''}`;
 }
 
-/** Расход сессии: «токены 12,3 тыс. · шагов 34» */
-function usageText(state: SessionUsageState | undefined, meta: SessionMeta): string {
+/** Расход сессии в свёрнутой строке: итог сервера или старый расчёт по транскрипту */
+function miniUsageText(state: SessionUsageState | undefined, meta: SessionMeta, totalTokens: number): string {
+  // Итог сервера уже есть — показываем виджет с суммой и долей
+  if (state?.state === 'server') {
+    const s = { tokens: 0, steps: 0 };
+    for (const u of state.usage) {
+      s.tokens += Object.values(u.tokens).reduce((a, b) => a + b, 0);
+      s.steps += u.steps;
+    }
+    const share = totalTokens > 0 ? s.tokens / totalTokens : null;
+    return `токены ${fmtCount(s.tokens)} · шагов ${s.steps}${share !== null ? ` · ${Math.round(share * 100)}%` : ''}`;
+  }
   if (!state || state.state === 'idle') return 'токены: не считано';
   if (state.state === 'loading') return 'токены: считаю…';
   if (state.state === 'error') return 'токены: не посчитаны';
   const { tokens, steps } = state.usage;
   if (tokens === null) return 'токены: нет данных';
-  // Обрезанный транскрипт — сумма неполная: начало сессии не сохранилось
   const cut = meta.truncated ? ` · неполно (обрезано ${meta.truncated})` : '';
   return `токены ${fmtCount(tokens)} · шагов ${steps}${cut}`;
 }
 
 /** Почему расход не посчитан — в подсказке */
-function usageError(state: SessionUsageState | undefined): string | undefined {
+function usageError(state: SessionUsageState | undefined, _meta: SessionMeta): string | undefined {
   if (state?.state === 'error') return state.error;
+  if (state?.state === 'server') return undefined;
   if (state?.state === 'ready' && state.usage.tokens === null)
     return 'В транскрипте нет шагов с токенами — попытка старше, токены тогда не считали';
   return undefined;
