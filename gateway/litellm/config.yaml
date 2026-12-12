@@ -1,0 +1,48 @@
+# LiteLLM (BerriAI) — OpenAI-совместимый шлюз для бесплатных провайдеров (FreeLLMAPI).
+#
+# Цепочка fallback: OpenRouter :free -> Groq Free -> Gemini Free -> локальная модель Ollama.
+# Ключи провайдеров берутся из переменных окружения — см. .env.example (реальные ключи
+# не хранятся в репозитории). Ollama не требует ключа и не имеет квот провайдеров.
+
+model_list:
+  # 1. OpenRouter :free — первый в цепочке (облако, один ключ, дневные лимиты).
+  - model_name: openrouter-free
+    litellm_params:
+      model: openrouter/meta-llama/llama-3.1-8b-instruct:free
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  # 2. Groq Free — второй в цепочке (облако, быстрое инференс, бесплатный tier).
+  - model_name: groq-free
+    litellm_params:
+      model: groq/llama-3.1-8b-instant
+      api_key: os.environ/GROQ_API_KEY
+
+  # 3. Gemini Free — третий в цепочке (облако, бесплатный tier).
+  - model_name: gemini-free
+    litellm_params:
+      model: gemini/gemini-2.0-flash-exp
+      api_key: os.environ/GEMINI_API_KEY
+
+  # 4. Локальная модель через Ollama — последний рубеж (без ключа, без квот провайдеров,
+  #    работает на этом хосте, данные не уходят из локальной сети).
+  - model_name: ollama-local
+    litellm_params:
+      model: ollama/llama3.1:8b
+      api_base: http://localhost:11434
+      api_key: os.environ/OLLAMA_API_KEY
+
+  # Общая точка входа с fallback по цепочке. OpenCode подключается к этой модели,
+  # указав baseUrl=http://<хост>:4000 и apiKey=<ключ LiteLLM>.
+  - model_name: free-gateway
+    litellm_params:
+      model: openrouter/meta-llama/llama-3.1-8b-instruct:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      fallbacks:
+        - model_name: groq-free
+        - model_name: gemini-free
+        - model_name: ollama-local
+
+general_settings:
+  # Ключ шлюза, который передаёт OpenCode в заголовке Authorization: Bearer <ключ>.
+  # Задаётся переменной окружения LITELLM_MASTER_KEY.
+  master_key: os.environ/LITELLM_MASTER_KEY
