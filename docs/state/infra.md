@@ -289,15 +289,10 @@ session transcripts — [site tasks](site-tasks.md#dev-section-improvements)); a
 the MCP tools `worker_diagnose`, `worker_logs`, `worker_control` ([mcp-dev](../mcp-dev.md)); live stand access goes
 through the sender bridge ([stand operations](../stand-operations.md#sdk-profile-and-installed-paths)).
 
-### Доступ к репозиторию воркера (deploy-ключ)
+### GitHub access
 
-Код воркера живёт в отдельном репозитории [opencode-worker](https://github.com/Jason1258t/opencode-worker). Установщик клонирует его по `OCW_WORKER_REPO` (по умолчанию `https://github.com/Jason1258t/opencode-worker.git`), поэтому для пуша и клонирования с home-server нужен отдельный deploy-ключ с правом записи:
-
-- Пара ключей сгенерирована (`ed25519`), публичная часть добавлена в репозиторий как deploy key `OpenCode Worker deploy key` (read/write).
-- Приватную часть ставить на home-server в `/var/lib/ocworker/agent/.ssh/id_ed25519_opencode-worker` (права 0600, владелец `ocworker`).
-- В `agent/.ssh/config` у каждого репозитория свой блок-алиас, и блоки в этот файл только **добавляют**: `Host github.com` уже занят ключом tfc-plans ([worker operations](../../server/opencode-worker/README.md), «Доступ к GitHub»), и ещё один блок `Host github.com` с другим ключом перекрывает сдачу задач. Ключ воркера выбирает блок `Host github-worker` (`HostName github.com`, `IdentityFile` на этот ключ, `IdentitiesOnly yes`); для записи в репозиторий воркера remote клона — `git@github-worker:Jason1258t/opencode-worker.git`.
-- Проверка ключа — `ssh -F "$HOME/.ssh/config" -o BatchMode=yes -T git@github-worker` отвечает `Hi Jason1258t/opencode-worker!`; после любого изменения этого файла — dry-run push из основной копии и из её `tools` командой из [worker operations](../../server/opencode-worker/README.md), «Доступ к GitHub». Ответ `Hi Jason1258t/opencode-worker!` на `ssh -T git@github.com` означает, что ключ tfc-plans перекрыт.
-- Перед запуском агента воркер сам проверяет запись тем же dry-run push из основной копии и из `tools`; отказ прав или сломанный ssh-конфиг останавливает попытку до агента и ставит очередь на паузу с причиной ([worker operations](../../server/opencode-worker/README.md), «Доступ к GitHub»).
-- `GIT_CONFIG_GLOBAL` в менеджере ocw не задавать — агенты читают конфиги из HOME.
-
-Ключ добавляется хостом на сервере; публичную часть можно сверить через `gh api repos/Jason1258t/opencode-worker/keys`. Приватная часть в git не попадает.
+The worker uses a separate writable deploy key for each repository. The complete alias configuration, the rule to
+append blocks without replacing `agent/.ssh/config`, and the SSH/dry-run write checks live in
+[worker operations — GitHub access](../../server/opencode-worker/README.md#доступ-к-github).
+The worker repository's public deploy key can be inspected with `gh api repos/Jason1258t/opencode-worker/keys`;
+private keys never enter Git.
