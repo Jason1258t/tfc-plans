@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Задание stand-e1076248-9f82-4a45-8ec4-41416e9f9f05: завершено; приёмка: провалена.\nЗакреплённое задание: SHA256 7bafeb50726d3253e25f33bd2692090d590dafa4e21a940c5f2d3e9d3e667519.\nЭтап: finished.\nШаг client: приёмка провалена; провалены: env-marker-in-game, env-marker-note, Артефакт screenshots\n  1: validate\n  2: prepare (client)\n  3: execute (client)\n  4: check (client)\n  5: archive (client)\n  6: step-finished (client)\n  7: cleanup\n  8: finished\nРезультаты по шагам, паспорт и журналы: /var/lib/ocworker/agent/.cache/tfc-plans/stand-declarations/results/stand-e1076248-9f82-4a45-8ec4-41416e9f9f05"
+    }
+  ]
+}

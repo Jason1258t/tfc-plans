@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "ocw-742-env-scene",
+  "runner": {
+    "version": "0.13.0",
+    "sha256": "dc0bbc5168315bf7599a1ea7da399ac06de5cd9e45bc599950414ad011c928a0"
+  },
+  "basePack": {
+    "directory": "/var/lib/ocworker/agent/.cache/tfc-plans/pack"
+  },
+  "candidate": {
+    "directory": "env-candidate"
+  },
+  "environment": {
+    "minecraft": {
+      "version": "1.21.1",
+      "distribution": {
+        "sha256": "181023511bba17862dec3a13d33bc931210127e89a1d70f4ab1dc754a6f32258"
+      }
+    },
+    "loader": {
+      "version": "neoforge-21.1.251",
+      "distribution": {
+        "sha256": "e351edf7e6790e574554e6c5dfd4356ebf4c880238c1a4fbe1fc9b2dc9bd8fa5"
+      }
+    },
+    "java": {
+      "version": "21",
+      "distribution": {
+        "sha256": "119655603f5d192355055c5ca447eaaf0ed7ad313662c72de453dd56c7b3021f"
+      }
+    }
+  },
+  "limits": {
+    "prepareSeconds": 300,
+    "totalSeconds": 900
+  },
+  "resources": {
+    "memoryMiB": 8192,
+    "capabilities": ["display"]
+  },
+  "steps": [
+    {
+      "id": "client",
+      "kind": "client",
+      "backend": "minecraft-client",
+      "after": [],
+      "env": {
+        "OCW_ENV_MARKER": "c2848e42db976857",
+        "STAND_BOARD_NOMINAL": "300"
+      },
+      "timeoutSeconds": 900,
+      "holdSeconds": 15,
+      "client": {
+        "version": "neoforge-21.1.251",
+        "args": [],
+        "options": {},
+        "size": [1280, 720],
+        "quickPlay": false
+      },
+      "scenario": {
+        "inline": {
+          "readyText": "StandTest",
+          "frames": [{ "name": "menu", "afterReadySeconds": 10, "minColors": 16 }]
+        }
+      },
+      "checks": [
+        {
+          "id": "env-marker-in-game",
+          "type": "log-contains",
+          "text": "ENV MARKER RAW=c2848e42db976857"
+        },
+        {
+          "id": "env-marker-note",
+          "type": "log-contains",
+          "text": "OCW_ENV_MARKER=c2848e42db976857"
+        }
+      ],
+      "artifacts": ["logs", "screenshots"]
+    }
+  ],
+  "report": {
+    "name": "OCW #742 п.5: env сцена с уникальным маркером",
+    "decision": "env сцена с уникальным маркером OCW_ENV_MARKER=c2848e42db976857 передана в процесс игры через stand_submit declaration (step.env); scenes читают System.getenv"
+  }
+}
