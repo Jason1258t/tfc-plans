@@ -460,6 +460,29 @@ export interface SessionSnapshot {
   /** Кто-то уже спросил журнал и ждёт ответа */
   request: SessionLogRequest | null;
 }
+/** Итог по одной сессии дерева попытки (ведёт/ведёт исполнитель), прикладываемый воркером к финалу */
+export interface SessionTokenUsage {
+  /** Роль сессии в дереве: ведущий / исполнитель */
+  role: string;
+  /** Название сессии (заголовок) */
+  title: string;
+  /** Модель сессии */
+  model: string | null;
+  /** Статус сессии */
+  status: string | null;
+  startedAt: number | null;
+  finishedAt: number | null;
+  /** Токены по категориям */
+  tokens: {
+    input: number;
+    output: number;
+    reasoning: number;
+    cacheRead: number;
+    cacheWrite: number;
+  };
+  /** Число шагов (запросов к модели) сессии */
+  steps: number;
+}
 /** Завершённая попытка: итог лежит на сервере сборки и читается без воркера */
 export interface SessionMeta {
   /** «запись очереди#номер попытки» — ключ для чтения */
@@ -471,6 +494,8 @@ export interface SessionMeta {
   /** Сколько событий сохранено; truncated — сколько ушло раньше хвоста */
   events: number;
   truncated: number;
+  /** Итог по сессиям дерева попытки: null — старая попытка без итога от воркера */
+  usage: SessionTokenUsage[] | null;
 }
 export interface SessionInfo extends Omit<SessionMeta, 'events'> {
   events: SessionEvent[];

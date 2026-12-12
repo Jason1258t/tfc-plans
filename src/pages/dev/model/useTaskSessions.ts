@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { devApi, type SessionMeta } from './api';
-import { sumSessionTokens, type SessionUsage } from './sessionEvents';
+import { devApi, type SessionMeta, type SessionTokenUsage } from './api';
+import { sumSessionTokens, type SessionUsage, sumServerUsage } from './sessionEvents';
 
-/** Состояние расхода по одной сессии */
+/** Состояние расхода по одной сессии (попытке) */
 export type SessionUsageState =
   | { state: 'idle' }
   | { state: 'loading' }
   | { state: 'ready'; usage: SessionUsage }
+  /** Итог уже есть на сервере — транскрипт скачивать не нужно */
+  | { state: 'server'; usage: SessionTokenUsage[] }
   | { state: 'error'; error: string };
 
 /** Ответ сервера сборки по сессиям задачи: список попыток и ошибка чтения */
@@ -48,9 +50,9 @@ async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<v
 /**
  * Сессии воркера по задаче: список завершённых попыток и расход токенов в каждой.
  *
- * Список сессий приходит без токенов (в метаданных попытки их нет), поэтому расход
- * считается по транскрипту самой сессии — свой запрос на сессию. Считаем по одной
- * сессии: шаги разных сессий в сумму не попадают.
+ * Если у попытки уже есть итог от воркера (`meta.usage`), он читается с сервера и
+ * транскрипт не скачивается. Иначе расход считается по транскрипту самой сессии — свой
+ * запрос на сессию. Считаем по одной сессии: шаги разных сессий в сумму не попадают.
  */
 export function useTaskSessions(taskId: number) {
   const [state, setState] = useState<SessionsState | null>(null);
@@ -89,8 +91,19 @@ export function useTaskSessions(taskId: number) {
       if (gen.current !== mine) return;
       setState({ id, list: error ? null : list, error });
       if (error) return;
-      setUsage(Object.fromEntries(list.map((m) => [m.attempt, { state: 'idle' as const }])));
-      await mapLimit(list.slice(0, AUTO_LIMIT), CONCURRENCY, (meta) => countUsage(id, meta.attempt, mine));
+      // Попытки с итогом сервера — не скачиваем транскрипт; остальные — считаем по нему
+      const initial: Record<string, SessionUsageState> = {};
+      const toCount: SessionMeta[] = [];
+      for (const meta of list) {
+        if (meta.usage) {
+          initial[meta.attempt] = { state: 'server', usage: meta.usage };
+        } else {
+          initial[meta.attempt] = { state: 'idle' as const };
+          toCount.push(meta);
+        }
+      }
+      setUsage(initial);
+      await mapLimit(toCount.slice(0, AUTO_LIMIT), CONCURRENCY, (meta) => countUsage(id, meta.attempt, mine));
     },
     [countUsage],
   );
@@ -98,7 +111,7 @@ export function useTaskSessions(taskId: number) {
   /** Расход остальных сессий — по кнопке: их транскрипты тяжёлые */
   const loadRest = useCallback(async () => {
     const mine = gen.current;
-    const rest = (sessions ?? []).slice(AUTO_LIMIT).filter((m) => usage[m.attempt]?.state === 'idle');
+    const rest = (sessions ?? []).filter((m) => !m.usage).filter((m) => usage[m.attempt]?.state === 'idle');
     if (!rest.length) return;
     await mapLimit(rest, CONCURRENCY, (meta) => countUsage(taskId, meta.attempt, mine));
   }, [sessions, usage, countUsage, taskId]);
@@ -123,8 +136,8 @@ export function useTaskSessions(taskId: number) {
     void load(taskId, gen.current).finally(() => setRefreshing(false));
   }, [taskId, load]);
 
-  // Сессии, расход которых считаем по кнопке: их транскрипты тяжёлые
-  const pending = (sessions ?? []).slice(AUTO_LIMIT).filter((m) => usage[m.attempt]?.state === 'idle').length;
+  // Сессии, расход которых считаем по кнопке: их транскрипты тяжёлые, итога сервера нет
+  const pending = (sessions ?? []).filter((m) => !m.usage).filter((m) => usage[m.attempt]?.state === 'idle').length;
 
   /** Общая сумма токенов по всем уже посчитанным сессиям (основная + субагенты) */
   const total = useMemo<SessionTotals>(() => {
@@ -136,6 +149,13 @@ export function useTaskSessions(taskId: number) {
         tokens += state.usage.tokens;
         steps += state.usage.steps;
         any = true;
+      } else if (state.state === 'server') {
+        const s = sumServerUsage(state.usage);
+        if (s.tokens !== null) {
+          tokens += s.tokens;
+          steps += s.steps;
+          any = true;
+        }
       }
     }
     const main = sessions?.[0]?.attempt ?? null;

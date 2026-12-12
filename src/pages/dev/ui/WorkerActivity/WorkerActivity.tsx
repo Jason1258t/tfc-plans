@@ -7,6 +7,7 @@ import { WorkerSession } from '../WorkerSession';
 import { WorkerProgressBar } from '../WorkerProgressBar';
 import { AgentStatus } from '../AgentStatus';
 import { WorkerTokenUsage } from '../WorkerTokenUsage';
+import { TokenUsageWidget } from '../TokenUsageWidget';
 import { WorkerStatus } from './WorkerStatus';
 import { useTaskSessions } from '../../model/useTaskSessions';
 import styles from './WorkerActivity.module.css';
@@ -35,7 +36,9 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
   const duration = attempt ? fmtDuration(attempt.activeMs) : fmtSince(current?.startedAt);
   /** Общий расход токенов по всем сессиям задачи (основная ведущая + субагенты/исполнители).
    * Вызывается безусловно — хук не делает запроса, пока taskId не задан. */
-  const { tokens: totalTokens, steps: totalSteps } = useTaskSessions(current?.devId ?? 0);
+  const { sessions, tokens: totalTokens, steps: totalSteps } = useTaskSessions(current?.devId ?? 0);
+  /** Сессия текущей попытки — её итог от сервера (usage[]) есть у завершённых попыток */
+  const currentSession = sessions?.find((s) => s.number === attempt?.number);
 
   return (
     <>
@@ -77,19 +80,25 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
                 {attempt?.branch && ` · ветка ${attempt.branch}`}
               </p>
               <div className={styles.tokenRow}>
-                <WorkerTokenUsage
-                  tokens={progress?.tokens ?? null}
-                  contextTokens={progress?.contextTokens}
-                  tokenUsageScope={progress?.tokenUsageScope}
-                  contextLimit={progress?.contextLimit ?? null}
-                />
-                {totalTokens !== null && (
-                  <div className={styles.tokenTotal}>
-                    <dt>Всего по сессиям</dt>
-                    <dd>
-                      {fmtCount(totalTokens)} · {totalSteps} шагов
-                    </dd>
-                  </div>
+                {currentSession?.usage ? (
+                  <TokenUsageWidget usage={currentSession.usage} total={totalTokens ?? null} />
+                ) : (
+                  <>
+                    <WorkerTokenUsage
+                      tokens={progress?.tokens ?? null}
+                      contextTokens={progress?.contextTokens}
+                      tokenUsageScope={progress?.tokenUsageScope}
+                      contextLimit={progress?.contextLimit ?? null}
+                    />
+                    {totalTokens !== null && (
+                      <div className={styles.tokenTotal}>
+                        <dt>Всего по сессиям</dt>
+                        <dd>
+                          {fmtCount(totalTokens)} · {totalSteps} шагов
+                        </dd>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
               {progress?.error && <p className={styles.error}>{progress.error}</p>}
