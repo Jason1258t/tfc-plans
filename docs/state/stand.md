@@ -266,6 +266,11 @@ Register distributions explicitly; contracts and installation are in its own doc
 The installed SDK identity, service, queue and frontend profile paths are listed in
 [SDK profile and installed paths](../stand-operations.md#sdk-profile-and-installed-paths).
 
+Scene environment (`env` of a scene, the `--env` flag, profile parameters) goes into the step declaration
+(`step.env`) and into `env.json` in the candidate; SDK 0.13.0 and newer applies it to the game process in the
+standalone profile too. The worker's graphics profile (`display.env`) stays stronger, and the values never touch the
+worker's own environment.
+
 Ordinary submissions do not require or pull a Git checkout. `scripts/stand-profile.mjs` translates TFC arguments;
 `scripts/stand-execute.mjs` freezes inputs and adapts results. The old server/client parameters, TFC IDs, chains,
 world-job, cancellation and result layout remain available. Explicit `runtime=worktree` freezes only the TFC
