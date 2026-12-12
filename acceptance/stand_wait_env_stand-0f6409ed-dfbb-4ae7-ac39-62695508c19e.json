@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Задание stand-0f6409ed-dfbb-4ae7-ac39-62695508c19e: ошибка; приёмка: провалена.\nЗакреплённое задание: SHA256 dadfac3f72f8b5fa801f2ee649f6fd4c643f69d68cfc4c4c0d40431fbe1ee031.\nПричина: Неизвестная проверка: scene-end\nРезультаты по шагам, паспорт и журналы: /var/lib/ocworker/agent/.cache/tfc-plans/stand-declarations/results/stand-0f6409ed-dfbb-4ae7-ac39-62695508c19e"
+    }
+  ]
+}
