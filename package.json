@@ -20,7 +20,7 @@
     "mods": "node scripts/mods.mjs",
     "items": "node scripts/mods.mjs",
     "freshness": "node scripts/freshness.mjs",
-    "lint": "oxlint src scripts packages cli server",
+    "lint": "oxlint src scripts packages cli server --max-warnings 41",
     "agent:docs": "node scripts/agent-docs-report.mjs",
     "agents:sync": "node scripts/agents-sync.mjs",
     "ui:boundaries": "node scripts/ui/boundaries.mjs",
