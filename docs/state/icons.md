@@ -11,7 +11,8 @@ pack-server rebuild and publish.
   `items.json`; the texture field `t` stays — multiblock and schematic cube faces use it. The view is rotated as in the
   game (mouth of a furnace on the right); if the pack server has no platform jar, Minecraft/NeoForge resources are
   downloaded (`scripts/mods/platform-assets.mjs`). A build that drew no renders keeps the existing `icons/*/render/` on
-  the site.
+  the site. Face texture references resolve through the model's `textures` keys, with or without `#`; OBJ materials,
+  palette layers and fluid textures also accept direct resource locations.
 - **What is drawn how.** Model parts and default colours from code: Sophisticated Backpacks, fluid buckets (colour and
   texture from the fluid's class — `scripts/mcp/fluids.mjs`), empty TFC vessels and moulds, TFC armour without trim, IE
   tools (visible OBJ parts per their callbacks). `builtin/entity` models — chests (incl. TFC), beds, shulkers, banners,
