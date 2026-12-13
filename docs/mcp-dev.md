@@ -17,7 +17,7 @@ attachments from the task record and explicitly reports lookup failures.
   failure; stale branches must merge main before shipping.
 
 Tools: `git_state`, `worktree_add`, `worktree_preview`, `commit`, `ship`, `worktree_remove`, `hooks_smoke`. What their
-descriptions don't say: `worktree_add` also writes the Claude app preview entry into the main checkout's
+descriptions don't say: `worktree_add` also initializes the configured submodules and writes the Claude app preview entry into the main checkout's
 `.claude/launch.json` (port from 5190; `worktree_preview` — for an existing worktree; entries of removed worktrees
 are pruned); `commit` stages everything (`git add -A`) and refuses on `main`; `ship` merges `--no-ff` into `main`,
 pushes `origin/main`, removes the worktree and the branch; `worktree_remove` deletes the branch only if merged;
@@ -98,7 +98,7 @@ finish/deploy — skill `ship`.
 `npm ci` / `npm install` installs `.githooks` through `prepare`. The absolute hook path is shared by all worktrees;
 hooks dispatch to the main checkout but check the current worktree. `pre-commit` requires staged changes without
 unstaged/untracked files, so the checked code matches the index. `pre-push` requires a clean checkout at the pushed
-branch HEAD and checks the whole outgoing range. Other branch heads must be checked out before pushing; branch
+branch HEAD and checks the whole outgoing range, including changes inside submodules. Other branch heads must be checked out before pushing; branch
 deletions and tags do not run branch checks. Missing tools, refs or dependencies stop the operation.
 
 Manual check: `npm run check -- --base <commit>` (default `HEAD`, including local changes and untracked files;

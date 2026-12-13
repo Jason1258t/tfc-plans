@@ -6,6 +6,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { isPrerelease } from '@tfc/core/addonVersions';
 import { deploymentsOf, isPackDatapackPath } from '@tfc/pack-server/datapacks';
@@ -136,6 +137,7 @@ const HELP = `${bold('tfc')} — сборка TFC RealWorld на вашем ПК
                               --no-host-addons — без аддонов хоста (Host Tools и т. п.): они нужны только хосту
                               --allow-beta — залить и бету аддона (без него publish откажет: беты — для проверки)
   tfc build [mods,kubejs,config,quests,world]   собрать данные сайта локально в ./tfc-out — посмотреть до заливки
+  tfc render <папка аддона> <id…> --out <папка>   нарисовать иконки (генератор из TFC_SCRIPTS_DIR; --size 256)
   tfc admin keys | invite <ник> [--admin] | revoke <id> | history | use <id> | rollback
   tfc admin neoforge [list | build [версия]]   установщик NeoForge с библиотеками на сервере сборки: игроки ставят
                               NeoForge без maven.neoforged.net; собирать после смены версии NeoForge
@@ -236,6 +238,11 @@ const opts = {
   mc: { type: 'string' },
   loader: { type: 'string' },
   out: { type: 'string' },
+  size: { type: 'string' },
+  kind: { type: 'string' },
+  state: { type: 'string' },
+  view: { type: 'string' },
+  aa: { type: 'string' },
   yes: { type: 'boolean', short: 'y' },
   force: { type: 'boolean' },
   rejected: { type: 'boolean' },
@@ -1147,6 +1154,29 @@ async function cmdBuild(v, parts) {
   console.log(`${green('Собрано')} в ${outDir} — в Firestore ничего не записано.`);
 }
 
+async function cmdRender(v, args) {
+  if (args.length < 2) throw new Error('tfc render <папка аддона> <id…> --out <папка> [--size 256]');
+  // Генератор установлен отдельно: динамический импорт не включает разборщики в файл игроков.
+  const renderer = process.env.TFC_SCRIPTS_DIR
+    ? pathToFileURL(path.resolve(process.env.TFC_SCRIPTS_DIR, 'mcp/render.mjs')).href
+    : '@tfc/scripts/mcp/render';
+  let renderCli;
+  try {
+    ({ renderCli } = await import(renderer));
+    if (typeof renderCli !== 'function') throw new Error('в установленном генераторе нет команды renderCli');
+  } catch (e) {
+    throw new Error(
+      'не удалось загрузить генератор иконок. Установите зависимости проекта через npm ci в корне tfc-plans ' +
+        'и задайте TFC_SCRIPTS_DIR — полный путь к его папке scripts (репозиторий tfc-scripts). ' +
+        e.message,
+    );
+  }
+  const options = ['out', 'size', 'kind', 'state', 'view', 'aa'].flatMap((key) =>
+    v[key] == null ? [] : [`--${key}`, v[key]],
+  );
+  return renderCli([...args, ...options]);
+}
+
 /** Перед настоящей выкладкой: только текущая сборка и явное «да» */
 async function confirmLive(a, v) {
   const { current, snapshots } = await a.get('/pack/snapshots');
@@ -1723,6 +1753,7 @@ const COMMANDS = {
   sync: cmdSync,
   publish: cmdPublish,
   build: cmdBuild,
+  render: cmdRender,
   admin: cmdAdmin,
   addons: cmdAddons,
   schematics: cmdSchematics,

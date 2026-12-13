@@ -35,6 +35,7 @@ React + Vite + Firebase (Firestore, Anonymous Auth, AI Logic / Gemini).
 ## Быстрый старт
 
 ```bash
+git submodule update --init --recursive
 npm install
 npm run dev
 ```
