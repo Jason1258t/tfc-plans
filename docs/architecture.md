@@ -36,8 +36,17 @@ in the bundle).
 
 ## Packages (npm workspaces)
 
-Table of packages — AGENTS.md. Each has its own `package.json` (own dependencies) and may later become its own repo
-(`git subtree split --prefix=<folder>`, as was done for addons).
+Table of packages — AGENTS.md. Source repositories are pinned as submodules while npm workspaces preserve the local
+package graph. Other package sources are tracked directly in the composition.
+
+| Path      | Repository                                             |
+| --------- | ------------------------------------------------------ |
+| `server/` | [tfc-server](https://github.com/Jason1258t/tfc-server) |
+| `tools/`  | [tfc-addons](https://github.com/Jason1258t/tfc-addons) |
+
+A package change is first merged in its repository; the composition pins the resulting commit. Integration checks
+expand gitlink changes into their source files; stand snapshots include those files and each repository's state.
+Package CI substitutes its candidate into the composition using the shared `component.yml` workflow.
 
 `@tfc/minecraft-stand` is an external dependency of `@tfc/scripts`, pinned to the
 [0.9.0 GitHub release](https://github.com/Jason1258t/minecraft-stand/releases/tag/0.9.0) with archive integrity in the

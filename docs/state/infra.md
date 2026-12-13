@@ -4,7 +4,8 @@ Part of [STATE.md](../STATE.md). Human docs: [pack-server.md](../pack-server.md)
 
 ## Repo split
 
-- One repo with packages (npm workspaces); addons (`tools/`) are their own repo.
+- The site composes packages with npm workspaces. Source ownership and pinned submodule paths —
+  [Packages](../architecture.md#packages-npm-workspaces).
 - `packages/core` (`@tfc/core`) — 12 modules both the site and Node run (nbt, schematicFile + BlockFixes, datapackFiles,
   addonVersions, projection, recipeFilter, recipeRefs, liquidFuel, hash, freshness, files.config); `scripts/`, MCP and
   `cli/` never import `src/`. The pack server picks core modules from its builders copy at `packages/core/src` and falls
@@ -21,9 +22,8 @@ Part of [STATE.md](../STATE.md). Human docs: [pack-server.md](../pack-server.md)
   Node resolves (the main checkout's, only that folder), so Inter loads instead of a 403.
 - Addons are the repo [tfc-addons](https://github.com/Jason1258t/tfc-addons) (history of `tools/` kept via
   `git subtree split`), checked out as the `tools/` submodule — every `tools/<mod>` path is unchanged. `tfc-plans-dev`:
-  `worktree_add` inits it (objects from `.git/modules/tools` of the main folder), `ship` refuses a pointer not on
-  tfc-addons `origin/main` or dirty/unpushed `tools/`, updates `tools/` in the main folder after the merge;
-  `ship`/`worktree_remove` deinit the submodule first (git can't remove a worktree with one). `addons-index` (prebuild)
+  `worktree_add` initializes configured submodules using the main checkout's object stores; `ship` checks their
+  published pointers and clean state, then updates them after merging. Cleanup releases them before removing a worktree. `addons-index` (prebuild)
   inits an empty `tools/` and stops if there are no cards (an empty list would drop addons from the site). Pack server
   builders copy: all configured submodules are synchronized and initialized recursively before `npm ci`; old plain
   folders at their paths are removed from this managed copy first.
@@ -137,7 +137,7 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
   `server.properties`, player lists/data, logs. Node without deps, systemd + Caddy (Caddy
   blocks in `conf.d/`).
 - Installed at `https://tfc-pack.duckdns.org:28788` (VPS Ubuntu 24.04, 1 core, 2 GB RAM, 30 GB; SSH from Mac —
-  `ssh tfc`, root). Code — `/opt/tfc-plans` (git clone), service `tfc-pack` (127.0.0.1:8788), data
+  `ssh tfc`, root). Code — `/opt/tfc-server` (tfc-server clone), service `tfc-pack` (127.0.0.1:8788), data
   `/var/lib/tfc-pack`, settings `/etc/tfc-pack.env`. HTTPS — Caddy on **28788** with a DuckDNS DNS cert (token
   `/etc/tfc-pack/duckdns.token`, root only). Firebase service key — `/etc/tfc-pack/firebase-sa.json` (root:tfcpack
   640): Firestore reads and the Hosting release list. The host holds an admin key; the agent key `claude-agent`
