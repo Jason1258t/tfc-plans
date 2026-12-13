@@ -1,0 +1,49 @@
+name: Проверка отдельного пакета в составе проекта
+
+on:
+  workflow_call:
+    inputs:
+      component-path:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: component
+          fetch-depth: 0
+      - uses: actions/checkout@v7
+        with:
+          repository: Jason1258t/tfc-plans
+          ref: main
+          path: integration
+          fetch-depth: 0
+          submodules: recursive
+      - name: Подставить проверяемый пакет
+        env:
+          COMPONENT_PATH: ${{ inputs.component-path }}
+        run: |
+          case "$COMPONENT_PATH" in
+            server|cli|scripts|packages/core) ;;
+            *) echo "Неизвестный пакет: $COMPONENT_PATH"; exit 1 ;;
+          esac
+          rm -rf "integration/$COMPONENT_PATH"
+          mkdir -p "$(dirname "integration/$COMPONENT_PATH")"
+          mv component "integration/$COMPONENT_PATH"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: integration/package-lock.json
+      - run: npm ci
+        working-directory: integration
+      - name: Проверки кода и потребителей
+        working-directory: integration
+        # HEAD PR ещё не обязан находиться в origin/main: этот указатель проверяет CI родительского репозитория.
+        run: npm run check -- --base HEAD --only lint,classes,tests,rules,stand,media,types,bundle,layers,packages,agents,format

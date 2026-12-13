@@ -19,9 +19,9 @@ Main folder: `MAIN=/Users/ivan/vscodeProjects/tfc-taskmanager` (always on `main`
 - `npm run check -- --base main --gate ci` passed (the same suite CI runs).
   Format changed files with `npx prettier --write <files>` first. Both `commit` and `ship` refuse on check failures.
   Merge current main into the worktree before shipping; the gate refuses a stale branch.
-- Addon changes (`tools/` submodule, repo tfc-addons): committed and pushed **there** and on its `origin/main` before
-  shipping here; the `ship` tool checks the `tools` pointer and refuses otherwise. After the merge it updates
-  `tools/` in the main folder (`git submodule update --init tools`).
+- Submodule changes: committed and pushed **in their repository** and on its configured main branch before shipping
+  here; `ship` checks every pointer from `.gitmodules` and refuses dirty or unpushed submodules. After merging it
+  initializes and updates the submodules in the main checkout before `npm ci`.
 - `docs/state/<topic>.md` updated if the state changed (and the `docs/STATE.md` index line, if any).
 
 ## 2. Merge into main
@@ -56,9 +56,8 @@ First move the session out of the worktree to the main checkout with `session.mo
 run `tfc-plans-dev` `worktree_remove worktree=<short>`: it removes the worktree and the merged branch. The tool refuses
 to remove the directory from which its caller is running, so moving the session first is mandatory.
 
-Not plain `git worktree remove` — git refuses a worktree with the `tools/` submodule («working trees containing submodules
-cannot be moved or removed»), and the tool releases the submodule first (it refuses on uncommitted or unpushed `tools/`
-work).
+Not plain `git worktree remove` — git refuses a worktree containing submodules. The tool checks their clean, pushed
+state and releases them before removing the worktree.
 
 ## 6. Report (in Russian)
 

@@ -25,16 +25,16 @@ Part of [STATE.md](../STATE.md). Human docs: [pack-server.md](../pack-server.md)
   tfc-addons `origin/main` or dirty/unpushed `tools/`, updates `tools/` in the main folder after the merge;
   `ship`/`worktree_remove` deinit the submodule first (git can't remove a worktree with one). `addons-index` (prebuild)
   inits an empty `tools/` and stops if there are no cards (an empty list would drop addons from the site). Pack server
-  builders copy: `git submodule update --init --depth 1 tools` after pull (an old plain `tools/` folder is removed
-  first).
+  builders copy: all configured submodules are synchronized and initialized recursively before `npm ci`; old plain
+  folders at their paths are removed from this managed copy first.
 - Workspaces `@tfc/scripts` (`scripts/`, incl. both MCP servers), `@tfc/cli`, `@tfc/pack-server` —
   own `package.json` and dependencies (adm-zip, esbuild, postject, smol-toml → scripts); site = root package
   (`react-router` declared there). Cross-package imports only as `@tfc/<package>/<module>`;
   `scripts/repo-boundaries.mjs` (`npm run boundaries`, CI, `ship` gate) checks it. Exceptions `граница-ок`: pack-server
   `worker.mjs` → scripts (the server is installed on the VPS by folder copy). `npm run lint` covers
   `cli/` and `server/` too.
-- Cross-repo left: addon `release.sh` calls tfc-plans `scripts/mcp/render.mjs` — accepted for now: the addon repo is
-  not self-contained until render is a `tfc` command.
+- Addon release scripts use `tfc render` through `tools/render-icons.sh`. The renderer is loaded from the installed
+  scripts checkout (`TFC_SCRIPTS_DIR`); `TFC_CLI` selects the CLI source entry when no current executable is installed.
 
 ## Data builders
 
