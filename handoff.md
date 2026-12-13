@@ -161,5 +161,37 @@
 
 ### Где остановился / что дальше
 
-- Подзадача 6 завершена: все 4 пункта реализованы, scratchpad/linт/prettier OK, handoff.md дополнен.
+- Подзадача 6 завершена: все 4 пункта реализованы, scratchpad/линт/prettier OK, handoff.md дополнен.
 - Дальше — финиш задачи #638 (сдача результата через dev_finish / ship по решению ведущего).
+
+---
+
+## Задача #773 «Проверить вечную проблему с поиском chromium у воркера» (текущая сессия)
+
+### Причина (подтверждена)
+
+- Google Chrome 158 установлен под пользователем `ocworker` в
+  `/var/lib/ocworker/agent/.local/opt/google-chrome/opt/google/chrome/google-chrome`
+  с рабочим symlink `.local/bin/google-chrome`.
+- `PATH=/opt/ocw-tools/bin:/usr/local/bin:/usr/bin:/bin` — не включает `~/.local/bin`; `CHROME_PATH` не задан.
+- `findChrome()` в `scripts/ui/shots.mjs` ищет только `/usr/bin/google-chrome`, `/usr/bin/chromium` и т.д. — ни одного нет на home-server.
+- Из-за этого браузерная проверка (ocw-browser-check → shots.mjs) падала с «Chrome не найден — укажи путь в CHROME_PATH», и воркер то и дело создавал задачи на установку chromium.
+
+### Исправление
+
+- `scripts/ui/shots.mjs` `findChrome()`: добавлены кандидаты
+  `${homedir()}/.local/bin/google-chrome` и
+  `${homedir()}/.local/opt/google-chrome/opt/google/chrome/google-chrome`
+  (сразу после `CHROME_PATH`, до системных путей).
+
+### Проверка
+
+- `node --check scripts/ui/shots.mjs` — OK.
+- `node scripts/ui/shots.mjs list` — сценарии загружаются, exit 0.
+- Реальный запуск `launchChrome()` через исправленный `findChrome`: Chrome найден, стартовал и закрылся — exit 0 (после очистки застрявшей блокировки профиля SingletonLock).
+- `npm run lint` — exit 0, ошибок нет.
+
+### Где остановился / что дальше
+
+- Не закоммичено: `scripts/ui/shots.mjs` + `handoff.md`.
+- Далее: `commit` (только worktree), `ship` (merge --no-ff → push → удалить worktree), `dev_finish id=773` с итоговым отчётом.

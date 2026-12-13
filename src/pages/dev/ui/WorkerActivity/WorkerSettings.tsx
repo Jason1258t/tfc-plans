@@ -148,6 +148,10 @@ export function WorkerSettings({ snapshot }: Props) {
             </dd>
           </div>
           <div className={styles.row}>
+            <dt>Интервал проверки</dt>
+            <dd>{opencode?.intervalMs != null ? `${opencode.intervalMs / 1000} с` : 'не задан'}</dd>
+          </div>
+          <div className={styles.row}>
             <dt>Очередь обновлений</dt>
             <dd>{opencode?.pending ? `${opencode.pending} заданий` : 'нет'}</dd>
           </div>
@@ -168,6 +172,13 @@ export function WorkerSettings({ snapshot }: Props) {
           </p>
         )}
         {opencode?.error && <p className={styles.note}>Ошибка воркера: {opencode.error}</p>}
+        {opencode === null && (
+          <p className={styles.note}>
+            Данные об автообновлении недоступны — воркер не публикует состояние openCodeAutoUpdate. Настройте раздел в
+            конфигурации воркера.
+          </p>
+        )}
+        {opencode?.checking && <p className={styles.note}>Идёт проверка версии…</p>}
         <p className={styles.note}>
           Кнопка работает и при выключенном автообновлении: задание обновления выполняет владелец установки (нужен
           root).
