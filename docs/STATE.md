@@ -61,7 +61,5 @@ Rules are in `AGENTS.md` (root and per folder), procedures in `.claude/skills/`,
   world-gen config, map, tasks, schematics, datapacks), the pack snapshot as an artifact rather than part of the build,
   heavy storage outside Firestore, per-mod modules. Rule already in force: no new singletons; `config` has `scope`.
   No plan in `docs/plans/` yet.
-- **Repo split** — packages become their own repos one by one, when one wants a separate release, other contributors or
-  its own CI: the stand core is first (#430), then cli, scripts/MCP, core (#159).
 - Ideas from README: nested groups, task dependencies, an item page broken down to raw materials, task history and
   comments.

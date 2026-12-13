@@ -29,7 +29,15 @@ Main folder: `MAIN=/Users/ivan/vscodeProjects/tfc-taskmanager` (always on `main`
 ```bash
 git -C $MAIN status --short          # must be empty and on main (git -C $MAIN branch --show-current)
 git -C $MAIN merge --no-ff <branch> -m "Слияние <branch>: что сделано"
+git -C $MAIN submodule sync --recursive
+git -C $MAIN submodule update --init --recursive
+npm --prefix "$MAIN" ci --no-audit --no-fund
 ```
+
+For a first conversion of ordinary folders into submodules, use the MCP `ship` transaction: it preserves residual
+folders in `~/.cache/tfc-plans/submodule-migrations/` before initializing the new checkouts. It also preserves partial
+checkouts before a rollback. Backup paths are included in the result; recover local data selectively, without copying
+the old source tree over the new submodule.
 
 If the main folder has someone else's uncommitted changes or isn't on `main` — **stop and ask the user**, don't touch
 them. On a merge conflict (another session merged first) — resolve in the worktree (`git merge main` there), re-check,
