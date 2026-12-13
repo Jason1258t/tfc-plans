@@ -13,7 +13,7 @@ schematics, datapacks, recipes, reference, world map, pack updates.
 - More on demand: [docs/architecture.md](docs/architecture.md) (code map, data pipeline), [docs/mcp.md](docs/mcp.md) (MCP tools), [docs/addons.md](docs/addons.md) (addons), [docs/pack-server.md](docs/pack-server.md), [docs/tfc-app.md](docs/tfc-app.md), [docs/plans/](docs/plans/) (feature plans), README.md (human docs).
 - **Folder rules** (read before editing there): editing `src/` — `src/AGENTS.md`; likewise `packages/core/AGENTS.md`, `scripts/AGENTS.md`, `scripts/mcp/AGENTS.md`, `cli/AGENTS.md`, `server/AGENTS.md`, `tools/AGENTS.md`.
 
-## Packages (npm workspaces)
+## Packages ([repositories](docs/architecture.md#packages-npm-workspaces))
 
 | Package            | Folder               | What                                             |
 | ------------------ | -------------------- | ------------------------------------------------ |
