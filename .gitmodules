@@ -2,3 +2,7 @@
 	path = tools
 	url = https://github.com/Jason1258t/tfc-addons.git
 	branch = main
+[submodule "server"]
+	path = server
+	url = https://github.com/Jason1258t/tfc-server.git
+	branch = main
