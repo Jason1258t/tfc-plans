@@ -11,8 +11,8 @@
     "./*": "./lib/*.mjs"
   },
   "dependencies": {
-    "@tfc/core": "*",
-    "@tfc/pack-server": "*",
+    "@tfc/core": "0.1.0",
+    "@tfc/pack-server": "1.1.1",
     "fflate": "^0.8.3"
   }
 }
