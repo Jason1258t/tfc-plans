@@ -6,3 +6,7 @@
 	path = server
 	url = https://github.com/Jason1258t/tfc-server.git
 	branch = main
+[submodule "cli"]
+	path = cli
+	url = https://github.com/Jason1258t/tfc-cli.git
+	branch = main
