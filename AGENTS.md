@@ -27,7 +27,7 @@ schematics, datapacks, recipes, reference, world map, pack updates.
 `@tfc/minecraft-stand` is an external pinned release from [its own repo](https://github.com/Jason1258t/minecraft-stand),
 used by scripts; setup and support boundaries — [docs/state/stand.md](docs/state/stand.md).
 
-Dependencies flow site → core, scripts → core/cli/pack-server and the external stand, cli → core/pack-server. Another
+Dependencies flow site → core/pack-server, scripts → core/cli/pack-server and the external stand, cli → core/pack-server. Another
 package's code — only as `@tfc/<package>/<module>`; `npm run boundaries` checks it. `npm install` / `npm ci` — only in
 the repo root, never inside a package; a new dependency goes into the `package.json` of the package that imports it.
 `exports` and exceptions — [docs/architecture.md](docs/architecture.md) «Packages».

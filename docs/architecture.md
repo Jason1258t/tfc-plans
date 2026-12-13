@@ -37,19 +37,22 @@ in the bundle).
 ## Packages (npm workspaces)
 
 Table of packages — AGENTS.md. Source repositories are pinned as submodules while npm workspaces preserve the local
-package graph. Other package sources are tracked directly in the composition.
+package graph. The site and shared configuration remain in this repository.
 
-| Path      | Repository                                             |
-| --------- | ------------------------------------------------------ |
-| `server/` | [tfc-server](https://github.com/Jason1258t/tfc-server) |
-| `tools/`  | [tfc-addons](https://github.com/Jason1258t/tfc-addons) |
+| Path             | Repository                                               |
+| ---------------- | -------------------------------------------------------- |
+| `server/`        | [tfc-server](https://github.com/Jason1258t/tfc-server)   |
+| `cli/`           | [tfc-cli](https://github.com/Jason1258t/tfc-cli)         |
+| `scripts/`       | [tfc-scripts](https://github.com/Jason1258t/tfc-scripts) |
+| `packages/core/` | [tfc-core](https://github.com/Jason1258t/tfc-core)       |
+| `tools/`         | [tfc-addons](https://github.com/Jason1258t/tfc-addons)   |
 
 A package change is first merged in its repository; the composition pins the resulting commit. Integration checks
 expand gitlink changes into their source files; stand snapshots include those files and each repository's state.
 Package CI substitutes its candidate into the composition using the shared `component.yml` workflow.
 
 `@tfc/minecraft-stand` is an external dependency of `@tfc/scripts`, pinned to the
-[0.9.0 GitHub release](https://github.com/Jason1258t/minecraft-stand/releases/tag/0.9.0) with archive integrity in the
+[GitHub release declared in the scripts package](https://github.com/Jason1258t/tfc-scripts/blob/main/package.json) with archive integrity in the
 lockfile. Its source, distribution and CI live in that separate repository. TFC-specific argument/profile translation
 stays in `scripts/stand-profile.mjs`; `scripts/stand-execute.mjs` freezes inputs, submits to the installed worker and
 adapts results for existing consumers; `scripts/stand-install.mjs` builds the installation manifest from the TFC
