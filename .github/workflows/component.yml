@@ -36,6 +36,35 @@ jobs:
           rm -rf "integration/$COMPONENT_PATH"
           mkdir -p "$(dirname "integration/$COMPONENT_PATH")"
           mv component "integration/$COMPONENT_PATH"
+          node --input-type=module <<'NODE'
+          import path from 'node:path';
+          import { pathToFileURL } from 'node:url';
+          import { execFileSync } from 'node:child_process';
+
+          const root = path.resolve('integration');
+          const rel = process.env.COMPONENT_PATH;
+          const { readSubmodules } = await import(pathToFileURL(path.join(root, 'scripts/repo-submodules.mjs')));
+          const modules = readSubmodules(root);
+          const existing = modules.find((sub) => sub.path === rel);
+          const name = existing?.name ?? 'ci-component';
+          if (!existing && modules.some((sub) => sub.name === name))
+            throw new Error('Имя ci-component уже занято другим подмодулем');
+          const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+          const dir = path.join(root, rel);
+          const sha = git(dir, 'rev-parse', 'HEAD');
+          const url = git(dir, 'remote', 'get-url', 'origin');
+          // При первом выносе HEAD сайта ещё содержит обычные файлы пакета. Меняем только индекс, не исходники.
+          if (!/^160000 /.test(git(root, 'ls-files', '--stage', '--', rel)))
+            git(root, 'rm', '--quiet', '-r', '--cached', '--ignore-unmatch', '--', rel);
+          const config = ['config', '--file', '.gitmodules'];
+          git(root, ...config, `submodule.${name}.path`, rel);
+          git(root, ...config, `submodule.${name}.url`, url);
+          git(root, ...config, `submodule.${name}.branch`, existing?.branch || 'main');
+          git(root, 'config', `submodule.${name}.url`, url);
+          git(root, 'config', `submodule.${name}.active`, 'true');
+          git(root, 'add', '--', '.gitmodules');
+          git(root, 'update-index', '--add', '--cacheinfo', `160000,${sha},${rel}`);
+          NODE
       - uses: actions/setup-node@v7
         with:
           node-version: 24
