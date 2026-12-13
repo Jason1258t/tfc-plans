@@ -10,3 +10,7 @@
 	path = cli
 	url = https://github.com/Jason1258t/tfc-cli.git
 	branch = main
+[submodule "scripts"]
+	path = scripts
+	url = https://github.com/Jason1258t/tfc-scripts.git
+	branch = main

@@ -39,11 +39,12 @@ in the bundle).
 Table of packages — AGENTS.md. Source repositories are pinned as submodules while npm workspaces preserve the local
 package graph. Other package sources are tracked directly in the composition.
 
-| Path      | Repository                                             |
-| --------- | ------------------------------------------------------ |
-| `server/` | [tfc-server](https://github.com/Jason1258t/tfc-server) |
-| `cli/`    | [tfc-cli](https://github.com/Jason1258t/tfc-cli)       |
-| `tools/`  | [tfc-addons](https://github.com/Jason1258t/tfc-addons) |
+| Path       | Repository                                               |
+| ---------- | -------------------------------------------------------- |
+| `server/`  | [tfc-server](https://github.com/Jason1258t/tfc-server)   |
+| `cli/`     | [tfc-cli](https://github.com/Jason1258t/tfc-cli)         |
+| `scripts/` | [tfc-scripts](https://github.com/Jason1258t/tfc-scripts) |
+| `tools/`   | [tfc-addons](https://github.com/Jason1258t/tfc-addons)   |
 
 A package change is first merged in its repository; the composition pins the resulting commit. Integration checks
 expand gitlink changes into their source files; stand snapshots include those files and each repository's state.
