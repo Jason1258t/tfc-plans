@@ -53,6 +53,8 @@ export interface DevTask {
   notes?: number;
   docs?: number;
   lastNoteAt?: number | null;
+  /** Причина блокировки зависимостями (blocks), если задача не может быть начата */
+  blockedReason?: string;
 }
 
 export interface DevNote {

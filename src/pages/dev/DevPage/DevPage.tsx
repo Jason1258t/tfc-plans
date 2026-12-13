@@ -370,6 +370,11 @@ function DevRow({ task: t, quiet, onOpen }: { task: DevTask; quiet?: boolean; on
             </span>
           )}
           {t.assignee && <span className={styles.who}>{t.assignee}</span>}
+          {t.blockedReason && (
+            <span className={styles.blocked} title={t.blockedReason}>
+              ⚠ {t.blockedReason}
+            </span>
+          )}
           <span>{timeAgo(t.updatedAt)}</span>
         </span>
       </button>

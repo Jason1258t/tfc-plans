@@ -110,6 +110,19 @@
   font-size: 12px;
 }
 
+/* Предупреждение о блокировке зависимостями */
+.blocked {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--text);
+}
+
 /* Опасные действия в подвале — рядом, но отделены от обычных кнопок */
 .dangerZone {
   display: flex;
