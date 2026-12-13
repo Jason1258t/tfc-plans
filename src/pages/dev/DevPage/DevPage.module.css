@@ -180,6 +180,15 @@
   color: var(--text-2);
 }
 
+.blocked {
+  color: var(--critical-soft, var(--text-2));
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
 .later {
   margin-top: 12px;
   display: flex;

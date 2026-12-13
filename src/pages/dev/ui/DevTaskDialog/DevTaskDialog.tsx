@@ -315,6 +315,11 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
               </Button>
             </div>
           )}
+          {t?.blockedReason && (
+            <div className={styles.blocked} role="alert">
+              <span>Задача заблокирована: {t.blockedReason}</span>
+            </div>
+          )}
           <Input
             className={styles.title}
             value={draft.title}
