@@ -10,7 +10,9 @@ import {
 import { codeParts, hasCodeParts } from './createParts';
 import { hasPairRules, plainRules } from '@tfc/core/copycatPairs';
 import { COPYCAT_BASE, copycatMaterials, copycatParts, isCopycat, type Material } from './copycats';
-import { placedBy, textureUrl, type ItemIndex } from '@/shared/pack-data';
+import { type ItemIndex } from '@/shared/pack-data';
+import type { AssetSource } from './assetSource';
+import { getDefaultSource } from './assetSource';
 import { copycatMaterialTarget, EMPTY_BLOCKS, REMOVE, exportSchematic, type Schematic } from './schematic';
 import { blockNbtOf, buildGrid, namesByState, propsByState, stateOf } from './schematicEdit';
 import { drawnByCode, FULL, shapeOf, type Box } from './schematicShape';
@@ -167,6 +169,7 @@ function copycatQuads(
   mats: Map<string, Material>,
   replace: Map<string, string>,
   items: ItemIndex,
+  source: AssetSource = getDefaultSource(),
 ): Quad[] {
   const parts = copycatParts(id, p);
   const matOf = (part: string): Material => {
@@ -187,7 +190,7 @@ function copycatQuads(
     if (f) return f;
     f = {};
     const model = blockModel(mat.id, mat.p) ?? blockModel(COPYCAT_BASE, new Map());
-    const fallback = texturesOf(mat.id, items);
+    const fallback = texturesOf(mat.id, items, source);
     for (const d of Object.keys(NORMAL) as ModelDir[]) {
       const nv = NORMAL[d];
       let best: Quad | null = null;
@@ -235,33 +238,27 @@ const NORMAL: Record<ModelDir, [number, number, number]> = {
 
 // ---------------------------------------------------------------- текстуры
 
-/** Пути текстур, которые точно лежат в /icons: все t из библиотеки предметов */
-let knownTextures: Set<string> | null = null;
-const known = (items: ItemIndex) =>
-  (knownTextures ??= new Set(items.list.map((i) => i.t).filter((t): t is string => !!t)));
-
-/** Текстура граней: сбоку и сверху. Сначала текстура блока с тем же путём, потом иконка предмета */
-function texturesOf(id: string, items: ItemIndex): { side: string | null; top: string | null } {
-  const [ns, path = ''] = id.split(':');
-  const has = known(items);
-  const t = placedBy(items, id)?.t;
-  const pick = (...c: (string | undefined)[]) => c.find((x): x is string => !!x && has.has(x)) ?? null;
-  const block = `${ns}/block/${path}`;
-  const side = pick(t?.includes('/block/') ? t : undefined, block, `${block}_side`, t);
-  const top = pick(`${block}_top`, `${block}_end`, side ?? undefined);
-  return { side, top: top ?? side };
+/** Текстура граней: сбоку и сверху — только из источника (blockInfo сайта даёт side/top). */
+function texturesOf(
+  id: string,
+  _items: ItemIndex,
+  source: AssetSource = getDefaultSource(),
+): {
+  side: string | null;
+  top: string | null;
+} {
+  const fromInfo = source.blockInfo?.(id)?.textures;
+  return {
+    side: fromInfo?.side ?? null,
+    top: fromInfo?.top ?? fromInfo?.side ?? null,
+  };
 }
 
 const images = new Map<string, Promise<HTMLImageElement | null>>();
-function loadImage(path: string) {
+function loadImage(path: string, source: AssetSource = getDefaultSource()) {
   let p = images.get(path);
   if (!p) {
-    p = new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = textureUrl(path);
-    });
+    p = source.texture(path).then((img) => (img instanceof HTMLImageElement ? img : null));
     images.set(path, p);
   }
   return p;
@@ -465,6 +462,7 @@ export async function buildMesh(
   rules: Map<string, string>,
   items: ItemIndex,
   opts: { maxY?: number } = {},
+  source: AssetSource = getDefaultSource(),
 ): Promise<MeshData> {
   // 3D показывает итоговый файл (с заменами и формой), а не исходник: иначе площадка
   // и другие элементы формы не видны. Форма применяется через общий applyEdits.
@@ -538,7 +536,7 @@ export async function buildMesh(
           if (id !== REMOVE) namespaces.add(id.split(':')[0]);
         }
       }
-  await loadBlockModels(namespaces);
+  await loadBlockModels(namespaces, source);
   const metas: (Meta | null)[] = names.map((name, st) => {
     if (!name) return null;
     const id = replace.get(name) ?? name;
@@ -556,7 +554,7 @@ export async function buildMesh(
     const boxes = model ? [] : shapeOf(id, p);
     const full = model ? model.full : boxes.length === 1 && boxes[0] === FULL;
     const see = SEE_THROUGH.test(id);
-    const tex = model ? { side: null, top: null } : texturesOf(id, items);
+    const tex = model ? { side: null, top: null } : texturesOf(id, items, source);
     return {
       id,
       boxes,
@@ -587,7 +585,7 @@ export async function buildMesh(
       if (!m) continue;
       cell[y * sz * sx + i] = st;
       if (m.copycat)
-        own.set(y * sz * sx + i, copycatQuads(m.id, m.p, materials.get(layer[i]) ?? new Map(), replace, items));
+        own.set(y * sz * sx + i, copycatQuads(m.id, m.p, materials.get(layer[i]) ?? new Map(), replace, items, source));
       blocks++;
     }
   }

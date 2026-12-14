@@ -77,6 +77,11 @@ export function useItems(): ItemIndex | null {
   return idx;
 }
 
+/** Синхронный доступ к уже загруженному индексу (null до загрузки). Для модульного источника ассетов. */
+export function getItems(): ItemIndex | null {
+  return loaded;
+}
+
 /** id есть в сборке — предмет или блок без предмета (в схему такой id писать можно) */
 export const inPack = (idx: ItemIndex | null | undefined, id: string) =>
   !!idx && (idx.byId.has(id) || idx.blocks.has(id));

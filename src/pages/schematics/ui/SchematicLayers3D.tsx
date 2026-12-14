@@ -1,4 +1,5 @@
 import type { Schematic, Vec } from '@/entities/schematic';
+import type { AssetSource } from '@/entities/schematic/assetSource';
 import { SchematicView3D } from '@/entities/schematic';
 import { cx } from '@/shared/lib';
 import styles from './SchematicLayers/SchematicLayers.module.css';
@@ -9,6 +10,8 @@ interface Props {
   /** Срез: слои выше не показываются */
   maxY?: number;
   textured: boolean;
+  /** Источник ассетов */
+  source: AssetSource;
   selected: Vec[];
   onPick: (pos: Vec | null, e: { shiftKey: boolean; timeStamp: number }) => void;
   onHover: (pos: Vec | null) => void;
@@ -16,7 +19,17 @@ interface Props {
 }
 
 /** 3D-вид схемы (three.js отдельным куском) и подсказка управления; пока грузится — надпись */
-export function SchematicLayers3D({ schematic, replace, maxY, textured, selected, onPick, onHover, onFrame }: Props) {
+export function SchematicLayers3D({
+  schematic,
+  replace,
+  maxY,
+  textured,
+  source,
+  selected,
+  onPick,
+  onHover,
+  onFrame,
+}: Props) {
   return (
     <>
       <SchematicView3D
@@ -24,6 +37,7 @@ export function SchematicLayers3D({ schematic, replace, maxY, textured, selected
         replace={replace}
         maxY={maxY}
         textured={textured}
+        source={source}
         selected={selected}
         onPick={onPick}
         onHover={onHover}

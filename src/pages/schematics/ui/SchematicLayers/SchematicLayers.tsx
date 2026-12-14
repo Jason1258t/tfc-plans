@@ -2,6 +2,7 @@ import { cellTarget } from '@tfc/core/copycatPairs';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useItems } from '@/shared/pack-data';
+import type { AssetSource } from '@/entities/schematic/assetSource';
 import {
   buildGrid,
   cellInfo,
@@ -45,6 +46,8 @@ interface Props {
   favorites: ReplaceFavorite[];
   /** Умная замена (правила или агент, как настроено на странице): id → новый id */
   smartTargets: (ids: string[]) => Promise<Map<string, string>>;
+  /** Источник ассетов (модели, текстуры, сведения о блоке, окраска) */
+  source: AssetSource;
   onClose: () => void;
 }
 
@@ -62,6 +65,7 @@ export function SchematicLayers({
   onSetTarget,
   favorites,
   smartTargets,
+  source,
   onClose,
 }: Props) {
   const items = useItems();
@@ -246,6 +250,7 @@ export function SchematicLayers({
       hover: pointer.hover,
       menu,
       area: pointer.area,
+      source,
       again: () => redraw((n) => n + 1),
     });
   });
@@ -383,6 +388,7 @@ export function SchematicLayers({
               replace={replace}
               maxY={cut ? layerY : undefined}
               textured={textured}
+              source={source}
               selected={selection.selectedPos}
               onPick={pointer.pick3d}
               onHover={(p) => setHover3d(p ? pointer.indexAtPos(p) : -1)}

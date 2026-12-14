@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Header } from '@/widgets/header';
 import { Onboarding } from '@/widgets/onboarding';
@@ -7,6 +7,7 @@ import { KeyDialog, KeyRequired } from '@/features/player-key';
 import { ConfirmLayer, ToastLayer, TooltipLayer } from '@/shared/ui';
 import { useStartData } from '@/app';
 import { useNick, useSaveNick } from '@/entities/user';
+import { getSiteSource, setDefaultSource } from '@/entities/schematic/siteSource';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { VisitTracker } from '@/components/VisitTracker';
 import { AddonPage, AddonsPage } from '@/pages/addons';
@@ -59,6 +60,12 @@ export default function App() {
   const [changingNick, setChangingNick] = useState(false);
 
   useStartData();
+
+  // Сайтовый источник ассетов задаётся один раз при инициализации приложения —
+  // до любого рендера схем (renderPreview, buildMesh, blockTopView берут getDefaultSource()).
+  useEffect(() => {
+    setDefaultSource(getSiteSource());
+  }, []);
 
   const save = (n: string) => {
     saveNick(n);
