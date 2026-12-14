@@ -279,6 +279,15 @@ Installation and update, the `ocw` CLI and HTTP API, attempts, journals and diag
 resource limits, the OpenCode proxy, the NVIDIA model tiers, advisor-led delegation and the colocated-stand task setup
 — [worker operations](https://github.com/Jason1258t/opencode-worker/blob/main/README.md) (the README of the worker repository).
 
+Provider contract (#670): provider calls go only through the provider contract (`providers.mjs`) — a registry of
+providers (`register`, `listProviders`, `getProvider`) and the NVIDIA adapter over `model.mjs`. All calls to
+`integrate.api.nvidia.com` are concentrated in the adapter. Model key is the triple `provider::subprovider::model`
+(NVIDIA: `nvidia::<модель>`); old `provider:model` records are still read. A telemetry hook (`onTelemetry`,
+`emitTelemetry`) reports every physical call to a model (start, end, tokens, error, Retry-After) per spec `doc:118`;
+with no subscribers it only declares and emits the event, storing nothing (storage — task #672). FreeLLMAPI (#671)
+and Ollama (#662) are not part of this stage. Worker behaviour (model selection, tiers, fallback, snapshot) is
+unchanged.
+
 The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (the contract) and
 `tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another
 adapter, not a change of the worker core.
