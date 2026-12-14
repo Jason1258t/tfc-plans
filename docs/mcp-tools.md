@@ -311,6 +311,14 @@ reads. Site page — «Разработка» (`/dev`). Connection — the `tfc`
   relates a doc to more tasks (`docs.task_id` stays the main one).
 - `dev_check` edits checklist items by stable number, all or nothing, without changing the task `rev`;
   `dev_update` needs `baseRev` with `title`/`body` (409 if changed).
+- A task does not quietly become «готово»: `dev_finish`, `dev_update status=done` and `dev_create status=done`
+  are refused (409, `closureGaps`) while checklist items are unmarked, a task blocking it (`blocks`) is
+  unfinished, or its report/note declares a remainder («заблокировано», «блокер», «не выполнено», «не удалось»,
+  «невозможно», «не готово», «отложено», «осталось»). A line with a negation («блокер снят», «устранено»,
+  «не оставляет») and «не проверено» are not remainders: naming what was not checked is required of every report.
+  Finish the items, move the rest into a follow-up task (`dev_create`) and remove those items
+  (`dev_check remove`), or close explicitly with `force=true` and the reason in `note` — the reason goes to the
+  work log. Dropping (`status=dropped`) is not held by unfinished items.
 
 ### Stand rules
 
