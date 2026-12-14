@@ -1,45 +1,15 @@
-import { textureUrl } from '@/shared/pack-data';
+import type { BlockModelsFile, Dir, Element, Face, Part, Vec3, When } from '@tfc/core/blockModelsFile';
+import type { AssetSource } from './assetSource';
+import { getDefaultSource } from './assetSource';
+
+export type { Dir };
 
 /**
  * Модели блоков из jar (scripts/mods/block-models.mjs → /block-models/<ns>.json): blockstate → модели с элементами.
  * Для 3D схем и вида сверху в редакторе слоёв. Грани печём как игра (FaceBakery): uv, rotation грани, поворот
  * элемента (с rescale), поворот варианта x/y, uvlock (упрощённо — uv по положению грани в мире), cullface.
- * Файл грузится по namespace, только для модов блоков схемы.
+ * Файл грузится по namespace, только для модов блоков схемы. Тип файла — BlockModelsFile v1 из @tfc/core.
  */
-
-interface Face {
-  /** Слот текстуры модели */
-  s: number;
-  uv?: [number, number, number, number];
-  r?: number;
-  c?: Dir;
-  i?: number;
-}
-interface Element {
-  /** Треугольник OBJ: x, y, z (пиксели), u, v (0–16) × 3 — вместо from/to/faces */
-  o?: number[];
-  s?: number;
-  f: Vec3;
-  t: Vec3;
-  r?: { o: Vec3; a: 'x' | 'y' | 'z'; g: number; rs?: 1 };
-  sh?: 0;
-  faces: Partial<Record<Dir, Face>>;
-}
-/** [модель, x, y, uvlock?] */
-type Part = [number, number, number, 1?];
-type When = Record<string, string | boolean | number> | { OR: When[] } | { AND: When[] };
-interface BlockFile {
-  v: number;
-  tex: string[];
-  geo: Element[][];
-  m: [number, number[]][];
-  b: Record<string, { v?: [string, Part[]][]; mp?: [When | null, Part[]][] }>;
-  /** Модели-части (их дорисовывает код игры): путь модели → модель */
-  pm?: Record<string, number>;
-}
-
-export type Dir = 'up' | 'down' | 'north' | 'south' | 'east' | 'west';
-type Vec3 = [number, number, number];
 
 /** Грань в долях блока (0–1): углы по кругу, uv углов в пикселях текстуры (0–16), нормаль, cullface после поворотов */
 export interface Quad {
@@ -60,22 +30,19 @@ export interface BlockModel {
   full: boolean;
 }
 
-const files = new Map<string, Promise<BlockFile | null>>();
-const ready = new Map<string, BlockFile | null>();
+const files = new Map<string, Promise<BlockModelsFile | null>>();
+const ready = new Map<string, BlockModelsFile | null>();
 
-/** Загрузить модели модов (namespace); повторно не грузит */
-export function loadBlockModels(namespaces: Iterable<string>): Promise<void> {
+/** Загрузить модели модов (namespace); повторно не грузит. Источник данных — AssetSource. */
+export function loadBlockModels(namespaces: Iterable<string>, source: AssetSource = getDefaultSource()): Promise<void> {
   const all: Promise<unknown>[] = [];
   for (const ns of namespaces) {
     let p = files.get(ns);
     if (!p) {
-      p = fetch(`${import.meta.env.BASE_URL}block-models/${ns}.json`)
-        .then((r) => (r.ok && r.headers.get('content-type')?.includes('json') ? r.json() : null))
-        .catch(() => null)
-        .then((f: BlockFile | null) => {
-          ready.set(ns, f?.b ? f : null);
-          return f;
-        });
+      p = source.models(ns).then((f: BlockModelsFile | null) => {
+        ready.set(ns, f?.b ? f : null);
+        return f;
+      });
       files.set(ns, p);
     }
     all.push(p);
@@ -109,7 +76,7 @@ function whenMatches(w: When | null, p: Map<string, string>): boolean {
 }
 
 /** Части модели для состояния: null — блока нет в данных или его не загрузили */
-function partsOf(id: string, props: Map<string, string>): { file: BlockFile; parts: Part[] } | null {
+function partsOf(id: string, props: Map<string, string>): { file: BlockModelsFile; parts: Part[] } | null {
   const [ns, path] = id.includes(':') ? id.split(':', 2) : ['minecraft', id];
   const file = ready.get(ns);
   const b = file?.b[path];
@@ -235,10 +202,10 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [
 ];
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-function bakePart(file: BlockFile, [mi, rx, ry, uvlock]: Part, out: Quad[]): boolean {
+function bakePart(file: BlockModelsFile, [mi, rx, ry, uvlock]: Part, out: Quad[]): boolean {
   const model = file.m[mi];
   if (!model) return false;
-  const [gi, slots] = model;
+  const { g: gi, t: slots } = model;
   // Поворот варианта: сначала x, потом y, оба по часовой (отрицательный угол правой тройки) вокруг центра
   const orient = (v: Vec3): Vec3 => {
     let d = v;
@@ -353,7 +320,7 @@ export function blockModel(id: string, props: Map<string, string>): BlockModel |
     let full = false;
     for (const pt of got.parts) {
       if (pt[0] < 0) continue;
-      if (bakePart(got.file, pt, quads) && (got.file.geo[got.file.m[pt[0]][0]] ?? []).some(isFullElement)) full = true;
+      if (bakePart(got.file, pt, quads) && (got.file.geo[got.file.m[pt[0]].g] ?? []).some(isFullElement)) full = true;
     }
     if (quads.length) res = { quads, full };
   }
@@ -377,7 +344,7 @@ export function partialQuads(ref: string, turns: Turn[] = []): Quad[] | null {
   if (partialBaked.has(key)) return partialBaked.get(key)!;
   const [ns, path] = ref.split(':', 2);
   const file = ready.get(ns);
-  const m = file?.pm?.[path];
+  const m = file?.parts?.[path];
   if (!file || m == null) return null;
   const raw: Quad[] = [];
   bakePart(file, [m, 0, 0], raw);
@@ -427,7 +394,11 @@ export function bakeElements(els: RawElement[], tex: string, rx = 0, ry = 0): Qu
     ) as Element['faces'],
   }));
   const out: Quad[] = [];
-  bakePart({ v: 0, tex: texs, geo: [geo], m: [[0, texs.map((_, i) => i)]], b: {} }, [0, rx, ry], out);
+  bakePart(
+    { format: 1, namespace: '', tex: texs, geo: [geo], m: [{ g: 0, t: texs.map((_, i) => i) }], b: {} },
+    [0, rx, ry],
+    out,
+  );
   return out;
 }
 
@@ -445,10 +416,11 @@ export function blockTopView(
   id: string,
   props: Map<string, string>,
   onReady: () => void,
+  source: AssetSource = getDefaultSource(),
 ): HTMLCanvasElement | null | undefined {
   const [ns] = id.includes(':') ? id.split(':', 2) : ['minecraft'];
   if (!ready.has(ns)) {
-    loadBlockModels([ns]).then(onReady);
+    loadBlockModels([ns], source).then(onReady);
     return undefined;
   }
   const key = `${id}[${[...props].map(([k, v]) => `${k}=${v}`).join(',')}]`;
@@ -467,20 +439,19 @@ export function blockTopView(
   for (const { q } of up) {
     const t = q.tex!;
     const have = imgs.get(t);
-    if (have === 'loading') wait = true;
-    if (have) continue;
+    if (have === 'loading') {
+      wait = true;
+      continue;
+    }
+    if (have === 'failed') continue;
+    if (have instanceof HTMLImageElement) continue;
     wait = true;
     imgs.set(t, 'loading');
-    const img = new Image();
-    img.onload = () => {
-      imgs.set(t, img);
+    source.texture(t).then((img) => {
+      if (img instanceof HTMLImageElement) imgs.set(t, img);
+      else imgs.set(t, 'failed');
       onReady();
-    };
-    img.onerror = () => {
-      imgs.set(t, 'failed');
-      onReady();
-    };
-    img.src = textureUrl(t);
+    });
   }
   if (wait) return undefined;
   const c = document.createElement('canvas');
