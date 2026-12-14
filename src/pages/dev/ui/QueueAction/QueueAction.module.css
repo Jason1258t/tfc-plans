@@ -1,0 +1,66 @@
+/* Компактная кнопка в плашке: та же высота, что у копирования рядом */
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action:hover:not(:disabled),
+.action:focus-visible {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Постановка в очередь — заметнее остальных: её ищут первой */
+.queue {
+  border-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.queue:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-hover);
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* На узком экране подпись уходит — остаётся иконка с подсказкой в aria-label */
+@media (max-width: 760px) {
+  .label {
+    display: none;
+  }
+
+  .action {
+    padding: 0 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

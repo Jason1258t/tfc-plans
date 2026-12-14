@@ -10,6 +10,7 @@ import { useDevTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
 import { WorkerQueuePanel } from '../ui/WorkerQueuePanel';
+import { QueueAction } from '../ui/QueueAction';
 import { CopyRef } from '../ui/CopyRef';
 import { DevDocDialog } from '../ui/DevDocDialog';
 import { DevTaskDialog } from '../ui/DevTaskDialog';
@@ -274,7 +275,7 @@ export function DevPage() {
           {!!current.length && (
             <ul className={styles.list}>
               {current.map((t) => (
-                <DevRow key={t.id} task={t} onOpen={() => setOpen(t.id)} />
+                <DevRow key={t.id} task={t} onChanged={put} onOpen={() => setOpen(t.id)} />
               ))}
             </ul>
           )}
@@ -285,7 +286,7 @@ export function DevPage() {
               </h2>
               <ul className={cx(styles.list, styles.laterList)}>
                 {later.map((t) => (
-                  <DevRow key={t.id} task={t} quiet onOpen={() => setOpen(t.id)} />
+                  <DevRow key={t.id} task={t} quiet onChanged={put} onOpen={() => setOpen(t.id)} />
                 ))}
               </ul>
             </section>
@@ -332,7 +333,17 @@ export function DevPage() {
   );
 }
 
-function DevRow({ task: t, quiet, onOpen }: { task: DevTask; quiet?: boolean; onOpen: () => void }) {
+function DevRow({
+  task: t,
+  quiet,
+  onChanged,
+  onOpen,
+}: {
+  task: DevTask;
+  quiet?: boolean;
+  onChanged: (task: DevTask) => void;
+  onOpen: () => void;
+}) {
   const done = t.checklist.filter((c) => c.done).length;
   return (
     <li className={styles.item}>
@@ -379,7 +390,10 @@ function DevRow({ task: t, quiet, onOpen }: { task: DevTask; quiet?: boolean; on
         </span>
       </button>
       {/* Рядом с кнопкой строки, а не внутри: кнопка в кнопке недопустима */}
-      <CopyRef task={t} className={styles.copy} />
+      <span className={styles.actions}>
+        <QueueAction task={t} onChanged={onChanged} />
+        <CopyRef task={t} className={styles.copy} />
+      </span>
     </li>
   );
 }
