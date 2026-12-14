@@ -61,6 +61,7 @@
     "stand:smoke": "node scripts/stand-smoke.mjs",
     "media:smoke": "node scripts/media-smoke.mjs",
     "mcp:contract": "node scripts/mcp-contract.mjs",
+    "mcp:boundaries": "node scripts/mcp-boundaries.mjs",
     "hooks:smoke": "node scripts/git-hooks-smoke.mjs",
     "check": "node scripts/quality-check.mjs",
     "test:firestore-rules": "vitest run test/firestore-rules/",

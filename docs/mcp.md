@@ -12,14 +12,20 @@ section; adding a tool and the code layout — in [scripts/mcp/AGENTS.md](../scr
 
 - Сервер чтения фактов pack — `scripts/mcp/server-read.mjs` (`tfc-pack-read`), только чтение: предметы, рецепты, теги,
   справочник, гайды, jar, байткод, логи, моды, KubeJS, книги, квесты, блоки, ресурсы, сайт, схемы, карта.
-  ≈ 55,7 КБ, 75 инструментов.
+  ≈ 55,8 КБ, 77 инструментов.
 - Сервер действий и записей — `scripts/mcp/server-write.mjs` (`tfc-pack-write`), только действия: запись в Firestore
   (гайды, конфиги, квесты, задачи, артефакты, датапаки, схемы, версии аддонов) и на стенд (stand_submit, pack_client,
-  pack_devserver, addon_stand, schematic_print_check). ≈ 30,3 КБ, 18 инструментов.
+  pack_devserver, addon_stand, schematic_print_check). ≈ 30,1 КБ, 18 инструментов.
+- **Граница:** объединённый список = чтение ∪ запись без пересечений (77 + 18 = 95); каждый инструмент ровно на одной
+  стороне. Агентам выдают `tfc-pack-read` и `tfc-pack-write`, а не объединённый сервер: он отдаёт те же имена второй
+  раз и удваивает `tools/list` в сессии. Границу и покрытие Code Mode проверяет `npm run mcp:boundaries` (шаг CI).
+- **Code Mode** — `code-mode-*.mjs`: те же инструменты именованными async-функциями `(args) => Promise<…>`, чтобы
+  звать их из кода без MCP-обёртки; серверы берут из них `handler` (ответы идентичны). Модель видит инструменты через
+  MCP-сервер — отдельного «режима кода» в конфиге агента нет, поэтому в сессии агент пользуется обычными вызовами.
 - Оба сервера зарегистрированы в `.mcp.json` в корне проекта. Claude Code starts it when the project is open; other
   agents — their own config, see [agents.md](agents.md).
-- Оригинальный объединённый сервер `scripts/mcp/server.mjs` (`tfc-pack`, все 95 инструментов, ≈ 86,9 КБ) оставлен для
-  обратной совместимости.
+- Оригинальный объединённый сервер `scripts/mcp/server.mjs` (`tfc-pack`, все 95 инструментов, ≈ 88,7 КБ) оставлен для
+  обратной совместимости и shell-вызовов; в конфигах агентов он не регистрируется.
 - No dependencies: the MCP protocol (line-delimited JSON-RPC 2.0) is implemented in the server itself, without
   `@modelcontextprotocol/sdk`.
 - Firestore is read with the MCP service key (`TFC_FIRESTORE_KEY` in `.mcp.json`, default
@@ -33,7 +39,8 @@ section; adding a tool and the code layout — in [scripts/mcp/AGENTS.md](../scr
 
 ## Calling from a shell
 
-`scripts/mcp-call.mjs` starts a server from `.mcp.json` (`tfc-pack`, `tfc-plans-dev`), makes one call and exits. For
+`scripts/mcp-call.mjs` starts a server from `.mcp.json` (plus the built-in `tfc-pack`, which is no longer registered
+for agents), makes one call and exits. For
 an agent without the servers connected, or one whose harness call timeout is shorter than the tool. Works from any
 folder and worktree; writes are signed as usual (`TFC_AGENT_NICK` or the detected agent). No need to write a
 JSON-RPC client.
