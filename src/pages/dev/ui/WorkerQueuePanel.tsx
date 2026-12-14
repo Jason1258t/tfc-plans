@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, GripVertical, X } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, GripVertical, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useNick } from '@/entities/user';
 import { timeAgo } from '@/shared/lib';
@@ -106,6 +106,18 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
       setNotice(`Задача #${queue[i].id} перемещена на позицию ${i + dir + 1}`);
     });
   };
+  /** Сразу в начало или конец очереди — тем же полным порядком, что и стрелки */
+  const jump = (i: number, to: 'start' | 'end') => {
+    const ids = queue.map((t) => t.id);
+    const [id] = ids.splice(i, 1);
+    const pos = to === 'start' ? 0 : ids.length;
+    if (pos === i) return;
+    ids.splice(pos, 0, id);
+    void run(async () => {
+      await devApi.reorderQueue(ids, nick);
+      setNotice(`Задача #${id} в очереди ${to === 'start' ? 'первая' : 'последняя'} (${pos + 1} из ${ids.length})`);
+    });
+  };
   const release = (t: DevTask) => void run(() => devApi.update(t.id, t.rev, { status: 'todo' }, nick));
 
   const requeueTask = (devId: number) => {
@@ -152,8 +164,8 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         В очереди <span>{queue.length}</span>
       </h2>
       <p className={styles.hint}>
-        Воркер берёт задачи сверху вниз. Перетаскивайте за ручку или используйте стрелки. «Снять с очереди» возвращает
-        задачу в «Надо».
+        Воркер берёт задачи сверху вниз. Перетаскивайте за ручку или используйте стрелки: ↑/↓ — на шаг, вторая пара —
+        сразу в начало или конец очереди. «Снять с очереди» возвращает задачу в «Надо».
       </p>
       <p className={styles.notice} role="status">
         {busy && <DotMatrix active pattern="scan" size={16} />}
@@ -239,6 +251,24 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
                   onClick={() => move(i, 1)}
                 >
                   <ArrowDown size={14} />
+                </button>
+              </span>
+              <span className={styles.jumps}>
+                <button
+                  aria-label={`Переместить задачу #${t.id} в начало очереди`}
+                  title="В начало очереди"
+                  disabled={busy || i === 0}
+                  onClick={() => jump(i, 'start')}
+                >
+                  <ArrowUpToLine size={14} />
+                </button>
+                <button
+                  aria-label={`Переместить задачу #${t.id} в конец очереди`}
+                  title="В конец очереди"
+                  disabled={busy || i === queue.length - 1}
+                  onClick={() => jump(i, 'end')}
+                >
+                  <ArrowDownToLine size={14} />
                 </button>
               </span>
               <button className={styles.main} onClick={() => onOpen(t.id)}>
