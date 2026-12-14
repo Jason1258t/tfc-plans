@@ -152,6 +152,25 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
     if (gone) onDeleted(t.id);
   };
 
+  /** Сервер отказал в «готово» из-за остатка: закрываем явно, причина — в журнал */
+  const closeWithWaiver = async () => {
+    if (!t) return;
+    const gaps = task.closureGaps ?? [];
+    if (
+      !(await confirmDialog({
+        title: 'Закрыть с оговоркой?',
+        text:
+          `#${t.id} станет «Готово», хотя остаток не выполнен:` +
+          `${gaps.length ? `\n${gaps.join('; ')}.` : ''}\nВ журнал уйдёт запись о причине, остаток останется в карточке.`,
+        confirmText: 'Закрыть с оговоркой',
+        danger: true,
+      }))
+    )
+      return;
+    const res = await task.closeWithWaiver();
+    if (res) onSaved(res.task, false);
+  };
+
   /** Отмена задачи — статус «Отменена»: задача остаётся в закрытых, её можно вернуть в работу */
   const cancel = async () => {
     if (!t) return;
@@ -320,6 +339,23 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
               <span>Задача заблокирована: {t.blockedReason}</span>
             </div>
           )}
+          {task.closureGaps?.length ? (
+            <div className={styles.blocked} role="alert">
+              <span>
+                Закрыть молча нельзя: остаток не выполнен. Оставьте задачу открытой, вынесите остаток отдельной задачей
+                — или закройте с оговоркой.
+              </span>
+              <Button
+                className={styles.blockedAction}
+                size="sm"
+                variant="ghost"
+                onClick={closeWithWaiver}
+                disabled={task.busy}
+              >
+                Закрыть с оговоркой
+              </Button>
+            </div>
+          ) : null}
           <Input
             className={styles.title}
             value={draft.title}
