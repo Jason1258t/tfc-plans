@@ -1,12 +1,5 @@
 {
   "mcpServers": {
-    "tfc-pack": {
-      "command": "node",
-      "args": ["scripts/mcp/server.mjs"],
-      "env": {
-        "TFC_FIRESTORE_KEY": "${TFC_FIRESTORE_KEY:-~/.config/tfc/mcp-firestore.json}"
-      }
-    },
     "tfc-pack-read": {
       "command": "node",
       "args": ["scripts/mcp/server-read.mjs"],

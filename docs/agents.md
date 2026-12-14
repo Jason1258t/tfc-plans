@@ -39,14 +39,16 @@ The pack MCP is split into two stdio servers so an agent that only needs pack fa
 `tools/list`:
 
 - `tfc-pack-read` — `scripts/mcp/server-read.mjs` — only facts: items, recipes, tags, reference, guides, jars,
-  bytecode, mods, KubeJS, books, blocks, resources, site lists, schematics, map. ≈ 55,7 КБ, 75 инструментов.
+  bytecode, mods, KubeJS, books, blocks, resources, site lists, schematics, map. ≈ 55,8 КБ, 77 инструментов.
 - `tfc-pack-write` — `scripts/mcp/server-write.mjs` — only writes and actions: guides, configs, quests, tasks,
   artefacts, datapacks, schematics, addon versions in Firestore; pack server and stand (stand_submit, pack_client,
-  pack_devserver, addon_stand, schematic_print_check). ≈ 30,3 КБ, 18 инструментов.
+  pack_devserver, addon_stand, schematic_print_check). ≈ 30,1 КБ, 18 инструментов.
 
-The original combined server `scripts/mcp/server.mjs` (`tfc-pack`, all 95 tools, ≈ 86,9 КБ) is kept for backward
-compatibility. Give an agent both servers when a session spans areas (addons: code + resources + stand) — there is no
-saving there.
+The original combined server `scripts/mcp/server.mjs` (`tfc-pack`, all 95 tools, ≈ 88,7 КБ) is kept for backward
+compatibility and shell calls. It is registered for agents nowhere: it repeats every name the two servers already
+have and doubles `tools/list` in the session. Give an agent both split servers when a session spans areas (addons:
+code + resources + stand) — there is no saving there. The boundary (read ∪ write = combined, disjoint) and Code Mode
+coverage are checked by `npm run mcp:boundaries` (a CI step).
 
 Both servers: one command `node <repo>/scripts/mcp/server-read.mjs` (or `server-write.mjs`). Environment:
 

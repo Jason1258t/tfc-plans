@@ -169,7 +169,15 @@
   gap: 2px;
 }
 
-.arrows button {
+/* В начало и конец очереди — второй столбик рядом со стрелками */
+.jumps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.arrows button,
+.jumps button {
   display: grid;
   place-items: center;
   width: 22px;
@@ -182,12 +190,14 @@
   cursor: pointer;
 }
 
-.arrows button:hover:not(:disabled) {
+.arrows button:hover:not(:disabled),
+.jumps button:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--text);
 }
 
-.arrows button:disabled {
+.arrows button:disabled,
+.jumps button:disabled {
   opacity: 0.35;
   cursor: default;
 }
@@ -248,10 +258,12 @@
     max-width: none;
     flex: 1 1 150px;
   }
-  .arrows {
+  .arrows,
+  .jumps {
     flex-direction: row;
   }
-  .arrows button {
+  .arrows button,
+  .jumps button {
     width: 30px;
     height: 30px;
   }
@@ -276,24 +288,25 @@
 @media (min-width: 761px) {
   .row {
     display: grid;
-    grid-template-columns: 22px 22px 22px minmax(0, 1fr) auto;
+    grid-template-columns: 22px 22px 22px 22px minmax(0, 1fr) auto;
     row-gap: 6px;
   }
   .handle,
   .pos,
-  .arrows {
+  .arrows,
+  .jumps {
     grid-row: 1 / span 2;
   }
   .main {
-    grid-column: 4;
+    grid-column: 5;
     grid-row: 1;
   }
   .meta {
-    grid-column: 4;
+    grid-column: 5;
     grid-row: 2;
   }
   .release {
-    grid-column: 5;
+    grid-column: 6;
     grid-row: 1 / span 2;
     align-self: center;
   }

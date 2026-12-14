@@ -84,6 +84,14 @@
 
 .copy {
   flex: none;
+}
+
+/* Действия плашки — вне кнопки строки: воркер и копирование стоят рядом */
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
   margin-right: 8px;
 }
 

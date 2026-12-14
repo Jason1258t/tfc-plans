@@ -7,9 +7,16 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 - The worker queue has its own tab «Очередь воркера» (`?section=queue`, `ui/WorkerQueuePanel`): every `queued`
   task in execution order — the order is the server's `queued_at`. Dragging a row by its handle or using ↑/↓
   sends the full new order to `POST /dev/queue`; arrows also work on mobile and with a keyboard. A drop shows
-  the insertion position and refuses if the queue changed during dragging. Each row offers «Снять с очереди»
+  the insertion position and refuses if the queue changed during dragging. A second pair of arrows moves a task
+  straight to the front or the end of the queue. Each row offers «Снять с очереди»
   (back to `todo`) and shows resource waits with their reason. The autonomous OpenCode Worker pulls
-  tasks in this order; a task is put into the queue by the «Передать воркеру» button in the task card.
+  tasks in this order; a task is put into the queue by the «Передать воркеру» button in the task card and in the
+  task row itself.
+- The task row (`DevPage`) carries the worker button next to the copy button, so the card does not have to be
+  opened: «Передать воркеру» for `backlog`/`todo`, «Снять с очереди» for `queued`, and «Вернуть в очередь»
+  (`POST /dev/tasks/:id/requeue`, confirmed) for `doing`/`review` — a task the worker took and abandoned returns to
+  the end of the queue with its checklist, journal and branch intact. The list updates from the server answer;
+  refusals (blocked dependencies, a queue that changed) arrive as a notification.
 - The worker tab is a dark, locally themed agent workspace in both site themes, with Inter and IBM Plex Mono,
   a local-time dot clock, a live action capsule (Dots Engine Agent status patterns), and coloured connectivity.
   Orbit marks queue synchronisation; circular Plasma reproduces the Focus example for a matching queue.
