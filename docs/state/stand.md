@@ -6,6 +6,9 @@ How the Minecraft stands work now, for an agent that has to run a check without 
 [INSTALL](https://github.com/Jason1258t/minecraft-stand/blob/main/INSTALL.md),
 [MIGRATION](https://github.com/Jason1258t/minecraft-stand/blob/main/MIGRATION.md)). Operational procedures: [stand-operations.md](../stand-operations.md). Part of [STATE.md](../STATE.md).
 
+**A stand problem** (queue paused, job stuck, bridge refuses, addon acceptance fails, cache/disk) — skill
+`.claude/skills/stand-doctor/SKILL.md`: facts first, symptom→tool table, fix ladder and the verified failure classes.
+
 ## Which tool for which check
 
 - **Whole-pack server with RCON commands** — MCP `pack_devserver` (runs on the Mac that started the MCP server) or
