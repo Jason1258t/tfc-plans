@@ -72,7 +72,9 @@ building, checking, freezing, submitting and judging an addon check in the full 
   `Scene.requested("…")`) or declared. Failure → nothing is queued.
 - **Freeze**: both jars copied to `~/.cache/tfc-plans/addon-stand/<scene>-<time>/` with the first 8 SHA256 chars in
   the name (so the stand summary line «свои: …» proves which bytes ran) + `candidate.json` (paths, SHA256, addon git
-  commit and dirty count, `released=false`, `runtimeChecked`, job id, task).
+  commit and dirty count, `released=false`, `runtimeChecked`, job id, task). The directory follows
+  `TFC_ADDON_STAND_CACHE` when set (the stand smoke uses its own temp cache and never the user's); the file is written
+  atomically and a broken/empty entry is skipped when searching by job instead of breaking the call.
 - **Job**: client queue job with both frozen jars, `--exclude` of the snapshot copy (prefix from the card's `jar`),
   `--scene`, `timeout` (1500 s or the scene's). Returns the job id; `wait=N` judges in the same call.
 - **result** `job=<id>`: waits (long-poll) and judges: job ended without error, `SCENE END PASS <scene>`, no crash
