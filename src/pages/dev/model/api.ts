@@ -55,6 +55,8 @@ export interface DevTask {
   lastNoteAt?: number | null;
   /** Причина блокировки зависимостями (blocks), если задача не может быть начата */
   blockedReason?: string;
+  /** В отчёте задачи есть раздел «Остаток / что не сделано» — жёлтый бейджик на карточке */
+  reportGaps?: boolean;
 }
 
 export interface DevNote {

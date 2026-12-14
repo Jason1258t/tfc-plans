@@ -386,6 +386,11 @@ function DevRow({
               ⚠ {t.blockedReason}
             </span>
           )}
+          {t.reportGaps && (
+            <span className={styles.reportGaps} title="В отчёте задачи есть неисполненный остаток">
+              ⚠ Есть остаток в отчёте
+            </span>
+          )}
           <span>{timeAgo(t.updatedAt)}</span>
         </span>
       </button>
