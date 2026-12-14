@@ -283,6 +283,13 @@ The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (t
 `tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another
 adapter, not a change of the worker core.
 
+Each dev task carries a `project` field naming the repository it belongs to; the worker picks the project from the
+task card (not only from the shared `pullProject`). A task whose project is `opencode-worker` is executed in that
+repository: its own clone, worktree and branch, its own checks (contracts, smoke, distribution check) and release
+stage without `tsc` and without site deploy. Tasks for `tfc-plans` keep the previous flow (lint, prettier, `tsc`,
+`deploy:site`). Until this is proven end-to-end and a release is installed, worker code tasks are run by the
+interactive agent, not the queue, and dependent worker-code tasks are not enqueued.
+
 Starting a queued task as `OCWorker` can transfer the legacy `OpenCode` assignment only with `queueClaim: {id,
 generation}` in `POST /dev/tasks/:id/start`: the current queue generation must match, and that queue-id/dev-id
 pair must appear in a worker snapshot published within two minutes by the same admin/worker key. Site login,
