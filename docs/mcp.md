@@ -12,16 +12,18 @@ section; adding a tool and the code layout — in [scripts/mcp/AGENTS.md](../scr
 
 - Сервер чтения фактов pack — `scripts/mcp/server-read.mjs` (`tfc-pack-read`), только чтение: предметы, рецепты, теги,
   справочник, гайды, jar, байткод, логи, моды, KubeJS, книги, квесты, блоки, ресурсы, сайт, схемы, карта.
-  ≈ 55,8 КБ, 77 инструментов.
+  ≈ 56,9 КБ, 78 инструментов.
 - Сервер действий и записей — `scripts/mcp/server-write.mjs` (`tfc-pack-write`), только действия: запись в Firestore
   (гайды, конфиги, квесты, задачи, артефакты, датапаки, схемы, версии аддонов) и на стенд (stand_submit, pack_client,
   pack_devserver, addon_stand, schematic_print_check). ≈ 30,1 КБ, 18 инструментов.
-- **Граница:** объединённый список = чтение ∪ запись без пересечений (77 + 18 = 95); каждый инструмент ровно на одной
-  стороне. Агентам выдают `tfc-pack-read` и `tfc-pack-write`, а не объединённый сервер: он отдаёт те же имена второй
-  раз и удваивает `tools/list` в сессии. Границу и покрытие Code Mode проверяет `npm run mcp:boundaries` (шаг CI).
-- **Code Mode** — `code-mode-*.mjs`: те же инструменты именованными async-функциями `(args) => Promise<…>`, чтобы
-  звать их из кода без MCP-обёртки; серверы берут из них `handler` (ответы идентичны). Модель видит инструменты через
-  MCP-сервер — отдельного «режима кода» в конфиге агента нет, поэтому в сессии агент пользуется обычными вызовами.
+- **Граница:** объединённый список = чтение ∪ запись без пересечений (77 + 18 = 95), каждый инструмент ровно на одной
+  стороне; сверх этого `code` живёт только на сервере чтения (песочница над его же функциями). Агентам выдают
+  `tfc-pack-read` и `tfc-pack-write`, а не объединённый сервер: он отдаёт те же имена второй раз и удваивает
+  `tools/list` в сессии. Границу и покрытие Code Mode проверяет `npm run mcp:boundaries` (шаг CI).
+- **Code Mode** — `code-mode-*.mjs`: те же инструменты именованными async-функциями `(args) => Promise<…>`, серверы
+  берут из них `handler` (ответы идентичны). У сервера чтения есть инструмент `code` (`code-sandbox.mjs`): модель
+  присылает JS, функции чтения доступны в песочнице — цепочки и агрегация идут кодом и не льются в контекст. Пилот
+  только на чтении; запись, стенд и git — обычными инструментами.
 - Оба сервера зарегистрированы в `.mcp.json` в корне проекта. Claude Code starts it when the project is open; other
   agents — their own config, see [agents.md](agents.md).
 - Оригинальный объединённый сервер `scripts/mcp/server.mjs` (`tfc-pack`, все 95 инструментов, ≈ 88,7 КБ) оставлен для
@@ -110,6 +112,8 @@ Paths can be set via env vars (for running on the pack server):
 - `TFC_DECOMPILER` — newest Vineflower in the Gradle cache.
 - `TFC_AGENT_NICK` — launching agent (`Claude`, `Kimi`…; unknown — `Агент?`) — author/`updatedBy` of every write; set
   per agent, see [agents.md](agents.md).
+- `TFC_CODE_ONLY=1` — сервер чтения отдаёт только `code` (Code Mode): в сессии вместо описаний десятков инструментов
+  одно, а список функций берётся пустым вызовом `code`. По умолчанию выключено — сервер отдаёт 77 фактов и `code`.
 
 ## Agent's usual path
 
@@ -118,6 +122,8 @@ Server instructions: `INSTRUCTIONS` in `tools.mjs`.
 - Game facts, recipes, tags, configs, mod code, logs, guides and site content — this server first, not grep over
   `public/*.json` or unzipping jars. Where each kind of data lives — [Data sources](#data-sources).
 - Mod code: `decompile method=` to read; `bytecode` instead of `javap` in a shell.
+- Цепочка из нескольких чтений (найти → рецепт → теги → вывод) — инструмент `code`: скрипт с `await item_get(…)` и
+  т.п.; в ответ идёт только то, что вернул скрипт, промежуточные ответы в контекст не льются.
 - Crash / "what broke" → start with `log_analyze`. How an Electroenergetics circuit behaves (LC, filters, sources,
   diodes, energy growth) → `ee_circuit`, not a hand-written Java program or the stand.
 - A mod not in the pack (integration analysis) → `candidate_get`, then jar tools with `jar=candidate:<file>`.

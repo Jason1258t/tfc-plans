@@ -39,7 +39,7 @@ The pack MCP is split into two stdio servers so an agent that only needs pack fa
 `tools/list`:
 
 - `tfc-pack-read` — `scripts/mcp/server-read.mjs` — only facts: items, recipes, tags, reference, guides, jars,
-  bytecode, mods, KubeJS, books, blocks, resources, site lists, schematics, map. ≈ 55,8 КБ, 77 инструментов.
+  bytecode, mods, KubeJS, books, blocks, resources, site lists, schematics, map. ≈ 56,9 КБ, 78 инструментов.
 - `tfc-pack-write` — `scripts/mcp/server-write.mjs` — only writes and actions: guides, configs, quests, tasks,
   artefacts, datapacks, schematics, addon versions in Firestore; pack server and stand (stand_submit, pack_client,
   pack_devserver, addon_stand, schematic_print_check). ≈ 30,1 КБ, 18 инструментов.
@@ -63,6 +63,8 @@ Both servers: one command `node <repo>/scripts/mcp/server-read.mjs` (or `server-
   explicitly) and otherwise sign `Агент?` — never a silent `Claude`. An unexpanded
   `${VAR:-default}` (Kimi Work passes `.mcp.json` literally) is expanded by the server. As dev-task assignee pass
   `"me"` — the server substitutes this name.
+- `TFC_CODE_ONLY=1` (read server) — serve only the `code` tool (Code Mode) instead of the whole fact list; off by
+  default. See [mcp.md](mcp.md).
 - Autonomous worker: `OCW_AGENT_NAME` from its runner takes precedence over `TFC_AGENT_NICK`, including an explicit
   `OpenCode` in the project's MCP configuration. The worker's `agentName` controls both tracker and tool signatures
   (default `OCWorker`); manual OpenCode sessions keep their own signature. Historical records are not renamed.

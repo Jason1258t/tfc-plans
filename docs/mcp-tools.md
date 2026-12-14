@@ -4,7 +4,9 @@ Part of the MCP reference — connection, shell calls, data sources, the usual p
 [mcp.md](mcp.md). Formats, defaults and acceptance rules of one tool: [tool details](mcp-tool-details.md).
 
 Read only the section for the work at hand. The server reports the live tool list itself (`tools/list`); per section
-here — the tool names, then what the descriptions do not say: merging rules, conventions, workflows, gotchas.
+here — the tool names, then what the descriptions do not say: merging rules, conventions, workflows, gotchas. The read
+server also has `code` — a sandbox where every read tool is an async function (chains and aggregation; see its
+description and [mcp.md](mcp.md)).
 
 ### Items, recipes, tags
 
