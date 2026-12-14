@@ -2,7 +2,7 @@
 name: ocw-worker
 description: Сам OpenCode Worker — исходники репозитория opencode-worker, установленный демон (user-сервис ocw) и активная попытка; проверка изменений без самовольной перезагрузки собственной попытки. Использовать для «поправь/проверь воркер», «почему воркер зациклился/упал», «что в попытке #N».
 tools: Read, Grep, Glob, Bash, Write, Edit, TodoWrite, mcp__tfc-plans-dev__worker_diagnose, mcp__tfc-plans-dev__worker_logs, mcp__tfc-plans-dev__git_state, mcp__tfc-plans-dev__dev_get, mcp__tfc-plans-dev__dev_find, mcp__tfc-plans-dev__dev_log
-skills: opencode
+skills: opencode, stand-doctor
 color: red
 maxTurns: 70
 ---
