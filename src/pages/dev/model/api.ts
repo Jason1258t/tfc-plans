@@ -525,9 +525,12 @@ export async function headers(): Promise<Record<string, string>> {
 /** Ошибка сервера; status 409 — запись изменилась после чтения */
 export class DevError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** Остаток, из-за которого сервер отказал в «готово» (409): пункты, предшественник, строки отчёта */
+  gaps?: string[];
+  constructor(message: string, status: number, gaps?: string[]) {
     super(message);
     this.status = status;
+    this.gaps = gaps;
   }
 }
 
@@ -545,7 +548,7 @@ async function call<T>(method: string, path: string, body?: object): Promise<T> 
     throw new DevError(`Сервер задач разработки не отвечает (${(e as Error).message})`, 0);
   }
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new DevError(out.error ?? `${res.status} ${res.statusText}`, res.status);
+  if (!res.ok) throw new DevError(out.error ?? `${res.status} ${res.statusText}`, res.status, out.closureGaps);
   return out as T;
 }
 
@@ -567,7 +570,8 @@ export const devApi = {
   get: (id: number) => call<DevTaskFull>('GET', `tasks/${id}?notes=200`).then(cacheTask),
   create: (t: TaskPatch & { title: string; checklist?: DevCheck[] }, by: string) =>
     call<DevTaskFull>('POST', 'tasks', { ...t, by }).then(cacheTask),
-  update: (id: number, baseRev: number, patch: TaskPatch, by: string) =>
+  /** force + note — закрыть «готово» с оговоркой, когда остаток остаётся (причина уходит в журнал) */
+  update: (id: number, baseRev: number, patch: TaskPatch & { force?: boolean; note?: string }, by: string) =>
     call<DevTaskFull>('PATCH', `tasks/${id}`, { ...patch, baseRev, by }).then(cacheTask),
   checks: (id: number, ops: CheckOps, by: string) =>
     call<DevTaskFull>('POST', `tasks/${id}/checks`, { ...ops, by }).then((f) => {

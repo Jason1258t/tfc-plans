@@ -60,6 +60,8 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
   });
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
+  /** Остаток, из-за которого сервер отказал в «готово»: показываем явное «закрыть с оговоркой» */
+  const [closureGaps, setClosureGaps] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   /** Идёт правка — фоновое обновление не затирает черновик */
   const editing = useRef(false);
@@ -73,6 +75,7 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
       setDraft(pick(f.task));
       setStale(false);
       setError(null);
+      setClosureGaps(null);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -110,15 +113,21 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
-  /** Общая обёртка операций: показывает ошибку, помечает запись как устаревшую при 409 */
+  /**
+   * Общая обёртка операций: показывает ошибку, помечает запись как устаревшую при 409 ревизии.
+   * Отказ закрыть с остатком — тоже 409, но запись не устарела: остаток показываем отдельно.
+   */
   async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
     setBusy(true);
     setError(null);
+    setClosureGaps(null);
     try {
       return await fn();
     } catch (e) {
       setError((e as Error).message);
-      if (e instanceof DevError && e.status === 409) setStale(true);
+      const gaps = e instanceof DevError ? e.gaps : undefined;
+      if (gaps?.length) setClosureGaps(gaps);
+      if (e instanceof DevError && e.status === 409 && !gaps?.length) setStale(true);
       return undefined;
     } finally {
       setBusy(false);
@@ -132,7 +141,7 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
   };
 
   /** Сохранить черновик; отдаёт сохранённую задачу */
-  const save = () =>
+  const save = (extra?: { force?: boolean; note?: string }) =>
     run(async () => {
       if (id === null) {
         const f = await devApi.create({ ...draft, title: draft.title.trim() }, nick);
@@ -141,11 +150,15 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
         return { task: f.task, created: true };
       }
       if (!full || !changes) return undefined;
-      const f = await devApi.update(id, full.task.rev, changes, nick);
+      const f = await devApi.update(id, full.task.rev, { ...changes, ...extra }, nick);
       setFull(f);
       setDraft(pick(f.task));
       return { task: f.task, created: false };
     });
+
+  /** Закрыть «готово», хотя остаток не выполнен: причина уходит в журнал */
+  const closeWithWaiver = () =>
+    save({ force: true, note: 'Закрыто с оговоркой в интерфейсе: остаток принят пользователем' });
 
   /** Запись в журнал; отдаёт true, если запись ушла */
   const addNote = (text: string) =>
@@ -241,6 +254,8 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
     stale,
     busy,
     save,
+    closeWithWaiver,
+    closureGaps,
     addNote,
     remove,
     cancel,

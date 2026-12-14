@@ -123,6 +123,12 @@
   color: var(--text);
 }
 
+/* Явное закрытие с оговоркой — к правому краю плашки */
+.blockedAction {
+  margin-left: auto;
+  flex: none;
+}
+
 /* Опасные действия в подвале — рядом, но отделены от обычных кнопок */
 .dangerZone {
   display: flex;
