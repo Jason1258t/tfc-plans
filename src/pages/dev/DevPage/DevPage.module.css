@@ -197,6 +197,16 @@
   max-width: 200px;
 }
 
+/* Жёлтый бейдж предупреждения: в отчёте задачи есть неисполненный остаток */
+.reportGaps {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--warning-soft, rgba(201, 138, 0, 0.12));
+  color: var(--warning, #c98a00);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .later {
   margin-top: 12px;
   display: flex;
