@@ -32,7 +32,14 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   flow above the current task. Its original typography, spacing and indicators are preserved; task dialogs cover it.
   Queue rows place kind, area and wait metadata below the title, leaving more room for the task name and its controls.
   The workspace heading and idle card are compact; tabs and outcome filters scroll within their own area on small screens.
-  Above the queue, `ui/WorkerActivity` shows a full-width «Текущая задача» card:
+  - «Модели воркера» (`ui/WorkerModels`) shows the worker's model policy with real availability. The worker publishes
+    `models[].status`/`reason` plus an `availability` table built from provider catalogs and control requests; the widget
+    renders «Доступна», «Недоступна», «Не проверена», «Провайдер выключен», «Нет в каталоге». A snapshot from an older
+    worker without `availability` falls back to the former `enabled` flag. «Подробно» groups models by tier with the
+    reason, last check and duration, and lists provider/aggregator catalogs with model counts by owner — what each slot
+    actually offers. Availability is not selection: «не проверена» or an offer from a disabled slot is a normal state, and
+    the configured model is not the only one the catalog has.
+- Above the queue, `ui/WorkerActivity` shows a full-width «Текущая задача» card:
   attempt, elapsed active time, steps, tool calls, tokens, «Прогресс работы» and the live transcript with
   «Свежий лог». Token statistics with `tokenUsageScope=session` accumulate the main session and its executors,
   including resumed history; context occupancy uses only the main session's latest request and includes cache reads/writes.

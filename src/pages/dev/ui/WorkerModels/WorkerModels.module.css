@@ -42,6 +42,42 @@
 .empty {
   color: var(--text-3);
 }
+.sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.status {
+  font-weight: 600;
+}
+.status[data-tone='ok'] {
+  color: var(--success);
+}
+.status[data-tone='bad'] {
+  color: var(--destructive);
+}
+.status[data-tone='unknown'] {
+  color: var(--text-3);
+}
+.owners {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+.ownerChip {
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
 .detailBtn {
   margin-top: 6px;
   align-self: start;

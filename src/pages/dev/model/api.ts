@@ -230,13 +230,64 @@ export interface WorkerHistoryEntry {
   outcome: string;
   error?: string | null;
 }
+/** Статус доступности модели политики воркера: каталог провайдера и результат контрольного запроса. */
+export type WorkerModelStatus = 'available' | 'unavailable' | 'unverified' | 'disabled' | 'unsupported';
+
 /** Одна модель из подписки воркера; provider — владелец каталога (nvidia, moonshotai, …). */
 export interface WorkerModel {
   id: string;
   name: string;
   provider: string;
   tier: 'S' | 'A' | 'B' | 'C';
+  /** Короткий признак «доступна сейчас» (совместимость со старым воркером); подробнее — status. */
   enabled: boolean;
+  /** Статус доступности; нет у снимка старого воркера. */
+  status?: WorkerModelStatus;
+  /** Причина и пояснение статуса. */
+  reason?: string;
+  /** Провайдеры, в каталогах которых есть модель (слоты/агрегаторы). */
+  offered?: string[];
+  /** Провайдер, которым модель проверялась контрольным запросом. */
+  probeProvider?: string | null;
+  /** Длительность контрольного запроса, мс. */
+  durationMs?: number | null;
+  /** Момент последней проверки, мс. */
+  checkedAt?: number | null;
+}
+
+/** Владелец каталога провайдера: сколько моделей он предлагает. */
+export interface WorkerCatalogOwner {
+  owner: string;
+  count: number;
+}
+
+/** Сводка каталога одного провайдера: сколько моделей и от каких владельцев/агрегаторов. */
+export interface WorkerCatalogEntry {
+  provider: string;
+  enabled: boolean;
+  key: boolean;
+  count: number;
+  owners: WorkerCatalogOwner[];
+}
+
+/** Таблица доступности моделей политики в снимке воркера (нет у снимка старого воркера). */
+export interface WorkerAvailability {
+  checkedAt?: number | null;
+  checking?: boolean;
+  error?: string | null;
+  models: Array<{
+    id: string;
+    tier: string;
+    owner: string;
+    offered: string[];
+    provider: string | null;
+    status: WorkerModelStatus;
+    reason: string;
+    detail?: string | null;
+    durationMs?: number | null;
+    checkedAt?: number | null;
+  }>;
+  catalog: WorkerCatalogEntry[];
 }
 
 /** Состояние слота FreeLLMAPI во воркере: модель, готовность, тир слота и квота. */
@@ -402,6 +453,8 @@ export interface WorkerSnapshot {
   history?: WorkerHistoryEntry[];
   /** Все модели в подписке воркера с признаком доступности (опционально) */
   models?: WorkerModel[];
+  /** Таблица доступности моделей политики: статусы по каталогам провайдеров (нет у снимка старого воркера). */
+  availability?: WorkerAvailability | null;
   /** Статистика по моделям, собранная обёрткой воркера (токены, ошибки, задержки, время). */
   stats?: WorkerModelStat[];
   /** Состояние слота FreeLLMAPI (второй слот воркера): модель, доступность, тир и квота. */
