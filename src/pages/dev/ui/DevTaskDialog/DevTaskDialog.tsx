@@ -20,7 +20,14 @@ import {
   type DevTask,
   type WorkerSnapshot,
 } from '../../model/api';
-import { fmtCount, fmtDuration, fmtOutcome, fmtSince, fmtTokens } from '../../model/workerFormat';
+import {
+  fmtCount,
+  fmtDuration,
+  fmtSince,
+  fmtTokens,
+  latestWorkerAttempt,
+  workerAttemptPresentation,
+} from '../../model/workerFormat';
 import { isDevReport, reportTitle } from '../../model/reportArchive';
 import { useDevTaskDialog } from '../../model/useDevTaskDialog';
 import { useDevTaskFiles } from '../../model/useDevTaskFiles';
@@ -437,7 +444,7 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
             </label>
           </div>
 
-          {id !== null && snapshot && <WorkerStateLine snapshot={snapshot} taskId={id} status={draft.status} />}
+          {id !== null && snapshot && t && <WorkerStateLine snapshot={snapshot} taskId={id} task={t} />}
 
           {id !== null && <DevSessions taskId={id} task={t} history={snapshot?.history} />}
 
@@ -750,15 +757,8 @@ function statusText(s: string): string {
  * Показывается, только если снимок упоминает задачу или задача стоит в очереди: остальным карточкам блок
  * не загромождает. Устаревший снимок — с пометкой «нет связи».
  */
-function WorkerStateLine({
-  snapshot,
-  taskId,
-  status,
-}: {
-  snapshot: WorkerSnapshot;
-  taskId: number;
-  status: DevStatus;
-}) {
+function WorkerStateLine({ snapshot, taskId, task }: { snapshot: WorkerSnapshot; taskId: number; task: DevTask }) {
+  const status = task.status;
   const mentioned =
     snapshot.current?.devId === taskId ||
     snapshot.waiting?.some((w) => w.devId === taskId) ||
@@ -778,10 +778,11 @@ function WorkerStateLine({
   } else if (snapshot.waiting?.some((w) => w.devId === taskId)) {
     parts.push('ждёт в очереди воркера');
   } else {
-    const last = snapshot.history?.find((h) => h.devId === taskId);
+    const last = latestWorkerAttempt(snapshot.history?.filter((h) => h.devId === taskId) ?? []);
     if (last) {
-      parts.push(`последняя попытка ${last.number} — ${fmtOutcome(last.outcome)}`);
-      if (last.error) parts.push(last.error.slice(0, 80));
+      const presentation = workerAttemptPresentation(last, task);
+      parts.push(`последняя попытка ${last.number} — ${presentation.label}`);
+      if (last.error && presentation.outcome === 'failed') parts.push(last.error.slice(0, 80));
       else if (last.finishedAt) parts.push(timeAgo(last.finishedAt));
     } else if (status === 'queued') {
       parts.push('ещё не забрал задачу из очереди');
