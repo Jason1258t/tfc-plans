@@ -304,7 +304,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
       )}
       {snapshot && (
         <div className={styles.workerBottom}>
-          <WorkerHistory snapshot={snapshot} title={title} onOpen={onOpen} onRequeue={requeueTask} />
+          <WorkerHistory snapshot={snapshot} tasks={tasks} title={title} onOpen={onOpen} onRequeue={requeueTask} />
           <WorkerModels snapshot={snapshot} />
         </div>
       )}

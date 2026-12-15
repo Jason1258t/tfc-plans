@@ -1,19 +1,21 @@
 import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Segmented } from '@/shared/ui';
-import { fmtDuration, fmtOutcome, fmtStart } from '../../model/workerFormat';
+import { fmtDuration, fmtStart, presentWorkerHistory } from '../../model/workerFormat';
 import { WorkerAttemptReport } from '../WorkerSession';
 import type { ActivityProps } from './WorkerActivity';
 import styles from './WorkerActivity.module.css';
 
 /** Каждая строка — отдельная попытка; отчёт читается лениво и строго по ключу этой попытки. */
-export function WorkerHistory({ snapshot, title, onOpen, onRequeue }: ActivityProps) {
+export function WorkerHistory({ snapshot, tasks, title, onOpen, onRequeue }: ActivityProps) {
   const [filter, setFilter] = useState('all');
   const [all, setAll] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [requeueing, setRequeueing] = useState<number | null>(null);
-  const history = [...(snapshot.history ?? [])].sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
-  const filtered = history.filter((h) => filter === 'all' || h.outcome === filter);
+  const history = presentWorkerHistory(snapshot.history ?? [], tasks).sort(
+    (a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0),
+  );
+  const filtered = history.filter((h) => filter === 'all' || h.presentation.outcome === filter);
   const shown = all ? filtered : filtered.slice(0, 5);
   return (
     <section className={styles.history} aria-label="История попыток воркера">
@@ -32,9 +34,22 @@ export function WorkerHistory({ snapshot, title, onOpen, onRequeue }: ActivityPr
         }}
         options={[
           { value: 'all', label: 'Все', count: history.length },
-          { value: 'failed', label: 'Сбои', count: history.filter((h) => h.outcome === 'failed').length },
-          { value: 'completed', label: 'Готово', count: history.filter((h) => h.outcome === 'completed').length },
-          { value: 'cancelled', label: 'Отменены', count: history.filter((h) => h.outcome === 'cancelled').length },
+          { value: 'failed', label: 'Сбои', count: history.filter((h) => h.presentation.outcome === 'failed').length },
+          {
+            value: 'warning',
+            label: 'С оговоркой',
+            count: history.filter((h) => h.presentation.outcome === 'warning').length,
+          },
+          {
+            value: 'completed',
+            label: 'Готово',
+            count: history.filter((h) => h.presentation.outcome === 'completed').length,
+          },
+          {
+            value: 'cancelled',
+            label: 'Отменены',
+            count: history.filter((h) => h.presentation.outcome === 'cancelled').length,
+          },
         ]}
       />
       {!shown.length && (
@@ -48,10 +63,10 @@ export function WorkerHistory({ snapshot, title, onOpen, onRequeue }: ActivityPr
           const open = expanded === key;
           const duration = h.finishedAt ? fmtDuration(h.finishedAt - h.startedAt) : 'в работе';
           return (
-            <li key={key} className={styles.entry} data-outcome={h.outcome}>
+            <li key={key} className={styles.entry} data-outcome={h.presentation.outcome}>
               <div className={styles.head}>
-                <span className={styles.outcome} data-outcome={h.outcome}>
-                  {fmtOutcome(h.outcome)}
+                <span className={styles.outcome} data-outcome={h.presentation.outcome} title={h.presentation.note}>
+                  {h.presentation.label}
                 </span>
                 <button
                   className={styles.historyName}
@@ -63,7 +78,7 @@ export function WorkerHistory({ snapshot, title, onOpen, onRequeue }: ActivityPr
                 <span className={styles.historyTime}>
                   начало {fmtStart(h.startedAt)} · {duration}
                 </span>
-                {h.outcome === 'failed' && onRequeue && (
+                {h.presentation.outcome === 'failed' && !h.taskDone && onRequeue && (
                   <Button
                     size="sm"
                     variant="ghost"

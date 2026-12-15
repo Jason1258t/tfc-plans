@@ -439,7 +439,7 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
 
           {id !== null && snapshot && <WorkerStateLine snapshot={snapshot} taskId={id} status={draft.status} />}
 
-          {id !== null && <DevSessions taskId={id} />}
+          {id !== null && <DevSessions taskId={id} task={t} history={snapshot?.history} />}
 
           <section>
             {id === null && overLimit <= 0 && (

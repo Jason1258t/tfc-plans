@@ -247,6 +247,9 @@
 .entry[data-outcome='completed'] {
   border-left-color: var(--success);
 }
+.entry[data-outcome='warning'] {
+  border-left-color: var(--warning);
+}
 .outcome {
   padding: 2px 6px;
   border-radius: var(--radius-sm);
@@ -262,6 +265,10 @@
 .outcome[data-outcome='completed'] {
   color: var(--success);
   background: var(--success-soft);
+}
+.outcome[data-outcome='warning'] {
+  color: var(--warning);
+  background: var(--warning-soft);
 }
 .error {
   margin: 0;
