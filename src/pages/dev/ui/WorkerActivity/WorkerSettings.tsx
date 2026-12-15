@@ -27,7 +27,7 @@ function updateState(status: string | undefined): { text: string; state: 'ok' | 
   return { text: 'неизвестно', state: 'unknown' };
 }
 
-/** Содержимое раскрываемой панели: модель, провайдер, лимиты памяти, скиллы, обновление Open Code CLI. */
+/** Содержимое окна настроек: модель, провайдер, лимиты памяти, скиллы, обновление Open Code CLI. */
 export function WorkerSettings({ snapshot }: Props) {
   const resources = snapshot.resources;
   const ready = modelReadyState(snapshot.modelReady);

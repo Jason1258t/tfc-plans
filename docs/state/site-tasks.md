@@ -28,10 +28,9 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   with only the progress published by the worker. A running task stays the main status; concurrent background
   activity appears separately, including on a paused queue. Without a task, an active check replaces the idle
   placeholder. Older snapshots fall back to `availability.checking`, `update.checking` and `opencode.checking`.
-  The gear expands inline settings with model/resource details and CLI update controls; the admin-only technical
-  status buttons live inside that panel. Pause/resume stays outside, and interactive controls are outside the drag
-  header. A manual technical status is separate from connectivity and actual execution. Collapsing the settings
-  keeps the entered CLI target and update result. Policy details live in the README of the worker repository (`opencode-worker`).
+  The gear opens a settings overlay with model/resource details and CLI update controls; the admin-only technical
+  status buttons live inside that dialog. Pause/resume stays outside, and interactive controls are outside the drag
+  header. A manual technical status is separate from connectivity and actual execution. Policy details live in the README of the worker repository (`opencode-worker`).
   From 1280 px the page widens to 1560 px and reserves a 380 px rail plus a 24 px gap, keeping the card clear of
   the current task, queue and controls by default. Page heading and tabs stay above both areas. Drag the card's
   header to move it, or focus it and use arrow keys (Shift for larger steps). The browser remembers its position;
