@@ -406,6 +406,8 @@ export interface WorkerModelStat {
 export interface WorkerUpdateState {
   /** Проверка обновлений включена в конфигурации воркера */
   enabled: boolean;
+  /** Идёт проверка новой ревизии воркера. */
+  checking?: boolean;
   /** Целевая версия из конфигурации; null — цели нет */
   targetVersion: string | null;
   /** Момент последней проверки, мс */
@@ -422,12 +424,20 @@ export interface WorkerUpdateState {
   error: string | null;
 }
 
+/** Фоновая работа воркера между задачами или параллельно текущей задаче. */
+export interface WorkerBackgroundActivity {
+  kind: 'checking-models' | 'checking-providers' | 'checking-updates' | 'updating-worker' | 'checking-cli';
+  detail?: string;
+  progress?: { checked?: number; total?: number; percent?: number };
+}
+
 export interface WorkerSnapshot {
   host?: string;
   model?: string | null;
   modelReady?: boolean;
   paused?: boolean;
   error?: string | null;
+  activity?: WorkerBackgroundActivity | null;
   /** Ошибка публикации снимка/сверки очереди — видна на сайте, пока не обновится успешно */
   syncError?: string | null;
   /** Статус техработ, установленный админом (виден даже когда воркер не на связи) */
