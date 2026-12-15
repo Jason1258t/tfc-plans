@@ -1,7 +1,7 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pause, Play, Settings } from 'lucide-react';
 import { timeAgo } from '@/shared/lib';
-import { Button, ErrorBox } from '@/shared/ui';
+import { Button, ErrorBox, Modal } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { devApi, currentUserRole } from '../../model/api';
 import {
@@ -35,7 +35,6 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const settingsId = useId();
   const [adminRole, setAdminRole] = useState<string | null>(null);
   const [adminChecked, setAdminChecked] = useState(false);
   const stale = workerStale(snapshot);
@@ -179,7 +178,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
           icon
           aria-label="Настройки воркера"
           aria-expanded={settingsOpen}
-          aria-controls={settingsId}
+          aria-haspopup="dialog"
           onClick={() => setSettingsOpen((open) => !open)}
           onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}
@@ -187,40 +186,38 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
           <Settings size={14} />
         </Button>
       </div>
-      <section
-        id={settingsId}
-        className={styles.settingsPanel}
-        hidden={!settingsOpen}
-        aria-labelledby={`${settingsId}-title`}
-      >
-        <h3 id={`${settingsId}-title`}>Настройки воркера</h3>
-        {adminChecked && adminRole === 'admin' && (
-          <div className={styles.maintenanceControls}>
-            <p className={styles.meta}>Технический статус, видимый пользователям</p>
-            <div className={styles.controls}>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                aria-pressed={maintenance?.status === 'maintenance'}
-                onClick={() => void setMaintenance(maintenance?.status === 'maintenance' ? null : 'maintenance')}
-              >
-                {maintenance?.status === 'maintenance' ? 'Снять техработы' : 'Техработы'}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                aria-pressed={maintenance?.status === 'update'}
-                onClick={() => void setMaintenance(maintenance?.status === 'update' ? null : 'update')}
-              >
-                {maintenance?.status === 'update' ? 'Снять обновление' : 'Обновление'}
-              </Button>
-            </div>
+      {settingsOpen && (
+        <Modal title="Настройки воркера" onClose={() => setSettingsOpen(false)}>
+          <div className={styles.settingsPanel}>
+            {adminChecked && adminRole === 'admin' && (
+              <div className={styles.maintenanceControls}>
+                <p className={styles.meta}>Технический статус, видимый пользователям</p>
+                <div className={styles.controls}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    aria-pressed={maintenance?.status === 'maintenance'}
+                    onClick={() => void setMaintenance(maintenance?.status === 'maintenance' ? null : 'maintenance')}
+                  >
+                    {maintenance?.status === 'maintenance' ? 'Снять техработы' : 'Техработы'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    aria-pressed={maintenance?.status === 'update'}
+                    onClick={() => void setMaintenance(maintenance?.status === 'update' ? null : 'update')}
+                  >
+                    {maintenance?.status === 'update' ? 'Снять обновление' : 'Обновление'}
+                  </Button>
+                </div>
+              </div>
+            )}
+            <WorkerSettings snapshot={snapshot} />
           </div>
-        )}
-        <WorkerSettings snapshot={snapshot} />
-      </section>
+        </Modal>
+      )}
     </section>
   );
 }
