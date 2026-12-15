@@ -47,6 +47,7 @@ export interface DevTask {
   updatedAt: number;
   doneAt: number | null;
   /** Момент постановки в очередь воркера — позиция в очереди (панель «Очередь воркера» пересортировывает) */
+  workerMayTake?: boolean;
   queuedAt?: number | null;
   rev: number;
   /** только в списке */
@@ -621,7 +622,7 @@ async function call<T>(method: string, path: string, body?: object): Promise<T> 
 }
 
 export type TaskPatch = Partial<
-  Pick<DevTask, 'title' | 'body' | 'kind' | 'area' | 'status' | 'priority' | 'assignee' | 'branch'>
+  Pick<DevTask, 'title' | 'body' | 'kind' | 'area' | 'status' | 'priority' | 'assignee' | 'branch' | 'workerMayTake'>
 >;
 
 const taskCache = new Map<number, DevTaskFull>();

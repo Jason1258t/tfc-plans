@@ -21,7 +21,7 @@ subscription to the whole `tasks` collection burn the 50k reads/day free tier (i
 
 - `tasks`: `id` (number, shown `#12`), title, body (markdown), kind (`feature|fix|refactor|docs|infra|idea`), area
   (`site|mcp|addon|server|pack|app|agents`), status (`backlog|todo|queued|doing|review|done|dropped`), priority 0–3,
-  assignee, branch, checklist (JSON), author, created/updated/done timestamps, `rev`, `legacy` (Firestore id).
+  assignee, branch, `workerMayTake` (boolean, default true), checklist (JSON), author, created/updated/done timestamps, `rev`, `legacy` (Firestore id).
   Status `queued` («В очереди воркера») — the task waits for the autonomous OpenCode Worker: set from `backlog`/`todo`,
   assignee becomes the worker nick (`DEV_WORKER_NICK`, default `OpenCode`; another agent's `dev_start` gets 409),
   leaving `queued` without an explicit assignee clears it. The worker pulls its queue itself — the pack server
@@ -30,6 +30,15 @@ subscription to the whole `tasks` collection burn the 50k reads/day free tier (i
   all queued) re-sorts — the site's «Очередь воркера» tab drives it; re-queued tasks go to the end. The worker
   pulls in this order and re-applies it to the waiting records it already holds — on every sync and before each
   launch (not older than `queueOrderTtlMs`), so a re-sort reaches tasks the worker has already pulled.
+- `workerMayTake` is editable with `baseRev` in the site card and MCP. False forbids queue/requeue and worker start;
+  manual agent work remains available. Remove a queued task before disabling it. Existing rows migrate to true.
+- Queued tasks may wait on unfinished `blocks` predecessors. `POST /dev/tasks/:id/prepare` (admin/worker key,
+  optional `baseRev` and available `projects`) atomically prepends all unfinished predecessors and the queued target,
+  roots first, without duplicates, preserving the rest of the queue. Already queued tasks keep their generation;
+  new entries get a new generation. Repeated preparation leaves the same prefix unchanged. A missing, forbidden,
+  dropped, busy or differently assigned predecessor, unavailable project or cycle refuses the whole operation.
+  Preparation never starts a task; the worker reloads cards/order and uses the ordinary start gate.
+  MCP `dev_queue_prepare` exposes the same operation. Shared TaskService semantics — [contract](ocw-784-task-service-contract.md).
 - `notes`: work log entries per task (author, kind `note|status|report`, text, time) — append-only, no revision.
 - `docs`: plan docs (title, markdown, optional task, `rev`, `legacy`).
 - Writes with `baseRev` refuse with 409 when the record changed. A status change writes a `status` note itself.

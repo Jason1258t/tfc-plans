@@ -55,7 +55,7 @@ export function QueueAction({
   const nick = useNick();
   const [busy, setBusy] = useState(false);
   const act = actFor(task.status);
-  if (!act) return null;
+  if (!act || (task.workerMayTake === false && act !== 'release')) return null;
   const { icon: Icon, text, hint, done } = ACTS[act];
 
   const run = async () => {

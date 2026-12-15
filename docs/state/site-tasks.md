@@ -4,6 +4,11 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 
 ## Dev section improvements
 
+- Task cards expose «Воркеру разрешено брать задачу» (`workerMayTake`, default true); edits use the task revision.
+  Disable it after removing the task from the queue. Queue buttons are hidden for forbidden tasks; manual work
+  remains available. A blocked task can wait in the queue: before choosing it the worker asks the tracker to
+  prepend its permitted dependency chain, preserving the tail. A busy/forbidden dependency leaves the queue unchanged.
+
 - The worker queue has its own tab «Очередь воркера» (`?section=queue`, `ui/WorkerQueuePanel`): every `queued`
   task in execution order — the order is the server's `queued_at`. Dragging a row by its handle or using ↑/↓
   sends the full new order to `POST /dev/queue`; arrows also work on mobile and with a keyboard. A drop shows
@@ -16,7 +21,7 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   opened: «Передать воркеру» for `backlog`/`todo`, «Снять с очереди» for `queued`, and «Вернуть в очередь»
   (`POST /dev/tasks/:id/requeue`, confirmed) for `doing`/`review` — a task the worker took and abandoned returns to
   the end of the queue with its checklist, journal and branch intact. The list updates from the server answer;
-  refusals (blocked dependencies, a queue that changed) arrive as a notification.
+  refusals (forbidden tasks, a queue that changed) arrive as a notification.
 - The worker tab is a dark, locally themed agent workspace in both site themes, with Inter and IBM Plex Mono,
   a local-time dot clock, a live action capsule (Dots Engine Agent status patterns), and coloured connectivity.
   Orbit marks queue synchronisation; circular Plasma reproduces the Focus example for a matching queue.
