@@ -4,7 +4,14 @@ import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Modal } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { devApi, currentUserRole } from '../../model/api';
-import { fmtGiB, RESOURCE_MODE, workerExecutionStatus } from '../../model/workerFormat';
+import {
+  fmtGiB,
+  RESOURCE_MODE,
+  workerActivityDetail,
+  workerActivityLabel,
+  workerBackgroundActivity,
+  workerExecutionStatus,
+} from '../../model/workerFormat';
 import { useWorkerCardDrag } from '../../model/useWorkerCardDrag';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import type { ActivityProps } from './WorkerActivity';
@@ -33,6 +40,8 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
   const stale = workerStale(snapshot);
   const { resources } = snapshot;
   const execution = workerExecutionStatus(snapshot, stale);
+  const activity = workerBackgroundActivity(snapshot);
+  const activityDetail = activity ? workerActivityDetail(activity) : '';
   const maintenance = snapshot.maintenance;
   const runControl = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -77,105 +86,73 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
       <div className={styles.head} {...handle}>
         <span className={styles.online} data-state={execution.state}>
           <DotMatrix
-            active={execution.state === 'running' || execution.state === 'warning'}
-            pattern={execution.state === 'running' ? 'pulse' : 'breathe'}
+            active={['running', 'busy', 'warning'].includes(execution.state)}
+            pattern={['running', 'busy'].includes(execution.state) ? 'pulse' : 'breathe'}
             size={16}
           />
         </span>
         <b>Воркер</b>
         {snapshot.host && <span>{snapshot.host}</span>}
         <span className={styles.connection} data-stale={stale}>
-          {maintenance?.status
-            ? `Тех статус: ${MAINTENANCE_LABEL[maintenance.status] ?? maintenance.status}`
-            : stale
-              ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
-              : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
+          {stale
+            ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
+            : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
         </span>
-
-        <p className={styles.execution} data-state={execution.state} role="status">
-          {maintenance?.status
-            ? `Технический статус: ${MAINTENANCE_LABEL[maintenance.status] ?? maintenance.status}${
-                maintenance.note ? ` — ${maintenance.note}` : ''
-              }${maintenance.updatedAt ? ` · установлен ${timeAgo(maintenance.updatedAt)}` : ''}${
-                maintenance.updatedBy ? ` (${maintenance.updatedBy})` : ''
-              }`
-            : execution.text}
-        </p>
-
-        {adminChecked && adminRole === 'admin' && (
-          <>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy === true}
-              aria-pressed={Boolean(maintenance?.status)}
-              onClick={() => void setMaintenance(maintenance?.status ? null : 'maintenance')}
-              onPointerDown={(event) => event.stopPropagation()}
-              onKeyDown={(event) => event.stopPropagation()}
-            >
-              {maintenance?.status ? 'Снять тех статус' : 'Тех работы'}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy === true}
-              aria-pressed={maintenance?.status === 'update'}
-              onClick={() => void setMaintenance(maintenance?.status === 'update' ? null : 'update')}
-              onPointerDown={(event) => event.stopPropagation()}
-              onKeyDown={(event) => event.stopPropagation()}
-            >
-              {maintenance?.status === 'update' ? 'Снять обновление' : 'Обновление'}
-            </Button>
-          </>
-        )}
-        {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
-        {snapshot.update?.available && (
-          <p className={styles.meta}>{snapshot.update.message || `Доступно обновление до ${snapshot.update.latest}`}</p>
-        )}
-        {snapshot.model && (
-          <p className={styles.meta}>
-            Модель: {snapshot.model}
-            {snapshot.modelReady === false ? ' — ключ недоступен' : snapshot.modelReady ? '' : ' — не проверена'}
-          </p>
-        )}
-        {resources && (
-          <>
-            <p className={styles.meta}>
-              {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
-              {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
-            </p>
-            <p className={styles.meta}>
-              {resources.minecraft && 'Идёт Minecraft'}
-              {resources.reason && `${resources.reason}`}
-            </p>
-            <p className={styles.meta}>
-              {resources.memoryHighMiB != null && `Бюджет воркера ${fmtGiB(resources.memoryHighMiB)}`}
-              {resources.memoryUsedMiB != null && `Занято воркером ${fmtGiB(resources.memoryUsedMiB)}`}
-            </p>
-          </>
-        )}
-        {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
-        {snapshot.syncError && <p className={styles.error}>Синхронизация: {snapshot.syncError}</p>}
-        {actionError && <ErrorBox>{actionError}</ErrorBox>}
-
-        <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
       </div>
-
-      {settingsOpen && (
-        <Modal
-          title="Настройки воркера"
-          onClose={() => setSettingsOpen(false)}
-          footer={
-            <Button variant="ghost" onClick={() => setSettingsOpen(false)}>
-              Закрыть
-            </Button>
-          }
-        >
-          <WorkerSettings snapshot={snapshot} onClose={() => setSettingsOpen(false)} />
-        </Modal>
+      <p className={styles.execution} data-state={execution.state} role="status">
+        {execution.text}
+      </p>
+      {maintenance?.status && (
+        <p className={styles.meta}>
+          {`Технический статус: ${MAINTENANCE_LABEL[maintenance.status] ?? maintenance.status}${
+            maintenance.note ? ` — ${maintenance.note}` : ''
+          }${maintenance.updatedAt ? ` · установлен ${timeAgo(maintenance.updatedAt)}` : ''}${
+            maintenance.updatedBy ? ` (${maintenance.updatedBy})` : ''
+          }`}
+        </p>
       )}
+      {activity && (execution.state !== 'busy' || activityDetail) && (
+        <p className={styles.background} data-stale={stale} role="status">
+          {execution.state === 'busy'
+            ? activityDetail
+            : `${stale ? 'Последняя операция' : 'Фоновая операция'}: ${workerActivityLabel(activity)}${
+                activityDetail ? ` — ${activityDetail}` : ''
+              }`}
+        </p>
+      )}
+      {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
+      {snapshot.update?.available && (
+        <p className={styles.meta}>{snapshot.update.message || `Доступно обновление до ${snapshot.update.latest}`}</p>
+      )}
+      {snapshot.model && (
+        <p className={styles.meta}>
+          Модель: {snapshot.model}
+          {snapshot.modelReady === false ? ' — ключ недоступен' : snapshot.modelReady ? '' : ' — не проверена'}
+        </p>
+      )}
+      {resources && (
+        <>
+          <p className={styles.meta}>
+            {RESOURCE_MODE[resources.mode ?? 'unknown'] ?? resources.mode}
+            {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
+          </p>
+          <p className={styles.meta}>
+            {resources.minecraft && 'Идёт Minecraft'}
+            {resources.reason && `${resources.reason}`}
+          </p>
+          <p className={styles.meta}>
+            {resources.memoryHighMiB != null && `Бюджет воркера ${fmtGiB(resources.memoryHighMiB)}`}
+            {resources.memoryUsedMiB != null && `Занято воркером ${fmtGiB(resources.memoryUsedMiB)}`}
+          </p>
+        </>
+      )}
+      {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
+      {snapshot.syncError && <p className={styles.error}>Синхронизация: {snapshot.syncError}</p>}
+      {actionError && <ErrorBox>{actionError}</ErrorBox>}
 
-      <div>
+      <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
+
+      <div className={styles.controls}>
         <Button
           size="sm"
           variant="ghost"
@@ -200,13 +177,47 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
           variant="ghost"
           icon
           aria-label="Настройки воркера"
-          onClick={() => setSettingsOpen(true)}
+          aria-expanded={settingsOpen}
+          aria-haspopup="dialog"
+          onClick={() => setSettingsOpen((open) => !open)}
           onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}
         >
           <Settings size={14} />
         </Button>
       </div>
+      {settingsOpen && (
+        <Modal title="Настройки воркера" onClose={() => setSettingsOpen(false)}>
+          <div className={styles.settingsPanel}>
+            {adminChecked && adminRole === 'admin' && (
+              <div className={styles.maintenanceControls}>
+                <p className={styles.meta}>Технический статус, видимый пользователям</p>
+                <div className={styles.controls}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    aria-pressed={maintenance?.status === 'maintenance'}
+                    onClick={() => void setMaintenance(maintenance?.status === 'maintenance' ? null : 'maintenance')}
+                  >
+                    {maintenance?.status === 'maintenance' ? 'Снять техработы' : 'Техработы'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    aria-pressed={maintenance?.status === 'update'}
+                    onClick={() => void setMaintenance(maintenance?.status === 'update' ? null : 'update')}
+                  >
+                    {maintenance?.status === 'update' ? 'Снять обновление' : 'Обновление'}
+                  </Button>
+                </div>
+              </div>
+            )}
+            <WorkerSettings snapshot={snapshot} />
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }

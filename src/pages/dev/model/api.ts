@@ -46,6 +46,8 @@ export interface DevTask {
   createdAt: number;
   updatedAt: number;
   doneAt: number | null;
+  /** Допуск воркера; отсутствие поля у старого сервера означает true */
+  workerMayTake?: boolean;
   /** Момент постановки в очередь воркера — позиция в очереди (панель «Очередь воркера» пересортировывает) */
   queuedAt?: number | null;
   rev: number;
@@ -406,6 +408,8 @@ export interface WorkerModelStat {
 export interface WorkerUpdateState {
   /** Проверка обновлений включена в конфигурации воркера */
   enabled: boolean;
+  /** Идёт проверка новой ревизии воркера. */
+  checking?: boolean;
   /** Целевая версия из конфигурации; null — цели нет */
   targetVersion: string | null;
   /** Момент последней проверки, мс */
@@ -422,12 +426,20 @@ export interface WorkerUpdateState {
   error: string | null;
 }
 
+/** Фоновая работа воркера между задачами или параллельно текущей задаче. */
+export interface WorkerBackgroundActivity {
+  kind: 'checking-models' | 'checking-providers' | 'checking-updates' | 'updating-worker' | 'checking-cli';
+  detail?: string;
+  progress?: { checked?: number; total?: number; percent?: number };
+}
+
 export interface WorkerSnapshot {
   host?: string;
   model?: string | null;
   modelReady?: boolean;
   paused?: boolean;
   error?: string | null;
+  activity?: WorkerBackgroundActivity | null;
   /** Ошибка публикации снимка/сверки очереди — видна на сайте, пока не обновится успешно */
   syncError?: string | null;
   /** Статус техработ, установленный админом (виден даже когда воркер не на связи) */
@@ -611,7 +623,7 @@ async function call<T>(method: string, path: string, body?: object): Promise<T> 
 }
 
 export type TaskPatch = Partial<
-  Pick<DevTask, 'title' | 'body' | 'kind' | 'area' | 'status' | 'priority' | 'assignee' | 'branch'>
+  Pick<DevTask, 'title' | 'body' | 'kind' | 'area' | 'status' | 'priority' | 'assignee' | 'branch' | 'workerMayTake'>
 >;
 
 const taskCache = new Map<number, DevTaskFull>();

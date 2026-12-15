@@ -201,7 +201,8 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
     const saved = await task.queue(t.status === 'queued' ? 'todo' : 'queued');
     if (saved) onSaved(saved, false);
   };
-  const queueAvailable = t && ['backlog', 'todo', 'queued'].includes(t.status);
+  const queueAvailable =
+    t && (t.workerMayTake !== false || t.status === 'queued') && ['backlog', 'todo', 'queued'].includes(t.status);
 
   const newDoc = async () => {
     const docId = await task.newDoc();
@@ -443,6 +444,22 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
               />
             </label>
           </div>
+
+          <label className={styles.field}>
+            <span>
+              <input
+                type="checkbox"
+                checked={draft.workerMayTake}
+                disabled={t?.status === 'queued'}
+                onChange={(e) => task.set('workerMayTake', e.target.checked)}
+              />{' '}
+              Воркеру разрешено брать задачу
+            </span>
+            <span className={styles.muted}>
+              Разрешает добавлять задачу в очередь, в том числе как зависимость. Чтобы запретить, сначала снимите её с
+              очереди.
+            </span>
+          </label>
 
           {id !== null && snapshot && t && <WorkerStateLine snapshot={snapshot} taskId={id} task={t} />}
 

@@ -1,7 +1,16 @@
 import { timeAgo } from '@/shared/lib';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import type { DevTask, WorkerPlanItem, WorkerSnapshot } from '../../model/api';
-import { fmtCount, fmtDateTime, fmtDuration, fmtSince } from '../../model/workerFormat';
+import {
+  fmtCount,
+  fmtDateTime,
+  fmtDuration,
+  fmtSince,
+  workerActivityDetail,
+  workerActivityLabel,
+  workerBackgroundActivity,
+  workerExecutionStatus,
+} from '../../model/workerFormat';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import { WorkerSession } from '../WorkerSession';
 import { WorkerProgressBar } from '../WorkerProgressBar';
@@ -32,6 +41,20 @@ interface Props extends ActivityProps {
 /** Состояние воркера и отдельная карточка задачи с последними действиями и живым журналом. */
 export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) {
   const stale = workerStale(snapshot);
+  const execution = workerExecutionStatus(snapshot, stale);
+  const activity = workerBackgroundActivity(snapshot);
+  const idleTitle = stale ? 'Ожидаем связь' : execution.state === 'idle' ? 'Готов к следующей задаче' : execution.text;
+  const idleDetail = stale
+    ? 'Состояние обновится после подключения воркера.'
+    : activity
+      ? `${execution.state === 'busy' ? '' : `${workerActivityLabel(activity)}. `}${
+          workerActivityDetail(activity) || 'Фоновая операция выполняется; следующая задача ещё не запущена.'
+        }`
+      : execution.state === 'idle'
+        ? 'Передайте задачу в очередь — здесь появится ход работы агента.'
+        : execution.state === 'paused'
+          ? 'Новые задачи начнутся после возобновления очереди.'
+          : 'Подробности состояния указаны в карточке воркера.';
   const { current } = snapshot;
   const progress = current?.progress;
   const attempt = current?.attempt;
@@ -113,14 +136,16 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
               />
             </>
           ) : (
-            <div className={styles.idle}>
-              <DotMatrix active={!stale} pattern="breathe" shape="circle" size={64} grid={13} />
-              <h3>{stale ? 'Ожидаем связь' : 'Готов к следующей задаче'}</h3>
-              <p>
-                {stale
-                  ? 'Состояние обновится после подключения воркера.'
-                  : 'Передайте задачу в очередь — здесь появится ход работы агента.'}
-              </p>
+            <div className={styles.idle} data-state={execution.state} role="status">
+              <DotMatrix
+                active={execution.state === 'busy'}
+                pattern={execution.state === 'busy' ? 'pulse' : 'breathe'}
+                shape="circle"
+                size={64}
+                grid={13}
+              />
+              <h3>{idleTitle}</h3>
+              <p>{idleDetail}</p>
             </div>
           )}
         </section>

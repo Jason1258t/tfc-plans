@@ -4,6 +4,11 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 
 ## Dev section improvements
 
+- Task cards expose «Воркеру разрешено брать задачу» (`workerMayTake`, default true); edits use the task revision.
+  Disable it after removing the task from the queue. Queue buttons are hidden for forbidden tasks; manual work
+  remains available. A blocked task can wait in the queue: before choosing it the worker asks the tracker to
+  prepend its permitted dependency chain, preserving the tail. A busy/forbidden dependency leaves the queue unchanged.
+
 - The worker queue has its own tab «Очередь воркера» (`?section=queue`, `ui/WorkerQueuePanel`): every `queued`
   task in execution order — the order is the server's `queued_at`. Dragging a row by its handle or using ↑/↓
   sends the full new order to `POST /dev/queue`; arrows also work on mobile and with a keyboard. A drop shows
@@ -16,14 +21,21 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   opened: «Передать воркеру» for `backlog`/`todo`, «Снять с очереди» for `queued`, and «Вернуть в очередь»
   (`POST /dev/tasks/:id/requeue`, confirmed) for `doing`/`review` — a task the worker took and abandoned returns to
   the end of the queue with its checklist, journal and branch intact. The list updates from the server answer;
-  refusals (blocked dependencies, a queue that changed) arrive as a notification.
+  refusals (forbidden tasks, a queue that changed) arrive as a notification.
 - The worker tab is a dark, locally themed agent workspace in both site themes, with Inter and IBM Plex Mono,
   a local-time dot clock, a live action capsule (Dots Engine Agent status patterns), and coloured connectivity.
   Orbit marks queue synchronisation; circular Plasma reproduces the Focus example for a matching queue.
 - Worker connectivity, model, resources and queue sync live in a floating card on the left of the worker tab.
   Resources include the reason for throttling, the adaptive cgroup budget and its consumption; sufficient host RAM
   removes the ceiling even while Minecraft is running. The execution indicator distinguishes running, memory
-  throttling, critical freeze, queue pause, idle and stale state; API connectivity remains a neutral separate label. Policy details live in the README of the worker repository (`opencode-worker`).
+  throttling, critical freeze, queue pause, background checks, idle and stale state; API connectivity remains a
+  neutral separate label. `snapshot.activity` names provider/model checks, worker updates and Open Code CLI checks,
+  with only the progress published by the worker. A running task stays the main status; concurrent background
+  activity appears separately, including on a paused queue. Without a task, an active check replaces the idle
+  placeholder. Older snapshots fall back to `availability.checking`, `update.checking` and `opencode.checking`.
+  The gear opens a settings overlay with model/resource details and CLI update controls; the admin-only technical
+  status buttons live inside that dialog. Pause/resume stays outside, and interactive controls are outside the drag
+  header. A manual technical status is separate from connectivity and actual execution. Policy details live in the README of the worker repository (`opencode-worker`).
   From 1280 px the page widens to 1560 px and reserves a 380 px rail plus a 24 px gap, keeping the card clear of
   the current task, queue and controls by default. Page heading and tabs stay above both areas. Drag the card's
   header to move it, or focus it and use arrow keys (Shift for larger steps). The browser remembers its position;

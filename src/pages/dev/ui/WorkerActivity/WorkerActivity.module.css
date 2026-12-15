@@ -63,6 +63,9 @@
 .online[data-state='running'] {
   color: var(--success);
 }
+.online[data-state='busy'] {
+  color: var(--diamond);
+}
 .online[data-state='warning'] {
   color: var(--imp-2);
 }
@@ -89,6 +92,9 @@
 .execution[data-state='running'] {
   color: var(--success);
 }
+.execution[data-state='busy'] {
+  color: var(--diamond);
+}
 .execution[data-state='warning'] {
   color: var(--imp-2);
 }
@@ -100,6 +106,30 @@
   color: var(--text-3);
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+.background {
+  margin: 0;
+  font-size: 12px;
+  color: var(--diamond);
+  overflow-wrap: anywhere;
+}
+.background[data-stale='true'] {
+  color: var(--text-3);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.settingsPanel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.maintenanceControls {
+  display: grid;
+  gap: 6px;
 }
 .task {
   display: block;
@@ -198,6 +228,9 @@
   gap: 12px;
   min-height: 160px;
   color: var(--accent);
+}
+.idle[data-state='busy'] {
+  color: var(--diamond);
 }
 .idle h3 {
   margin: 0;

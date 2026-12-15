@@ -20,6 +20,7 @@ const EMPTY: Draft = {
   area: 'site',
   status: 'todo',
   priority: 1,
+  workerMayTake: true,
   assignee: null,
   branch: null,
   checklist: [],
@@ -32,6 +33,7 @@ const pick = (t: DevTask): Draft => ({
   area: t.area,
   status: t.status,
   priority: t.priority,
+  workerMayTake: t.workerMayTake !== false,
   assignee: t.assignee,
   branch: t.branch,
   // Пункты существующей задачи сохраняются сразу отдельными операциями, в черновик не входят
