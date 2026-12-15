@@ -7,7 +7,6 @@ import styles from './WorkerSettings.module.css';
 
 interface Props {
   snapshot: WorkerSnapshot;
-  onClose: () => void;
 }
 
 const TIERS = ['S', 'A', 'B', 'C'] as const;
@@ -28,7 +27,7 @@ function updateState(status: string | undefined): { text: string; state: 'ok' | 
   return { text: 'неизвестно', state: 'unknown' };
 }
 
-/** Содержимое оверлея «Настройки воркера»: модель, провайдер, лимиты памяти, скиллы, обновление Open Code CLI. */
+/** Содержимое раскрываемой панели: модель, провайдер, лимиты памяти, скиллы, обновление Open Code CLI. */
 export function WorkerSettings({ snapshot }: Props) {
   const resources = snapshot.resources;
   const ready = modelReadyState(snapshot.modelReady);

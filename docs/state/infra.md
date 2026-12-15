@@ -285,8 +285,15 @@ providers (`register`, `listProviders`, `getProvider`) and the NVIDIA adapter ov
 (NVIDIA: `nvidia::<модель>`); old `provider:model` records are still read. A telemetry hook (`onTelemetry`,
 `emitTelemetry`) reports every physical call to a model (start, end, tokens, error, Retry-After) per spec `doc:118`;
 with no subscribers it only declares and emits the event, storing nothing (storage — task #672). FreeLLMAPI (#671)
-and Ollama (#662) are not part of this stage. Worker behaviour (model selection, tiers, fallback, snapshot) is
-unchanged.
+is registered in the provider registry as the second provider: the gateway (провайдер за спиной FreeLLMAPI) is a
+subprovider. Each catalogue model carries `subprovider` (id шлюза, через который она идёт) and `key` in the form
+`freellmapi::<шлюз>::<модель>`; неизвестный маршрут не получает выдуманного subprovider. Снимок воркера содержит
+`freellmapi.gateways[]` (id, название, доступность, причина, модели, `quotaPoolId`, лимиты) и `subprovider` у моделей.
+Проверка доступности и квота ведётся по паре «шлюз + модель»; причина недоступности отличает исчерпание лимита от сбоя.
+Подборщик моделей учитывает подпровайдера: недоступный/исчерпавший квоту шлюз откладывает модель за доступные аналоги
+того же тира; текущий выбор и тир слота не меняются. Управление шлюзами — не через API воркера (хозяин настраивает на
+стороне FreeLLMAPI), единый ключ с `GET /v1/usage` не читается. Ollama (#662) не в этой стадии. Worker behaviour
+(model selection, tiers, fallback, snapshot) для NVIDIA unchanged.
 
 The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (the contract) and
 `tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another

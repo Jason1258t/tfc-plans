@@ -1,4 +1,4 @@
-import type { DevTask, SessionMeta, WorkerHistoryEntry, WorkerSnapshot } from './api';
+import type { DevTask, SessionMeta, WorkerBackgroundActivity, WorkerHistoryEntry, WorkerSnapshot } from './api';
 import type { WorkerTokens } from './api';
 
 /** Короткие человекочитаемые форматы для снимка воркера (панель очереди и карточка задачи) */
@@ -120,21 +120,69 @@ export const fmtStart = (t?: number | null): string =>
 export const fmtDateTime = (t?: number | null): string =>
   t ? new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 
-/** Доступность API и возможность выполнять задачи — независимые состояния. */
+/** Старые снимки сообщают только отдельные признаки проверки моделей и Open Code CLI. */
+export function workerBackgroundActivity(snapshot: WorkerSnapshot): WorkerBackgroundActivity | null {
+  if (snapshot.activity) return snapshot.activity;
+  if (snapshot.availability?.checking)
+    return { kind: 'checking-models', detail: 'Проверяются каталоги и доступность моделей.' };
+  if (snapshot.update?.checking) return { kind: 'checking-updates' };
+  if (snapshot.opencode?.checking)
+    return { kind: 'checking-cli', detail: 'Проверяется установленная версия Open Code CLI.' };
+  return null;
+}
+
+/** Операция из снимка по-русски — без предположений о том, сколько времени она займёт. */
+export function workerActivityLabel(activity: WorkerBackgroundActivity): string {
+  return (
+    {
+      'checking-models': 'Проверяет модели',
+      'checking-providers': 'Проверяет провайдеров',
+      'checking-updates': 'Проверяет обновления воркера',
+      'updating-worker': 'Обновляет воркер',
+      'checking-cli': 'Проверяет Open Code CLI',
+    }[activity.kind] ?? 'Выполняет фоновую операцию'
+  );
+}
+
+/** Показываем только опубликованный прогресс, не вычисляя выдуманный процент. */
+export function workerActivityDetail(activity: WorkerBackgroundActivity): string {
+  const { checked, total, percent } = activity.progress ?? {};
+  const parts = [typeof activity.detail === 'string' ? activity.detail.trim() : ''];
+  if (
+    typeof checked === 'number' &&
+    Number.isFinite(checked) &&
+    checked >= 0 &&
+    typeof total === 'number' &&
+    Number.isFinite(total) &&
+    total > 0 &&
+    checked <= total
+  )
+    parts.push(`${checked} из ${total}`);
+  if (typeof percent === 'number' && Number.isFinite(percent) && percent >= 0 && percent <= 100)
+    parts.push(`${Math.round(percent)}%`);
+  return parts.filter(Boolean).join(' · ');
+}
+
+/** Доступность API, исполнение задачи и фоновая работа — независимые состояния. */
 export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean) {
   if (stale) return { state: 'offline', text: 'Состояние неизвестно — нет свежего снимка' };
   if (snapshot.resources?.mode === 'critical')
     return { state: 'critical', text: 'Выполнение заморожено — критическая нехватка памяти' };
-  if (['pressure', 'stand'].includes(snapshot.resources?.mode ?? ''))
-    return { state: 'warning', text: snapshot.current ? 'Работает с ограничением памяти' : 'Ожидает свободную память' };
   if (snapshot.error) return { state: 'critical', text: 'Ошибка воркера — проверьте подробности' };
-  if (snapshot.paused)
+  if (snapshot.current) {
+    if (['pressure', 'stand'].includes(snapshot.resources?.mode ?? ''))
+      return { state: 'warning', text: 'Выполняет задачу с ограничением памяти' };
     return {
-      state: 'paused',
-      text: snapshot.current ? 'Пауза очереди — текущая задача ещё выполняется' : 'Пауза — новые задачи не запускаются',
+      state: 'running',
+      text: snapshot.paused ? 'Выполняет задачу — новые запуски на паузе' : 'Выполняет задачу',
     };
+  }
+  if (snapshot.paused) return { state: 'paused', text: 'Пауза — новые задачи не запускаются' };
+  const activity = workerBackgroundActivity(snapshot);
+  if (activity) return { state: 'busy', text: workerActivityLabel(activity) };
+  if (['pressure', 'stand'].includes(snapshot.resources?.mode ?? ''))
+    return { state: 'warning', text: 'Ожидает свободную память' };
   if (snapshot.modelReady === false) return { state: 'warning', text: 'Ожидает настройки модели' };
   if (snapshot.resources?.mode !== 'normal') return { state: 'offline', text: 'Состояние ресурсов неизвестно' };
-  if (snapshot.current) return { state: 'running', text: 'Выполняет задачу' };
   return { state: 'idle', text: snapshot.waiting?.length ? 'Ожидает запуска задачи' : 'Ожидает задач' };
 }
