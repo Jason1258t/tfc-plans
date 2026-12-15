@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ErrorBox } from '@/shared/ui';
 import { parsePair } from '@tfc/core/copycatPairs';
 import { useItems } from '@/shared/pack-data';
+import { getSiteSource } from '@/entities/schematic/siteSource';
 import {
   ApplyFavoritesDialog,
   FavoritesPanel,
@@ -51,6 +52,7 @@ import styles from './SchematicsPage.module.css';
 export function SchematicsPage() {
   const items = useItems();
   const nick = useNick();
+  const source = useMemo(() => getSiteSource(), []);
   /** key схемы → идёт сохранение в библиотеку / текст ошибки */
   const [saving, setSaving] = useState<Record<string, 'saving' | string>>({});
   /** key схемы → замены на момент сохранения (галочка, пока их не меняли) */
@@ -349,6 +351,7 @@ export function SchematicsPage() {
             onSetTarget={setTarget}
             favorites={favorites ?? []}
             smartTargets={smartTargets}
+            source={source}
             onClose={() => setLayersFor(null)}
           />
         ) : null;

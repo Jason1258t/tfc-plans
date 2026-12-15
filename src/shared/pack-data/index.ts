@@ -8,6 +8,7 @@ export { itemIconClasses } from './itemIconClasses';
 export {
   blockEntry,
   blockIcon,
+  getItems,
   guiIcon,
   iconUrl,
   inPack,

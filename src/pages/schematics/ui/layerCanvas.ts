@@ -1,5 +1,6 @@
 import { blockEntry, blockIcon, type ItemIndex } from '@/shared/pack-data';
 import { parsePair } from '@tfc/core/copycatPairs';
+import type { AssetSource } from '@/entities/schematic/assetSource';
 import {
   blockTopView,
   drawnByCode,
@@ -61,6 +62,8 @@ export interface PaintOptions {
   hover: { x: number; z: number } | null;
   menu: { x: number; z: number } | null;
   area: { x0: number; z0: number; x1: number; z1: number; off: boolean } | null;
+  /** Источник ассетов (модели, текстуры, сведения о блоке) */
+  source: AssetSource;
   /** Перерисовать, когда догрузилась иконка или вид сверху */
   again: () => void;
 }
@@ -91,6 +94,7 @@ export function paintLayer(o: PaintOptions) {
     hover,
     menu,
     area,
+    source,
     again,
   } = o;
   if (!canvas || !box.w) return;
@@ -117,7 +121,7 @@ export function paintLayer(o: PaintOptions) {
   const drawBlock = (id: string, st: number, px: number, py: number, alpha: number) => {
     const p = props[st] ?? new Map();
     // Вид сверху по модели из jar; нет модели (рисует код) — иконка предмета
-    const top = drawnByCode(id) ? null : blockTopView(id, p, again);
+    const top = drawnByCode(id) ? null : blockTopView(id, p, again, source);
     if (top) {
       ctx.globalAlpha = alpha;
       ctx.drawImage(top, px, py, zoom, zoom);

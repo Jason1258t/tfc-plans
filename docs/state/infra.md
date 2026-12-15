@@ -279,9 +279,25 @@ Installation and update, the `ocw` CLI and HTTP API, attempts, journals and diag
 resource limits, the OpenCode proxy, the NVIDIA model tiers, advisor-led delegation and the colocated-stand task setup
 — [worker operations](https://github.com/Jason1258t/opencode-worker/blob/main/README.md) (the README of the worker repository).
 
+Provider contract (#670): provider calls go only through the provider contract (`providers.mjs`) — a registry of
+providers (`register`, `listProviders`, `getProvider`) and the NVIDIA adapter over `model.mjs`. All calls to
+`integrate.api.nvidia.com` are concentrated in the adapter. Model key is the triple `provider::subprovider::model`
+(NVIDIA: `nvidia::<модель>`); old `provider:model` records are still read. A telemetry hook (`onTelemetry`,
+`emitTelemetry`) reports every physical call to a model (start, end, tokens, error, Retry-After) per spec `doc:118`;
+with no subscribers it only declares and emits the event, storing nothing (storage — task #672). FreeLLMAPI (#671)
+and Ollama (#662) are not part of this stage. Worker behaviour (model selection, tiers, fallback, snapshot) is
+unchanged.
+
 The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (the contract) and
 `tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another
 adapter, not a change of the worker core.
+
+Each dev task carries a `project` field naming the repository it belongs to; the worker picks the project from the
+task card (not only from the shared `pullProject`). A task whose project is `opencode-worker` is executed in that
+repository: its own clone, worktree and branch, its own checks (contracts, smoke, distribution check) and release
+stage without `tsc` and without site deploy. Tasks for `tfc-plans` keep the previous flow (lint, prettier, `tsc`,
+`deploy:site`). Until this is proven end-to-end and a release is installed, worker code tasks are run by the
+interactive agent, not the queue, and dependent worker-code tasks are not enqueued.
 
 Starting a queued task as `OCWorker` can transfer the legacy `OpenCode` assignment only with `queueClaim: {id,
 generation}` in `POST /dev/tasks/:id/start`: the current queue generation must match, and that queue-id/dev-id

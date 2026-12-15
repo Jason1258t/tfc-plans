@@ -4,6 +4,7 @@ import { Button, ErrorBox } from '@/shared/ui';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useItems } from '@/shared/pack-data';
+import type { AssetSource } from '@/entities/schematic/assetSource';
 import { cx } from '@/shared/lib';
 import type { Schematic, Vec } from '../../schematic';
 import { buildMesh } from '../../schematicMesh';
@@ -33,6 +34,8 @@ export interface SchematicView3DProps {
   viewer?: boolean;
   /** Зеркально по x (лево ↔ право) — IE принимает и такую постройку */
   mirrored?: boolean;
+  /** Источник ассетов (модели, текстуры, сведения о блоке, окраска) */
+  source?: AssetSource;
   /** Клетка, обведённая рамкой (блок для удара молотом IE) */
   trigger?: Vec | null;
   /** Класс обёртки: у просмотра — своя высота, у редактора — во весь оверлей */
@@ -75,6 +78,7 @@ export default function SchematicView3D({
   onFrame,
   viewer = false,
   mirrored = false,
+  source,
   trigger = null,
   className,
   onFail,
@@ -447,7 +451,7 @@ export default function SchematicView3D({
   useEffect(() => {
     if (!items) return;
     let cancelled = false;
-    buildMesh(schematic, replace, items, { maxY })
+    buildMesh(schematic, replace, items, { maxY }, source)
       .then((data) => {
         const t = three.current;
         if (cancelled || !t) return;
@@ -490,7 +494,7 @@ export default function SchematicView3D({
     return () => {
       cancelled = true;
     };
-  }, [schematic, replace, items, maxY, textured, viewer]);
+  }, [schematic, replace, items, maxY, textured, viewer, source]);
 
   // Зеркало: схема отражается по x внутри своего объёма (выделение и рамки — вместе с ней)
   useEffect(() => {
