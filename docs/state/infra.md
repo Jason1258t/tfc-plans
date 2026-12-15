@@ -295,6 +295,13 @@ subprovider. Each catalogue model carries `subprovider` (id шлюза, чере
 стороне FreeLLMAPI), единый ключ с `GET /v1/usage` не читается. Ollama (#662) не в этой стадии. Worker behaviour
 (model selection, tiers, fallback, snapshot) для NVIDIA unchanged.
 
+The tracker carries `workerMayTake` (default true) through site, MCP and worker adapters. Before selecting a
+blocked queued task, the worker calls `prepareDependencies`, reloads the full queue and imports the inserted cards.
+The TFC server performs the insertion atomically through `POST /dev/tasks/:id/prepare`; busy/forbidden/dropped/missing
+predecessors, incompatible assignment/project or cycles leave the entire queue unchanged. Preparation never claims
+work. Ordinary start still checks prerequisites, permission, ownership and queue generation. The shared native
+SQLite/Supabase/TFC contract is [TaskService v1](../plans/ocw-784-task-service-contract.md).
+
 The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (the contract) and
 `tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another
 adapter, not a change of the worker core.
