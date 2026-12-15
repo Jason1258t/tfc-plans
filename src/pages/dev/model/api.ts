@@ -255,19 +255,17 @@ export interface WorkerModel {
   checkedAt?: number | null;
 }
 
-/** Владелец каталога провайдера: сколько моделей он предлагает. */
-export interface WorkerCatalogOwner {
-  owner: string;
-  count: number;
-}
-
-/** Сводка каталога одного провайдера: сколько моделей и от каких владельцев/агрегаторов. */
+/**
+ * Сводка каталога одного провайдера: сколько моделей и от каких владельцев/агрегаторов.
+ * `owners` — плоский объект «владелец: сколько моделей»: сервер сборки обрезает снимок по
+ * глубине, и вложенный массив объектов терялся бы при хранении.
+ */
 export interface WorkerCatalogEntry {
   provider: string;
   enabled: boolean;
   key: boolean;
   count: number;
-  owners: WorkerCatalogOwner[];
+  owners: Record<string, number>;
 }
 
 /** Таблица доступности моделей политики в снимке воркера (нет у снимка старого воркера). */

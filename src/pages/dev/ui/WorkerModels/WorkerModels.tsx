@@ -56,6 +56,22 @@ function statusInfo(model: WorkerModel): { label: string; tone: Tone; reason: st
   }
 }
 
+/**
+ * Владельцы каталога парами «владелец — сколько моделей». Воркер 0.12.1 и новее присылает
+ * плоский объект, 0.12.0 — массив объектов: снимок того воркера ещё может лежать на сервере.
+ */
+function catalogOwners(owners: unknown): Array<[string, number]> {
+  if (Array.isArray(owners)) {
+    return owners
+      .filter((o): o is { owner: string; count: number } => Boolean(o) && typeof o === 'object')
+      .map((o) => [String(o.owner ?? ''), Number(o.count ?? 0)]);
+  }
+  if (owners && typeof owners === 'object') {
+    return Object.entries(owners as Record<string, number>).map(([owner, count]) => [owner, Number(count)]);
+  }
+  return [];
+}
+
 /** Точка-индикатор статуса: цвет и форма отражают тон, подсказка — статус и причину. */
 function StatusDot({ model }: { model: WorkerModel }) {
   const { label, tone, reason } = statusInfo(model);
@@ -158,11 +174,13 @@ export function WorkerModels({ snapshot, models: modelsProp }: WorkerModelsProps
                           {c.key ? '' : ' · нет ключа'}
                         </span>
                         <span className={styles.owners}>
-                          {c.owners.slice(0, 16).map((o) => (
-                            <span key={o.owner} className={styles.ownerChip}>
-                              {o.owner} · {o.count}
-                            </span>
-                          ))}
+                          {catalogOwners(c.owners)
+                            .slice(0, 16)
+                            .map(([owner, count]) => (
+                              <span key={owner} className={styles.ownerChip}>
+                                {owner || 'без владельца'} · {count}
+                              </span>
+                            ))}
                         </span>
                       </div>
                     </li>
