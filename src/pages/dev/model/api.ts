@@ -229,6 +229,9 @@ export interface WorkerHistoryEntry {
   finishedAt: number | null;
   outcome: string;
   error?: string | null;
+  /** Оговорка завершённой работы; технический исход попытки остаётся в outcome. */
+  warning?: string | null;
+  completionKind?: string | null;
 }
 /** Статус доступности модели политики воркера: каталог провайдера и результат контрольного запроса. */
 export type WorkerModelStatus = 'available' | 'unavailable' | 'unverified' | 'disabled' | 'unsupported';
@@ -546,6 +549,8 @@ export interface SessionMeta {
   startedAt: number | null;
   finishedAt: number;
   outcome: string;
+  warning?: string | null;
+  completionKind?: string | null;
   /** Сколько событий сохранено; truncated — сколько ушло раньше хвоста */
   events: number;
   truncated: number;

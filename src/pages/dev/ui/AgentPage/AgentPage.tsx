@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui';
 import { devApi, type DevTask } from '../../model/api';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
 import { agentViews, PROVIDER_LABEL } from '../../model/agents';
-import { fmtDateTime, fmtDuration, fmtSince } from '../../model/workerFormat';
+import { fmtDateTime, fmtDuration, fmtSince, presentWorkerHistory } from '../../model/workerFormat';
 import styles from './AgentPage.module.css';
 
 /** Страница агента /dev/agent/:provider — базовый статус, сводка по задаче, очередь и история. */
@@ -62,6 +62,7 @@ export function AgentPage() {
     .filter((w) => w.provider === providerKey)
     .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
   const titleOf = (devId: number) => tasks?.find((t) => t.id === devId)?.title ?? null;
+  const history = presentWorkerHistory(snapshot.history ?? [], tasks);
 
   return (
     <section className={styles.page} aria-label={`Агент ${label}`}>
@@ -211,7 +212,7 @@ export function AgentPage() {
           <h2>История попыток</h2>
           <p className={styles.hint}>Последние попытки воркера (общая история, не только этого агента).</p>
           <ul className={styles.historyList}>
-            {[...snapshot.history!]
+            {history
               .sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))
               .slice(0, 8)
               .map((h) => (
@@ -223,12 +224,22 @@ export function AgentPage() {
                   >
                     #{h.devId}
                   </button>
-                  <span className={styles.historyOutcome}>{h.outcome}</span>
+                  <span
+                    className={styles.historyOutcome}
+                    data-outcome={h.presentation.outcome}
+                    title={h.presentation.note}
+                  >
+                    {h.presentation.label}
+                  </span>
                   <span className={styles.historyTime}>
                     начало {fmtDateTime(h.startedAt)} ·
                     {h.finishedAt ? fmtDuration(h.finishedAt - h.startedAt) : 'в работе'}
                   </span>
-                  {h.error && <span className={styles.historyError}>{h.error}</span>}
+                  {h.error && (
+                    <span className={styles.historyError} data-outcome={h.presentation.outcome}>
+                      {h.error}
+                    </span>
+                  )}
                 </li>
               ))}
           </ul>

@@ -51,6 +51,13 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   titles, start/end times, duration, outcomes and the full error supplied by the snapshot. Outcome filters and
   «Показать все» keep the list compact. «Открыть отчёт» loads that attempt's saved transcript and latest message
   on demand, without a live subscription or a connection to the worker; an unavailable report offers a retry.
+  History badges reconcile the latest attempt of each task with its tracker status. A task marked `done` with
+  a failed attempt, `reportGaps` or a completion warning shows yellow «Готово с оговоркой» and no requeue action;
+  its technical attempt outcome remains in the report. Earlier failed attempts and failures of unfinished tasks
+  stay red. The same presentation appears on the agent page and in the task's session list, using already loaded
+  tasks. «С оговоркой» is a separate history filter; a completed attempt carrying a warning also uses this badge.
+  The task dialog matches warning metadata from the loaded snapshot by the complete `queueId#number` key;
+  older sessions outside that snapshot still use the task's `reportGaps` and completion status.
   Session logs live on this panel, outside the task dialog. `WorkerTranscript` renders both live and saved
   sessions as an OpenCode terminal pane: IBM Plex Mono with Latin/Cyrillic, themed semantic colours, Markdown
   assistant text, collapsible published reasoning and tools with input/output/error, steps and timestamps.

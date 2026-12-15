@@ -1,4 +1,4 @@
-import type { WorkerSnapshot } from './api';
+import type { DevTask, SessionMeta, WorkerHistoryEntry, WorkerSnapshot } from './api';
 import type { WorkerTokens } from './api';
 
 /** Короткие человекочитаемые форматы для снимка воркера (панель очереди и карточка задачи) */
@@ -56,6 +56,58 @@ export const fmtOutcome = (v?: string | null): string =>
   })[v ?? ''] ??
   v ??
   '';
+
+type AttemptOutcome = Pick<SessionMeta, 'outcome' | 'number' | 'startedAt' | 'warning' | 'completionKind'> & {
+  finishedAt: number | null;
+};
+type TaskOutcome = Pick<DevTask, 'status' | 'reportGaps'>;
+
+/** Последняя попытка задачи: номера могут повторяться после новой постановки в очередь. */
+export function latestWorkerAttempt<T extends AttemptOutcome>(attempts: readonly T[]): T | undefined {
+  return attempts.reduce<T | undefined>((latest, attempt) => {
+    if (!latest) return attempt;
+    const time = attempt.startedAt ?? attempt.finishedAt ?? 0;
+    const lastTime = latest.startedAt ?? latest.finishedAt ?? 0;
+    return time > lastTime || (time === lastTime && attempt.number > latest.number) ? attempt : latest;
+  }, undefined);
+}
+
+/** Итог задачи для бейджа; технический исход попытки остаётся в её отчёте. */
+export function workerAttemptPresentation(attempt: AttemptOutcome, task?: TaskOutcome | null, latest = true) {
+  const caveat = Boolean(
+    attempt.warning || ['handoff', 'blocked', 'warning', 'with-caveat'].includes(attempt.completionKind ?? ''),
+  );
+  const completedWithCaveat =
+    latest &&
+    ((task?.status === 'done' && (attempt.outcome === 'failed' || task.reportGaps || caveat)) ||
+      (attempt.outcome === 'completed' && caveat));
+  if (completedWithCaveat)
+    return {
+      outcome: 'warning',
+      label: 'Готово с оговоркой',
+      note:
+        attempt.warning ||
+        (attempt.outcome === 'failed'
+          ? 'Задача выполнена. Технический сбой попытки сохранён в её отчёте.'
+          : 'Задача выполнена с оговоркой; подробности в её отчёте.'),
+    };
+  return { outcome: attempt.outcome, label: fmtOutcome(attempt.outcome), note: undefined };
+}
+
+/** Сверка истории с уже загруженными задачами, без перезаписи исходов прошлых попыток. */
+export function presentWorkerHistory(history: readonly WorkerHistoryEntry[], tasks?: readonly DevTask[] | null) {
+  const byTask = new Map(tasks?.map((task) => [task.id, task]));
+  const latest = new Map<number, WorkerHistoryEntry>();
+  for (const attempt of history) {
+    const previous = latest.get(attempt.devId);
+    if (!previous || latestWorkerAttempt([previous, attempt]) === attempt) latest.set(attempt.devId, attempt);
+  }
+  return history.map((attempt) => ({
+    ...attempt,
+    presentation: workerAttemptPresentation(attempt, byTask.get(attempt.devId), latest.get(attempt.devId) === attempt),
+    taskDone: byTask.get(attempt.devId)?.status === 'done',
+  }));
+}
 
 /** Момент события транскрипта: «21:40:05» */
 export const fmtTime = (t?: number | null): string => (t ? new Date(t).toLocaleTimeString('ru-RU') : '');

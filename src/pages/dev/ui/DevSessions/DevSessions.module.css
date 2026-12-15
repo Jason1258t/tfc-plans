@@ -76,6 +76,18 @@
   color: var(--text-3);
   font-size: 12px;
 }
+.outcome[data-outcome='warning'] {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.outcome[data-outcome='failed'] {
+  color: var(--danger);
+}
+.outcome[data-outcome='completed'] {
+  color: var(--success);
+}
 
 .total {
   color: var(--text-2);

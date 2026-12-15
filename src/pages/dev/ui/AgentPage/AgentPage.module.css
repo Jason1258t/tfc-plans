@@ -273,6 +273,18 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
+.historyOutcome[data-outcome='warning'] {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.historyOutcome[data-outcome='failed'] {
+  color: var(--danger);
+}
+.historyOutcome[data-outcome='completed'] {
+  color: var(--success);
+}
 
 .historyTime {
   color: var(--text-3);
@@ -285,6 +297,9 @@
   font-size: 12px;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.historyError[data-outcome='warning'] {
+  color: var(--warning);
 }
 
 .hint {

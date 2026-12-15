@@ -26,6 +26,8 @@
   --amethyst-soft: #eadff3;
   --success: #2a6a38;
   --success-soft: #d9efdd;
+  --warning: #875100;
+  --warning-soft: #f5e6bf;
   --danger: #a33a30;
   --danger-soft: #f5e3df;
 
@@ -77,6 +79,8 @@
     --amethyst-soft: #382c42;
     --success: #7dbd88;
     --success-soft: #233d2a;
+    --warning: #d6a755;
+    --warning-soft: #403522;
     --danger: #e08a7e;
     --danger-soft: #452824;
 

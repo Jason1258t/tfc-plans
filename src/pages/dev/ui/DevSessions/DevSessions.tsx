@@ -2,8 +2,14 @@ import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button, ErrorBox } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
-import type { SessionMeta } from '../../model/api';
-import { fmtCount, fmtDateTime, fmtDuration, fmtOutcome } from '../../model/workerFormat';
+import type { DevTask, SessionMeta, WorkerHistoryEntry } from '../../model/api';
+import {
+  fmtCount,
+  fmtDateTime,
+  fmtDuration,
+  latestWorkerAttempt,
+  workerAttemptPresentation,
+} from '../../model/workerFormat';
 import { useTaskSessions, type SessionUsageState } from '../../model/useTaskSessions';
 import { useWorkerSession } from '../../model/useWorkerSession';
 import { TokenUsageWidget } from '../TokenUsageWidget';
@@ -14,10 +20,24 @@ import styles from './DevSessions.module.css';
  * Итог берётся с сервера (воркер приложил его к финалу попытки) — транскрипты
  * не скачиваются. Старые попытки без итога считаются по транскрипту, как раньше.
  */
-export function DevSessions({ taskId }: { taskId: number }) {
+export function DevSessions({
+  taskId,
+  task,
+  history,
+}: {
+  taskId: number;
+  task?: DevTask | null;
+  history?: WorkerHistoryEntry[];
+}) {
   const { sessions, usage, error, refreshing, pending, reload, loadRest, ...totals } = useTaskSessions(taskId);
   const { live } = useWorkerSession(taskId);
   const list = sessions ?? [];
+  const latest = latestWorkerAttempt(list);
+  const published = new Map(
+    history
+      ?.filter((attempt) => attempt.devId === taskId)
+      .map((attempt) => [`${attempt.queueId}#${attempt.number}`, attempt]),
+  );
   /** Номер попытки живой сессии (текущей), чтобы пометить её «текущая» и развернуть по умолчанию */
   const currentNumber = live?.attempt ?? null;
   /** Attempt (строка «запись#номер») живой сессии, если она есть в списке */
@@ -70,6 +90,16 @@ export function DevSessions({ taskId }: { taskId: number }) {
           <ul className={styles.list}>
             {list.map((meta) => {
               const state = usage[meta.attempt];
+              const snapshot = published.get(meta.attempt);
+              const presentation = workerAttemptPresentation(
+                {
+                  ...meta,
+                  warning: meta.warning ?? snapshot?.warning,
+                  completionKind: meta.completionKind ?? snapshot?.completionKind,
+                },
+                task,
+                meta === latest,
+              );
               return (
                 <li key={meta.attempt} className={styles.sessionItem}>
                   <button
@@ -97,7 +127,9 @@ export function DevSessions({ taskId }: { taskId: number }) {
                   <span className={styles.tokens} title={usageError(state, meta)}>
                     {miniUsageText(state, meta, totalTokens)}
                   </span>
-                  <span className={styles.outcome}>{fmtOutcome(meta.outcome)}</span>
+                  <span className={styles.outcome} data-outcome={presentation.outcome} title={presentation.note}>
+                    {presentation.label}
+                  </span>
                 </li>
               );
             })}

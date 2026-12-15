@@ -1,6 +1,6 @@
 import { timeAgo } from '@/shared/lib';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
-import type { WorkerPlanItem, WorkerSnapshot } from '../../model/api';
+import type { DevTask, WorkerPlanItem, WorkerSnapshot } from '../../model/api';
 import { fmtCount, fmtDateTime, fmtDuration, fmtSince } from '../../model/workerFormat';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import { WorkerSession } from '../WorkerSession';
@@ -14,6 +14,8 @@ import styles from './WorkerActivity.module.css';
 
 export interface ActivityProps {
   snapshot: WorkerSnapshot;
+  /** Уже загруженные задачи — для сверки итога истории со статусом карточки. */
+  tasks?: DevTask[] | null;
   title: (devId: number) => string;
   onOpen: (id: number) => void;
   /** Вернуть задачу в очередь воркера после неудачной попытки */
