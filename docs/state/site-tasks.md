@@ -117,6 +117,9 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   suggests the frequent areas and those already used in tasks, but a new one is accepted (server and MCP too). The
   footer holds «Удалить» and «Отменить задачу» (status «Отменена» — the task stays in the closed list and can be brought
   back by the status field). For a new task the fields sit collapsed under «Остальные поля: вид · область · важность».
+  «Исполнитель воркера» выбирается из живого снимка воркера (`instances[]` — инстансы реестра с ролями основной/тестовый
+  и провайдером); если в снимке нет реестра, остаётся свободное поле. Адресованная задача попадает только кNamed
+  инстансу, неадресованную берёт основной.
 - A new dev task starts with one free-form field (up to 60,000 characters, including pasted text) and a separate
   attachment zone. «Создать» also works without Gemini: the first nonempty line becomes the title, the beginning
   of the text becomes the short description. The complete original text is attached as `исходный-запрос.md` after

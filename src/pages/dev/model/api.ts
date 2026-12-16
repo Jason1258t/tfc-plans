@@ -473,6 +473,8 @@ export interface WorkerSnapshot {
   history?: WorkerHistoryEntry[];
   /** Все модели в подписке воркера с признаком доступности (опционально) */
   models?: WorkerModel[];
+  /** Инстансы из реестра воркера в живом снимке (статус, текущая задача, длина очереди). */
+  instances?: WorkerInstance[] | null;
   /** Таблица доступности моделей политики: статусы по каталогам провайдеров (нет у снимка старого воркера). */
   availability?: WorkerAvailability | null;
   /** Статистика по моделям, собранная обёрткой воркера (токены, ошибки, задержки, время). */
@@ -484,6 +486,17 @@ export interface WorkerSnapshot {
   updatedAt?: number;
   publishedAt: number;
   publishedBy?: string;
+}
+
+/** Один инстанс из реестра воркера в живом снимке (§5, #680). */
+export interface WorkerInstance {
+  id: string;
+  name: string;
+  role: 'primary' | 'test';
+  provider: string;
+  status: 'idle' | 'busy' | 'paused' | 'offline';
+  current: { devId: number; queueId?: string } | null;
+  queueLen: number;
 }
 
 /** Событие транскрипта сессии воркера (session.jsonl попытки): текст ассистента, вызов инструмента, ошибка, конец */

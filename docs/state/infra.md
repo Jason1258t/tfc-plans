@@ -302,6 +302,29 @@ predecessors, incompatible assignment/project or cycles leave the entire queue u
 work. Ordinary start still checks prerequisites, permission, ownership and queue generation. The shared native
 SQLite/Supabase/TFC contract is [TaskService v1](../plans/ocw-784-task-service-contract.md).
 
+## Реестр инстансов и адресация задач (#680)
+
+В конфиге OCW сервера (`server/ocw-server/lib/config.mjs`) заведен реестр инстансов `OCW_INSTANCES` — массив объектов:
+`id`, `name`, `role` (`primary`/`test`), `provider`, `modelPolicy`, `maxConcurrentTasks`. Валидация при старте:
+уникальные `id`, ровно один основной (`primary`), `maxConcurrentTasks` целое >= 1. Без реестра читается как один
+основной инстанс NVIDIA. Невалидный реестр не позволяет серверу стартовать (`INVALID_INSTANCES`).
+
+Живой снимок воркера (`PUT /dev/worker`) публикует `instances[]` — для каждого инстанса: `id`, `имя`, `роль`,
+`провайдер`, `статус` (`idle`/`busy`/`paused`/`offline`), `current` (текущая задача), `queueLen` (длина очереди).
+Старые снимки без `instances` читаются без изменений (совместимость клиентов); сайт показывает список инстансов
+только если он есть в снимке.
+
+Задачу можно адресовать инстансу через поле `executor` (TaskService v1 / TFC dev tracker). При `claim` адресованная
+задача достаётся только Named инстансу (`instanceId` или имя ключа совпадает с `executor` задачи), и запись в журнале
+называет инстанс. Неадресованные задачи берёт основной инстанс; тестовый инстанс такие не берёт — решение самого
+воркера, сервер лишь обеспечивает адресацию. `prepareDependencies` проверяет `project`/`executor` permissions для
+всей цепочки: несовместимая адресация (чужой инстанс/проект, занятый предшественник, `workerMayTake=false`) блокирует
+всю операцию без перестановки очереди.
+
+Примечания из уточнения Jason (doc:118): worker-specific реестр/снимок/управление принадлежат независимому OCW
+server (#760), отдельно от pack server. `executorId` и модель политики раздельны; явная адресация сохраняется, выбор из
+разрешённых конфигураций делает #763. Gate #759 обязателен при выдаче/claim. Не переносить игровые функции в OCW.
+
 The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (the contract) and
 `tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another
 adapter, not a change of the worker core.
