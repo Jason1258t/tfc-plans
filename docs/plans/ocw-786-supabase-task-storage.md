@@ -3,7 +3,7 @@
 Вторая реализация storage port встроенного трекера задач TaskService v1.
 При развёртывании выбирается `builtin/supabase` вместо `builtin/sqlite` без изменения
 worker core, task workflow или клиентского API. Это задачи и их журнал, не таблицы аналитики #761:
-namespaces/миграции/права разделены, допускается общий Supabase project с отдельными схемами.
+Для приёмки используется отдельный пустой Supabase project; проект аналитики не используется как storage задач.
 TFC dev tracker не нужен, локальная outbox воркера остаётся механизмом доставки.
 
 Основание: уточнение Jason, спецификация #692 / doc:118, контракт doc:135.
@@ -46,7 +46,7 @@ OCW сервер (config OCW_TASKS_STORAGE=supabase)
 
 ## 3. Схема и миграции
 
-Файл: `server/ocw-server/migrations/001_init.sql`
+Миграции и порядок применения — [README сервера](../../server/ocw-server/README.md#миграции-supabase-taskservice).
 
 Таблицы `ts_*` mirror COLUMNS из `task-store.mjs` (builtin/sqlite):
 
@@ -76,10 +76,6 @@ RPC функции (атомарные операции через Postgres):
 - `ts_insert_note` / `ts_insert_doc` / `ts_insert_artifact` — добавление записей
 - `ts_idempotency_get` / `ts_idempotency_put` — ключи идемпотентности
 
-Применение миграции: выполнить `001_init.sql` в SQL Editor Supabase project или через `psql`
-с service-role ключом. Миграция идемпотентна (`CREATE TABLE IF NOT EXISTS`, `ON CONFLICT DO NOTHING`,
-`CREATE OR REPLACE FUNCTION`).
-
 ## 4. Интерфейс task-store
 
 `openTaskStoreSupabase({ supabaseUrl, serviceRoleKey, busyTimeoutMs })` возвращает тот же интерфейс,
@@ -94,6 +90,7 @@ RPC функции (атомарные операции через Postgres):
 - `claim(id, {claimId, claimHolder, claimTtl, claimExpiresAt, state, executor, queuedAt}, now)`
 - `expireStaleClaims(now)`, `resetClaimsOnStart(now)`
 - `clearClaimFields(id, state, now, rev, {doneAt, result})`
+- `prepareDependencies(id, { executor, projects, expectedRev, idempotencyKey })` — атомарная подготовка цепочки зависимостей
 - `stats()`, `backup(destDir)`, `close()`
 
 Все мутирующие операции выполняются через Postgres RPC функции — атомарность claim/lease/fencing
@@ -144,14 +141,23 @@ RPC функции (атомарные операции через Postgres):
 - negative auth (INSUFFICIENT_RIGHTS, INVALID_ADAPTER_OR_STORAGE, NOT_FOUND)
 
 Semantics: состояния, зависимости (delivery-readiness), workerMayTake=true по умолчанию,
-подготовка цепочки зависимостей (prepareDependencies по doc:135) — на уровне task-api/scheduler,
-общие для обоих storage. Разные SQL диалекты не просачиваются в scheduler.
+подготовка цепочки зависимостей (prepareDependencies по doc:135) имеют общий контракт API.
+Подготовка выполняется транзакцией SQLite либо одной RPC PostgreSQL. Разные SQL диалекты не просачиваются в scheduler.
+
+`node test/ocw-task-service-conformance.mjs` выполняет последовательные асинхронные проверки SQLite.
+Для Supabase задайте `OCW_CONFORMANCE_STORAGE=supabase`, `OCW_TASKS_SUPABASE_URL` и
+`OCW_TASKS_SUPABASE_SERVICE_ROLE_KEY` в окружении. Набор отказывается работать с непустым storage;
+созданные задачи остаются в выделенном проекте для осмотра. Он проверяет цепочку, ромб, повтор, идемпотентность,
+конкурирующую подготовку, сохранность хвоста, допуск воркера и отказы без перестановки очереди.
+
+Для Claude Code в проектном `.mcp.json` доступен отдельный сервер `supabase-tasks`.
+Он авторизуется через `claude /mcp` в обычном терминале. OAuth MCP не заменяет серверный service-role ключ.
 
 ## 8. Fresh deployment
 
 Fresh deployment с `builtin/supabase` проходит тот же task flow без TFC:
 
-1. Настроить Supabase project, применить миграцию `001_init.sql`.
+1. Настроить Supabase project, применить миграции в порядке из README сервера.
 2. Выдать service-role ключ, положить в `OCW_TASKS_SUPABASE_SERVICE_ROLE_KEY` (только сервер).
 3. Задать `OCW_TASKS_STORAGE=supabase` и `OCW_TASKS_SUPABASE_URL`.
 4. Запустить OCW сервер: `DATA_DIR=<папка> node server.mjs`.
@@ -159,15 +165,3 @@ Fresh deployment с `builtin/supabase` проходит тот же task flow б
 
 Негативные auth и concurrent claim проверяются через тот же conformance suite.
 Реальную удалённую проверку не объявлять выполненной без настроенного Supabase project.
-
-## 9. Соответствие чек-листу #786
-
-| Пункт                                                              | Статус       | Комментарий                                                |
-| ------------------------------------------------------------------ | ------------ | ---------------------------------------------------------- |
-| 1. Schema и миграции, RPC, revision+fencing+idempotency            | done         | `migrations/001_init.sql`, `task-store-supabase.mjs`       |
-| 2. Авторизация service/user, изоляция workspace, RLS               | done         | RLS политики, service-role только на сервере               |
-| 3. Тот же conformance suite, семантика без протекания диалектов    | done         | `task-api.mjs` общий, task-store интерфейс идентичен       |
-| 4. Недоступность Supabase — SOURCE_UNAVAILABLE, нет фоллбэка       | done         | `checkSupabaseResponse`, выбор storage при старте          |
-| 5. Fresh deployment, негативные auth, concurrent claim             | не проверено | требует настроенного Supabase project                      |
-| 6. setup, credentials, migrations, backup/export, import           | done         | этот документ + `.env.example` + `migrations/001_init.sql` |
-| 7. workerMayTake=true по умолчанию, prepareDependencies по doc:135 | done         | на уровне task-api/scheduler, общий для обоих storage      |
