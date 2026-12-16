@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNick } from '@/entities/user';
 import { cx } from '@/shared/lib';
 import { confirmDialog, toast } from '@/shared/ui';
-import { label, STATUSES, devApi, type DevStatus, type DevTask } from '../../model/api';
+import { label, STATUSES, devApi, predecessorsNotReady, type DevStatus, type DevTask } from '../../model/api';
 import styles from './QueueAction.module.css';
 
 type Act = 'queue' | 'release' | 'requeue';
@@ -71,6 +71,22 @@ export function QueueAction({
     }
     setBusy(true);
     try {
+      if (act === 'queue') {
+        const full = await devApi.get(task.id);
+        const notReady = await predecessorsNotReady(full);
+        if (notReady.length > 0) {
+          const list = notReady.map((p) => `#${p.id} ${p.title}`).join(', ');
+          const agreed = await confirmDialog({
+            title: 'Добавить ветку зависимостей?',
+            text: `Задача #${task.id} зависит от ${list}. Добавить всю ветку зависимостей в очередь перед ней?`,
+            confirmText: 'Добавить и поставить в очередь',
+            cancelText: 'Только эту задачу',
+          });
+          if (agreed) {
+            await devApi.prepareDependencies(task.id, nick);
+          }
+        }
+      }
       const saved =
         act === 'requeue'
           ? await devApi.requeue(task.id, nick)

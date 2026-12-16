@@ -13,6 +13,7 @@ import {
   STATUSES,
   areaLabel,
   label,
+  predecessorsNotReady,
   type DevArea,
   type DevCheck,
   type DevKind,
@@ -229,6 +230,22 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
   /** В очередь воркера и обратно; правки полей черновика при этом не пропадают */
   const queue = async () => {
     if (!t) return;
+    const toQueued = t.status !== 'queued';
+    if (toQueued && task.full) {
+      const notReady = await predecessorsNotReady(task.full);
+      if (notReady.length > 0) {
+        const list = notReady.map((p) => `#${p.id} ${p.title}`).join(', ');
+        const agreed = await confirmDialog({
+          title: 'Добавить ветку зависимостей?',
+          text: `Задача #${t.id} зависит от ${list}. Добавить всю ветку зависимостей в очередь перед ней?`,
+          confirmText: 'Добавить и поставить в очередь',
+          cancelText: 'Только эту задачу',
+        });
+        if (agreed) {
+          await task.prepareDeps();
+        }
+      }
+    }
     const saved = await task.queue(t.status === 'queued' ? 'todo' : 'queued');
     if (saved) onSaved(saved, false);
   };
