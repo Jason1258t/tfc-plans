@@ -10,6 +10,9 @@ instructions 4 KiB. Above-budget sizes use the same ratchet in `docs/agent-docs.
 `--update-baseline` records a reviewed reduction; increasing the ceiling needs an optimization task. Token
 estimates use bytes / 3.5, not a tokenizer.
 
+Reduction and contract verification procedure — skill
+[`agent-budget`](../.claude/skills/agent-budget/SKILL.md).
+
 ## Pagination
 
 `offset` is zero-based except `kubejs_read` (source line number, starts at 1); `limit` bounds records or lines. Follow the returned next offset; defaults and units below are tool-specific.
