@@ -35,19 +35,9 @@ Firestore permissions for the Hosting account are needed.
 
 ## Supabase MCP
 
-Claude Code (`.mcp.json`) and OpenCode (`opencode.json`) include the hosted Supabase MCP scoped to the project's
-Supabase database. The connection URL is configuration, not a credential. Codex uses a separate
-`[mcp_servers.supabase]` entry in `~/.codex/config.toml` with the same URL from `.mcp.json`.
-
-Each interactive client authenticates separately: `claude /mcp` → Supabase → Authenticate,
-`opencode mcp auth supabase`, or `codex mcp login supabase`. OAuth credentials stay in the client's local storage;
-committing MCP configuration does not authorize another computer or the autonomous worker.
-
-For unattended worker MCP access, inject a separate project-scoped Supabase access token through its secret
-configuration and an `Authorization: Bearer …` header; never commit the value. Worker task/analytics storage is a
-separate integration: adding MCP does not switch the active tracker or apply database migrations. Setup and token
-permissions: [Supabase MCP documentation](https://supabase.com/docs/guides/ai-tools/mcp).
-Full connection procedure for agents and the autonomous worker — skill [supabase-mcp](../.claude/skills/supabase-mcp/SKILL.md).
+Target selection, project purpose, connection setup and verification for every client and the autonomous worker
+live in [supabase-mcp](../.claude/skills/supabase-mcp/SKILL.md). Follow its preflight before any write, migration or
+import; an available MCP project is not automatically the correct destination for a task.
 
 ## MCP `tfc-pack` for any agent
 

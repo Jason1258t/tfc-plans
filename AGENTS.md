@@ -98,6 +98,11 @@ others — see `agents/README.md`. Use them for their role instead of doing it i
 Commands and browser procedure — **`dev-session`**. No tests: use browser checks and one-off Node scripts outside
 the repo. Old lint warnings are not an invitation to fix unrelated code.
 
+## Supabase
+
+Before any write, migration or import, follow the [supabase-mcp target preflight](.claude/skills/supabase-mcp/SKILL.md).
+MCP access alone does not choose or authorize a deployment target.
+
 ## MCP `tfc-pack`
 
 **For game facts, recipes, tags, configs, mod code, logs, guides and site content use it first**, not grep over
