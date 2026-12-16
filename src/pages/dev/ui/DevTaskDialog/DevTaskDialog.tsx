@@ -6,7 +6,7 @@ import { MarkdownField } from '@/components/MarkdownField';
 import { TaskFiles } from '@/features/task-files';
 import { useNick } from '@/entities/user';
 import { cx, timeAgo } from '@/shared/lib';
-import { Button, ErrorBox, Input, Modal, Select, confirmDialog } from '@/shared/ui';
+import { Button, ErrorBox, Input, Modal, Select, Textarea, confirmDialog } from '@/shared/ui';
 import {
   KINDS,
   PRIORITY_LABEL,
@@ -57,6 +57,7 @@ interface Props {
 }
 
 const BODY_LIMIT = 2400;
+const INPUT_LIMIT = 60_000;
 /** Вставленный текст от этой длины уходит .md-файлом, а не в описание */
 const PASTE_FILE_MIN = 800;
 
@@ -71,6 +72,8 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
   const nick = useNick();
   const [editBody, setEditBody] = useState(id === null);
   const [note, setNote] = useState('');
+  const [input, setInput] = useState('');
+  const [smartBusy, setSmartBusy] = useState(false);
   const [newItem, setNewItem] = useState('');
   const [showCompleted, setShowCompleted] = useState(false);
   /** Сообщение о том, что большой текст ушёл .md-файлом */
@@ -92,7 +95,7 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
   const legacy = !!t?.checklistLegacy;
 
   /** Несохранённое: правки полей, файлы черновика, запись в журнал */
-  const unsaved = task.dirty || files.pending.length > 0 || !!note.trim();
+  const unsaved = !!input.trim() || smartBusy || task.dirty || files.pending.length > 0 || !!note.trim();
 
   /** Насколько описание длиннее лимита — только при создании: сервер проверяет лимит там же */
   const overLimit = id === null ? draft.body.length - BODY_LIMIT : 0;
@@ -135,10 +138,28 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
   };
 
   const save = async () => {
-    const res = await task.save();
+    if (smartBusy) return;
+    const text = input.trim();
+    const initial =
+      isNew && !draft.title.trim() && text
+        ? {
+            ...draft,
+            title: text
+              .split('\n')
+              .find((line) => line.trim())!
+              .trim()
+              .slice(0, 300),
+            body: text.slice(0, BODY_LIMIT),
+          }
+        : undefined;
+    const res = await task.save(undefined, initial);
     if (!res) return;
     setEditBody(false);
-    if (res.created) files.uploadPending(res.task.id);
+    if (res.created)
+      files.uploadPending(
+        res.task.id,
+        text ? [new File([input], 'исходный-запрос.md', { type: 'text/markdown' })] : [],
+      );
     onSaved(res.task, res.created);
   };
 
@@ -258,7 +279,7 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
   const broken = task.full ? brokenRefs(task.full.links) : undefined;
 
   /**
-   * Поля карточки. У новой задачи они свёрнуты: человек заполняет название и описание, а вид, область и важность
+   * Поля карточки. У новой задачи они свёрнуты: человек вводит свободный текст, а вид, область и важность
    * приходят из разбора или остаются по умолчанию; у существующей задачи — на виду, как раньше.
    */
   const fieldRows = (
@@ -359,6 +380,29 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
 
   const title = id === null ? 'Новая задача разработки' : t ? `#${t.id}` : `#${id}`;
 
+  const attachmentSection = (
+    <section>
+      <h3>Вложения и скриншоты</h3>
+      <TaskFiles
+        taskId={files.taskId}
+        source={files.source}
+        pending={files.pending}
+        onRemovePending={files.removePending}
+        onAdd={files.add}
+        error={files.error}
+        renderFileLink={(file) =>
+          id !== null && isDevReport(file.name) ? (
+            <Link to={`/dev/tasks/${id}/reports/${encodeURIComponent(file.id)}`}>Отчёт · {reportTitle(file.name)}</Link>
+          ) : null
+        }
+      />
+      <p className={styles.muted}>
+        Скриншот можно вставить через Ctrl+V.{' '}
+        {id === null ? 'Файлы загрузятся после создания задачи.' : 'Вложения сохраняются сразу.'}
+      </p>
+    </section>
+  );
+
   return (
     <Modal
       wide
@@ -420,9 +464,10 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
             onClick={save}
             disabled={
               task.busy ||
-              !task.dirty ||
+              smartBusy ||
+              (!task.dirty && !input.trim()) ||
               task.stale ||
-              !draft.title.trim() ||
+              (!draft.title.trim() && (!isNew || !input.trim())) ||
               (id === null && draft.body.length > BODY_LIMIT) ||
               draft.checklist.some((c) => !c.text.trim())
             }
@@ -478,18 +523,41 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
               </Button>
             </div>
           ) : null}
-          <Input
-            className={styles.title}
-            value={draft.title}
-            onChange={(e) => task.set('title', e.target.value)}
-            placeholder="Что сделать"
-            maxLength={300}
-            autoFocus={id === null}
-            aria-label="Название"
-          />
-
+          {isNew && (
+            <section>
+              <h3>
+                <label htmlFor="dev-task-input">Что нужно сделать?</label>
+              </h3>
+              <Textarea
+                id="dev-task-input"
+                value={input}
+                onChange={(e) => {
+                  setInput(e.target.value);
+                  if (draft.title) {
+                    task.set('title', '');
+                    task.set('body', '');
+                    task.set('checklist', []);
+                    setNotice('Исходный текст изменён. Разберите его ещё раз или создайте задачу без разбора.');
+                  }
+                }}
+                rows={12}
+                maxLength={INPUT_LIMIT}
+                autoFocus
+                disabled={smartBusy || task.busy}
+                placeholder="Опишите задачу как есть: что произошло, что нужно изменить, какой результат ожидаете. Можно вставить длинный текст."
+                aria-describedby="dev-task-input-hint"
+              />
+              <p id="dev-task-input-hint" className={styles.muted}>
+                {input.length.toLocaleString('ru-RU')} / {INPUT_LIMIT.toLocaleString('ru-RU')} символов. Полный исходный
+                текст сохранится вложением. Можно создать задачу сразу или сначала разобрать с Gemini.
+              </p>
+            </section>
+          )}
+          {isNew && attachmentSection}
           {isNew && (
             <DevSmartDraft
+              text={input}
+              onBusy={setSmartBusy}
               draft={{
                 title: draft.title,
                 body: draft.body,
@@ -505,12 +573,43 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
             />
           )}
 
+          {(!isNew || !!draft.title) && (
+            <Input
+              className={styles.title}
+              value={draft.title}
+              onChange={(e) => task.set('title', e.target.value)}
+              placeholder="Что сделать"
+              maxLength={300}
+              aria-label="Название"
+            />
+          )}
+
           {isNew ? (
             <details className={styles.metaFields}>
               <summary>
                 Остальные поля: {label(KINDS, draft.kind)} · {areaLabel(draft.area)} · {PRIORITY_LABEL[draft.priority]}
               </summary>
               {fieldRows}
+              {!draft.title && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    const text = input.trim();
+                    task.set(
+                      'title',
+                      text
+                        .split('\n')
+                        .find((line) => line.trim())
+                        ?.trim()
+                        .slice(0, 300) || 'Новая задача',
+                    );
+                    task.set('body', text.slice(0, BODY_LIMIT));
+                  }}
+                >
+                  Заполнить поля вручную
+                </Button>
+              )}
             </details>
           ) : (
             fieldRows
@@ -520,117 +619,99 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
 
           {id !== null && <DevSessions taskId={id} task={t} history={snapshot?.history} />}
 
-          <section>
-            {id === null && overLimit <= 0 && (
-              <p className={styles.muted}>
-                Кратко: цель и результат, примерно один экран (до {BODY_LIMIT} символов). Подробный план прикрепите
-                документом после создания задачи. {draft.body.length}/{BODY_LIMIT}
-              </p>
-            )}
-            {overLimit > 0 && (
-              <div className={styles.overLimit} role="alert">
-                <span>
-                  Описание длиннее лимита на {overLimit} симв. ({draft.body.length} из {BODY_LIMIT}) — создать задачу не
-                  получится. Сократите описание или вынесите подробности .md-файлом.
-                </span>
-                <Button size="sm" onClick={moveBodyToFile} disabled={task.busy}>
-                  Вынести описание в .md-файл
-                </Button>
-              </div>
-            )}
-            {!draft.body && (
-              <div className={styles.templates}>
-                <span className={styles.muted}>Заготовка описания:</span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    task.set('kind', 'fix');
-                    task.set(
-                      'body',
-                      '## Что произошло\n\n\n## Как повторить\n\n1. \n\n## Ожидаемое поведение\n\n\n## Версия сборки и условия\n\n\n## Как проверить исправление\n\n',
-                    );
-                    setEditBody(true);
-                  }}
-                >
-                  Баг
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    task.set('area', 'addon');
-                    task.set(
-                      'body',
-                      '## Назначение аддона\n\n\n## Что добавить\n\n\n## Совместимость с модами сборки\n\n\n## Как проверить\n\n',
-                    );
-                    setEditBody(true);
-                  }}
-                >
-                  Аддон
-                </Button>
-              </div>
-            )}
-            <div className={styles.sectionHead}>
-              <h3>Описание</h3>
-              <Button size="sm" variant="ghost" onClick={() => setEditBody(!editBody)}>
-                {editBody ? 'Просмотр' : 'Изменить'}
-              </Button>
-            </div>
-            {editBody ? (
-              <>
-                <div onPasteCapture={pasteBody}>
-                  <MarkdownField
-                    value={draft.body}
-                    onChange={(value) => task.set('body', value)}
-                    rows={8}
-                    maxRows={16}
-                    placeholder="Markdown: зачем, что сделать, как проверить"
-                  />
-                </div>
+          {(!isNew || !!draft.title) && (
+            <section>
+              {id === null && overLimit <= 0 && (
                 <p className={styles.muted}>
-                  Большой текст (от {PASTE_FILE_MIN} символов) при вставке сохраняется .md-файлом в «Вложениях» — так
-                  описание остаётся коротким.
+                  Кратко: цель и результат, примерно один экран (до {BODY_LIMIT} символов). Подробный план прикрепите
+                  документом после создания задачи. {draft.body.length}/{BODY_LIMIT}
                 </p>
-              </>
-            ) : draft.body ? (
-              <DevMarkdown
-                source={draft.body}
-                onOpenRef={openRef}
-                broken={broken}
-                onToggleTask={(line) => {
-                  const next = toggleTaskLine(draft.body, line);
-                  if (next !== null) task.set('body', next);
-                }}
-              />
-            ) : (
-              <p className={styles.muted}>Без описания.</p>
-            )}
-          </section>
+              )}
+              {overLimit > 0 && (
+                <div className={styles.overLimit} role="alert">
+                  <span>
+                    Описание длиннее лимита на {overLimit} симв. ({draft.body.length} из {BODY_LIMIT}) — создать задачу
+                    не получится. Сократите описание или вынесите подробности .md-файлом.
+                  </span>
+                  <Button size="sm" onClick={moveBodyToFile} disabled={task.busy}>
+                    Вынести описание в .md-файл
+                  </Button>
+                </div>
+              )}
+              {!draft.body && (
+                <div className={styles.templates}>
+                  <span className={styles.muted}>Заготовка описания:</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      task.set('kind', 'fix');
+                      task.set(
+                        'body',
+                        '## Что произошло\n\n\n## Как повторить\n\n1. \n\n## Ожидаемое поведение\n\n\n## Версия сборки и условия\n\n\n## Как проверить исправление\n\n',
+                      );
+                      setEditBody(true);
+                    }}
+                  >
+                    Баг
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      task.set('area', 'addon');
+                      task.set(
+                        'body',
+                        '## Назначение аддона\n\n\n## Что добавить\n\n\n## Совместимость с модами сборки\n\n\n## Как проверить\n\n',
+                      );
+                      setEditBody(true);
+                    }}
+                  >
+                    Аддон
+                  </Button>
+                </div>
+              )}
+              <div className={styles.sectionHead}>
+                <h3>Описание</h3>
+                <Button size="sm" variant="ghost" onClick={() => setEditBody(!editBody)}>
+                  {editBody ? 'Просмотр' : 'Изменить'}
+                </Button>
+              </div>
+              {editBody ? (
+                <>
+                  <div onPasteCapture={isNew ? undefined : pasteBody}>
+                    <MarkdownField
+                      value={draft.body}
+                      onChange={(value) => task.set('body', value)}
+                      rows={8}
+                      maxRows={16}
+                      placeholder="Markdown: зачем, что сделать, как проверить"
+                    />
+                  </div>
+                  {!isNew && (
+                    <p className={styles.muted}>
+                      Большой текст (от {PASTE_FILE_MIN} символов) при вставке сохраняется .md-файлом в «Вложениях» —
+                      так описание остаётся коротким.
+                    </p>
+                  )}
+                </>
+              ) : draft.body ? (
+                <DevMarkdown
+                  source={draft.body}
+                  onOpenRef={openRef}
+                  broken={broken}
+                  onToggleTask={(line) => {
+                    const next = toggleTaskLine(draft.body, line);
+                    if (next !== null) task.set('body', next);
+                  }}
+                />
+              ) : (
+                <p className={styles.muted}>Без описания.</p>
+              )}
+            </section>
+          )}
 
-          <section>
-            <h3>Вложения и скриншоты</h3>
-            <TaskFiles
-              taskId={files.taskId}
-              source={files.source}
-              pending={files.pending}
-              onRemovePending={files.removePending}
-              onAdd={files.add}
-              error={files.error}
-              renderFileLink={(file) =>
-                id !== null && isDevReport(file.name) ? (
-                  <Link to={`/dev/tasks/${id}/reports/${encodeURIComponent(file.id)}`}>
-                    Отчёт · {reportTitle(file.name)}
-                  </Link>
-                ) : null
-              }
-            />
-            <p className={styles.muted}>
-              Скриншот можно вставить через Ctrl+V.{' '}
-              {id === null ? 'Файлы загрузятся после создания задачи.' : 'Вложения сохраняются сразу.'} Агенты
-              прикладывают файлы через MCP dev_file_put.
-            </p>
-          </section>
+          {!isNew && attachmentSection}
 
           <details open>
             <summary>

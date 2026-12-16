@@ -1,5 +1,5 @@
 import { Link2, Sparkles, Undo2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   draftDevTask,
   geminiEnabled,
@@ -34,6 +34,8 @@ export interface DraftSnapshot {
 
 interface Props {
   draft: DraftSnapshot;
+  text: string;
+  onBusy: (busy: boolean) => void;
   /** Файлы черновика: текст читаем, картинки отправляем модели */
   files: File[];
   /** Известные области — подсказка модели; свою она тоже может предложить */
@@ -47,7 +49,7 @@ interface Props {
 const TEXT_EXT =
   /\.(md|markdown|txt|log|json|jsonc|ya?ml|toml|cfg|conf|ini|csv|tsv|ts|tsx|js|mjs|cjs|java|kt|gradle|sh|css|html|xml)$/i;
 const MAX_FILE_TEXT = 60_000;
-const MAX_IMAGE_BYTES = 4_000_000;
+const MAX_IMAGE_BYTES = 2_500_000;
 const MAX_FILES = 10;
 
 const isText = (f: File) =>
@@ -68,10 +70,10 @@ async function collectFiles(files: File[]): Promise<DevDraftFile[]> {
   const out: DevDraftFile[] = [];
   for (const f of files.slice(0, MAX_FILES)) {
     if (f.type.startsWith('image/')) {
-      if (f.size > MAX_IMAGE_BYTES) continue;
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > MAX_IMAGE_BYTES) continue;
       out.push({ name: f.name, mime: f.type, data: await asBase64(f) });
     } else if (isText(f)) {
-      const text = await f.text().catch(() => '');
+      const text = await f.slice(0, MAX_FILE_TEXT * 4).text();
       if (text.trim()) out.push({ name: f.name, mime: f.type || 'text/plain', text: text.slice(0, MAX_FILE_TEXT) });
     }
   }
@@ -85,34 +87,50 @@ const linkMarkdown = (links: DevLinkSuggestion[]) =>
  * Умное заполнение новой задачи: человек пишет как есть и прикладывает файлы, Gemini разбирает это в карточку —
  * название, структурированное описание, вид, область, важность и чек-лист. Всё остальное человек проверяет.
  */
-export function DevSmartDraft({ draft, files, areas, onApply, onNotice }: Props) {
+export function DevSmartDraft({ draft, text, files, areas, onApply, onNotice, onBusy }: Props) {
   const [busy, setBusy] = useState<'draft' | 'links' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ summary: string; questions: string } | null>(null);
+  const [result, setResult] = useState<{ text: string; summary: string; questions: string } | null>(null);
   const [prev, setPrev] = useState<DraftSnapshot | null>(null);
   const [links, setLinks] = useState<DevLinkSuggestion[] | null>(null);
+
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    onBusy(!!busy);
+    return () => onBusy(false);
+  }, [busy, onBusy]);
 
   if (!geminiEnabled) return null;
 
   const run = async () => {
-    const text = [draft.title, draft.body]
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .join('\n\n');
-    if (!text && !files.length) {
+    if (!text.trim() && !files.length) {
       setError('Опишите задачу словами или приложите файл — разбирать пока нечего.');
       return;
     }
+    const controller = new AbortController();
+    request.current = controller;
     setBusy('draft');
     setError(null);
     setLinks(null);
     try {
-      const answer = await draftDevTask({
-        text,
-        files: await collectFiles(files),
-        kinds: KINDS.map((k) => k.value),
-        areas,
-      });
+      const collected = await collectFiles(files);
+      controller.signal.throwIfAborted();
+      if (!text.trim() && !collected.length) {
+        throw new Error(
+          'Вложения не подходят для разбора. Добавьте описание, текстовый файл или изображение PNG/JPEG/WebP до 2,5 МБ.',
+        );
+      }
+      const answer = await draftDevTask(
+        {
+          text,
+          files: collected,
+          kinds: KINDS.map((k) => k.value),
+          areas,
+        },
+        controller.signal,
+      );
+      controller.signal.throwIfAborted();
       const kind = KINDS.some((k) => k.value === answer.kind) ? answer.kind : draft.kind;
       const checklist = answer.checklist.length
         ? answer.checklist.map((t) => ({ text: t.slice(0, 500), done: false }))
@@ -134,32 +152,38 @@ export function DevSmartDraft({ draft, files, areas, onApply, onNotice }: Props)
         `важность «${PRIORITY_LABEL[answer.priority]}»`,
         checklist.length && `чек-лист (${checklist.length})`,
       ].filter(Boolean);
-      setResult({ summary: filled.join(', '), questions: answer.questions });
+      setResult({ text, summary: filled.join(', '), questions: answer.questions });
       onNotice(`Gemini заполнил: ${filled.join(', ')}. Проверьте поля и создайте задачу — файлы уйдут после создания.`);
     } catch (e) {
-      setError(geminiErrorText(e));
+      if (!controller.signal.aborted) setError(geminiErrorText(e));
     } finally {
-      setBusy(null);
+      if (request.current === controller) {
+        request.current = null;
+        setBusy(null);
+      }
     }
   };
 
   const findLinks = async () => {
-    const text = [draft.title, draft.body]
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .join('\n\n');
-    if (!text) {
+    if (!text.trim()) {
       setError('Сначала опишите задачу — искать ссылки не по чему.');
       return;
     }
+    const controller = new AbortController();
+    request.current = controller;
     setBusy('links');
     setError(null);
     try {
-      setLinks(await searchDevLinks(text.slice(0, 1500)));
+      const found = await searchDevLinks(text.slice(0, 1500), controller.signal);
+      controller.signal.throwIfAborted();
+      setLinks(found);
     } catch (e) {
-      setError(geminiErrorText(e));
+      if (!controller.signal.aborted) setError(geminiErrorText(e));
     } finally {
-      setBusy(null);
+      if (request.current === controller) {
+        request.current = null;
+        setBusy(null);
+      }
     }
   };
 
@@ -188,16 +212,32 @@ export function DevSmartDraft({ draft, files, areas, onApply, onNotice }: Props)
         <Button size="sm" variant="ghost" onClick={findLinks} disabled={!!busy}>
           <Link2 size={14} /> Найти ссылки
         </Button>
+        {busy && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              request.current?.abort();
+              request.current = null;
+              setBusy(null);
+              onNotice('Разбор остановлен. Исходный текст и вложения сохранены в форме.');
+            }}
+          >
+            Остановить
+          </Button>
+        )}
         <Button size="sm" onClick={run} disabled={!!busy}>
           {busy === 'draft' ? 'Gemini читает…' : busy === 'links' ? 'Ищу ссылки…' : 'Разобрать'}
         </Button>
       </div>
       <p className={styles.hint}>
-        Опишите как есть — парой слов или длинным текстом, можно приложить скриншот или лог. Gemini предложит компактное
-        название, структурированное описание, вид, область, важность и чек-лист; остальное — на ваш суд.
+        Gemini прочитает текст и вложения и предложит название, описание и чек-лист. Перед созданием можно всё
+        исправить.
+        {busy && ' Если модель не отвечает за 30 секунд, попробуем запасную.'} Для разбора: первые 10 файлов, до 3
+        изображений PNG/JPEG/WebP по 2,5 МБ и до 40 000 символов из текстовых файлов. Все вложения сохранятся в задаче.
       </p>
       {error && <ErrorBox>{error}</ErrorBox>}
-      {result && (
+      {result && result.text === text && (
         <div className={styles.result}>
           <span className={styles.resultText}>Заполнено: {result.summary}.</span>
           <Button size="sm" variant="ghost" onClick={undo} disabled={!!busy}>
@@ -215,9 +255,14 @@ export function DevSmartDraft({ draft, files, areas, onApply, onNotice }: Props)
               size="sm"
               variant="ghost"
               onClick={() => {
+                const body = `${(draft.body || text).trimEnd()}\n\n${linkMarkdown(links)}`;
+                if (body.length > 2400) {
+                  setError('Ссылки не помещаются в краткое описание. Сначала разберите задачу или сократите описание.');
+                  return;
+                }
                 onApply({
-                  title: draft.title,
-                  body: `${draft.body.trimEnd()}\n\n${linkMarkdown(links)}`.slice(0, 2400),
+                  title: draft.title || text.trim().split('\n')[0].slice(0, 300),
+                  body,
                   kind: draft.kind,
                   area: draft.area ?? '',
                   priority: draft.priority,

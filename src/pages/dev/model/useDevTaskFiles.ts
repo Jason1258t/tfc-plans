@@ -64,8 +64,8 @@ export function useDevTaskFiles({ id, nick, files, onFiles }: Options) {
   };
 
   /** Файлы черновика уходят на сервер после создания задачи */
-  const uploadPending = (newId: number) => {
-    pending.forEach((file) => startUpload(file, `dev:${newId}`, nick, uploader(newId)));
+  const uploadPending = (newId: number, extra: File[] = []) => {
+    [...pending, ...extra].forEach((file) => startUpload(file, `dev:${newId}`, nick, uploader(newId)));
     setPending([]);
   };
 
