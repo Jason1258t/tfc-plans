@@ -51,6 +51,10 @@ A package change is first merged in its repository; the composition pins the res
 expand gitlink changes into their source files; stand snapshots include those files and each repository's state.
 Package CI substitutes its candidate into the composition using the shared `component.yml` workflow.
 
+CSS auditing and JVM inspection use published npm libraries through compatibility adapters in `scripts/`.
+Their source ownership and adapter contracts are described in the
+[scripts package](https://github.com/Jason1258t/tfc-scripts#публичные-библиотеки).
+
 `@tfc/minecraft-stand` is an external dependency of `@tfc/scripts`, pinned to the
 [GitHub release declared in the scripts package](https://github.com/Jason1258t/tfc-scripts/blob/main/package.json) with archive integrity in the
 lockfile. Its source, distribution and CI live in that separate repository. TFC-specific argument/profile translation
