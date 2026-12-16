@@ -93,12 +93,12 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         </span>
         <b>Воркер</b>
         {snapshot.host && <span>{snapshot.host}</span>}
-        <span className={styles.connection} data-stale={stale}>
-          {stale
-            ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
-            : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
-        </span>
       </div>
+      <span className={styles.connection} data-stale={stale}>
+        {stale
+          ? `Нет связи — снимок ${timeAgo(snapshot.publishedAt)}`
+          : `На связи — снимок ${timeAgo(snapshot.publishedAt)}`}
+      </span>
       <p className={styles.execution} data-state={execution.state} role="status">
         {execution.text}
       </p>
@@ -124,12 +124,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
       {snapshot.update?.available && (
         <p className={styles.meta}>{snapshot.update.message || `Доступно обновление до ${snapshot.update.latest}`}</p>
       )}
-      {snapshot.model && (
-        <p className={styles.meta}>
-          Модель: {snapshot.model}
-          {snapshot.modelReady === false ? ' — ключ недоступен' : snapshot.modelReady ? '' : ' — не проверена'}
-        </p>
-      )}
+
       {resources && (
         <>
           <p className={styles.meta}>
@@ -137,7 +132,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
             {fmtGiB(resources.availableMiB) && ` · свободно ${fmtGiB(resources.availableMiB)}`}
           </p>
           <p className={styles.meta}>
-            {resources.minecraft && 'Идёт Minecraft'}
+            {resources.minecraft && 'Идёт Minecraft '}
             {resources.reason && `${resources.reason}`}
           </p>
           <p className={styles.meta}>

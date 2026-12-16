@@ -6,7 +6,7 @@ import { Button, ErrorBox, Tag } from '@/shared/ui';
 import { DotClock, DotMatrix } from '@/shared/ui/DotMatrix';
 import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
-import { AgentList } from './AgentList';
+
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
 import { WorkerFreellmapi } from './WorkerFreellmapi';
 import { WorkerModels } from './WorkerModels';
@@ -150,7 +150,6 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
             title={title}
             onOpen={onOpen}
           />
-          <AgentList snapshot={snapshot} />
         </>
       ) : null}
       {snapshotError && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}

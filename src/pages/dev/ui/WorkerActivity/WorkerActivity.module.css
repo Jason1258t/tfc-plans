@@ -76,8 +76,7 @@
   color: var(--text-3);
 }
 .connection {
-  margin-left: auto;
-  font-size: 12px;
+  font-size: 10px;
   color: var(--text-3);
 }
 .connection[data-stale='true'] {

@@ -1,11 +1,11 @@
 import { parseRef } from '@tfc/pack-server/dev-refs';
-import { GitBranch, MessageSquare, Plus, Search as SearchIcon } from 'lucide-react';
+import { MessageSquare, Plus, Search as SearchIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { firebaseEnabled, useSearchTrack } from '@/shared/api';
 import { cx, timeAgo } from '@/shared/lib';
-import { Button, ErrorBox, Search, Segmented, Select, Tag } from '@/shared/ui';
-import { AREAS, areaLabel, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
+import { Button, ErrorBox, Search, Segmented, Select } from '@/shared/ui';
+import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
 import { useDevTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
@@ -385,23 +385,16 @@ function DevRow({
           {t.title}
         </span>
         <span className={styles.meta}>
-          <Tag>{label(KINDS, t.kind)}</Tag>
-          {t.area && <Tag>{areaLabel(t.area)}</Tag>}
           <DevProgress done={done} total={t.checklist.length} />
           {!!t.notes && (
             <span>
               <MessageSquare size={12} /> {t.notes}
             </span>
           )}
-          {t.branch && (
-            <span className={styles.branch}>
-              <GitBranch size={12} /> {t.branch}
-            </span>
-          )}
           {t.assignee && <span className={styles.who}>{t.assignee}</span>}
           {t.blockedReason && (
             <span className={styles.blocked} title={t.blockedReason}>
-              ⚠ {t.blockedReason}
+              🔒︎ {t.blockedReason}
             </span>
           )}
           {t.reportGaps && (

@@ -97,7 +97,7 @@ export function QueueAction({
       title={hint}
     >
       <Icon size={13} className={busy ? styles.spin : undefined} />
-      <span className={styles.label}>{busy ? 'Отправляю…' : text}</span>
+      <span className={styles.label}>{busy && 'Отправляю…'}</span>
     </button>
   );
 }
