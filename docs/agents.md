@@ -47,6 +47,7 @@ For unattended worker MCP access, inject a separate project-scoped Supabase acce
 configuration and an `Authorization: Bearer …` header; never commit the value. Worker task/analytics storage is a
 separate integration: adding MCP does not switch the active tracker or apply database migrations. Setup and token
 permissions: [Supabase MCP documentation](https://supabase.com/docs/guides/ai-tools/mcp).
+Full connection procedure for agents and the autonomous worker — skill [supabase-mcp](../.claude/skills/supabase-mcp/SKILL.md).
 
 ## MCP `tfc-pack` for any agent
 
