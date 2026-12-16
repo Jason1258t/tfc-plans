@@ -1,6 +1,7 @@
-// Conformance suite TaskService v1 (doc:135 §5) — встроенное хранилище builtin/sqlite.
+// Проверки TaskService v1 (doc:135 §5): builtin/sqlite либо выделенный builtin/supabase.
 // Проверяет prepareDependencies + workerMayTake через TaskService v1 API (taskApi.handle напрямую).
-// Запуск: node test/ocw-task-service-conformance.mjs
+// Запуск: node test/ocw-task-service-conformance.mjs; Supabase — OCW_CONFORMANCE_STORAGE=supabase и OCW_TASKS_SUPABASE_*
+import { openTaskStoreSupabase } from '../server/ocw-server/lib/task-store-supabase.mjs';
 import { openTaskStore } from '../server/ocw-server/lib/task-store.mjs';
 import { createTaskApi } from '../server/ocw-server/lib/task-api.mjs';
 import assert from 'node:assert';
@@ -11,21 +12,33 @@ const dataDir = path.join('/tmp', `ocw-conformance-${process.pid}`);
 fs.rmSync(dataDir, { recursive: true, force: true });
 fs.mkdirSync(dataDir, { recursive: true });
 
-const store = openTaskStore(dataDir);
+const storage = process.env.OCW_CONFORMANCE_STORAGE ?? 'sqlite';
+assert.ok(['sqlite', 'supabase'].includes(storage), 'Неизвестный storage');
+const store =
+  storage === 'sqlite'
+    ? openTaskStore(dataDir)
+    : openTaskStoreSupabase({
+        supabaseUrl: process.env.OCW_TASKS_SUPABASE_URL,
+        serviceRoleKey: process.env.OCW_TASKS_SUPABASE_SERVICE_ROLE_KEY,
+      });
+// Supabase: только отдельный пустой проект для приёмки. Задачи сохраняются для осмотра.
+if (storage === 'supabase') {
+  assert.strictEqual((await store.listTasks()).length, 0, 'Для приёмки нужен пустой выделенный storage');
+}
 const api = createTaskApi({ taskStore: store, _config: { tasksAdapter: 'builtin' } });
 const who = { id: 'k1', name: 'OCWorker', role: 'worker' };
 
 let passes = 0;
 let fails = 0;
 
-function ok(name, fn) {
+async function ok(name, fn) {
   try {
-    fn();
+    await fn();
     passes++;
-    console.log(`PASS ${name}`);
+    console.log(`ПРОЙДЕНО ${name}`);
   } catch (e) {
     fails++;
-    console.log(`FAIL ${name}: ${e.message}`);
+    console.log(`ПРОВАЛ ${name}: ${e.message}`);
   }
 }
 
@@ -75,9 +88,9 @@ async function buildChain() {
   return { a, b, c, d };
 }
 
-console.log('=== TaskService v1 conformance (builtin/sqlite) ===\n');
+console.log(`=== TaskService v1 conformance (builtin/${storage}) ===\n`);
 
-ok('create queued со всеми зависимостями в done не bloqueет', async () => {
+await ok('create queued с завершёнными зависимостями', async () => {
   const { a } = await buildChain();
   await setState(a.id, 'finished', a.rev);
   await getTask(a.id); // a уже finished
@@ -85,7 +98,7 @@ ok('create queued со всеми зависимостями в done не bloque
   assert.strictEqual(t.state, 'queued');
 });
 
-ok('prepare: цепочка корни первыми a→b→c→d', async () => {
+await ok('prepare: цепочка корни первыми a→b→c→d', async () => {
   const { a, b, c, d } = await buildChain();
   const pr = await prepare(d.id, { expectedRev: d.rev });
   assert.deepStrictEqual(pr.prepareResult.ids, [a.id, b.id, c.id, d.id], JSON.stringify(pr.prepareResult));
@@ -95,7 +108,7 @@ ok('prepare: цепочка корни первыми a→b→c→d', async () =
   assert.deepStrictEqual(ids.slice(0, 4), [a.id, b.id, c.id, d.id], JSON.stringify(ids));
 });
 
-ok('prepare: ромб без дублей', async () => {
+await ok('prepare: ромб без дублей', async () => {
   const m = await createTask({ title: 'm', state: 'queued' });
   const p1 = await createTask({ title: 'p1', dependsOn: [m.id], state: 'queued' });
   const p2 = await createTask({ title: 'p2', dependsOn: [m.id], state: 'queued' });
@@ -110,7 +123,7 @@ ok('prepare: ромб без дублей', async () => {
   assert.strictEqual(ids[ids.length - 1], x.id, 'цель последней: ' + JSON.stringify(ids));
 });
 
-ok('prepare: хвост — часть уже done пропускается', async () => {
+await ok('prepare: хвост — часть уже done пропускается', async () => {
   const a = await createTask({ title: 'a', state: 'queued' });
   const b = await createTask({ title: 'b', dependsOn: [a.id], state: 'queued' });
   const c = await createTask({ title: 'c', dependsOn: [b.id], state: 'queued' });
@@ -121,18 +134,20 @@ ok('prepare: хвост — часть уже done пропускается', as
   assert.deepStrictEqual(pr.prepareResult.ids, [c.id], JSON.stringify(pr.prepareResult));
 });
 
-ok('prepare: повтор не меняет порядок и не создаёт поколение', async () => {
+await ok('prepare: повтор не меняет порядок и не создаёт поколение', async () => {
   const { d } = await buildChain();
   await prepare(d.id, { expectedRev: d.rev });
   const before = await queuedIds();
-  const pr = await prepare(d.id, { expectedRev: d.rev });
+  const ready = await getTask(d.id);
+  const pr = await prepare(d.id, { expectedRev: ready.rev });
+  assert.strictEqual(pr.rev, ready.rev, 'повтор не должен менять ревизию');
   assert.strictEqual(pr.prepareResult.changed, false, 'повтор должен быть changed=false');
   assert.deepStrictEqual(pr.prepareResult.ids, before.slice(0, 4));
   const after = await queuedIds();
   assert.deepStrictEqual(after, before, 'повтор не должен менять очередь');
 });
 
-ok('prepare: идемпотентность по idempotencyKey', async () => {
+await ok('prepare: идемпотентность по idempotencyKey', async () => {
   const { d } = await buildChain();
   const key = 'idem-prepare-' + d.id;
   const r1 = await prepare(d.id, { expectedRev: d.rev, idempotencyKey: key });
@@ -140,7 +155,7 @@ ok('prepare: идемпотентность по idempotencyKey', async () => {
   assert.deepStrictEqual(r2.prepareResult, r1.prepareResult, 'идемпотентный повтор должен вернуть тот же результат');
 });
 
-ok('prepare: цикл зависимостей — отказ без изменений очереди', async () => {
+await ok('prepare: цикл зависимостей — отказ без изменений очереди', async () => {
   const a = await createTask({ title: 'cyc-a', state: 'queued' });
   const b = await createTask({ title: 'cyc-b', dependsOn: [a.id], state: 'queued' });
   // b зависит от a, теперь сделаем a зависимой от b (цикл)
@@ -159,7 +174,7 @@ ok('prepare: цикл зависимостей — отказ без измен�
   assert.deepStrictEqual(after, before, 'очередь не должна измениться при отказе цикла');
 });
 
-ok('prepare: отсутствующая зависимость — отказ', async () => {
+await ok('prepare: отсутствующая зависимость — отказ', async () => {
   const a = await createTask({ title: 'miss', dependsOn: ['неттакого'], state: 'queued' });
   let threw = false;
   try {
@@ -171,7 +186,7 @@ ok('prepare: отсутствующая зависимость — отказ', 
   assert.ok(threw, 'отсутствующая зависимость должна вызывать отказ');
 });
 
-ok('prepare: зависимость dropped — отказ', async () => {
+await ok('prepare: зависимость dropped — отказ', async () => {
   const dep = await createTask({ title: 'dep-drop', state: 'queued' });
   await setState(dep.id, 'dropped', dep.rev);
   const a = await createTask({ title: 'a-drop', dependsOn: [dep.id], state: 'queued' });
@@ -185,7 +200,7 @@ ok('prepare: зависимость dropped — отказ', async () => {
   assert.ok(threw, 'dropped зависимость должна вызывать отказ');
 });
 
-ok('prepare: зависимость claimed/in-progress — отказ', async () => {
+await ok('prepare: зависимость claimed/in-progress — отказ', async () => {
   const dep = await createTask({ title: 'dep-claim', state: 'queued' });
   const claimed = await call('POST', ['tasks', dep.id, 'claim'], {}, { claimId: 'claim-1', claimTtl: 600000 });
   assert.strictEqual(claimed.status, 201);
@@ -200,7 +215,7 @@ ok('prepare: зависимость claimed/in-progress — отказ', async (
   assert.ok(threw, 'claimed зависимость должна вызывать отказ');
 });
 
-ok('prepare: зависимость адресована другому исполнителю — отказ', async () => {
+await ok('prepare: зависимость адресована другому исполнителю — отказ', async () => {
   const dep = await createTask({ title: 'dep-exec', executor: 'Другой', state: 'queued' });
   const a = await createTask({ title: 'a-exec', dependsOn: [dep.id], executor: 'OCWorker', state: 'queued' });
   let threw = false;
@@ -213,7 +228,7 @@ ok('prepare: зависимость адресована другому испо
   assert.ok(threw, 'чужой исполнитель зависимости должен вызывать отказ');
 });
 
-ok('prepare: stale revision — отказ', async () => {
+await ok('prepare: stale revision — отказ', async () => {
   const { d } = await buildChain();
   await setState(d.id, 'queued', d.rev, { title: 'изменено' }); // rev++
   let threw = false;
@@ -226,7 +241,7 @@ ok('prepare: stale revision — отказ', async () => {
   assert.ok(threw, 'stale revision должен вызывать отказ');
 });
 
-ok('prepare: цель не в queued — отказ', async () => {
+await ok('prepare: цель не в queued — отказ', async () => {
   const a = await createTask({ title: 'notq', state: 'open' });
   let threw = false;
   try {
@@ -238,7 +253,7 @@ ok('prepare: цель не в queued — отказ', async () => {
   assert.ok(threw, 'не-queued цель должна вызывать отказ');
 });
 
-ok('workerMayTake=false: создать в queued — отказ', async () => {
+await ok('workerMayTake=false: создать в queued — отказ', async () => {
   let threw = false;
   try {
     await createTask({ title: 'nomay', state: 'queued', workerMayTake: false });
@@ -249,7 +264,7 @@ ok('workerMayTake=false: создать в queued — отказ', async () => {
   assert.ok(threw, 'queued с workerMayTake=false должен быть отказом');
 });
 
-ok('workerMayTake=false: перевести в queued — отказ', async () => {
+await ok('workerMayTake=false: перевести в queued — отказ', async () => {
   const t = await createTask({ title: 'nomay2', workerMayTake: false });
   assert.strictEqual(t.workerMayTake, false);
   let threw = false;
@@ -262,8 +277,8 @@ ok('workerMayTake=false: перевести в queued — отказ', async () 
   assert.ok(threw, 'перевод в queued с workerMayTake=false должен быть отказом');
 });
 
-ok('workerMayTake=false: prepare — отказ', async () => {
-  const dep = await createTask({ title: 'dep-nomay', workerMayTake: false, state: 'queued' });
+await ok('workerMayTake=false: prepare — отказ', async () => {
+  const dep = await createTask({ title: 'dep-nomay', workerMayTake: false });
   assert.strictEqual(dep.workerMayTake, false);
   const a = await createTask({ title: 'a-nomay', dependsOn: [dep.id], state: 'queued' });
   let threw = false;
@@ -276,8 +291,8 @@ ok('workerMayTake=false: prepare — отказ', async () => {
   assert.ok(threw, 'prepare с workerMayTake=false зависимости должен быть отказом');
 });
 
-ok('claim проверяет workerMayTake=false — отказ', async () => {
-  const t = await createTask({ title: 'claim-nomay', workerMayTake: false, state: 'queued' });
+await ok('claim проверяет workerMayTake=false — отказ', async () => {
+  const t = await createTask({ title: 'claim-nomay', workerMayTake: false });
   let threw = false;
   try {
     await call('POST', ['tasks', t.id, 'claim'], {}, { claimId: 'claim-x', claimTtl: 600000 });
@@ -288,7 +303,7 @@ ok('claim проверяет workerMayTake=false — отказ', async () => {
   assert.ok(threw, 'claim с workerMayTake=false должен быть отказом');
 });
 
-ok('claim проверяет готовность зависимостей — отказ', async () => {
+await ok('claim проверяет готовность зависимостей — отказ', async () => {
   const dep = await createTask({ title: 'dep-notdone', state: 'queued' });
   const a = await createTask({ title: 'a-claimdep', dependsOn: [dep.id], state: 'queued' });
   let threw = false;
@@ -301,7 +316,7 @@ ok('claim проверяет готовность зависимостей — �
   assert.ok(threw, 'claim с неготовыми зависимостями должен быть отказом');
 });
 
-ok('claim готовности зависимостей — успех когда все done', async () => {
+await ok('claim готовности зависимостей — успех когда все done', async () => {
   const dep = await createTask({ title: 'dep-done', state: 'queued' });
   await setState(dep.id, 'finished', dep.rev);
   const a = await createTask({ title: 'a-claimok', dependsOn: [dep.id], state: 'queued' });
@@ -313,7 +328,55 @@ ok('claim готовности зависимостей — успех когд�
   );
 });
 
-console.log(`\n=== ИТОГО: ${passes} passed, ${fails} failed ===`);
+await ok('prepare: два конкурентных запроса с одной ревизией', async () => {
+  const { a, b, c, d } = await buildChain();
+  const before = await store.getTask(d.id);
+  const results = await Promise.allSettled([
+    prepare(d.id, { expectedRev: before.rev }),
+    prepare(d.id, { expectedRev: before.rev }),
+  ]);
+  assert.strictEqual(results.filter((r) => r.status === 'fulfilled').length, 1);
+  const rejected = results.find((r) => r.status === 'rejected');
+  assert.strictEqual(rejected.reason.status, 409);
+  assert.deepStrictEqual((await queuedIds()).slice(0, 4), [a.id, b.id, c.id, d.id]);
+});
+
+await ok('prepare: хвост очереди сохраняет порядок и ревизии', async () => {
+  const tail1 = await createTask({ title: 'хвост 1', state: 'queued' });
+  const tail2 = await createTask({ title: 'хвост 2', state: 'queued' });
+  const { d } = await buildChain();
+  const before = await queuedIds();
+  const pr = await prepare(d.id, { expectedRev: d.rev });
+  const chain = new Set(pr.prepareResult.ids);
+  assert.deepStrictEqual(
+    (await queuedIds()).filter((id) => !chain.has(id)),
+    before.filter((id) => !chain.has(id)),
+  );
+  assert.strictEqual((await getTask(tail1.id)).rev, tail1.rev);
+  assert.strictEqual((await getTask(tail2.id)).rev, tail2.rev);
+});
+
+await ok('prepare: недоступный проект — полный откат', async () => {
+  const dep = await createTask({ title: 'чужой проект', project: 'другой' });
+  const target = await createTask({ title: 'цель', dependsOn: [dep.id], state: 'queued' });
+  const before = await store.listTasks({ sort: 'queued_at' });
+  await assert.rejects(
+    () => prepare(target.id, { projects: ['разрешённый'], expectedRev: target.rev }),
+    (e) => e.status === 409,
+  );
+  assert.deepStrictEqual(await store.listTasks({ sort: 'queued_at' }), before);
+});
+
+await ok('workerMayTake: обновление сохраняет запрет и разрешение', async () => {
+  const t = await createTask({ title: 'переключить допуск' });
+  const disabled = await setState(t.id, 'open', t.rev, { workerMayTake: false });
+  assert.strictEqual(disabled.workerMayTake, false);
+  assert.strictEqual((await getTask(t.id)).workerMayTake, false);
+  const enabled = await setState(t.id, 'open', disabled.rev, { workerMayTake: true });
+  assert.strictEqual(enabled.workerMayTake, true);
+});
+
+console.log(`\n=== ИТОГО: ${passes} пройдено, ${fails} ошибок ===`);
 store.close();
 fs.rmSync(dataDir, { recursive: true, force: true });
 process.exit(fails === 0 ? 0 : 1);

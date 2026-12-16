@@ -4,14 +4,14 @@
       "command": "node",
       "args": ["scripts/mcp/server-read.mjs"],
       "env": {
-        "TFC_FIRESTORE_KEY": "${TFC_FIRESTORE_KEY:-~/.config/tfc/mcp-firestore.json}"
+        "TFC_FIRESTORE_KEY": "~/.config/tfc/mcp-firestore.json"
       }
     },
     "tfc-pack-write": {
       "command": "node",
       "args": ["scripts/mcp/server-write.mjs"],
       "env": {
-        "TFC_FIRESTORE_KEY": "${TFC_FIRESTORE_KEY:-~/.config/tfc/mcp-firestore.json}"
+        "TFC_FIRESTORE_KEY": "~/.config/tfc/mcp-firestore.json"
       }
     },
     "tfc-plans-dev": {
@@ -25,6 +25,10 @@
     "supabase": {
       "type": "http",
       "url": "https://mcp.supabase.com/mcp?project_ref=emwfpnnaqtpvrbnkgdsu&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching%2Cfeedback%2Cnotebooks"
+    },
+    "supabase-tasks": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=ajsdwebggnywgykykpmu&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching%2Cfeedback%2Cnotebooks"
     }
   }
 }
