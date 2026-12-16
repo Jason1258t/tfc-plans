@@ -216,6 +216,22 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
       return f.task;
     });
 
+  /** Подготовить ветку зависимостей задачи и перечитать её */
+  const prepareDeps = (opts?: {
+    executor?: string;
+    projects?: string[];
+    expectedRev?: number;
+    idempotencyKey?: string;
+  }) =>
+    run(async () => {
+      if (id === null) return undefined;
+      const res = await devApi.prepareDependencies(id, nick, opts);
+      const f = await devApi.get(id);
+      setFull(f);
+      setDraft(pick(f.task));
+      return res;
+    });
+
   /** Новый план (документ) задачи; отдаёт его номер */
   const newDoc = () =>
     run(async () => {
@@ -263,6 +279,7 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
     cancel,
     queue,
     requeue,
+    prepareDeps,
     newDoc,
     checkOp,
     reloadLinks,

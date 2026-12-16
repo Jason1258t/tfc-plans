@@ -724,7 +724,46 @@ export const devApi = {
     call('POST', 'links', { from, to, kind, by }),
   unlink: (from: string, to: string, kind: DevLink['kind']) =>
     call('DELETE', `links?${new URLSearchParams({ from, to, kind })}`),
+  /** Подготовить всю ветку зависимостей задачи (предшественников) для отправки воркеру */
+  prepareDependencies: (
+    id: number,
+    by: string,
+    opts?: { executor?: string; projects?: string[]; expectedRev?: number; idempotencyKey?: string },
+  ) => call<{ ids: number[]; changed: boolean }>('POST', `tasks/${id}/prepare`, { ...opts, by }),
 };
+
+/** Предшественники задачи: P блокирует T (source=P, target=T). Возвращает номера P. */
+export function blockingPredecessors(full: DevTaskFull): number[] {
+  const id = full.task.id;
+  return [
+    ...new Set(
+      full.links
+        .filter(
+          (l) =>
+            l.kind === 'blocks' &&
+            l.target.type === 'task' &&
+            l.target.task != null &&
+            (l.target.task === id || l.target.ref === '#' + id) &&
+            l.source.type === 'task' &&
+            l.source.task != null &&
+            l.source.task !== id,
+        )
+        .map((l) => l.source.task!),
+    ),
+  ];
+}
+
+/** Предшественники, которые ещё не в очереди и не done — нужно подготовить перед отправкой задачи воркеру. */
+export async function predecessorsNotReady(full: DevTaskFull): Promise<Array<{ id: number; title: string }>> {
+  const out: Array<{ id: number; title: string }> = [];
+  for (const pid of blockingPredecessors(full)) {
+    const pf = await devApi.get(pid);
+    if (pf.task.status !== 'queued' && pf.task.status !== 'done') {
+      out.push({ id: pid, title: pf.task.title });
+    }
+  }
+  return out;
+}
 
 /** Результат паузы/возобновления воркера: тело worker.status() — снимок состояния воркера */
 export type WorkerControlResult = Awaited<ReturnType<typeof devApi.workerPause>>;
