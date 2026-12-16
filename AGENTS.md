@@ -13,16 +13,9 @@ schematics, datapacks, recipes, reference, world map, pack updates.
 - More on demand: [docs/architecture.md](docs/architecture.md) (code map, data pipeline), [docs/mcp.md](docs/mcp.md) (MCP tools), [docs/addons.md](docs/addons.md) (addons), [docs/pack-server.md](docs/pack-server.md), [docs/tfc-app.md](docs/tfc-app.md), [docs/plans/](docs/plans/) (feature plans), README.md (human docs).
 - **Folder rules** (read before editing there): editing `src/` — `src/AGENTS.md`; likewise `packages/core/AGENTS.md`, `scripts/AGENTS.md`, `scripts/mcp/AGENTS.md`, `cli/AGENTS.md`, `server/AGENTS.md`, `tools/AGENTS.md`.
 
-## Packages ([repositories](docs/architecture.md#packages-npm-workspaces))
+## Packages
 
-| Package            | Folder               | What                                             |
-| ------------------ | -------------------- | ------------------------------------------------ |
-| site (root)        | `src/`, root configs | the site (Vite, Firebase)                        |
-| `@tfc/core`        | `packages/core`      | formats and pure functions for site **and** Node |
-| `@tfc/scripts`     | `scripts/`           | data builders, MCP servers, deploy               |
-| `@tfc/cli`         | `cli/`               | the `tfc` app                                    |
-| `@tfc/pack-server` | `server/pack-server` | pack server (VPS, no npm dependencies)           |
-| addons             | `tools/` (submodule) | repo tfc-addons — `tools/AGENTS.md`              |
+Package map, paths and exports — [docs/architecture.md#packages-npm-workspaces](docs/architecture.md#packages-npm-workspaces).
 
 `@tfc/minecraft-stand` is an external pinned release from [its own repo](https://github.com/Jason1258t/minecraft-stand),
 used by scripts; setup and support boundaries — [docs/state/stand.md](docs/state/stand.md).
@@ -42,9 +35,8 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
 - Done = **verified, merged into `main`, deployed, pushed** — use the **`ship` skill**. Deploy only from clean `main`.
 - **One worktree per session** (agents run in parallel); the main folder stays on `main` — never edit or switch
   branches there; without a worktree, read and answer only. Start with the **`dev-session` skill**: task in the dev
-  tracker (`tfc-plans-dev` `dev_*`), `worktree_add` (by hand: `git worktree add .claude/worktrees/<short> -b
-feat/<short> main`; prefixes `feat/`, `refactor/`, `fix/` + latin kebab-case), at the end `dev_finish` with a short
-  Russian report. A task already
+  tracker (`tfc-plans-dev` `dev_*`), isolated branch (`feat/`, `refactor/`, `fix/` + latin kebab-case), and
+  `dev_finish` with a short Russian report at the end. Creation/cleanup commands live in that skill. A task already
   `doing` under another agent — ask the user, don't take it. Before editing shared agent files (`AGENTS.md`, skills,
   `docs/mcp.md`, `docs/mcp-tools.md`) check other worktrees for the same files (`git worktree list`,
   `git log main..<branch>`).
@@ -62,7 +54,7 @@ feat/<short> main`; prefixes `feat/`, `refactor/`, `fix/` + latin kebab-case), a
   feature. **Delegation:** a role with a subagent (`agents/`) → the subagent; a broad read-only search → the harness's
   read-only subagent. A session drifting into several unrelated features — finish it and start a new one instead of
   growing the context.
-- Сессии воркера: не использовать `/compact`, особенно повторяющийся — готовить `handoff.md` и передавать в новую сессию. Токены ведут по одной сессии; в панели задачи показывают количество сессий и расход в каждой. `handoff.md` в корне worktree содержит ошибки и неверные пути, что готово, где остановились, что дальше и как НЕ надо.
+- Worker sessions: never use `/compact`; prepare `handoff.md` and continue in a new session — **`dev-session`**.
 - **Repeatable work → a skill**: did it by hand and will do again — after a profile task, if the work is reproducible
   and repeatable, a skill is created for it (`.claude/skills/`), or a dev task is logged to create one. See skill
   `dev-session`.
@@ -101,26 +93,10 @@ the `SKILL.md` and follow it. Edit skills only in `.claude/skills/`.
 `npm run agents:sync`): `mods-addons` — mod/addon code analysis, decompilation, development, build, debugging; the
 others — see `agents/README.md`. Use them for their role instead of doing it in the main context.
 
-## Commands
+## Verification
 
-```bash
-npm run dev -- --port 5176 --strictPort   # Vite; offline — TFC_KEEP_MODS=1
-npm run pack:fetch                        # pack jars → ~/.cache/tfc-plans/pack for MCP, npm run mods, addons
-npx tsc -b                                # types
-npm run lint                              # zero errors; old warnings — don't fix in passing
-npx prettier --write <files>              # singleQuote, printWidth 120
-npm run deploy:site                       # deploy the site (works from a worktree)
-# firebase deploy --only hosting — blocked; pack data → pack server, see docs/pack-server.md
-npm run deploy:rules                      # Firestore rules
-npm run firebase -- <command>             # any Firebase CLI command
-npm run ui:classes -- --css <file>        # CSS class audit — skill css-modules
-npm run ui:boundaries                     # FSD layer imports
-npm run boundaries                        # package boundaries
-npm run ui:shots -- capture before --only <page>   # screenshots; then `capture after`, `diff before after`
-npm run mods | serverconfig | kubejs | world | pack | guides | pack:fetch | pack:publish | freshness   # docs/architecture.md
-```
-
-No tests. Verification — in the browser (below) and one-off node scripts in a temp folder outside the repo.
+Commands and browser procedure — **`dev-session`**. No tests: use browser checks and one-off Node scripts outside
+the repo. Old lint warnings are not an invitation to fix unrelated code.
 
 ## MCP `tfc-pack`
 
@@ -156,10 +132,7 @@ not ours.
 - The dev server talks to **production Firestore**. Don't leave test records in shared collections. Preview nick is
   `ClaudeTest` (cookie `tfc_nick`) for every agent; deliberate writes on the user's request are signed with your agent
   name.
-- Site modules are importable from the page: `await import('/src/shared/pack-data/recipes.ts')`. Prefer element refs or page JS
-  over clicking screenshot coordinates. Local file into the page: put it in `public/__test.*`, `fetch` +
-  `DataTransfer` into `input[type=file]`, then delete.
-- A hidden browser pane freezes the page — long operations look like hangs.
+- Browser mechanics (page imports, file inputs, visibility) — **`dev-session`**, «Browser checks».
 
 ## Pitfalls already hit
 

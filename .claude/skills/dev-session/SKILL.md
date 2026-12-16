@@ -42,6 +42,38 @@ create a skill for it in `.claude/skills/<name>/SKILL.md`, or log a dev task to 
 procedure; agent docs grow by improving skills, never by adding paragraphs. This is AGENTS.md «Repeatable work → a
 skill».
 
+### Worker session handoff
+
+Never use `/compact`, especially repeatedly. Write `handoff.md` at the worktree root and continue in a new session.
+Include mistakes and wrong paths, completed work, stopping point, next steps and approaches to avoid. Tokens are
+accounted per session; the task panel shows session count and each session's usage.
+
+### Commands
+
+```bash
+npm run dev -- --port 5176 --strictPort   # Vite; offline — TFC_KEEP_MODS=1
+npm run pack:fetch                        # pack jars → ~/.cache/tfc-plans/pack for MCP, npm run mods, addons
+npx tsc -b                                # types
+npm run lint                              # zero errors; old warnings — don't fix in passing
+npx prettier --write <files>              # singleQuote, printWidth 120
+npm run deploy:site                       # deploy the site from clean main
+# firebase deploy --only hosting — blocked; pack data → pack server, see docs/pack-server.md
+npm run deploy:rules                      # Firestore rules
+npm run firebase -- <command>             # any Firebase CLI command
+npm run ui:classes -- --css <file>        # CSS class audit — skill css-modules
+npm run ui:boundaries                     # FSD layer imports
+npm run boundaries                        # package boundaries
+npm run ui:shots -- capture before --only <page>   # screenshots; then `capture after`, `diff before after`
+npm run mods | serverconfig | kubejs | world | pack | guides | pack:fetch | pack:publish | freshness   # docs/architecture.md
+```
+
+### Browser checks
+
+- Site modules are importable from the page: `await import('/src/shared/pack-data/recipes.ts')`. Prefer element refs or page JS
+  over clicking screenshot coordinates. Local file into the page: put it in `public/__test.*`, `fetch` +
+  `DataTransfer` into `input[type=file]`, then delete.
+- A hidden browser pane freezes the page — long operations look like hangs.
+
 ### Checklist items
 
 ### Reading and small edits
@@ -70,6 +102,6 @@ checklist item — field `item`.
   process whose cwd is the worktree) — a running Vite breaks the worktree removal in `ship`.
 - `tfc-plans-dev` `commit worktree=<short> message="Раздел: что сделано"` (one line, Russian).
 - Skill `ship` — `tfc-plans-dev` `ship worktree=<short>` for the preview, then `confirm=true`; it merges `--no-ff`,
-  pushes `origin/main`, removes the worktree and branch. (Deploy needed → ship skill’s raw steps.)
+  pushes `origin/main`; then follow the skill’s separate worktree cleanup. (Deploy needed → ship skill’s raw steps.)
 - `dev_finish id=<id> report="…"` — short Russian report: what changed for
   players, what was checked, what wasn’t (in game — never).
