@@ -33,6 +33,21 @@ Without a key for that API, scripts use `firebase login`. Use absolute paths. On
 set `TFC_FIRESTORE_KEY` to the Firestore key and `TFC_HOSTING_KEY` to the Hosting key; no temporary wrapper or extra
 Firestore permissions for the Hosting account are needed.
 
+## Supabase MCP
+
+Claude Code (`.mcp.json`) and OpenCode (`opencode.json`) include the hosted Supabase MCP scoped to the project's
+Supabase database. The connection URL is configuration, not a credential. Codex uses a separate
+`[mcp_servers.supabase]` entry in `~/.codex/config.toml` with the same URL from `.mcp.json`.
+
+Each interactive client authenticates separately: `claude /mcp` → Supabase → Authenticate,
+`opencode mcp auth supabase`, or `codex mcp login supabase`. OAuth credentials stay in the client's local storage;
+committing MCP configuration does not authorize another computer or the autonomous worker.
+
+For unattended worker MCP access, inject a separate project-scoped Supabase access token through its secret
+configuration and an `Authorization: Bearer …` header; never commit the value. Worker task/analytics storage is a
+separate integration: adding MCP does not switch the active tracker or apply database migrations. Setup and token
+permissions: [Supabase MCP documentation](https://supabase.com/docs/guides/ai-tools/mcp).
+
 ## MCP `tfc-pack` for any agent
 
 The pack MCP is split into two stdio servers so an agent that only needs pack facts does not pay for the whole
