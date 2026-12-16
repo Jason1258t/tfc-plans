@@ -23,6 +23,10 @@ export type {
   BlockRow,
   CandidateRow,
   ChatTurn,
+  DevDraftAnswer,
+  DevDraftFile,
+  DevDraftInput,
+  DevLinkSuggestion,
   ExtractedResource,
   GeneratedHint,
   PatchNotesInput,
@@ -30,11 +34,13 @@ export type {
 } from './gemini';
 export {
   askGemini,
+  draftDevTask,
   extractResources,
   geminiEnabled,
   geminiErrorText,
   generatePatchNotes,
   generateRecipeHint,
+  searchDevLinks,
   suggestReplacements,
 } from './gemini';
 export { clearSyncError, useCollectionFresh, usePendingIds, useSyncStatus, type SyncStatus } from './sync';

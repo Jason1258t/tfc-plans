@@ -8,10 +8,11 @@ import { useNick } from '@/entities/user';
 import { cx, timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Input, Modal, Select, confirmDialog } from '@/shared/ui';
 import {
-  AREAS,
   KINDS,
   PRIORITY_LABEL,
   STATUSES,
+  areaLabel,
+  label,
   type DevArea,
   type DevCheck,
   type DevKind,
@@ -38,6 +39,7 @@ import { DevSessions } from '../DevSessions';
 import { CopyRef } from '../CopyRef';
 import { DevLinks, brokenRefs } from '../DevLinks';
 import { DevMarkdown } from '../DevMarkdown';
+import { DevSmartDraft, type DraftPatch } from '../DevSmartDraft';
 import styles from './DevTaskDialog.module.css';
 
 interface Props {
@@ -45,6 +47,8 @@ interface Props {
   id: number | null;
   /** Куда прокрутить после загрузки: data-dev-focus («note-881», «item-3») */
   focus?: string | null;
+  /** Области для подсказки: известные и уже встречавшиеся в задачах */
+  areaOptions: string[];
   /** Открыть ссылку #175, #175.3, doc:12, note:881 */
   onOpenRef: (ref: string) => void;
   onClose: () => void;
@@ -63,7 +67,7 @@ const NOTE_CLASS: Record<DevNote['kind'], string | undefined> = {
   report: styles.report,
 };
 
-export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDeleted }: Props) {
+export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSaved, onDeleted }: Props) {
   const nick = useNick();
   const [editBody, setEditBody] = useState(id === null);
   const [note, setNote] = useState('');
@@ -218,6 +222,16 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
     else if (c.num) void task.checkOp(c.done ? { undone: [c.num] } : { done: [c.num] });
   };
 
+  /** Поля от Gemini: вид и важность проверяем — модель не должна подсунуть значение вне списка */
+  const applyDraft = (d: DraftPatch) => {
+    task.set('title', d.title.slice(0, 300));
+    task.set('body', d.body);
+    if (KINDS.some((k) => k.value === d.kind)) task.set('kind', d.kind as DevKind);
+    task.set('area', (d.area || null) as DevArea | null);
+    if (Number.isInteger(d.priority) && d.priority >= 0 && d.priority <= 3) task.set('priority', d.priority);
+    task.set('checklist', d.checklist);
+  };
+
   const loaded = !!task.full;
   useEffect(() => {
     if (!loaded || !focus) return;
@@ -242,6 +256,106 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
     });
   };
   const broken = task.full ? brokenRefs(task.full.links) : undefined;
+
+  /**
+   * Поля карточки. У новой задачи они свёрнуты: человек заполняет название и описание, а вид, область и важность
+   * приходят из разбора или остаются по умолчанию; у существующей задачи — на виду, как раньше.
+   */
+  const fieldRows = (
+    <>
+      <div className={styles.fields}>
+        <label className={styles.field}>
+          <span className={styles.fieldName}>Статус</span>
+          <Select value={draft.status} onChange={(e) => task.set('status', e.target.value as DevStatus)}>
+            {STATUSES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className={styles.field}>
+          <span className={styles.fieldName}>Вид</span>
+          <Select value={draft.kind} onChange={(e) => task.set('kind', e.target.value as DevKind)}>
+            {KINDS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className={styles.field}>
+          <span className={styles.fieldName}>Область</span>
+          {/* Область — свободный ярлык: список только подсказывает частые значения */}
+          <Input
+            value={draft.area ?? ''}
+            onChange={(e) => task.set('area', (e.target.value || null) as DevArea | null)}
+            placeholder="сайт, mcp…"
+            maxLength={40}
+            list="dev-area-options"
+            aria-label="Область"
+          />
+          <datalist id="dev-area-options">
+            {areaOptions.map((a) => (
+              <option key={a} value={a}>
+                {areaLabel(a)}
+              </option>
+            ))}
+          </datalist>
+        </label>
+        <label className={styles.field}>
+          <span className={styles.fieldName}>
+            Важность
+            <DevPriority value={draft.priority} />
+          </span>
+          <Select value={draft.priority} onChange={(e) => task.set('priority', Number(e.target.value))}>
+            {PRIORITY_LABEL.map((p, i) => (
+              <option key={p} value={i}>
+                {p}
+              </option>
+            ))}
+          </Select>
+        </label>
+      </div>
+
+      <div className={styles.fieldsBottom}>
+        <label className={styles.field}>
+          <span className={styles.fieldName}>Исполнитель</span>
+          <Input
+            value={draft.assignee ?? ''}
+            onChange={(e) => task.set('assignee', e.target.value || null)}
+            placeholder="ник или агент"
+            maxLength={40}
+          />
+        </label>
+        <label className={styles.field}>
+          <span className={styles.fieldName}>Ветка</span>
+          <Input
+            value={draft.branch ?? ''}
+            onChange={(e) => task.set('branch', e.target.value || null)}
+            placeholder="feat/…"
+            maxLength={120}
+          />
+        </label>
+      </div>
+
+      <label className={styles.field}>
+        <span>
+          <input
+            type="checkbox"
+            checked={draft.workerMayTake}
+            disabled={t?.status === 'queued'}
+            onChange={(e) => task.set('workerMayTake', e.target.checked)}
+          />{' '}
+          Воркеру разрешено брать задачу
+        </span>
+        <span className={styles.muted}>
+          Разрешает добавлять задачу в очередь, в том числе как зависимость. Чтобы запретить, сначала снимите её с
+          очереди.
+        </span>
+      </label>
+    </>
+  );
 
   const title = id === null ? 'Новая задача разработки' : t ? `#${t.id}` : `#${id}`;
 
@@ -374,92 +488,33 @@ export function DevTaskDialog({ id, focus, onOpenRef, onClose, onSaved, onDelete
             aria-label="Название"
           />
 
-          <div className={styles.fields}>
-            <label className={styles.field}>
-              <span className={styles.fieldName}>Статус</span>
-              <Select value={draft.status} onChange={(e) => task.set('status', e.target.value as DevStatus)}>
-                {STATUSES.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label className={styles.field}>
-              <span className={styles.fieldName}>Вид</span>
-              <Select value={draft.kind} onChange={(e) => task.set('kind', e.target.value as DevKind)}>
-                {KINDS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label className={styles.field}>
-              <span className={styles.fieldName}>Область</span>
-              <Select
-                value={draft.area ?? ''}
-                onChange={(e) => task.set('area', (e.target.value || null) as DevArea | null)}
-              >
-                <option value="">—</option>
-                {AREAS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label className={styles.field}>
-              <span className={styles.fieldName}>
-                Важность
-                <DevPriority value={draft.priority} />
-              </span>
-              <Select value={draft.priority} onChange={(e) => task.set('priority', Number(e.target.value))}>
-                {PRIORITY_LABEL.map((p, i) => (
-                  <option key={p} value={i}>
-                    {p}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          </div>
+          {isNew && (
+            <DevSmartDraft
+              draft={{
+                title: draft.title,
+                body: draft.body,
+                kind: draft.kind,
+                area: draft.area,
+                priority: draft.priority,
+                checklist: draft.checklist,
+              }}
+              files={files.pending}
+              areas={areaOptions}
+              onApply={applyDraft}
+              onNotice={setNotice}
+            />
+          )}
 
-          <div className={styles.fieldsBottom}>
-            <label className={styles.field}>
-              <span className={styles.fieldName}>Исполнитель</span>
-              <Input
-                value={draft.assignee ?? ''}
-                onChange={(e) => task.set('assignee', e.target.value || null)}
-                placeholder="ник или агент"
-                maxLength={40}
-              />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.fieldName}>Ветка</span>
-              <Input
-                value={draft.branch ?? ''}
-                onChange={(e) => task.set('branch', e.target.value || null)}
-                placeholder="feat/…"
-                maxLength={120}
-              />
-            </label>
-          </div>
-
-          <label className={styles.field}>
-            <span>
-              <input
-                type="checkbox"
-                checked={draft.workerMayTake}
-                disabled={t?.status === 'queued'}
-                onChange={(e) => task.set('workerMayTake', e.target.checked)}
-              />{' '}
-              Воркеру разрешено брать задачу
-            </span>
-            <span className={styles.muted}>
-              Разрешает добавлять задачу в очередь, в том числе как зависимость. Чтобы запретить, сначала снимите её с
-              очереди.
-            </span>
-          </label>
+          {isNew ? (
+            <details className={styles.metaFields}>
+              <summary>
+                Остальные поля: {label(KINDS, draft.kind)} · {areaLabel(draft.area)} · {PRIORITY_LABEL[draft.priority]}
+              </summary>
+              {fieldRows}
+            </details>
+          ) : (
+            fieldRows
+          )}
 
           {id !== null && snapshot && t && <WorkerStateLine snapshot={snapshot} taskId={id} task={t} />}
 

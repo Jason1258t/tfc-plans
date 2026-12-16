@@ -312,6 +312,180 @@ export async function generateRecipeHint(
   return parsed;
 }
 
+// ---------------------------------------------------------------- черновик dev-задачи
+
+/**
+ * Приложенный к задаче файл: текст читаем целиком (с обрезкой), картинку отправляем модели как изображение.
+ * `data` — base64 без префикса `data:`.
+ */
+export interface DevDraftFile {
+  name: string;
+  mime: string;
+  text?: string;
+  data?: string;
+}
+
+export interface DevDraftInput {
+  /** Что написал человек: название и/или подробности; для существующей задачи — их текст */
+  text: string;
+  files?: DevDraftFile[];
+  /** Виды задачи из трекера — чтобы модель отвечала известным значением */
+  kinds: string[];
+  /** Известные области; модель может предложить свою, если задача не вписывается */
+  areas: string[];
+}
+
+/** Разобранная моделью карточка: поля проверяет сайт (виды, важность), чужие значения заменяются */
+export interface DevDraftAnswer {
+  title: string;
+  body: string;
+  kind: string;
+  area: string;
+  priority: number;
+  checklist: string[];
+  /** Что осталось непонятным: вопросы человеку, а не выдуманные факты */
+  questions: string;
+}
+
+export interface DevLinkSuggestion {
+  title: string;
+  url: string;
+}
+
+const DEV_SYSTEM = `Ты помогаешь вести трекер разработки сайта TFC Studio — планировщика группы игроков в
+Minecraft-сборке TerraFirmaCraft RealWorld (NeoForge 1.21.1). Проект: сайт (React/Vite, Firebase), MCP-серверы
+(инструменты для агентов: предметы, рецепты, аддоны, стенд), собственные аддоны (NeoForge, repo tfc-addons),
+сервер сборки на VPS (Node без зависимостей, SQLite), сама сборка (моды, KubeJS, датапаки), программа tfc (CLI)
+и агенты (OpenCode, воркер очереди).
+
+Твоя работа — превратить сбивчивое описание в готовую карточку задачи: короткое название, структурированное
+описание, вид, область, важность и чек-лист. Пиши по-русски, по делу, без вступлений и воды.
+Ничего не выдумывай: чего нет в тексте и файлах — не додумывай, а спрашивай в поле questions.`;
+
+const DEV_DRAFT_SCHEMA = Schema.object({
+  properties: {
+    title: Schema.string({
+      description: 'Компактное название по-русски до 90 символов: что сделать, повелительное наклонение, без «надо»',
+    }),
+    body: Schema.string({
+      description:
+        'Markdown до 2000 символов. Разделы: «## Что сделать» (по пунктам), «## Зачем» (1–2 предложения), ' +
+        '«## Как проверить» (шаги проверки), при необходимости «## Полезные ссылки». Только факты из запроса и файлов.',
+    }),
+    kind: Schema.string({ description: 'Один вид задачи из переданного списка' }),
+    area: Schema.string({
+      description: 'Короткая область по-русски: одна из известных или своя (1–2 слова), если задача не вписывается',
+    }),
+    priority: Schema.integer({ description: '0 — низкая, 1 — обычная, 2 — высокая, 3 — срочно' }),
+    checklist: Schema.array({
+      items: Schema.string(),
+      description: '3–6 пунктов проверяемого результата, коротко: что должно быть сделано',
+    }),
+    questions: Schema.string({
+      description: 'Что осталось непонятным и мешает сделать задачу: 1–3 вопроса человеку. Пусто, если всё ясно',
+    }),
+  },
+});
+
+const MAX_FILE_TEXT = 20_000;
+const MAX_FILES_TEXT = 40_000;
+const MAX_IMAGE_BYTES = 3_500_000;
+const MAX_IMAGES = 3;
+
+/**
+ * Карточка dev-задачи по свободному описанию и вложениям. Один запрос: название, структурированное описание,
+ * вид, область, важность и чек-лист — чтобы человек заполнил пару полей, а остальное проверил.
+ */
+export async function draftDevTask(input: DevDraftInput): Promise<DevDraftAnswer> {
+  track('ai.devDraft');
+  const files = input.files ?? [];
+  const images: { inlineData: { mimeType: string; data: string } }[] = [];
+  let fileText = '';
+  let imagesTaken = 0;
+  for (const f of files) {
+    if (f.data && f.mime.startsWith('image/')) {
+      if (imagesTaken >= MAX_IMAGES || f.data.length > MAX_IMAGE_BYTES) continue;
+      images.push({ inlineData: { mimeType: f.mime, data: f.data } });
+      imagesTaken++;
+      continue;
+    }
+    const text = f.text?.trim();
+    if (!text) continue;
+    const room = MAX_FILES_TEXT - fileText.length;
+    if (room <= 0) continue;
+    const part = text.slice(0, Math.min(MAX_FILE_TEXT, room));
+    fileText += `\n\n--- Файл «${f.name}»${part.length < text.length ? ' (обрезан)' : ''} ---\n${part}`;
+  }
+
+  const prompt =
+    `Вид — одно из: ${input.kinds.join(', ')}. Известные области: ${input.areas.join(', ')}.\n` +
+    `Важность: 0 — мелочь, 1 — обычная работа, 2 — заметно мешает или нужно скоро, 3 — срочно и блокирует.\n` +
+    `Название — как заголовок в списке задач, а не пересказ описания. Чек-лист — проверяемые пункты, не «подумать».\n` +
+    `Если в тексте есть скриншот ошибки или лог — используй его факты (текст ошибки, номера строк, пути).\n` +
+    `Ссылки добавляй только те, в которых уверен (официальная документация, wiki мода, GitHub); не выдумывай URL.\n\n` +
+    `## Что написал человек\n${input.text.trim() || '(ничего — только вложения)'}` +
+    (fileText ? `\n\n## Вложения${fileText}` : '');
+
+  const parts: (string | { inlineData: { mimeType: string; data: string } })[] = [prompt];
+  for (const image of images) {
+    parts.push('## Скриншот из вложения');
+    parts.push(image);
+  }
+
+  const config = {
+    systemInstruction: DEV_SYSTEM,
+    generationConfig: { responseMimeType: 'application/json', responseSchema: DEV_DRAFT_SCHEMA },
+  };
+  const res = await withFallback(WRITER_MODELS, (name) => modelFor(name, config).generateContent(parts));
+  const raw = JSON.parse(res.response.text()) as Partial<DevDraftAnswer>;
+  const list = (v: unknown) =>
+    Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && !!s.trim()).map((s) => s.trim()) : [];
+  return {
+    title: (raw.title ?? '').trim(),
+    body: (raw.body ?? '').trim(),
+    kind: (raw.kind ?? '').trim(),
+    area: (raw.area ?? '').replace(/\s+/g, ' ').trim(),
+    priority: Math.max(0, Math.min(3, Math.round(Number(raw.priority) || 0))),
+    checklist: list(raw.checklist).slice(0, 8),
+    questions: (raw.questions ?? '').trim(),
+  };
+}
+
+/**
+ * Полезные ссылки по теме задачи через поиск Google (grounding): адрес берём из метаданных ответа, а не из
+ * текста модели — так подставляются реальные страницы, которые она нашла.
+ */
+export async function searchDevLinks(query: string): Promise<DevLinkSuggestion[]> {
+  track('ai.devLinks');
+  const config = {
+    systemInstruction: DEV_SYSTEM,
+    tools: [{ googleSearch: {} }],
+  };
+  const res = await withFallback(WRITER_MODELS, (name) =>
+    modelFor(name, config).generateContent(
+      `Найди в интернете полезные ссылки по теме задачи (2–4): официальная документация, wiki/mods, GitHub.\n` +
+        `Только то, что реально нашлось поиском. Ответь коротко: название — зачем пригодится.\n\nЗадача: ${query}`,
+    ),
+  );
+  const out: DevLinkSuggestion[] = [];
+  const seen = new Set<string>();
+  const add = (url: string, title: string) => {
+    const u = url.trim();
+    if (!/^https?:\/\//i.test(u) || seen.has(u)) return;
+    seen.add(u);
+    out.push({ title: title.trim() || u, url: u });
+  };
+  for (const chunk of res.response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []) {
+    const web = (chunk as { web?: { uri?: string; title?: string } }).web;
+    if (web?.uri) add(web.uri, web.title ?? '');
+  }
+  // Модель могла назвать страницу словами, не получив чанк: вытаскиваем адреса из текста
+  const text = res.response.text();
+  for (const m of text.matchAll(/https?:\/\/[^\s)\]"'<>]+/g)) add(m[0], '');
+  if (!out.length) throw new Error('Поиск не вернул ссылок — сформулируйте тему точнее');
+  return out.slice(0, 6);
+}
+
 // ---------------------------------------------------------------- патчноут обновления сборки
 
 export interface PatchNotesInput {
