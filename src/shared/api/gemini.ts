@@ -46,7 +46,7 @@ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** Ждать сервер просит секунды — это минутный лимит или перегрузка, есть смысл повторить */
 const shortWait = (msg: string) => {
   if (!/\[(500|503|429)\b|high demand|overloaded|RESOURCE_EXHAUSTED|UNAVAILABLE/i.test(msg)) return null;
-  if (/retry in \d+h|retry in \d+m\d/i.test(msg)) return null; // суточный лимит — ждать бессмысленно
+  if (/retry in \d+h|retry in \d+m\d|per.?day|limit:\s*0\b/i.test(msg)) return null; // суточный лимит — ждать бессмысленно
   const s = Number(msg.match(/retry in ([\d.]+)s/i)?.[1]);
   return s ? Math.min(s * 1000 + 500, 30_000) : 2500;
 };
@@ -61,32 +61,53 @@ const skipModel = (msg: string) =>
 /** Модель иногда принимает запрос и молчит минутами — тогда не ждём, а идём к следующей */
 const MODEL_TIMEOUT_MS = 90_000;
 class ModelTimeout extends Error {}
-const withTimeout = <R>(p: Promise<R>, ms: number) =>
+const withTimeout = <R>(p: Promise<R>, ms: number, signal?: AbortSignal) =>
   new Promise<R>((resolve, reject) => {
-    const t = setTimeout(() => reject(new ModelTimeout(`модель не ответила за ${ms / 1000} с`)), ms);
+    const cleanup = () => {
+      clearTimeout(t);
+      signal?.removeEventListener('abort', abort);
+    };
+    const abort = () => {
+      cleanup();
+      reject(signal?.reason ?? new DOMException('Запрос остановлен', 'AbortError'));
+    };
+    const t = setTimeout(() => {
+      cleanup();
+      reject(new ModelTimeout(`Модель не ответила за ${ms / 1000} с. Повторите запрос.`));
+    }, ms);
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) abort();
     p.then(
-      (v) => (clearTimeout(t), resolve(v)),
-      (e) => (clearTimeout(t), reject(e)),
+      (v) => (cleanup(), resolve(v)),
+      (e) => (cleanup(), reject(e)),
     );
   });
 
 async function withFallback<R>(
   models: string[],
-  run: (model: string) => Promise<R>,
+  run: (model: string, signal: AbortSignal) => Promise<R>,
   timeoutMs = MODEL_TIMEOUT_MS,
+  signal?: AbortSignal,
+  attempts = 3,
 ): Promise<R> {
   let last: unknown;
   for (const name of models) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      signal?.throwIfAborted();
+      const controller = new AbortController();
       try {
-        return await withTimeout(run(name), timeoutMs);
+        return await withTimeout(run(name, controller.signal), timeoutMs, signal);
       } catch (e) {
+        signal?.throwIfAborted();
         last = e;
         const msg = errText(e);
         if (e instanceof ModelTimeout || skipModel(msg)) break;
         const wait = shortWait(msg);
-        if (wait === null || attempt === 2) throw e;
-        await new Promise((r) => setTimeout(r, wait));
+        if (wait === null) throw e;
+        if (attempt === attempts - 1) break;
+        await withTimeout(new Promise((r) => setTimeout(r, wait)), wait + 1000, signal);
+      } finally {
+        controller.abort();
       }
     }
   }
@@ -326,7 +347,7 @@ export interface DevDraftFile {
 }
 
 export interface DevDraftInput {
-  /** Что написал человек: название и/или подробности; для существующей задачи — их текст */
+  /** Свободный текст человека из единого поля ввода */
   text: string;
   files?: DevDraftFile[];
   /** Виды задачи из трекера — чтобы модель отвечала известным значением */
@@ -396,8 +417,11 @@ const MAX_IMAGES = 3;
  * Карточка dev-задачи по свободному описанию и вложениям. Один запрос: название, структурированное описание,
  * вид, область, важность и чек-лист — чтобы человек заполнил пару полей, а остальное проверил.
  */
-export async function draftDevTask(input: DevDraftInput): Promise<DevDraftAnswer> {
+export async function draftDevTask(input: DevDraftInput, signal?: AbortSignal): Promise<DevDraftAnswer> {
   track('ai.devDraft');
+  signal?.throwIfAborted();
+  if (input.text.length > 60_000)
+    throw new Error('Текст задачи длиннее 60 000 символов. Сократите его или приложите файл.');
   const files = input.files ?? [];
   const images: { inlineData: { mimeType: string; data: string } }[] = [];
   let fileText = '';
@@ -436,7 +460,13 @@ export async function draftDevTask(input: DevDraftInput): Promise<DevDraftAnswer
     systemInstruction: DEV_SYSTEM,
     generationConfig: { responseMimeType: 'application/json', responseSchema: DEV_DRAFT_SCHEMA },
   };
-  const res = await withFallback(WRITER_MODELS, (name) => modelFor(name, config).generateContent(parts));
+  const res = await withFallback(
+    FAST_MODELS,
+    (name, requestSignal) => modelFor(name, config).generateContent(parts, { signal: requestSignal }),
+    30_000,
+    signal,
+    1,
+  );
   const raw = JSON.parse(res.response.text()) as Partial<DevDraftAnswer>;
   const list = (v: unknown) =>
     Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && !!s.trim()).map((s) => s.trim()) : [];
@@ -455,17 +485,23 @@ export async function draftDevTask(input: DevDraftInput): Promise<DevDraftAnswer
  * Полезные ссылки по теме задачи через поиск Google (grounding): адрес берём из метаданных ответа, а не из
  * текста модели — так подставляются реальные страницы, которые она нашла.
  */
-export async function searchDevLinks(query: string): Promise<DevLinkSuggestion[]> {
+export async function searchDevLinks(query: string, signal?: AbortSignal): Promise<DevLinkSuggestion[]> {
   track('ai.devLinks');
   const config = {
     systemInstruction: DEV_SYSTEM,
     tools: [{ googleSearch: {} }],
   };
-  const res = await withFallback(WRITER_MODELS, (name) =>
-    modelFor(name, config).generateContent(
-      `Найди в интернете полезные ссылки по теме задачи (2–4): официальная документация, wiki/mods, GitHub.\n` +
-        `Только то, что реально нашлось поиском. Ответь коротко: название — зачем пригодится.\n\nЗадача: ${query}`,
-    ),
+  const res = await withFallback(
+    FAST_MODELS,
+    (name, requestSignal) =>
+      modelFor(name, config).generateContent(
+        `Найди в интернете полезные ссылки по теме задачи (2–4): официальная документация, wiki/mods, GitHub.\n` +
+          `Только то, что реально нашлось поиском. Ответь коротко: название — зачем пригодится.\n\nЗадача: ${query}`,
+        { signal: requestSignal },
+      ),
+    30_000,
+    signal,
+    1,
   );
   const out: DevLinkSuggestion[] = [];
   const seen = new Set<string>();

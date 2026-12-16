@@ -143,10 +143,10 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
   };
 
   /** Сохранить черновик; отдаёт сохранённую задачу */
-  const save = (extra?: { force?: boolean; note?: string }) =>
+  const save = (extra?: { force?: boolean; note?: string }, initialDraft = draft) =>
     run(async () => {
       if (id === null) {
-        const f = await devApi.create({ ...draft, title: draft.title.trim() }, nick);
+        const f = await devApi.create({ ...initialDraft, title: initialDraft.title.trim() }, nick);
         setFull(f);
         setDraft(pick(f.task));
         return { task: f.task, created: true };

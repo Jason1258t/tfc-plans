@@ -117,11 +117,18 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   suggests the frequent areas and those already used in tasks, but a new one is accepted (server and MCP too). The
   footer holds «Удалить» and «Отменить задачу» (status «Отменена» — the task stays in the closed list and can be brought
   back by the status field). For a new task the fields sit collapsed under «Остальные поля: вид · область · важность».
-- A new task can be described in free form and refined by Gemini (`pages/dev/ui/DevSmartDraft`): title and details plus
-  the pending attachments (text files are read, a screenshot goes as an image) are sent in one request, and the answer
-  fills the compact title, structured description, kind, area, priority and a checklist; unclear points come back as
-  questions instead of invented facts. «Отменить разбор» restores the draft, «Найти ссылки» asks Gemini with Google
-  Search grounding and appends the found pages to the description.
+- A new dev task starts with one free-form field (up to 60,000 characters, including pasted text) and a separate
+  attachment zone. «Создать» also works without Gemini: the first nonempty line becomes the title, the beginning
+  of the text becomes the short description. The complete original text is attached as `исходный-запрос.md` after
+  creation, alongside the selected files. «Остальные поля» includes manual card preparation.
+- «Разобрать» (`pages/dev/ui/DevSmartDraft`) sends the free-form text and pending attachments to Gemini and opens
+  the proposed title, description, kind, area, priority and checklist for review. Unclear points come back as
+  questions. Changing the source text clears the proposed card; «Отменить разбор» restores the previous card.
+  Fast models are tried in order, at most 30 seconds each; an exhausted quota, overload or timeout moves to the
+  next model. «Остановить» cancels waiting without losing text or attachments, and late answers cannot replace
+  the draft. «Найти ссылки» uses Google Search grounding and offers appending found pages to the description.
+  Accepted: AI input is bounded to the first 10 attachments, up to 3 PNG/JPEG/WebP images of 2.5 MB each and 40,000
+  characters of file text, at most 20,000 per file, to bound request size. All attachments are saved regardless.
 - The task window also lists the worker's sessions of the task: «Сессии · N» with the attempt number, its outcome,
   start and end time, and the token spend of that session (`pages/dev/ui/DevSessions`, `model/useTaskSessions`).
   The pack server now returns the token summary the worker attaches to each finished attempt (`GET /dev/sessions/:taskId`
@@ -136,10 +143,11 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   unsent notes.
 - Task list keeps an in-memory cache across navigation and refreshes every 10 seconds while visible. Open tasks
   refresh without replacing unsaved edits. Sending operations show progress; errors retain the draft.
-- Description uses the shared live Markdown editor with bounded height. Descriptions have a 2400-character limit on
-  client and server (accepted — detailed plans go into attached documents). Going over the limit shows an explicit
-  warning with «Вынести описание в .md-файл» instead of only disabling the save button; text pasted into the
-  description from 800 characters becomes a `.md` attachment, and a notice says so.
+- The reviewed card description uses the shared live Markdown editor with bounded height. Its creation limit is
+  2400 characters on client and server (accepted — the complete source text is an attachment and detailed plans
+  live in documents). Going over the limit shows «Вынести описание в .md-файл». New-task free-form input has its
+  own larger limit above and never turns a paste into a file while typing. In existing-task description editing,
+  pasted text from 800 characters becomes a `.md` attachment, with an explicit notice.
 - Checklist and journal collapse; only the last five completed checklist entries are shown initially, with a toggle
   for the rest. Journal has its own scroll area.
 - Reports use `<DATA_DIR>/reports.db` + `reports/<sha256>` (`lib/reports.mjs`), uploaded by `tfc report`;
