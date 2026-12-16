@@ -88,6 +88,12 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
   });
   const { snapshot } = useWorkerSnapshot();
 
+  /** Инстансы из живого снимка воркера — варианты адресации задачи исполнителю (§3, #680). */
+  const executorOptions = (snapshot?.instances ?? []).map((inst) => ({
+    value: String(inst?.name ?? ''),
+    label: String(inst?.name ?? '') + (inst?.role === 'test' ? ' (тестовый)' : ' (основной)'),
+  }));
+
   const isNew = id === null;
   const t = task.full?.task;
   const draft = task.draft;
@@ -341,13 +347,27 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
 
       <div className={styles.fieldsBottom}>
         <label className={styles.field}>
-          <span className={styles.fieldName}>Исполнитель</span>
-          <Input
-            value={draft.assignee ?? ''}
-            onChange={(e) => task.set('assignee', e.target.value || null)}
-            placeholder="ник или агент"
-            maxLength={40}
-          />
+          <span className={styles.fieldName}>Исполнитель воркера</span>
+          {executorOptions.length ? (
+            <Select value={draft.assignee ?? ''} onChange={(e) => task.set('assignee', e.target.value || null)}>
+              <option value="">— не адресовано (берёт основной) —</option>
+              {executorOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <Input
+              value={draft.assignee ?? ''}
+              onChange={(e) => task.set('assignee', e.target.value || null)}
+              placeholder="ник или агент"
+              maxLength={40}
+            />
+          )}
+          {snapshot?.instances === undefined && (
+            <span className={styles.muted}>Список инстансов недоступен — снимок без реестра.</span>
+          )}
         </label>
         <label className={styles.field}>
           <span className={styles.fieldName}>Ветка</span>
