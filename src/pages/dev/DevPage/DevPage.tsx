@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { firebaseEnabled, useSearchTrack } from '@/shared/api';
 import { cx, timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Search, Segmented, Select, Tag } from '@/shared/ui';
-import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
+import { AREAS, areaLabel, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
 import { useDevTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
@@ -131,6 +131,18 @@ export function DevPage() {
   }, [ref, setParams]);
   const docId = Number(params.get('doc')) || null;
 
+  // Область — свободный ярлык: в подсказках частые области и те, что уже встречаются в задачах
+  const customAreas = useMemo(
+    () =>
+      [
+        ...new Set(
+          (tasks ?? []).map((t) => t.area).filter((a): a is string => !!a && !AREAS.some((x) => x.value === a)),
+        ),
+      ].sort((a, b) => a.localeCompare(b, 'ru')),
+    [tasks],
+  );
+  const areaOptions = useMemo(() => [...AREAS.map((a) => a.value), ...customAreas], [customAreas]);
+
   const counts = useMemo(() => {
     const c: Record<View, number> = { open: 0, doing: 0, closed: 0, all: tasks?.length ?? 0 };
     for (const t of tasks ?? [])
@@ -249,6 +261,11 @@ export function DevPage() {
                   {a.label}
                 </option>
               ))}
+              {customAreas.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
             </Select>
             <Search className={styles.search}>
               <SearchIcon size={15} />
@@ -298,6 +315,7 @@ export function DevPage() {
           key={open}
           id={open === 'new' ? null : Number(open)}
           focus={params.get('focus')}
+          areaOptions={areaOptions}
           onOpenRef={openRef}
           onClose={() => setOpen(null)}
           onSaved={(t, created) => {
@@ -368,7 +386,7 @@ function DevRow({
         </span>
         <span className={styles.meta}>
           <Tag>{label(KINDS, t.kind)}</Tag>
-          {t.area && <Tag>{label(AREAS, t.area)}</Tag>}
+          {t.area && <Tag>{areaLabel(t.area)}</Tag>}
           <DevProgress done={done} total={t.checklist.length} />
           {!!t.notes && (
             <span>

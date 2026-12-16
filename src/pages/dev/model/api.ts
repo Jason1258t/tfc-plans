@@ -9,7 +9,11 @@ import { appCheck, auth, authReady, PACK_SERVER_URL } from '@/shared/api';
 
 export type DevStatus = 'backlog' | 'todo' | 'queued' | 'doing' | 'review' | 'done' | 'dropped';
 export type DevKind = 'feature' | 'fix' | 'refactor' | 'docs' | 'infra' | 'idea';
-export type DevArea = 'site' | 'mcp' | 'addon' | 'server' | 'pack' | 'app' | 'agents';
+/**
+ * Область задачи — свободный короткий ярлык. AREAS ниже — подсказки (частые области), но задача может
+ * назвать свою: список проектов растёт быстрее, чем перечисление.
+ */
+export type DevArea = string;
 
 export interface DevCheck {
   /** Номер внутри задачи; нет только у пунктов старого формата и ещё не созданной задачи */
@@ -152,6 +156,9 @@ export const AREAS: { value: DevArea; label: string }[] = [
 export const PRIORITY_LABEL = ['Низкая', 'Обычная', 'Высокая', 'Срочно'];
 export const label = <T extends string>(list: { value: T; label: string }[], v: T | null) =>
   list.find((x) => x.value === v)?.label ?? '—';
+
+/** Подпись области: известную переводим, свою свободную показываем как есть */
+export const areaLabel = (v: string | null | undefined) => (v ? (AREAS.find((a) => a.value === v)?.label ?? v) : '—');
 
 /** Живой снимок воркера (PUT/GET /dev/worker): публикует сам воркер, сайт читает с сервера сборки */
 export interface WorkerTokens {

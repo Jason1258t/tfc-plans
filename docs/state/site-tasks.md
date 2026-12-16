@@ -113,8 +113,15 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   browser; binary files can be downloaded individually.
 - The dev task window (`pages/dev/ui/DevTaskDialog`) keeps its logic in two hooks — `pages/dev/model`
   `useDevTaskDialog.ts` (load, draft, save, checklist, notes) and `useDevTaskFiles.ts` (attachments). Fields: status,
-  kind, area and priority in one row, assignee and branch in the next. The footer holds «Удалить» and «Отменить
-  задачу» (status «Отменена» — the task stays in the closed list and can be brought back by the status field).
+  kind, area and priority in one row, assignee and branch in the next. Area is a free-form short label: the field
+  suggests the frequent areas and those already used in tasks, but a new one is accepted (server and MCP too). The
+  footer holds «Удалить» and «Отменить задачу» (status «Отменена» — the task stays in the closed list and can be brought
+  back by the status field). For a new task the fields sit collapsed under «Остальные поля: вид · область · важность».
+- A new task can be described in free form and refined by Gemini (`pages/dev/ui/DevSmartDraft`): title and details plus
+  the pending attachments (text files are read, a screenshot goes as an image) are sent in one request, and the answer
+  fills the compact title, structured description, kind, area, priority and a checklist; unclear points come back as
+  questions instead of invented facts. «Отменить разбор» restores the draft, «Найти ссылки» asks Gemini with Google
+  Search grounding and appends the found pages to the description.
 - The task window also lists the worker's sessions of the task: «Сессии · N» with the attempt number, its outcome,
   start and end time, and the token spend of that session (`pages/dev/ui/DevSessions`, `model/useTaskSessions`).
   The pack server now returns the token summary the worker attaches to each finished attempt (`GET /dev/sessions/:taskId`
