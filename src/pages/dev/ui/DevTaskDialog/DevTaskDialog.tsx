@@ -3,7 +3,7 @@ import { useEffect, useState, type ClipboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { toggleTaskLine } from '@/components/Markdown';
 import { MarkdownField } from '@/components/MarkdownField';
-import { TaskFiles } from '@/features/task-files';
+import { FilePreview, TaskFiles, type TaskFile } from '@/features/task-files';
 import { useNick } from '@/entities/user';
 import { cx, timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Input, Modal, Select, Textarea, confirmDialog } from '@/shared/ui';
@@ -79,6 +79,8 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
   const [showCompleted, setShowCompleted] = useState(false);
   /** Сообщение о том, что большой текст ушёл .md-файлом */
   const [notice, setNotice] = useState<string | null>(null);
+  /** Файл вложения, открытый в превью (Markdown в оверлее) */
+  const [previewFile, setPreviewFile] = useState<TaskFile | null>(null);
 
   const task = useDevTaskDialog(id, nick, editBody || !!note.trim());
   const files = useDevTaskFiles({
@@ -427,15 +429,35 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
         onRemovePending={files.removePending}
         onAdd={files.add}
         error={files.error}
-        renderFileLink={(file) =>
-          id !== null && isDevReport(file.name) ? (
-            <Link to={`/dev/tasks/${id}/reports/${encodeURIComponent(file.id)}`}>Отчёт · {reportTitle(file.name)}</Link>
-          ) : null
-        }
+        renderFileLink={(file) => {
+          if (id !== null && isDevReport(file.name)) {
+            return (
+              <Link to={`/dev/tasks/${id}/reports/${encodeURIComponent(file.id)}`}>
+                Отчёт · {reportTitle(file.name)}
+              </Link>
+            );
+          }
+          if (/\.(md|markdown)$/i.test(file.name)) {
+            return (
+              <span
+                className={styles.mdLink}
+                onClick={() => setPreviewFile(file)}
+                title="Открыть в просмотре"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => e.key === 'Enter' && setPreviewFile(file)}
+              >
+                {file.name}
+              </span>
+            );
+          }
+          return null;
+        }}
       />
       <p className={styles.muted}>
         Скриншот можно вставить через Ctrl+V.{' '}
         {id === null ? 'Файлы загрузятся после создания задачи.' : 'Вложения сохраняются сразу.'}
+        По клику на имя «.md/.markdown» открывается просмотр, кнопка «Скачать» — скачивание файла.
       </p>
     </section>
   );
@@ -749,6 +771,8 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
           )}
 
           {!isNew && attachmentSection}
+
+          {previewFile && <FilePreview file={previewFile} source={files.source} onClose={() => setPreviewFile(null)} />}
 
           <details open>
             <summary>

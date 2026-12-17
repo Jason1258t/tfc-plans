@@ -10,7 +10,7 @@ import { mergeResources } from '@/lib/resources';
 import { markArtifactDeleted, markTaskDeleted, removeOrphanImages } from '@/lib/planImages';
 import { timeAgo } from '@/shared/lib';
 import { Button, Modal, confirmDialog } from '@/shared/ui';
-import { Attachments, Gallery, useFileIntake } from '@/features/task-files';
+import { Attachments, FilePreview, Gallery, useFileIntake, useStoreSource, type TaskFile } from '@/features/task-files';
 import { TaskFields } from './TaskFields';
 import styles from './TaskDialog/TaskDialog.module.css';
 
@@ -28,6 +28,9 @@ export function EditTask({
   const { items: files } = useFiles();
   const nick = useNick();
   const intake = useFileIntake({ taskId, author: nick });
+  const source = useStoreSource(taskId);
+  /** Файл вложения, открытый в превью (Markdown в оверлее) */
+  const [previewFile, setPreviewFile] = useState<TaskFile | null>(null);
   const items = useItems();
   const task = tasks.find((t) => t.id === taskId);
   const [aiBusy, setAiBusy] = useState(false);
@@ -190,7 +193,30 @@ export function EditTask({
                 <div className={styles.tfSectionHead}>
                   <h3>Файлы</h3>
                 </div>
-                <Attachments taskId={task.id} onAdd={intake.add} error={intake.error} />
+                <Attachments
+                  taskId={task.id}
+                  source={source}
+                  onAdd={intake.add}
+                  error={intake.error}
+                  renderFileLink={(file) => {
+                    if (/\.(md|markdown)$/i.test(file.name)) {
+                      return (
+                        <span
+                          className={styles.mdLink}
+                          onClick={() => setPreviewFile(file)}
+                          title="Открыть в просмотре"
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => e.key === 'Enter' && setPreviewFile(file)}
+                        >
+                          {file.name}
+                        </span>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+                {previewFile && <FilePreview file={previewFile} source={source} onClose={() => setPreviewFile(null)} />}
               </section>
             </>
           }
