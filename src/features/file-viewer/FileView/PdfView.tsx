@@ -3,7 +3,8 @@
  * Ленивая загрузка — unpdf не в начальный бандл. Read-only, внешние сервисы не используются.
  * Битый или зашифрованный файл — ошибка с кнопкой скачивания.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { PDFDocumentProxy } from 'unpdf/pdfjs';
 import { Download, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { ErrorBox } from '@/shared/ui/ErrorBox';
@@ -25,104 +26,59 @@ const SCALES = [0.75, 1, 1.25, 1.5, 2];
 
 export function PdfView({ data, name, onDownload }: Props) {
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
-  const [scaleIndex, setScaleIndex] = useState(1); // 1.0
+  const [scaleIndex, setScaleIndex] = useState(1);
+  const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pageLoading, setPageLoading] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
-  const prevUrlRef = useRef<string | null>(null);
 
-  const release = useCallback(() => {
-    if (prevUrlRef.current) {
-      URL.revokeObjectURL(prevUrlRef.current);
-      prevUrlRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      release();
-      if (abortRef.current) abortRef.current.abort();
-    };
-  }, [release]);
-
-  const loading = imageUrl === null && error === null && totalPages === 0;
-
+  const totalPages = document ? Math.min(document.numPages, MAX_PAGES) : 0;
   const scale = SCALES[scaleIndex];
 
-  /** Загрузить документ и отрисовать первую страницу. */
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const ctrl = new AbortController();
-      abortRef.current = ctrl;
-      setError(null);
+    let proxy: PDFDocumentProxy | null = null;
+    void (async () => {
       try {
-        // dynamic import — unpdf тянется только когда PDF действительно показывают
         const { getDocumentProxy } = await import('unpdf');
-        const pdf = await getDocumentProxy(data);
         if (cancelled) return;
-        const pages = Math.min(pdf.numPages, MAX_PAGES);
-        setTotalPages(pages);
-        if (cancelled) return;
-        setPage(1);
-        // Отрисовать первую страницу
-        setPageLoading(true);
-        try {
-          const { renderPageAsImage } = await import('unpdf');
-          const url = await renderPageAsImage(data, 1, {
-            scale: SCALES[1],
-            toDataURL: true,
-            format: 'png',
-          });
-          if (cancelled) return;
-          release();
-          prevUrlRef.current = url;
-          setImageUrl(url);
-        } catch (e) {
-          if (cancelled) return;
-          setError(e instanceof Error ? e.message : 'Не удалось отобразить страницу.');
-        } finally {
-          if (!cancelled) setPageLoading(false);
+        // PDF.js может передать ArrayBuffer воркеру. Оригинал нужен скачиванию, а proxy — всем страницам.
+        proxy = await getDocumentProxy(data.slice());
+        if (cancelled) {
+          await proxy.loadingTask.destroy().catch(() => undefined);
+          return;
         }
-      } catch (e) {
+        setDocument(proxy);
+        setPage(1);
+        setError(null);
+      } catch (reason) {
         if (cancelled) return;
+        const message = reason instanceof Error ? reason.message : String(reason);
         setError(
-          e instanceof Error
-            ? e.message.includes('password') || e.message.includes('encrypted')
-              ? 'PDF защищён паролем — нельзя показать превью.'
-              : e.message
-            : 'Не удалось прочитать PDF.',
+          /password|encrypted/i.test(message)
+            ? 'PDF защищён паролем — нельзя показать превью.'
+            : 'Не удалось прочитать PDF. Файл может быть повреждён.',
         );
       }
     })();
     return () => {
       cancelled = true;
-      if (abortRef.current && !abortRef.current.signal.aborted) abortRef.current.abort();
+      if (proxy) void proxy.loadingTask.destroy().catch(() => undefined);
     };
-  }, [data, release]);
+  }, [data]);
 
-  /** Перерисовать страницу при смене номера страницы или масштаба. */
   useEffect(() => {
-    if (loading || totalPages === 0 || page < 1 || page > totalPages) return;
+    if (!document || page > totalPages) return;
     let cancelled = false;
-    (async () => {
+    void (async () => {
       setPageLoading(true);
       try {
         const { renderPageAsImage } = await import('unpdf');
-        const url = await renderPageAsImage(data, page, {
-          scale,
-          toDataURL: true,
-          format: 'png',
-        });
         if (cancelled) return;
-        release();
-        prevUrlRef.current = url;
-        setImageUrl(url);
-      } catch (e) {
-        if (cancelled) return;
-        setError(e instanceof Error ? e.message : 'Не удалось отобразить страницу.');
+        const url = await renderPageAsImage(document, page, { scale, toDataURL: true, format: 'png' });
+        if (!cancelled) setImageUrl(url);
+      } catch {
+        if (!cancelled) setError('Не удалось отобразить страницу PDF.');
       } finally {
         if (!cancelled) setPageLoading(false);
       }
@@ -130,9 +86,18 @@ export function PdfView({ data, name, onDownload }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [page, scaleIndex, data, loading, totalPages, release, scale]);
+  }, [document, page, scale, totalPages]);
 
-  if (error) return <ErrorBox className={styles.previewError}>{error}</ErrorBox>;
+  if (error)
+    return (
+      <div>
+        <ErrorBox className={styles.previewError}>{error}</ErrorBox>
+        <Button size="sm" onClick={onDownload} aria-label={'Скачать ' + name}>
+          Скачать PDF
+        </Button>
+      </div>
+    );
+  if (!document) return <p role="status">Загрузка PDF…</p>;
 
   return (
     <div className={styles.pdfView}>

@@ -99,8 +99,8 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   explicitly, e.g. via `dev_file_put report=true`) opens in the report viewer
   `/dev/tasks/:task/reports/:file`; the `.report.zip` suffix identifies the report attachment. Agents name a report
   the same way (`dev_file_put report=true`); an ordinary archive stays `.zip`.
-  The shared file viewer (`features/file-viewer`) reads original paths, an image gallery and read-only text/Markdown
-  from the archive in the browser; binary files can be downloaded individually.
+  The shared viewer opens ordinary ZIPs from /docs and report ZIPs from /dev. It reads only the selected entry for
+  image/text/Markdown/PDF/DOCX previews; nested archives and unsupported or oversized entries are download-only.
 - The dev task window (`pages/dev/ui/DevTaskDialog`) keeps its logic in two hooks — `pages/dev/model`
   `useDevTaskDialog.ts` (load, draft, save, checklist, notes) and `useDevTaskFiles.ts` (attachments). Fields: status,
   kind, area and priority in one row, assignee and branch in the next. Area is a free-form short label: the field
