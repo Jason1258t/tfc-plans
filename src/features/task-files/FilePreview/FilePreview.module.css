@@ -75,22 +75,6 @@
   color: var(--muted, #6b6b6b);
 }
 
-.large {
-  text-align: center;
-  padding: 40px 16px;
-  color: var(--muted, #6b6b6b);
-}
-
-.link {
-  color: var(--accent, #2563eb);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.link:hover {
-  text-decoration: none;
-}
-
 @media (max-width: 600px) {
   .root {
     height: 100vh;
