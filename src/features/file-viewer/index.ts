@@ -10,3 +10,5 @@ export { listEntries, readEntry } from './zip';
 export { MAX_ENTRY_BYTES, IMAGE_LIMIT, TEXT_LIMIT, MAX_ENTRY_COUNT, MAX_TOTAL_BYTES } from './limits';
 export { ArchiveView } from './ArchiveView';
 export type { ArchiveViewProps } from './ArchiveView';
+export { FileView } from './FileView';
+export type { FileViewProps } from './FileView';

@@ -1,5 +1,5 @@
 import { Download, Search as SearchIcon, Trash2, Upload } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { FileBadge, FileKindDot } from '../../../components/FileBadge';
 import { useNick } from '@/entities/user';
@@ -8,6 +8,7 @@ import { useTasks } from '@/entities/task';
 import { schematicsStore } from '@/entities/schematic';
 import {
   downloadFile,
+  fileBlob,
   filesEnabled,
   formatSize,
   MAX_FILE_SIZE,
@@ -19,7 +20,8 @@ import { FILE_KINDS, fileKind, type FileKind } from '../../../lib/fileKinds';
 import { prepareFile, validateFiles } from '../../../lib/uploads';
 import { cx, timeAgo } from '@/shared/lib';
 import type { SavedSchematic } from '@/entities/schematic';
-import { Search, Segmented, Button, ErrorBox, confirmDialog } from '@/shared/ui';
+import { Search, Segmented, Button, ErrorBox, Modal, confirmDialog } from '@/shared/ui';
+import { FileView } from '@/features/file-viewer';
 import styles from './FilesPage.module.css';
 
 const KINDS: { id: FileKind | 'all'; label: string }[] = [{ id: 'all', label: 'Все' }, ...FILE_KINDS];
@@ -36,6 +38,12 @@ export function FilesPage() {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState<{ name: string; progress: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [viewingFile, setViewingFile] = useState<{
+    file: FileMeta;
+    data: Uint8Array;
+    loading: boolean;
+    error: string | null;
+  } | null>(null);
   const [params] = useSearchParams();
   const legacyReport = params.has('report') || ['crash', 'log'].includes(params.get('section') ?? '');
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
@@ -86,6 +94,19 @@ export function FilesPage() {
     if (ok) await run(f.id, () => removeFile(f));
   };
 
+  const openFile = useCallback(async (f: FileMeta) => {
+    setViewingFile({ file: f, data: new Uint8Array(0), loading: true, error: null });
+    try {
+      const blob = await fileBlob(f);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      setViewingFile({ file: f, data: bytes, loading: false, error: null });
+    } catch (e) {
+      setViewingFile((prev) =>
+        prev ? { ...prev, loading: false, error: e instanceof Error ? e.message : String(e) } : null,
+      );
+    }
+  }, []);
+
   const add = async (picked: File[]) => {
     const { ok, error: sizeError } = validateFiles(picked);
     setError(sizeError);
@@ -114,125 +135,152 @@ export function FilesPage() {
     );
 
   return (
-    <main className={styles.filesPage}>
-      <div className={styles.filesHead}>
-        <div className="grow">
-          <h1>Документы</h1>
-          <p className="faint small">
-            Всё, что лежит в хранилище сайта: вложения задач, исходники библиотеки схем, файлы без привязки.
-            {rows.length > 0 && ` Всего ${rows.length}, ${formatSize(total)}.`}
-          </p>
-        </div>
-        <Button variant="primary" onClick={() => inputRef.current?.click()} disabled={Boolean(uploading)}>
-          <Upload size={16} />
-          Загрузить
-        </Button>
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          hidden
-          onChange={(e) => {
-            const picked = [...(e.target.files ?? [])];
-            e.target.value = '';
-            if (picked.length) add(picked);
-          }}
-        />
-      </div>
-
-      {uploading && (
-        <p className={cx(styles.filesUploading, 'small')}>
-          Загружаю «{uploading.name}» — {Math.round(uploading.progress * 100)}%
-        </p>
-      )}
-      {error && <ErrorBox>{error}</ErrorBox>}
-
-      <>
-        <div className={styles.filesBar} role="search" aria-label="Поиск и фильтр файлов">
-          <Search className={styles.filesSearch}>
-            <SearchIcon size={15} className="faint" />
-            <input
-              autoFocus
-              placeholder="Имя файла, автор, задача или схема"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              aria-label="Поиск по файлам"
-            />
-          </Search>
-          <Segmented
-            className={styles.filesSeg}
-            value={kind}
-            onChange={setKind}
-            options={KINDS.flatMap((k) => {
-              const count = k.id === 'all' ? rows.length : rows.filter((r) => r.kind === k.id).length;
-              // Виды, которых в хранилище нет, не показываем — кроме выбранного
-              if (!count && k.id !== 'all' && k.id !== kind) return [];
-              return [
-                {
-                  value: k.id,
-                  label: k.label,
-                  count,
-                  icon: k.id !== 'all' ? <FileKindDot kind={k.id} /> : undefined,
-                },
-              ];
-            })}
+    <>
+      <main className={styles.filesPage}>
+        <div className={styles.filesHead}>
+          <div className="grow">
+            <h1>Документы</h1>
+            <p className="faint small">
+              Всё, что лежит в хранилище сайта: вложения задач, исходники библиотеки схем, файлы без привязки.
+              {rows.length > 0 && ` Всего ${rows.length}, ${formatSize(total)}.`}
+            </p>
+          </div>
+          <Button variant="primary" onClick={() => inputRef.current?.click()} disabled={Boolean(uploading)}>
+            <Upload size={16} />
+            Загрузить
+          </Button>
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              const picked = [...(e.target.files ?? [])];
+              e.target.value = '';
+              if (picked.length) add(picked);
+            }}
           />
         </div>
 
-        {loading ? (
-          <div className="empty">Загрузка…</div>
-        ) : shown.length === 0 ? (
-          <div className="empty">{rows.length ? 'Ничего не найдено' : 'Файлов пока нет'}</div>
-        ) : (
-          <ul className={styles.filesList}>
-            {shown.map(({ file: f, task, schematic }) => (
-              <li key={f.id} className={styles.filesRow}>
-                <FileBadge
-                  className={styles.fileBadge}
-                  name={f.name}
-                  type={f.type}
-                  onOpen={() => run(f.id, () => downloadFile(f))}
-                  disabled={busyId === f.id}
-                >
-                  {formatSize(f.size)} · {f.author}, {timeAgo(f.createdAt)} ·{' '}
-                  {schematic ? (
-                    <Link to="/schematics">библиотека схем: {schematic.name}</Link>
-                  ) : task ? (
-                    <Link to={`/tasks?task=${task.id}`}>↳ {task.title}</Link>
-                  ) : f.taskId ? (
-                    'задача удалена'
-                  ) : (
-                    'без привязки'
-                  )}
-                </FileBadge>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon
-                  onClick={() => run(f.id, () => downloadFile(f))}
-                  disabled={busyId === f.id}
-                  aria-label={`Скачать ${f.name}`}
-                  title="Скачать"
-                >
-                  <Download size={15} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon
-                  onClick={() => void askRemove(f)}
-                  disabled={busyId === f.id || Boolean(schematic)}
-                  aria-label={`Удалить ${f.name}`}
-                  title={schematic ? 'Исходник схемы — удаляется вместе со схемой в библиотеке' : 'Удалить'}
-                >
-                  <Trash2 size={15} />
-                </Button>
-              </li>
-            ))}
-          </ul>
+        {uploading && (
+          <p className={cx(styles.filesUploading, 'small')}>
+            Загружаю «{uploading.name}» — {Math.round(uploading.progress * 100)}%
+          </p>
         )}
-        <p className={cx('faint', 'small', styles.filesNote)}>Один файл — до {formatSize(MAX_FILE_SIZE)}.</p>
-      </>
-    </main>
+        {error && <ErrorBox>{error}</ErrorBox>}
+
+        <>
+          <div className={styles.filesBar} role="search" aria-label="Поиск и фильтр файлов">
+            <Search className={styles.filesSearch}>
+              <SearchIcon size={15} className="faint" />
+              <input
+                autoFocus
+                placeholder="Имя файла, автор, задача или схема"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                aria-label="Поиск по файлам"
+              />
+            </Search>
+            <Segmented
+              className={styles.filesSeg}
+              value={kind}
+              onChange={setKind}
+              options={KINDS.flatMap((k) => {
+                const count = k.id === 'all' ? rows.length : rows.filter((r) => r.kind === k.id).length;
+                // Виды, которых в хранилище нет, не показываем — кроме выбранного
+                if (!count && k.id !== 'all' && k.id !== kind) return [];
+                return [
+                  {
+                    value: k.id,
+                    label: k.label,
+                    count,
+                    icon: k.id !== 'all' ? <FileKindDot kind={k.id} /> : undefined,
+                  },
+                ];
+              })}
+            />
+          </div>
+
+          {loading ? (
+            <div className="empty">Загрузка…</div>
+          ) : shown.length === 0 ? (
+            <div className="empty">{rows.length ? 'Ничего не найдено' : 'Файлов пока нет'}</div>
+          ) : (
+            <ul className={styles.filesList}>
+              {shown.map(({ file: f, task, schematic }) => (
+                <li key={f.id} className={styles.filesRow}>
+                  <FileBadge
+                    className={styles.fileBadge}
+                    name={f.name}
+                    type={f.type}
+                    onOpen={() => void openFile(f)}
+                    disabled={busyId === f.id || Boolean(viewingFile)}
+                  >
+                    {formatSize(f.size)} · {f.author}, {timeAgo(f.createdAt)} ·{' '}
+                    {schematic ? (
+                      <Link to="/schematics">библиотека схем: {schematic.name}</Link>
+                    ) : task ? (
+                      <Link to={`/tasks?task=${task.id}`}>↳ {task.title}</Link>
+                    ) : f.taskId ? (
+                      'задача удалена'
+                    ) : (
+                      'без привязки'
+                    )}
+                  </FileBadge>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon
+                    onClick={() => run(f.id, () => downloadFile(f))}
+                    disabled={busyId === f.id}
+                    aria-label={`Скачать ${f.name}`}
+                    title="Скачать"
+                  >
+                    <Download size={15} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon
+                    onClick={() => void askRemove(f)}
+                    disabled={busyId === f.id || Boolean(schematic)}
+                    aria-label={`Удалить ${f.name}`}
+                    title={schematic ? 'Исходник схемы — удаляется вместе со схемой в библиотеке' : 'Удалить'}
+                  >
+                    <Trash2 size={15} />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className={cx('faint', 'small', styles.filesNote)}>Один файл — до {formatSize(MAX_FILE_SIZE)}.</p>
+        </>
+      </main>
+      {viewingFile && (
+        <Modal onClose={() => setViewingFile(null)} title={`Просмотр: ${viewingFile.file.name}`} wide>
+          {viewingFile.loading ? (
+            <p className="faint small">Загрузка файла…</p>
+          ) : viewingFile.error ? (
+            <div style={{ padding: 24 }}>
+              <ErrorBox>{viewingFile.error}</ErrorBox>
+              <Button variant="ghost" onClick={() => void openFile(viewingFile.file)}>
+                Повторить
+              </Button>
+              <Button variant="ghost" onClick={() => run(viewingFile.file.id, () => downloadFile(viewingFile.file))}>
+                Скачать
+              </Button>
+            </div>
+          ) : (
+            <FileView
+              data={viewingFile.data}
+              name={viewingFile.file.name}
+              type={viewingFile.file.type}
+              size={viewingFile.file.size}
+              onDownload={() => run(viewingFile.file.id, () => downloadFile(viewingFile.file))}
+            />
+          )}
+        </Modal>
+      )}
+    </>
   );
 }
