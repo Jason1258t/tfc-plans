@@ -5,9 +5,9 @@ description: Finish a task in this repo — merge the worktree branch into main,
 
 # Ship: merge → deploy → push; cleanup separately
 
-Git steps are automated by the **tfc-plans-dev** MCP server (git_state, commit, ship, worktree_remove). No deploy needed (docs, agent files, MCP tools, addon sources) → run tfc-plans-dev ship worktree=<short> confirm=true (merge → push), then perform the separate cleanup in §5. The raw commands below are for the deploy-ordering case.
+Git steps are automated by the **tfc-plans-dev** MCP server (git_state, commit, ship, worktree_remove). No deploy needed (docs, agent files, MCP tools, addon sources) → run `tfc-plans-dev ship worktree=<short> confirm=true` (merge → push), then perform the separate cleanup in §5. The raw commands below are for the deploy-ordering case.
 
-Main folder: `MAIN=/Users/ivan/vscodeProjects/tfc-taskmanager` (always on `main`). Your work is in
+Main folder: `MAIN=/var/lib/ocworker/projects/tfc-plans` (always on `main`). Your work is in
 `.claude/worktrees/<short>` on branch `feat|refactor|fix/<short>`.
 
 ## 1. Before merging (in the worktree)
@@ -24,7 +24,14 @@ Main folder: `MAIN=/Users/ivan/vscodeProjects/tfc-taskmanager` (always on `main`
   initializes and updates the submodules in the main checkout before `npm ci`.
 - `docs/state/<topic>.md` updated if the state changed (and the `docs/STATE.md` index line, if any).
 
-## 2. Merge into main
+## 2. Project of the task
+
+Each dev task carries a `project` field naming the repository it belongs to. The merge happens in that repository's
+main checkout; `npm ci` runs in its root. Git tools address that project — unknown `project` is never silently redirected
+to `tfc-plans` (запрет fallback). Readiness is defined by the required delivery, not by mandatory hosting: delivery
+that is a branch publication, a journal entry or an install does not require `deploy:site`.
+
+## 3. Merge into main
 
 ```bash
 git -C $MAIN status --short          # must be empty and on main (git -C $MAIN branch --show-current)
@@ -43,20 +50,23 @@ If the main folder has someone else's uncommitted changes or isn't on `main` —
 them. On a merge conflict (another session merged first) — resolve in the worktree (`git merge main` there), re-check,
 then merge again.
 
-## 3. Deploy (from clean `main`, never from a branch)
+## 4. Deploy (from clean `main`, never from a branch)
 
 The full safe procedure — skill `deploy` (`.claude/skills/deploy/SKILL.md`): verify access, pick the route,
 `firestore:rules` first, `npm run deploy:site -- --dry-run` then real, verify the live URL. Pack data is set only by the
-pack server; `firebase deploy --only hosting` stays blocked. `deploy:site` refuses when another deploy is running or the
-site holds a commit you don't have — then update `main` and rerun (skill `deploy` §6).
+pack server; `firebase deploy --only hosting` stays blocked by predeploy (`ALLOW_FULL_HOSTING_DEPLOY=1`). `deploy:site`
+refuses when another deploy is running or the site holds a commit you don't have — then update `main` and rerun (skill
+`deploy` §6).
 
-## 4. Push
+Deploy only when the task's delivery requires it. Docs, agent files, MCP tools, addon sources — no deploy needed.
+
+## 5. Push
 
 ```bash
 git -C $MAIN push
 ```
 
-## 5. Remove the worktree (separate step)
+## 6. Remove the worktree (separate step)
 
 Ship only merges the branch into `main` and pushes `origin/main`; it does not remove the worktree or its branch.
 
@@ -67,7 +77,7 @@ to remove the directory from which its caller is running, so moving the session 
 Not plain `git worktree remove` — git refuses a worktree containing submodules. The tool checks their clean, pushed
 state and releases them before removing the worktree.
 
-## 6. Report (in Russian)
+## 7. Report (in Russian)
 
 What changed for players, what was checked and how, what wasn't (in game — never), deploy/push done. No internal
 function names unless needed for an action.

@@ -17,6 +17,11 @@ Finish/deploy — skill `ship`; this skill only hands it off. Players' tasks and
   `dev_start id=<id> branch=<branch>`: status `doing`, assignee = **your own agent name**, signed from `TFC_AGENT_NICK`
   ([docs/agents.md](../../../docs/agents.md)). It refuses a task another agent is working on —
   ask the user, don't pass `takeover` on your own.
+- **Project of the task** — each dev task carries a `project` field naming the repository it belongs to. The worktree
+  belongs to that repository: one worktree per task **in the task's repository**, `npm ci` runs in the root of the chosen
+  repository. Unknown `project` is never silently redirected to `tfc-plans` (запрет fallback). Readiness is defined by the
+  required delivery, not by mandatory hosting: a task whose delivery is a branch publication, a journal entry or an
+  install does not require `deploy:site`.
 - `tfc-plans-dev` `worktree_add name=<short>` (type `feat`/`refactor`/`fix`, default `feat`) → worktree
   `.claude/worktrees/<short>`, branch `<type>/<short>`. Work only inside it. Its answer names the dev-server port of
   the worktree (`npm run dev -- --port <port> --strictPort`; Claude Code app: `preview_start name=wt-<short>` — its
@@ -102,6 +107,6 @@ checklist item — field `item`.
   process whose cwd is the worktree) — a running Vite breaks the worktree removal in `ship`.
 - `tfc-plans-dev` `commit worktree=<short> message="Раздел: что сделано"` (one line, Russian).
 - Skill `ship` — `tfc-plans-dev` `ship worktree=<short>` for the preview, then `confirm=true`; it merges `--no-ff`,
-  pushes `origin/main`; then follow the skill’s separate worktree cleanup. (Deploy needed → ship skill’s raw steps.)
+  pushes `origin/main`; then follow the skill's separate worktree cleanup. (Deploy needed → ship skill's raw steps.)
 - `dev_finish id=<id> report="…"` — short Russian report: what changed for
-  players, what was checked, what wasn’t (in game — never).
+  players, what was checked, what wasn't (in game — never).

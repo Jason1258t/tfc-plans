@@ -70,6 +70,59 @@ load the runner from a TFC Git checkout.
 - A deliberate exception — comment `граница-ок: <почему>` on or above the import line (now: pack-server `worker.mjs` →
   scripts, because the server is installed on the VPS by copying a folder, without npm).
 
+## Карта проектов: repo → source → checks → release → runtime
+
+Единый источник истины для адресации задач, выпусков и проверок. Остальные инструкции (AGENTS.md, навыки,
+docs/agents.md, dev-tracker) ссылаются на эту таблицу и на описание типов проектов ниже, не дублируют её.
+
+### Таблица: репозиторий → источник → проверки → выпуск → среда выполнения
+
+| Проект                                              | Git-репозиторий                                                  | Источник (где правят и коммитят)                             | Проверки                                                                                                                         | Выпуск                                                                               | Среда выполнения                               |
+| --------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| **tfc-plans** (сайт)                                | [tfc-plans](https://github.com/Jason1258t/tfc-plans)             | корень репозитория (сайт + подмодули + workspaces)           | `npm run check -- --gate ci` (lint, prettier, tsc, boundaries, ui:boundaries, agent:docs, hooks:smoke, stand:smoke, media:smoke) | GitHub Release `site-<дата>` + `deploy:site`/`deploy:rules` только из чистого `main` | Firebase Hosting + Firestore (eur3)            |
+| **tfc-core** (`@tfc/core`)                          | [tfc-core](https://github.com/Jason1258t/tfc-core)               | `packages/core/` в композиции, затем отдельный репо          | `tsc`, `lint`, `prettier`, `boundaries`, `hooks:smoke`                                                                           | npm `0.x`, GitHub Release в своём репо                                               | сайт (Vite) и Node (scripts, MCP, cli, server) |
+| **tfc-scripts** (`@tfc/scripts`)                    | [tfc-scripts](https://github.com/Jason1258t/tfc-scripts)         | `scripts/` в композиции, затем отдельный репо                | `tsc`, `lint`, `prettier`, `boundaries`, `mcp:boundaries`, `hooks:smoke`                                                         | npm, GitHub Release в своём репо                                                     | Node скрипты, MCP серверы, сборка pack server  |
+| **tfc-cli** (`@tfc/cli`)                            | [tfc-cli](https://github.com/Jason1258t/tfc-cli)                 | `cli/` в композиции, затем отдельный репо                    | `tsc`, `lint`, `prettier`, `tfc:dist` (允itelist импортов)                                                                       | npm + GitHub Release `<версия>`                                                      | `tfc` приложение (Windows/macOS/Linux)         |
+| **tfc-server** (`@tfc/pack-server`)                 | [tfc-server](https://github.com/Jason1258t/tfc-server)           | `server/pack-server/` в композиции, затем отдельный репо     | без npm (Node без зависимостей), `lint`, `prettier`                                                                              | копия папки на VPS (`deploy/install.sh`), GitHub Release                             | pack server на VPS (127.0.0.1:8788)            |
+| **tfc-addons** (`tools/`)                           | [tfc-addons](https://github.com/Jason1258t/tfc-addons)           | `tools/` (git submodule), каждая задача — своя ветка `feat/` | `./gradlew build` (матрица аддонов), `addon_check`, ресурсы/переводы                                                             | навык `addon-release`, GitHub Release `<мод>-<версия>`                               | аддоны в паке (jars на pack server)            |
+| **opencode-worker** (автономный воркер)             | [opencode-worker](https://github.com/Jason1258t/opencode-worker) | отдельный репозиторий, своя очередь и клон                   | контракты воркера, smoke, проверка распространения (distribution check)                                                          | GitHub Release, instal через `ocw` CLI                                               | `home-server`, очередь задач (не в tfc-plans)  |
+| **minecraft-stand** (ядро стенда)                   | [minecraft-stand](https://github.com/Jason1258t/minecraft-stand) | отдельный репозиторий, external pin в `@tfc/minecraft-stand` | `stand:smoke` (без Minecraft/SSH), SDK проверки                                                                                  | pinned GitHub Release (архив, SHA в lockfile)                                        | стенд `home-server` (workder SDK 0.13.0)       |
+| **Публичные npm-пакеты** (mc-resources и др., #827) | [Jason1258t/<имя>](https://github.com/Jason1258t/)               | отдельный репо каждый, `private:true` до релиза              | чистый клон, `npm ci`, полный CI, `npm pack --dry-run`, exports/files, лицензии/THIRD-PARTY NOTICE                               | npm publish + GitHub Release, только по «да» хоста                                   | библиотеки на стороне клиента/сервера          |
+
+### Проверяемая готовность каждого типа проекта
+
+Готовность определяется **нужной доставкой**, а не обязательным hosting. Каждый тип проекта считается готовым к интеграции,
+когда выполнены все пункты соответствующей строки:
+
+- **tfc-plans** — `main` чист и синхронизирован с `origin/main`; `npm ci` в корне прошёл; все статические и инфраструктурные
+  проверки green; сборка сайта успешна; Deploy только из чистого `main` (hosting — при необходимости, не обязательно для
+  каждой задачи).
+- **Самостоятельный пакет (tfc-core/tfc-scripts/tfc-cli/tfc-server)** — чистый клон своего репо на `main`; `npm ci` (где
+  применимо) и полный CI проходят; `hooks:smoke` 10/10; `git_state` успешно; коммит в своём `origin/main`; composición
+  тfc-plans pinned на этот коммит.
+- **tfc-addons** — коммит на `origin/main` в репо tfc-addons; `tools` pointer в tfc-plans указывает на опубликованный
+  коммит; `ship` принимает подмодуль без грязных/unpushed изменений.
+- **opencode-worker** — установлен на `home-server`; `stand_runtime` отвечает через мост отправителя; очередь свободна или
+  принимает задания; версия SDK совпадает с пакетом отправителя.
+- **minecraft-stand** — release за핑ован в `scripts/package.json` с archive integrity; SDK 0.13.0 установлен;
+  `stand_runtime`/`stand_jobs` отвечают через мост.
+- **Публичный npm-пакет** — repo публичный, `main` существует; `package.json` с фактическим npm-именем; LICENSE MIT,
+  README, AGENTS.md; `private:true` пока не подготовлен релиз; `npm pack --dry-run` проходит; архив содержит
+  dist/README/LICENSE/NOTICE; remote `main`/`public`/MIT проверены.
+
+### Действующее правило и план перехода
+
+**Действующее правило:** один worktree на задачу в репозитории задачи; Git-инструменты (`tfc-plans-dev`) адресуются
+по полю `project` карточки задачи, а не по умолчанию в `tfc-plans`; `npm ci` выполняется в корне выбранного репозитория;
+готовность определяется нужной доставкой, а не обязательным hosting; автономная задача **не публикует** (публикация —
+отдельный host-этап с явным «да» хоста); неизвестный `project` не подменяется `tfc-plans` (запрет fallback).
+
+**План перехода (ещё не завершён):** профили агентов и навыки ниже приводятся к самостоятельным проектам; для каждого
+вынесенного компонента (#853, doc:142) пройдены три этапа — автономная подготовка → публикация/установка с хостом →
+интеграция Released компонента и удаление старой реализации. Старые tracked/ignored копии удаляются только после
+доказанной полноты переноса, с проверкой незапушенных коммитов и worktree. Переход не считается завершённым только по
+наличию нового репозитория.
+
 ## Data: where it comes from
 
 Scripts are organised **by the source they parse**, not by site section: `scripts/mods.mjs` (+ parts in
