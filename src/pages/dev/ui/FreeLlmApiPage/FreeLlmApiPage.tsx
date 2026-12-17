@@ -2,13 +2,15 @@ import { Link } from 'react-router-dom';
 import { EmptyState, ErrorBox } from '@/shared/ui';
 import { useWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
 import { quotaOf } from '../../model/freellmapi';
+import { useFreellmapiAdminUrl } from '../../model/useFreellmapiAdminUrl';
 import { fmtDateTime } from '../../model/workerFormat';
 import styles from './FreeLlmApiPage.module.css';
 
-/** Шлюзы FreeLLMAPI и опубликованный учёт квоты без предположений о подключении. */
+/** Внутренние провайдеры FreeLLMAPI и опубликованный учёт квоты без предположений о подключении. */
 export function FreeLlmApiPage() {
   const { snapshot, loaded, error } = useWorkerSnapshot();
   const fl = snapshot?.freellmapi;
+  const adminUrl = useFreellmapiAdminUrl();
   const stale = snapshot ? workerStale(snapshot) : false;
   const gateways = fl?.gateways ?? [];
   const quota = fl ? quotaOf(fl) : null;
@@ -25,15 +27,27 @@ export function FreeLlmApiPage() {
     value == null ? 'Не опубликовано' : value.toLocaleString('ru-RU');
 
   return (
-    <section className={styles.root} aria-label="Шлюзы FreeLLMAPI">
+    <section className={styles.root} aria-label="Шлюз FreeLLMAPI">
       <header className={styles.head}>
+        <Link to="/dev/providers">← К галерее шлюзов</Link>
         <h1>FreeLLMAPI</h1>
-        <p>Опубликованные шлюзы, модели каталога и учёт квоты по последнему состоянию воркера.</p>
+        <p>Подключённые провайдеры, модели и учёт квоты по последнему состоянию воркера.</p>
         <nav className={styles.links} aria-label="Связанные страницы FreeLLMAPI">
-          <Link to="/dev/providers/freellmapi">Провайдер FreeLLMAPI →</Link>
+          <Link to="/dev/providers/freellmapi">Статистика попыток →</Link>
           <Link to="/dev/models?provider=freellmapi">Модели FreeLLMAPI →</Link>
         </nav>
       </header>
+      {adminUrl && (
+        <section className={styles.card} aria-label="Админка FreeLLMAPI">
+          <h2>Панель администратора</h2>
+          <p>
+            <a href={adminUrl} target="_blank" rel="noreferrer">
+              Открыть админку FreeLLMAPI ↗
+            </a>
+          </p>
+          <p className={styles.hint}>Доступ только из сети Tailscale. Для входа нужен отдельный аккаунт FreeLLMAPI.</p>
+        </section>
+      )}
       {!loaded && <p role="status">Загружаю состояние шлюзов…</p>}
       {error && <ErrorBox>Не удалось обновить состояние FreeLLMAPI: {error}</ErrorBox>}
       {loaded && !fl && (
@@ -87,11 +101,11 @@ export function FreeLlmApiPage() {
               <p className={styles.hint}>Пауза после проверки до {fmtDateTime(fl.cooldownUntil)}.</p>
             )}
           </section>
-          <section aria-label="Опубликованные шлюзы">
-            <h2 className={styles.sectionTitle}>Шлюзы · {gateways.length}</h2>
+          <section aria-label="Внутренние провайдеры">
+            <h2 className={styles.sectionTitle}>Внутренние провайдеры · {gateways.length}</h2>
             {!gateways.length ? (
               <EmptyState>
-                В снимке нет списка шлюзов. Старые версии воркера могут публиковать только общую квоту и модель.
+                В снимке нет списка внутренних провайдеров. Это не означает, что они не подключены.
               </EmptyState>
             ) : (
               <div className={styles.gateways}>
@@ -169,7 +183,7 @@ export function FreeLlmApiPage() {
             Создайте ключ хотя бы у одного провайдера из вариантов ниже и добавьте его на странице Keys в FreeLLMAPI.
           </li>
           <li>
-            На странице Profiles создайте отдельный профиль исполнителя и получите его ключ с префиксом{' '}
+            В Keys → Client profiles создайте отдельный профиль исполнителя и получите его ключ с префиксом{' '}
             <code>sk-cp-</code>.
           </li>
           <li>

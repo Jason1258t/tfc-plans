@@ -7,7 +7,7 @@ export const PROVIDERS = ['nvidia', 'freellmapi'] as const;
 export type ProviderId = (typeof PROVIDERS)[number];
 
 export const PROVIDER_LABEL: Record<ProviderId, string> = {
-  nvidia: 'NVIDIA',
+  nvidia: 'NVIDIA API',
   freellmapi: 'FreeLLMAPI',
 };
 
