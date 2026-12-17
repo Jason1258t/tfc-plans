@@ -1,0 +1,58 @@
+{
+  "name": "@tfc/file-cloud",
+  "private": false,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Файловое облако: контракт StorageAdapter, превью и чистые React-компоненты без Firebase, типов задач и Firestore.",
+  "license": "MIT",
+  "author": "TFC Studio",
+  "homepage": "https://tfc-plans-fd2c.web.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jason1258t/tfc-plans"
+  },
+  "main": "./src/index.ts",
+  "module": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fileCloud": "./src/fileCloud.ts",
+    "./fileAccess": "./src/fileAccess.ts",
+    "./components/*": "./src/components/*/index.ts",
+    "./lib/*": "./src/lib/*.ts"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "lint": "oxlint src --max-warnings 0",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "format": "prettier --write src"
+  },
+  "dependencies": {
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "peerDependencies": {
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "oxlint": "^1.81.0",
+    "prettier": "^3.9.9",
+    "typescript": "~6.0.2"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "@tfc/file-cloud-demo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Самостоятельное демо файлового облака без backend TFC: список, поиск, Markdown, ZIP, галерея через StorageAdapter.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && tsc -p tsconfig.json --noEmit",
+    "preview": "vite preview",
+    "lint": "oxlint src --max-warnings 0",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "format": "prettier --write src"
+  },
+  "dependencies": {
+    "@tfc/core": "0.1.0",
+    "fflate": "^0.8.3",
+    "lucide-react": "^1.51.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "sonner": "^2.0.8"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "oxlint": "^1.81.0",
+    "prettier": "^3.9.9",
+    "typescript": "~6.0.2",
+    "vite": "^8.3.0"
+  }
+}
