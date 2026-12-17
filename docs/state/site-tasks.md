@@ -170,8 +170,11 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   explanation when quality evaluations are unavailable; unrelated worker history is not shown as model history.
 - `/dev/freellmapi` shows the published slot, gateways/models, availability/reasons and quota. Nested and legacy
   flat quota formats share one normalizer; an unknown remainder is never presented as unlimited or zero. Gateway
-  configuration belongs to the host in FreeLLMAPI; the site does not provide an unsupported connection form or
-  static rankings of unconnected services.
+  configuration belongs to the host in FreeLLMAPI. A dedicated navigation item opens the page, which explains a
+  disabled slot, the host's setup sequence, provider-account options with official sources, and the separate
+  client-profile key. Administrator details cover the worker URL, private key configuration and live model/tool
+  checks before enabling the slot. The site does not provide an unsupported connection form or static rankings
+  of unconnected services.
 
 ## Dev task indicators
 

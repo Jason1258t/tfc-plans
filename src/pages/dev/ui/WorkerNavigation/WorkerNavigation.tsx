@@ -18,18 +18,22 @@ export function WorkerNavigation() {
     }
   };
   const { snapshot, loaded, error } = useWorkerSnapshot();
-  const section = pathname.startsWith('/dev/models')
-    ? 'models'
-    : pathname.startsWith('/dev/providers') || pathname === '/dev/freellmapi'
-      ? 'providers'
-      : pathname.startsWith('/dev/executor')
-        ? 'executors'
-        : 'overview';
+  const section =
+    pathname === '/dev/freellmapi'
+      ? 'freellmapi'
+      : pathname.startsWith('/dev/models')
+        ? 'models'
+        : pathname.startsWith('/dev/providers')
+          ? 'providers'
+          : pathname.startsWith('/dev/executor')
+            ? 'executors'
+            : 'overview';
   const links = [
     ['overview', '/dev?section=queue', 'Обзор и очередь'],
     ['executors', '/dev/executors', 'Исполнители'],
     ['models', '/dev/models', 'Модели'],
     ['providers', '/dev/providers', 'Провайдеры'],
+    ['freellmapi', '/dev/freellmapi', 'FreeLLMAPI'],
   ];
   return (
     <div className={styles.root}>
