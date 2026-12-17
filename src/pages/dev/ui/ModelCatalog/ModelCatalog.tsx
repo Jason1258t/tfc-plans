@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, Select, Tag } from '@/shared/ui';
 import { type ModelCatalogRow, modelCatalog, type WorkerModelStatus } from '../../model/api';
+import { modelLink } from '@/pages/dev/model/models';
 import { fmtSince } from '../../model/workerFormat';
 import styles from './ModelCatalog.module.css';
 
@@ -261,7 +262,7 @@ export function ModelCatalog() {
                 <tr
                   key={r.id}
                   className={styles.linkRow}
-                  onClick={() => navigate(`/dev/models/${r.id}`)}
+                  onClick={() => navigate(modelLink(r.provider, r.subProvider, r.id))}
                   title={`Открыть страницу модели ${r.name}`}
                 >
                   <td className={styles.providerCell}>{r.provider}</td>

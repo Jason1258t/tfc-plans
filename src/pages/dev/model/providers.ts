@@ -1,5 +1,6 @@
 import type { WorkerModel, WorkerModelStat, WorkerSnapshot } from './api';
 import { agentViews, type ProviderId } from './agents';
+import { modelLink, subProviderOf } from './models';
 
 /** Окно в миллисекундах: сутки. */
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -85,6 +86,8 @@ export interface ProviderDetail {
 export interface ProviderModelRow {
   id: string;
   name: string;
+  /** Подпровайдер / шлюз (для FreeLLMAPI — шлюз) */
+  subProvider: string | null;
   tier: string | null;
   enabled: boolean;
   status: string | null;
@@ -151,6 +154,7 @@ export function providerDetail(
     return {
       id: m.id,
       name: m.name,
+      subProvider: subProviderOf(m.provider),
       tier: m.tier ?? null,
       enabled: m.enabled,
       status: m.status ?? null,
@@ -163,7 +167,7 @@ export function providerDetail(
       completed: stat?.completed ?? 0,
       failed: stat?.failed ?? 0,
       lastAt: stat?.lastAt ?? null,
-      link: `/dev/models/${m.id}`,
+      link: modelLink(m.provider, subProviderOf(m.provider), m.id),
     };
   });
 

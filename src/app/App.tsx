@@ -20,6 +20,7 @@ import { SchematicsPage } from '@/pages/schematics';
 import { StatsPage } from '@/pages/stats';
 import { DevPage } from '@/pages/dev';
 import { ModelCatalog } from '@/pages/dev/ui/ModelCatalog';
+import { ModelPage } from '@/pages/dev/ui/ModelPage';
 import { AgentRedirect } from '@/pages/dev/ui/AgentPage';
 import { ExecutorPage } from '@/pages/dev/ui/ExecutorPage';
 import { ProvidersList } from '@/pages/dev/ui/ProvidersList';
@@ -145,10 +146,10 @@ export default function App() {
             }
           />
           <Route
-            path="/dev/models/:model"
+            path="/dev/models/:provider/:subprovider/:model"
             element={
               <KeyRequired section="Разработка">
-                <div>Страница модели — будет добавлена в задаче #678.</div>
+                <ModelPage />
               </KeyRequired>
             }
           />
