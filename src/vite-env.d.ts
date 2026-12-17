@@ -16,4 +16,5 @@ interface ImportMetaEnv {
   readonly VITE_FILES_STORAGE?: 'server' | 'firestore';
   /** Сервер задач разработки (по умолчанию — сервер сборки) */
   readonly VITE_DEV_API?: string;
+  readonly VITE_FREELLMAPI_ADMIN_URL?: string;
 }

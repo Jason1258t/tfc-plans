@@ -161,20 +161,19 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   waiting entries are not presented as an instance's private queue.
 - `/dev/agent/:provider` remains a compatibility redirect to the provider's primary registered executor, or to the
   provider page when no registry exists.
-- `/dev/providers` and `/dev/providers/:provider` show readiness/reasons, model availability, cumulative measured
-  attempts/completions/failures/tokens and links to models. Provider totals include only unambiguously attributed
-  model measurements. No data remains unknown, rather than zero. FreeLLMAPI links to its gateway/quota page.
+- `/dev/providers` is the worker gateway gallery with cards for NVIDIA API and FreeLLMAPI. NVIDIA API
+  (`/dev/providers/nvidia`) has its own direct connection page. The FreeLLMAPI card opens its custom page; the older
+  `/dev/providers/freellmapi` link still opens detailed model statistics. Shared attempt and token statistics use
+  only unambiguously attributed model measurements; missing data remains unknown, rather than zero.
 - `/dev/models/:provider/:subprovider/:model` shows model availability, internal tier, cumulative attempts, tokens,
   duration and completion share, with catalogue/provider links. URL parts are encoded individually; `_` represents
   the absent subprovider. Published subprovider metadata is preserved; missing gateway attribution is not guessed. There is one compact
   explanation when quality evaluations are unavailable; unrelated worker history is not shown as model history.
-- `/dev/freellmapi` shows the published slot, gateways/models, availability/reasons and quota. Nested and legacy
-  flat quota formats share one normalizer; an unknown remainder is never presented as unlimited or zero. Gateway
-  configuration belongs to the host in FreeLLMAPI. A dedicated navigation item opens the page, which explains a
-  disabled slot, the host's setup sequence, provider-account options with official sources, and the separate
-  client-profile key. Administrator details cover the worker URL, private key configuration and live model/tool
-  checks before enabling the slot. The site does not provide an unsupported connection form or static rankings
-  of unconnected services.
+- `/dev/freellmapi` shows the published slot, internal providers/models, availability/reasons and quota. Nested and legacy
+  flat quota formats preserve unknown values. The page explains host setup, provider accounts and the separate
+  client-profile key. The admin link appears only when the deployment sets `VITE_FREELLMAPI_ADMIN_URL` to a
+  working tailnet HTTPS URL without credentials. Before enabling the slot, the host configures the worker URL
+  and key and checks a real model/tool call. The page never writes gateway settings or ranks unconnected services.
 
 ## Dev task indicators
 

@@ -13,3 +13,14 @@ export function quotaOf(fl: WorkerFreellmapi): FreellmapiQuota {
     unknownRemaining: fl.unknownRemaining ?? fl.limit == null,
   };
 }
+
+/** Админка появляется только при явно настроенном HTTPS-адресе без данных для входа. */
+export function freellmapiAdminUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash ? url.href : null;
+  } catch {
+    return null;
+  }
+}

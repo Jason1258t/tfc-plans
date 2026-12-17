@@ -1,109 +1,80 @@
 .root {
-  padding: 24px;
+  min-width: 0;
+  padding: clamp(12px, 3vw, 24px);
 }
 
 .head {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
-.head h1 {
-  font-size: 28px;
-  line-height: 1.2;
+.head h1,
+.card h2 {
   margin: 0;
 }
 
-.sub {
-  margin: 0;
+.head p,
+.card p,
+.source {
   color: var(--text-2);
 }
 
-.hint {
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  min-width: 0;
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--surface);
+  text-decoration: none;
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.card p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.status,
+.stats,
+.source {
   font-size: 13px;
+}
+
+.status,
+.stats {
   color: var(--text-2);
 }
 
-.tableWrap {
-  overflow-x: auto;
-  margin-bottom: 24px;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.row {
-  cursor: pointer;
-  transition: background-color 120ms ease;
-}
-
-.row:hover {
-  background-color: var(--surface-2);
-}
-
-.name {
-  font-weight: 600;
-}
-
-.status {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.badgeOk {
+.status[data-ready='true'] {
   color: var(--success);
 }
 
-.badgeBad {
-  color: var(--danger);
-}
-
-.reason {
-  font-size: 13px;
-  color: var(--text-2);
-}
-
-.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.action {
-  text-align: right;
-}
-
-.source {
-  margin-top: 16px;
-  font-size: 13px;
-  color: var(--text-2);
-}
-
-.root {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.head h1 {
-  font-size: 28px;
-}
-.tableWrap {
-  max-width: 100%;
-  overflow-x: auto;
-}
-@media (max-width: 600px) {
-  .root {
-    padding: 12px;
-  }
-  .head h1 {
-    font-size: 24px;
-  }
-}
-@media (max-width: 600px) {
-  .row {
-    flex-wrap: wrap;
-  }
+.open {
+  margin-top: auto;
+  padding-top: 6px;
+  color: var(--accent);
+  font-weight: 600;
 }

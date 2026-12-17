@@ -1,103 +1,67 @@
-import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button, EmptyState, Table } from '@/shared/ui';
-import { providerSummaries, type ProviderSummary } from '../../model/providers';
-import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
+import { Link } from 'react-router-dom';
+import { PROVIDERS, PROVIDER_LABEL, type ProviderId } from '../../model/agents';
+import { providerSummaries } from '../../model/providers';
+import { useWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
 import styles from './ProvidersList.module.css';
 
-/** Страница списка интегрированных провайдеров (/dev/providers).
- * Провайдер, состояние (готов или причина), число моделей, объём за день и неделю.
- * Вход — из панели воркера и из каталога моделей.
- */
-export function ProvidersList() {
-  const navigate = useNavigate();
-  const { snapshot, loaded, error: snapshotError } = useWorkerSnapshot();
-  const summaries = useMemo(() => {
-    if (!snapshot) return [];
-    return providerSummaries(snapshot);
-  }, [snapshot]);
+const gatewayCards = {
+  nvidia: {
+    description: 'Прямое подключение к каталогу NVIDIA. Готовность, модели и история попыток.',
+    to: '/dev/providers/nvidia',
+  },
+  freellmapi: {
+    description: 'Отдельный шлюз со своими провайдерами и аккаунтами. Квоты, состояние и настройка подключения.',
+    to: '/dev/freellmapi',
+  },
+} satisfies Record<ProviderId, { description: string; to: string }>;
 
-  if (!loaded && !snapshotError) {
-    return (
-      <section className={styles.root} aria-label="Список провайдеров">
-        <p className={styles.hint}>Загружаю список провайдеров…</p>
-      </section>
-    );
-  }
-  if (snapshotError && !snapshot) {
-    return (
-      <section className={styles.root} aria-label="Список провайдеров">
-        <EmptyState>Не удалось загрузить данные провайдеров: {snapshotError}</EmptyState>
-      </section>
-    );
-  }
-  if (!summaries.length) {
-    return (
-      <section className={styles.root} aria-label="Список провайдеров">
-        <EmptyState>Провайдеры не найдены в снимке воркера.</EmptyState>
-      </section>
-    );
-  }
+/** Галерея шлюзов верхнего уровня. Внутренние провайдеры остаются на странице FreeLLMAPI. */
+export function ProvidersList() {
+  const { snapshot, loaded, error } = useWorkerSnapshot();
+  const summaries = providerSummaries(snapshot);
+  const stale = snapshot ? workerStale(snapshot) : false;
 
   return (
-    <section className={styles.root} aria-label="Список провайдеров">
-      <div className={styles.head}>
-        <h1>Провайдеры</h1>
-        <p className={styles.sub}>
-          Интегрированные провайдеры воркера: состояние, число моделей и объём работы. Данные из снимка воркера и
-          статистики попыток.
-        </p>
-      </div>
-      <div className={styles.tableWrap}>
-        <Table className={styles.table} aria-label="Список провайдеров">
-          <thead>
-            <tr>
-              <th>Провайдер</th>
-              <th>Состояние</th>
-              <th className={styles.num}>Моделей</th>
-              <th className={styles.num}>Попыток накоплено</th>
-              <th className={styles.num}>Сбоев</th>
-              <th>Действие</th>
-            </tr>
-          </thead>
-          <tbody>
-            {summaries.map((s) => (
-              <tr key={s.provider} className={styles.row} onClick={() => void navigate(`/dev/providers/${s.provider}`)}>
-                <td className={styles.name}>{s.label}</td>
-                <td className={styles.status}>
-                  <span
-                    className={s.ready ? styles.badgeOk : styles.badgeBad}
-                    title={s.problems.length > 0 ? s.problems.join(' · ') : undefined}
-                  >
-                    {s.ready ? 'Готов' : 'Не готов'}
+    <section className={styles.root} aria-labelledby="gateways-title">
+      <header className={styles.head}>
+        <h1 id="gateways-title">Шлюзы</h1>
+        <p>Два способа подключения моделей к воркеру. Выберите шлюз, чтобы открыть его страницу.</p>
+      </header>
+      <ul className={styles.gallery}>
+        {PROVIDERS.map((id) => {
+          const { description, to } = gatewayCards[id];
+          const summary = summaries.find((item) => item.provider === id);
+          const status = stale
+            ? 'Состояние устарело'
+            : summary
+              ? summary.statusText
+              : loaded || error
+                ? 'Нет данных'
+                : 'Состояние загружается';
+          return (
+            <li key={id} className={styles.item}>
+              <Link to={to} className={styles.card}>
+                <span className={styles.status} data-ready={!stale && summary?.ready === true}>
+                  {status}
+                </span>
+                <h2>{PROVIDER_LABEL[id]}</h2>
+                <p>{description}</p>
+                {!stale && summary?.problems[0] && <span className={styles.status}>{summary.problems[0]}</span>}
+                {summary?.hasStats && (
+                  <span className={styles.stats}>
+                    Попыток: {summary.attempts.toLocaleString('ru-RU')} · Сбоев:{' '}
+                    {summary.failed.toLocaleString('ru-RU')}
                   </span>
-                  {s.problems.length > 0 && <span className={styles.reason}>{s.problems[0]}</span>}
-                </td>
-                <td className={styles.num}>{s.modelsCount}</td>
-                <td className={styles.num}>{s.hasStats ? s.attempts : '—'}</td>
-                <td className={styles.num}>{s.hasStats ? s.failed : '—'}</td>
-                <td className={styles.action}>
-                  <Button
-                    size="sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void navigate(`/dev/providers/${s.provider}`);
-                    }}
-                  >
-                    Открыть
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      </div>
-      <p className={styles.source}>
-        Источник: опубликованный снимок воркера. Показатели накоплены за всё время сбора; разбивка по датам не
-        опубликована.
-      </p>
+                )}
+                <span className={styles.open}>
+                  Открыть шлюз <span aria-hidden="true">→</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={styles.source}>Состояние и накопленная статистика берутся из опубликованного снимка воркера.</p>
     </section>
   );
 }
-
-export type { ProviderSummary };
