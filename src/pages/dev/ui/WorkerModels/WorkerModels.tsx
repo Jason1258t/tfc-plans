@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import type { WorkerModel, WorkerSnapshot } from '@/pages/dev/model/api';
@@ -17,6 +18,8 @@ interface WorkerModelsProps {
   snapshot?: WorkerSnapshot;
   /** Прямой список моделей (альтернатива снимку) */
   models?: WorkerModel[];
+  /** Компактный вид: только список моделей и ссылка на каталог */
+  compact?: boolean;
 }
 
 type Tone = 'ok' | 'bad' | 'unknown';
@@ -90,11 +93,41 @@ function StatusDot({ model }: { model: WorkerModel }) {
 }
 
 /** Виджет со списком моделей воркера: реальная доступность и каталоги провайдеров/агрегаторов. */
-export function WorkerModels({ snapshot, models: modelsProp }: WorkerModelsProps) {
+export function WorkerModels({ snapshot, models: modelsProp, compact }: WorkerModelsProps) {
+  const navigate = useNavigate();
   const models = modelsProp ?? snapshot?.models ?? [];
   const catalog = snapshot?.availability?.catalog ?? [];
   const availability = snapshot?.availability ?? null;
   const [open, setOpen] = useState(false);
+
+  if (compact) {
+    return (
+      <section className={styles.models} aria-label="Модели воркера">
+        <div className={styles.head}>
+          <h2>Модели воркера</h2>
+          {availability?.checkedAt && (
+            <p className={styles.sub}>Доступность проверена {fmtSince(availability.checkedAt)} назад</p>
+          )}
+        </div>
+        <ul className={styles.modelsList}>
+          {models.map((m) => (
+            <li key={m.id} className={styles.modelItem}>
+              <StatusDot model={m} />
+              <span className={styles.modelName} title={m.name}>
+                {m.name}
+              </span>
+            </li>
+          ))}
+          {!models.length && <li className={styles.empty}>Нет моделей в снимке воркера.</li>}
+        </ul>
+        {models.length > 0 && (
+          <Button size="sm" variant="ghost" className={styles.catalogBtn} onClick={() => navigate('/dev/models')}>
+            Все модели
+          </Button>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className={styles.models} aria-label="Модели воркера">

@@ -411,6 +411,58 @@ export interface WorkerModelStat {
   lastAt: number;
 }
 
+/** Источник данных строки каталога — снимок воркера (bootstrap, явный источник). */
+export interface ModelCatalogSource {
+  kind: 'worker-snapshot';
+  /** Момент последней проверки доступности моделей, мс */
+  checkedAt: number | null;
+}
+
+/** Сводная оценка модели Q/R/S (из аналитики OCW server). */
+export interface ModelRatingComponent {
+  score: number | null;
+  status: string;
+  coverage: number;
+}
+
+/** Оценки Q/R/S модели. */
+export interface ModelRating {
+  q: ModelRatingComponent | null;
+  r: ModelRatingComponent | null;
+  s: ModelRatingComponent | null;
+  confidence: 'high' | 'medium' | 'low' | null;
+  coverage: number | null;
+  /** Момент измерения, мс */
+  measuredAt: number | null;
+  /** Явный источник данных */
+  source: string;
+}
+
+/** Строка каталога моделей: данные из снимка воркера + статистика + (опционально) рейтинг. */
+export interface ModelCatalogRow {
+  id: string;
+  name: string;
+  provider: string;
+  /** Подпровайдер / шлюз (для FreeLLMAPI — шлюз) */
+  subProvider: string | null;
+  tier: 'S' | 'A' | 'B' | 'C';
+  enabled: boolean;
+  status: WorkerModelStatus | null;
+  reason: string | null;
+  /** Скорость: мс на одну попытку */
+  speedMsPerAttempt: number | null;
+  /** Стабильность: доля успешных попыток 0..1 */
+  stability: number | null;
+  /** Качество: среднее число выходных токенов на попытку */
+  qualityTokensPerAttempt: number | null;
+  attempts: number;
+  completed: number;
+  failed: number;
+  lastAt: number | null;
+  source: ModelCatalogSource;
+  rating: ModelRating | null;
+}
+
 /** Проверка обновления самого воркера: сравнение его версии с целевой (раздел workerUpdate конфигурации) */
 export interface WorkerUpdateState {
   /** Проверка обновлений включена в конфигурации воркера */
@@ -705,6 +757,12 @@ export const devApi = {
     call<WorkerOpencodeUpdateResult>('POST', 'worker/opencode-update', body),
   /** Статистика по моделям, собранная обёрткой воркера. */
   workerStats: () => call<WorkerModelStat[]>('GET', 'stats'),
+  /** Модели и таблица доступности из снимка воркера (GET /dev/worker). */
+  modelsList: () =>
+    call<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => ({
+      models: r.worker?.models ?? [],
+      availability: r.worker?.availability ?? null,
+    })),
   /** Завершённые сессии воркера по задаче — итоги попыток на сервере сборки, свежие сверху */
   sessions: (id: number) => call<{ sessions: SessionMeta[] }>('GET', `sessions/${id}`).then((r) => r.sessions),
   session: (id: number, attempt: string) =>
@@ -731,6 +789,57 @@ export const devApi = {
     opts?: { executor?: string; projects?: string[]; expectedRev?: number; idempotencyKey?: string },
   ) => call<{ ids: number[]; changed: boolean }>('POST', `tasks/${id}/prepare`, { ...opts, by }),
 };
+
+/**
+ * Каталог моделей: объединяет модели из снимка воркера со статистикой попытки.
+ * Рейтинги Q/R/S из аналитики OCW server пока недоступны через pack-сервер —
+ * rating = null, источник явно указан как снимок воркера.
+ */
+export async function modelCatalog(): Promise<ModelCatalogRow[]> {
+  const { models, availability } = await devApi.modelsList();
+  let stats: WorkerModelStat[] = [];
+  try {
+    const res = await devApi.workerStats();
+    stats = Array.isArray(res) ? res : [];
+  } catch {
+    stats = [];
+  }
+  const statsByModel = new Map(stats.map((s) => [s.model, s]));
+
+  const source: ModelCatalogSource = {
+    kind: 'worker-snapshot',
+    checkedAt: availability?.checkedAt ?? null,
+  };
+
+  return models.map((m) => {
+    const stat = statsByModel.get(m.id);
+    const attempts = stat?.attempts ?? 0;
+    const completed = stat?.completed ?? 0;
+    const failed = stat?.failed ?? 0;
+    const durationMs = stat?.durationMs ?? m.durationMs ?? null;
+    const tokensOut = stat?.tokens?.output ?? null;
+
+    return {
+      id: m.id,
+      name: m.name,
+      provider: m.provider,
+      subProvider: m.provider === 'freellmapi' ? 'шлюз' : null,
+      tier: m.tier,
+      enabled: m.enabled,
+      status: m.status ?? null,
+      reason: m.reason ?? null,
+      speedMsPerAttempt: attempts > 0 && durationMs != null ? durationMs / attempts : null,
+      stability: attempts > 0 ? completed / attempts : null,
+      qualityTokensPerAttempt: attempts > 0 && tokensOut != null ? tokensOut / attempts : null,
+      attempts,
+      completed,
+      failed,
+      lastAt: stat?.lastAt ?? null,
+      source,
+      rating: null,
+    };
+  });
+}
 
 /** Предшественники задачи: P блокирует T (source=P, target=T). Возвращает номера P. */
 export function blockingPredecessors(full: DevTaskFull): number[] {

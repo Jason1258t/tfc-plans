@@ -50,7 +50,17 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
     worker without `availability` falls back to the former `enabled` flag. «Подробно» groups models by tier with the
     reason, last check and duration, and lists provider/aggregator catalogs with model counts by owner — what each slot
     actually offers. Availability is not selection: «не проверена» or an offer from a disabled slot is a normal state, and
-    the configured model is not the only one the catalog has.
+    the configured model is not the only one the catalog has. In the worker panel the widget is compact and links to the
+    full catalogue («Все модели» → `/dev/models`); the old `WorkerStats` table is removed — its data now lives in the
+    catalogue.
+
+- Каталог моделей (`/dev/models`, `ui/ModelCatalog`) — список «Провайдер | подпровайдер | Модель» со строкой-плашкой:
+  скорость генерации (мс/попытка), рейтинг стабильности (доля успешных), рейтинг качества (токенов на попытку) и тир.
+  Данные берутся с pack-сервера: модели и статистика — из снимка воркера (`GET /dev/worker`, `GET /dev/stats`).
+  Есть сортировка по любому рейтингу (клик по заголовку) и фильтр по провайдеру. Там, где измерений ещё мало, вместо нуля
+  показывается «—». Клик по строке открывает страницу модели. В строке видны источник данных, момент проверки и причина
+  недоступности модели; неопределённые значения не показываются как 0.
+
 - Above the queue, `ui/WorkerActivity` shows a full-width «Текущая задача» card:
   attempt, elapsed active time, steps, tool calls, tokens, «Прогресс работы» and the live transcript with
   «Свежий лог». Token statistics with `tokenUsageScope=session` accumulate the main session and its executors,
