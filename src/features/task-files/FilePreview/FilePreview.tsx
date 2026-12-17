@@ -1,5 +1,5 @@
 import { Copy, Download } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Markdown } from '@/components/Markdown';
 import { formatSize } from '@/entities/file';
 import { cx, timeAgo } from '@/shared/lib';
@@ -32,77 +32,61 @@ interface Props {
  */
 export function FilePreview({ file: initialFile, source, onClose }: Props) {
   const [currentFile, setCurrentFile] = useState(initialFile);
-  const [text, setText] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [objectUrl, setObjectUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
-  const prevUrlRef = useRef<string | null>(null);
-
-  const releaseUrl = useCallback(() => {
-    if (prevUrlRef.current) {
-      URL.revokeObjectURL(prevUrlRef.current);
-      prevUrlRef.current = null;
-    }
-  }, []);
+  const [preview, setPreview] = useState<{
+    file: TaskFile;
+    urlFor: FileSource['url'];
+    text: string | null;
+    error: string | null;
+  } | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [copiedFileId, setCopiedFileId] = useState<string | null>(null);
+  const copied = copiedFileId === currentFile.id;
+  const urlFor = source.url;
+  const tooBig = currentFile.size > PREVIEW_TEXT_LIMIT;
+  const notMarkdown = !MD_EXT.test(currentFile.name);
+  const activePreview = preview?.file === currentFile && preview.urlFor === urlFor ? preview : null;
+  const loading = !tooBig && !notMarkdown && activePreview === null;
+  const text = activePreview?.text ?? null;
+  const error = activePreview?.error;
 
   useEffect(() => {
-    releaseUrl();
-    return () => {
-      releaseUrl();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      if (abortRef.current) abortRef.current.abort();
-    };
-  }, [releaseUrl, objectUrl]);
-
-  const load = useCallback(
-    async (f: TaskFile) => {
-      if (abortRef.current) abortRef.current.abort();
-      const ctrl = new AbortController();
-      abortRef.current = ctrl;
-      setCurrentFile(f);
-      setText(null);
-      setError(null);
-      setLoading(true);
-      let url: string | null = null;
+    if (tooBig || notMarkdown) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    // URL принадлежит FileSource и может использоваться галереей или соседним окном.
+    void (async () => {
       try {
-        url = await source.url(f);
-        if (ctrl.signal.aborted) return;
-        prevUrlRef.current = url;
-        setObjectUrl(url);
-        if (!MD_EXT.test(f.name)) {
-          return;
-        }
-        if (f.size > PREVIEW_TEXT_LIMIT) {
-          return;
-        }
-        const resp = await fetch(url, { signal: ctrl.signal });
-        if (ctrl.signal.aborted) return;
-        if (!resp.ok) throw new Error(`Статус ${resp.status}`);
-        const t = await resp.text();
-        if (ctrl.signal.aborted) return;
-        setText(t);
-      } catch (e) {
-        if (ctrl.signal.aborted) return;
-        setError(e instanceof Error ? e.message : 'Не удалось прочитать файл.');
-      } finally {
-        if (!ctrl.signal.aborted) setLoading(false);
+        const url = await urlFor(currentFile);
+        if (signal.aborted) return;
+        const response = await fetch(url, { signal });
+        if (!response.ok) throw new Error(`Статус ${response.status}`);
+        const content = await response.text();
+        if (!signal.aborted) setPreview({ file: currentFile, urlFor, text: content, error: null });
+      } catch (reason) {
+        if (!signal.aborted)
+          setPreview({
+            file: currentFile,
+            urlFor,
+            text: null,
+            error: reason instanceof Error ? reason.message : 'Не удалось прочитать файл.',
+          });
       }
-    },
-    [source],
-  );
+    })();
+    return () => controller.abort();
+  }, [currentFile, notMarkdown, tooBig, urlFor]);
 
   useEffect(() => {
-    void load(currentFile);
-  }, [currentFile, load]);
+    if (!copiedFileId) return;
+    const timer = setTimeout(() => setCopiedFileId(null), 1500);
+    return () => clearTimeout(timer);
+  }, [copiedFileId]);
 
   const download = async () => {
     try {
       await source.download(currentFile);
       toast.success('Скачивается «' + currentFile.name + '»');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось скачать файл.');
+      setActionError(e instanceof Error ? e.message : 'Не удалось скачать файл.');
     }
   };
 
@@ -110,8 +94,7 @@ export function FilePreview({ file: initialFile, source, onClose }: Props) {
     try {
       const url = await source.url(currentFile);
       await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      setCopiedFileId(currentFile.id);
     } catch {
       toast.error('Не удалось скопировать ссылку.');
     }
@@ -121,10 +104,12 @@ export function FilePreview({ file: initialFile, source, onClose }: Props) {
   const openLinked = (id: string) => {
     const linked = source.files.find((f) => f.id === id);
     if (!linked) {
-      setError('Ссылка ведёт на отсутствующий файл вложения.');
+      setActionError('Ссылка ведёт на отсутствующий файл вложения.');
       return;
     }
-    void load(linked);
+    setActionError(null);
+    setCopiedFileId(null);
+    setCurrentFile(linked);
   };
 
   if (loading) {
@@ -137,9 +122,6 @@ export function FilePreview({ file: initialFile, source, onClose }: Props) {
     );
   }
 
-  const tooBig = currentFile.size > PREVIEW_TEXT_LIMIT;
-  const notMarkdown = !MD_EXT.test(currentFile.name);
-
   return (
     <Modal wide onClose={onClose} title={currentFile.name}>
       <div className={styles.root}>
@@ -149,7 +131,7 @@ export function FilePreview({ file: initialFile, source, onClose }: Props) {
             {formatSize(currentFile.size)} · {currentFile.author} · {timeAgo(currentFile.createdAt)}
           </span>
           <div className={styles.actions}>
-            <Button variant="ghost" size="sm" icon onClick={download} disabled={loading}>
+            <Button variant="ghost" size="sm" icon onClick={download} aria-label={'Скачать ' + currentFile.name}>
               <Download size={16} />
             </Button>
             <Button
@@ -166,14 +148,17 @@ export function FilePreview({ file: initialFile, source, onClose }: Props) {
           </div>
         </header>
         <div className={styles.body} tabIndex={-1} role="region" aria-label="Содержимое файла">
+          {actionError && (
+            <p className={cx(styles.notice, styles.error)} role="alert">
+              {actionError}
+            </p>
+          )}
           {error && (
             <div className={cx(styles.notice, styles.error)}>
               {error}
-              {notMarkdown || tooBig ? (
-                <Button size="sm" variant="ghost" className={styles.inline} onClick={download}>
-                  Скачать «{currentFile.name}»
-                </Button>
-              ) : null}
+              <Button size="sm" variant="ghost" className={styles.inline} onClick={download}>
+                Скачать «{currentFile.name}»
+              </Button>
             </div>
           )}
           {!error && notMarkdown && (
