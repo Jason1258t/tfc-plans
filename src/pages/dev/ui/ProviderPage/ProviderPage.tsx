@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox, Table } from '@/shared/ui';
 import { cx } from '@/shared/lib';
-import { providerDetail, type ProviderDetail, fmtStabilityPct, fmtTokensPerSecond } from '../../model/providers';
+import { providerDetail, type ProviderDetail, fmtStabilityPct } from '../../model/providers';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
 import { fmtSince } from '../../model/workerFormat';
 import { isProviderId, PROVIDER_LABEL } from '../../model/agents';
@@ -15,19 +14,11 @@ import styles from './ProviderPage.module.css';
 export function ProviderPage() {
   const { provider: providerParam } = useParams<{ provider: string }>();
   const navigate = useNavigate();
-  const provider = isProviderId(providerParam) ? providerParam : 'nvidia';
-  const label = PROVIDER_LABEL[provider];
+  const provider = isProviderId(providerParam) ? providerParam : null;
+  const label = provider ? PROVIDER_LABEL[provider] : providerParam;
 
   const { snapshot, loaded, error: snapshotError } = useWorkerSnapshot();
-  const [detail, setDetail] = useState<ProviderDetail | null>(null);
-
-  useEffect(() => {
-    if (!snapshot) {
-      setDetail(null);
-      return;
-    }
-    setDetail(providerDetail(snapshot, provider));
-  }, [snapshot, provider]);
+  const detail = provider ? providerDetail(snapshot, provider) : null;
 
   if (!loaded && !snapshotError) {
     return (
@@ -36,7 +27,7 @@ export function ProviderPage() {
       </section>
     );
   }
-  if (snapshotError) {
+  if (snapshotError && !snapshot) {
     return (
       <section className={styles.root} aria-label={`Страница провайдера ${label}`}>
         <ErrorBox>Не удалось загрузить страницу провайдера: {snapshotError}</ErrorBox>
@@ -54,12 +45,17 @@ export function ProviderPage() {
   return (
     <section className={styles.root} aria-label={`Страница провайдера ${label}`}>
       <div className={styles.head}>
-        <Button size="sm" variant="ghost" onClick={() => navigate(-1)} aria-label="Назад к списку провайдеров">
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => navigate('/dev/providers')}
+          aria-label="Назад к списку провайдеров"
+        >
           ← Назад к провайдерам
         </Button>
         <div className={styles.titleWrap}>
           <h1>{label}</h1>
-          <p className={styles.sub}>Страница провайдера: готовность, объём, скорость, модели, квота.</p>
+          <p className={styles.sub}>Готовность, результаты попыток и модели провайдера.</p>
         </div>
       </div>
 
@@ -86,10 +82,10 @@ export function ProviderPage() {
             <dt>Моделей в каталоге</dt>
             <dd>{detail.modelsCount}</dd>
           </div>
-          {detail.checkedAt != null && (
+          {snapshot?.availability?.checkedAt != null && (
             <div className={styles.row}>
               <dt>Каталог проверен</dt>
-              <dd>{fmtSince(detail.checkedAt)} назад</dd>
+              <dd>{fmtSince(snapshot?.availability?.checkedAt)} назад</dd>
             </div>
           )}
         </dl>
@@ -100,46 +96,17 @@ export function ProviderPage() {
         )}
       </section>
 
-      {/* Объём работы */}
       <section className={styles.section} aria-label="Объём работы провайдера">
-        <h2>Объём работы</h2>
+        <h2>За всё время сбора</h2>
         <div className={styles.metricsGrid}>
-          <CardStat label="Попыток за сутки" value={String(detail.usage.attemptsDay)} />
-          <CardStat label="Попыток за неделю" value={String(detail.usage.attemptsWeek)} />
-          <CardStat label="Успешно за сутки" value={String(detail.usage.completedDay)} />
-          <CardStat label="Успешно за неделю" value={String(detail.usage.completedWeek)} />
-          <CardStat label="Ошибок за сутки" value={String(detail.usage.failedDay)} />
-          <CardStat label="Ошибок за неделю" value={String(detail.usage.failedWeek)} />
-          <CardStat label="Задач за сутки" value={String(detail.tasks.tasksDay)} />
-          <CardStat label="Задач за неделю" value={String(detail.tasks.tasksWeek)} />
-        </div>
-        <h3>Токены по категориям</h3>
-        <div className={styles.tokenGrid}>
-          <CardStat label="Вход (сутки)" value={formatTokens(detail.usage.tokensDay.input)} />
-          <CardStat label="Выход (сутки)" value={formatTokens(detail.usage.tokensDay.output)} />
-          <CardStat label="Вход (неделя)" value={formatTokens(detail.usage.tokensWeek.input)} />
-          <CardStat label="Выход (неделя)" value={formatTokens(detail.usage.tokensWeek.output)} />
-        </div>
-      </section>
-
-      {/* Скорость */}
-      <section className={styles.section} aria-label="Скорость провайдера">
-        <h2>Скорость генерации</h2>
-        <div className={styles.metricsGrid}>
-          <CardStat label="Токенов в секунду (сутки)" value={fmtTokensPerSecond(detail.usage.tokensPerSecondDay)} />
-          <CardStat label="Токенов в секунду (неделя)" value={fmtTokensPerSecond(detail.usage.tokensPerSecondWeek)} />
-          <CardStat
-            label="Время выполнения (сутки)"
-            value={detail.usage.durationMsDay > 0 ? `${(detail.usage.durationMsDay / 1000).toFixed(1)} с` : '—'}
-          />
-          <CardStat
-            label="Время выполнения (неделя)"
-            value={detail.usage.durationMsWeek > 0 ? `${(detail.usage.durationMsWeek / 1000).toFixed(1)} с` : '—'}
-          />
+          <CardStat label="Попыток" value={detail.hasStats ? String(detail.attempts) : '—'} />
+          <CardStat label="Завершено" value={detail.hasStats ? String(detail.completed) : '—'} />
+          <CardStat label="Сбоев" value={detail.hasStats ? String(detail.failed) : '—'} />
+          <CardStat label="Входные токены" value={detail.hasStats ? formatTokens(detail.input) : '—'} />
+          <CardStat label="Выходные токены" value={detail.hasStats ? formatTokens(detail.output) : '—'} />
         </div>
         <p className={styles.hint}>
-          Скорость считается из завершённых попыток воркера (выходные токены ÷ время). Время до первого токена (TTFT)
-          показывает зонд скорости (#673) — доступен, если провайдер публиковал замеры.
+          Сумма накопленных показателей моделей с однозначным провайдером. Разбивка по суткам и неделям не опубликована.
         </p>
       </section>
 
@@ -147,8 +114,8 @@ export function ProviderPage() {
       <section className={styles.section} aria-label="Модели провайдера">
         <h2>Модели</h2>
         <p className={styles.hint}>
-          Доступность определяется снимком воркера (каталог провайдера + контрольный запрос). Тир — из каталога моделей
-          (#677).
+          Доступность определяется снимком воркера (каталог провайдера + контрольный запрос). Тир — назначение в
+          каталоге, а не измеренная оценка качества.
         </p>
         {detail.models.length === 0 ? (
           <p className={styles.empty}>У провайдера нет моделей в снимке воркера.</p>
@@ -163,17 +130,19 @@ export function ProviderPage() {
                   <th className={styles.num}>Попыток</th>
                   <th className={styles.num}>Успешно</th>
                   <th className={styles.num}>Ошибок</th>
-                  <th className={styles.num}>Скорость</th>
-                  <th className={styles.num}>Стабильность</th>
-                  <th className={styles.num}>Качество</th>
+                  <th className={styles.num}>Длительность попытки</th>
+                  <th className={styles.num}>Завершено, %</th>
+                  <th className={styles.num}>Выходных токенов / попытку</th>
                   <th className={styles.num}>Проверено</th>
                 </tr>
               </thead>
               <tbody>
                 {detail.models.map((m) => (
-                  <tr key={m.id} className={styles.linkRow} onClick={() => void navigate(m.link)}>
+                  <tr key={m.id}>
                     <td className={styles.modelCell} title={m.name}>
-                      {m.name}
+                      <Button size="sm" variant="ghost" onClick={() => navigate(m.link)}>
+                        {m.name}
+                      </Button>
                     </td>
                     <td className={styles.num}>{m.tier ?? '—'}</td>
                     <td className={styles.statusCell}>
@@ -192,11 +161,11 @@ export function ProviderPage() {
                       </span>
                       {m.reason && <span className={styles.reason}>{m.reason}</span>}
                     </td>
-                    <td className={styles.num}>{m.attempts}</td>
-                    <td className={styles.num}>{m.completed}</td>
-                    <td className={styles.num}>{m.failed}</td>
+                    <td className={styles.num}>{m.hasStats ? m.attempts : '—'}</td>
+                    <td className={styles.num}>{m.hasStats ? m.completed : '—'}</td>
+                    <td className={styles.num}>{m.hasStats ? m.failed : '—'}</td>
                     <td className={styles.num}>
-                      {m.speedMsPerAttempt != null ? `${(1000 / m.speedMsPerAttempt).toFixed(1)} токен/с` : '—'}
+                      {m.speedMsPerAttempt != null ? `${Math.round(m.speedMsPerAttempt)} мс` : '—'}
                     </td>
                     <td className={styles.num}>{fmtStabilityPct(m.stability)}</td>
                     <td className={styles.num}>
@@ -211,43 +180,16 @@ export function ProviderPage() {
         )}
       </section>
 
-      {/* Квота */}
-      <section className={styles.section} aria-label="Квота провайдера">
-        <h2>Лимиты и квота</h2>
-        <p className={styles.hint}>
-          Лимит и остаток квоты провайдера за период. Значение «неизвестно» не означает бесконечность — квота просто не
-          отслеживается снимком воркера для этого провайдера.
-        </p>
-        <dl className={styles.quotaList}>
-          <div className={styles.row}>
-            <dt>Квота за сутки</dt>
-            <dd>не отслеживается снимком</dd>
-          </div>
-          <div className={styles.row}>
-            <dt>Квота за неделю</dt>
-            <dd>не отслеживается снимком</dd>
-          </div>
-          <div className={styles.row}>
-            <dt>Зарезервировано</dt>
-            <dd>—</dd>
-          </div>
-          <div className={styles.row}>
-            <dt>Источник</dt>
-            <dd>снимок воркера (GET /dev/worker)</dd>
-          </div>
-        </dl>
-      </section>
-
       <p className={styles.source}>
-        Данные: снимок воркера (GET /dev/worker) и статистика попыток (GET /dev/stats). Ключи, адрес прокси и содержимое
-        worker.env в ответы API не попадают.
+        Источник: опубликованный снимок воркера и накопленная статистика. Подробности квоты FreeLLMAPI доступны в
+        разделе «Шлюз».
       </p>
     </section>
   );
 }
 
 function formatTokens(v: number | null | undefined): string {
-  if (v == null || !Number.isFinite(v) || v <= 0) return '—';
+  if (v == null || !Number.isFinite(v) || v < 0) return '—';
   return v.toLocaleString('ru-RU');
 }
 

@@ -8,8 +8,8 @@ import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 
 import { WorkerActivity, WorkerHistory } from './WorkerActivity';
-import { WorkerFreellmapi } from './WorkerFreellmapi';
-import { WorkerModels } from './WorkerModels';
+import { WorkerNavigation } from './WorkerNavigation';
+import { AgentList } from './AgentList';
 
 import styles from './WorkerQueuePanel.module.css';
 
@@ -80,6 +80,16 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
     [tasks],
   );
 
+  const activeCount = !snapshot
+    ? null
+    : snapshot.instances
+      ? snapshot.instances.filter((instance) => instance.current).length
+      : snapshot.activeByProvider
+        ? Object.values(snapshot.activeByProvider).filter(Boolean).length
+        : snapshot.current !== undefined
+          ? Number(Boolean(snapshot.current))
+          : null;
+
   const run = async (fn: () => Promise<unknown>) => {
     if (saving.current) return;
     saving.current = true;
@@ -130,16 +140,32 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
 
   return (
     <div className={styles.studio}>
+      <WorkerNavigation />
       <header className={styles.studioHead}>
         <div>
-          <h2>Пространство агента</h2>
-          <p>От замысла до готового изменения</p>
+          <h2>Обзор работы</h2>
+          <p>Текущие задачи, ожидание и последние результаты</p>
         </div>
         <div className={styles.headActions}>
           <DotClock />
         </div>
       </header>
 
+      <dl className={styles.summary} aria-label="Сводка работы воркера">
+        <div>
+          <dt>В работе</dt>
+          <dd>{activeCount ?? '—'}</dd>
+        </div>
+        <div>
+          <dt>В очереди</dt>
+          <dd>{tasks ? queue.length : '—'}</dd>
+        </div>
+        <div>
+          <dt>Ожидают условий запуска</dt>
+          <dd>{snapshot ? (snapshot.waiting?.filter((item) => item.status === 'blocked').length ?? '—') : '—'}</dd>
+        </div>
+      </dl>
+      {snapshot && <AgentList snapshot={snapshot} tasks={tasks} />}
       {snapshot ? (
         <>
           <WorkerActivity
@@ -158,8 +184,8 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           <DotMatrix active pattern="pulse" size={16} /> Загружаю состояние воркера…
         </p>
       )}
-      <h2 className={styles.heading} style={{ marginTop: 48 }}>
-        В очереди <span>{queue.length}</span>
+      <h2 className={styles.heading}>
+        В очереди <span>{tasks ? queue.length : '…'}</span>
       </h2>
       <p className={styles.hint}>
         Воркер берёт задачи сверху вниз. Перетаскивайте за ручку или используйте стрелки: ↑/↓ — на шаг, вторая пара —
@@ -170,7 +196,11 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         {busy ? 'Сохраняю изменения очереди…' : notice}
       </p>
       {error && <ErrorBox>{error}</ErrorBox>}
-      {!queue.length ? (
+      {!tasks ? (
+        <p className={styles.hint} role="status">
+          Загружаю очередь задач…
+        </p>
+      ) : !queue.length ? (
         <p className={styles.empty}>Очередь пуста — задачи ставит кнопка «Передать воркеру» в карточке задачи.</p>
       ) : (
         <ul className={styles.list} aria-label="Очередь задач воркера" aria-busy={busy}>
@@ -303,11 +333,8 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
       {snapshot && (
         <div className={styles.workerBottom}>
           <WorkerHistory snapshot={snapshot} tasks={tasks} title={title} onOpen={onOpen} onRequeue={requeueTask} />
-          <WorkerModels snapshot={snapshot} compact />
         </div>
       )}
-      {snapshot && <div style={{ height: 48 }}></div>}
-      {snapshot && <WorkerFreellmapi snapshot={snapshot} loaded={loaded} />}
     </div>
   );
 }

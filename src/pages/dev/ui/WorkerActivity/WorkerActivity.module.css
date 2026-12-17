@@ -15,29 +15,15 @@
   align-items: start;
   align-content: start;
 }
-.status {
-  position: fixed;
-  left: var(--worker-left, 20px);
-  top: var(--worker-top, calc(var(--header-h) + 20px));
-  z-index: 20;
-  width: var(--worker-rail);
-  max-height: calc(100dvh - var(--worker-top, calc(var(--header-h) + 20px)) - 12px);
-  overflow-y: auto;
+.overview {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
 }
-.status > .head[role='button'] {
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.status[data-dragging='true'] > .head {
-  cursor: grabbing;
-}
-@media (max-width: 1279px) {
-  .status {
-    position: static;
-    width: auto;
-    max-height: none;
-    margin-bottom: 16px;
+@media (max-width: 900px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .current {

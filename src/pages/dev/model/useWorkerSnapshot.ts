@@ -28,6 +28,9 @@ async function poll() {
   listeners.forEach((listener) => listener(cached));
 }
 
+/** Немедленно перечитать общий снимок после действия пользователя. */
+export const refreshWorkerSnapshot = () => poll();
+
 const tick = () => document.visibilityState === 'visible' && void poll();
 
 export function useWorkerSnapshot(): State {

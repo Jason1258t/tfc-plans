@@ -279,82 +279,28 @@ Installation and update, the `ocw` CLI and HTTP API, attempts, journals and diag
 resource limits, the OpenCode proxy, the NVIDIA model tiers, advisor-led delegation and the colocated-stand task setup
 — [worker operations](https://github.com/Jason1258t/opencode-worker/blob/main/README.md) (the README of the worker repository).
 
-Provider contract (#670): provider calls go only through the provider contract (`providers.mjs`) — a registry of
-providers (`register`, `listProviders`, `getProvider`) and the NVIDIA adapter over `model.mjs`. All calls to
-`integrate.api.nvidia.com` are concentrated in the adapter. Model key is the triple `provider::subprovider::model`
-(NVIDIA: `nvidia::<модель>`); old `provider:model` records are still read. A telemetry hook (`onTelemetry`,
-`emitTelemetry`) reports every physical call to a model (start, end, tokens, error, Retry-After) per spec `doc:118`;
-with no subscribers it only declares and emits the event, storing nothing (storage — task #672). FreeLLMAPI (#671)
-is registered in the provider registry as the second provider: the gateway (провайдер за спиной FreeLLMAPI) is a
-subprovider. Each catalogue model carries `subprovider` (id шлюза, через который она идёт) and `key` in the form
-`freellmapi::<шлюз>::<модель>`; неизвестный маршрут не получает выдуманного subprovider. Снимок воркера содержит
-`freellmapi.gateways[]` (id, название, доступность, причина, модели, `quotaPoolId`, лимиты) и `subprovider` у моделей.
-Проверка доступности и квота ведётся по паре «шлюз + модель»; причина недоступности отличает исчерпание лимита от сбоя.
-Подборщик моделей учитывает подпровайдера: недоступный/исчерпавший квоту шлюз откладывает модель за доступные аналоги
-того же тира; текущий выбор и тир слота не меняются. Управление шлюзами — не через API воркера (хозяин настраивает на
-стороне FreeLLMAPI), единый ключ с `GET /v1/usage` не читается. Ollama (#662) не в этой стадии. Worker behaviour
-(model selection, tiers, fallback, snapshot) для NVIDIA unchanged.
+The provider registry, adapter contracts, physical-call telemetry, model keys/tiers, test-executor controls and
+resource/delivery policies belong to [worker operations](https://github.com/Jason1258t/opencode-worker/blob/main/README.md).
+The site consumes the published snapshot through the pack server; its UI and attribution rules live in
+[site tasks](site-tasks.md#worker-detail-pages). A provider/gateway catalogue and cumulative model-id statistics are
+separate data sources: the current site contract cannot infer per-gateway usage, dated windows or quality scores
+from those totals (tracked as #943).
 
-The tracker carries `workerMayTake` (default true) through site, MCP and worker adapters. Before selecting a
-blocked queued task, the worker calls `prepareDependencies`, reloads the full queue and imports the inserted cards.
-The TFC server performs the insertion atomically through `POST /dev/tasks/:id/prepare`; busy/forbidden/dropped/missing
-predecessors, incompatible assignment/project or cycles leave the entire queue unchanged. Preparation never claims
-work. Ordinary start still checks prerequisites, permission, ownership and queue generation. The shared native
-SQLite/Supabase/TFC contract is [TaskService v1](../plans/ocw-784-task-service-contract.md).
+The snapshot can publish `instances[]` with `id`, `name`, `role`, `provider`, `status`, `current` and `queueLen`.
+Instance configuration/management belongs to the independent OCW service, not to game endpoints. The tracker carries
+`executor`, `project` and `workerMayTake` through the site/MCP/worker adapters. Addressed work is claimed only by its
+permitted executor/project; unaddressed-work selection and release policy remain worker decisions.
 
-## Реестр инстансов и адресация задач (#680)
+For blocked queued tasks, the worker calls `prepareDependencies` and reloads the queue. The TFC server atomically
+prepends permitted predecessors through `POST /dev/tasks/:id/prepare`. Busy/forbidden/dropped/missing predecessors,
+incompatible executor/project or cycles leave the entire queue unchanged. Preparation never claims work; ordinary
+start still checks prerequisites, ownership and queue generation. The shared native SQLite/Supabase/TFC contract is
+[TaskService v1](../plans/ocw-784-task-service-contract.md).
 
-В конфиге OCW сервера (`server/ocw-server/lib/config.mjs`) заведен реестр инстансов `OCW_INSTANCES` — массив объектов:
-`id`, `name`, `role` (`primary`/`test`), `provider`, `modelPolicy`, `maxConcurrentTasks`. Валидация при старте:
-уникальные `id`, ровно один основной (`primary`), `maxConcurrentTasks` целое >= 1. Без реестра читается как один
-основной инстанс NVIDIA. Невалидный реестр не позволяет серверу стартовать (`INVALID_INSTANCES`).
-
-Живой снимок воркера (`PUT /dev/worker`) публикует `instances[]` — для каждого инстанса: `id`, `имя`, `роль`,
-`провайдер`, `статус` (`idle`/`busy`/`paused`/`offline`), `current` (текущая задача), `queueLen` (длина очереди).
-Старые снимки без `instances` читаются без изменений (совместимость клиентов); сайт показывает список инстансов
-только если он есть в снимке.
-
-Задачу можно адресовать инстансу через поле `executor` (TaskService v1 / TFC dev tracker). При `claim` адресованная
-задача достаётся только Named инстансу (`instanceId` или имя ключа совпадает с `executor` задачи), и запись в журнале
-называет инстанс. Неадресованные задачи берёт основной инстанс; тестовый инстанс такие не берёт — решение самого
-воркера, сервер лишь обеспечивает адресацию. `prepareDependencies` проверяет `project`/`executor` permissions для
-всей цепочки: несовместимая адресация (чужой инстанс/проект, занятый предшественник, `workerMayTake=false`) блокирует
-всю операцию без перестановки очереди.
-
-Примечания из уточнения Jason (doc:118): worker-specific реестр/снимок/управление принадлежат независимому OCW
-server (#760), отдельно от pack server. `executorId` и модель политики раздельны; явная адресация сохраняется, выбор из
-разрешённых конфигураций делает #763. Gate #759 обязателен при выдаче/claim. Не переносить игровые функции в OCW.
-
-## Тестовые исполнители (#681)
-
-Тестовые инстансы (роль `test` в реестре `OCW_INSTANCES`) стартуют параллельно с основным и не мешают ему:
-берут только адресованные им задачи, имеют свой worktree и ветку, лимиты через тот же systemd-контейнер
-(`executor.mjs`, общий бюджет памяти с `resources.mjs`; основной имеет приоритет). Конфигурация инстанса
-— провайдер, политика моделей и тиров, агент — задаётся в реестре (#680).
-
-- Выдача по оценочному тиру модели инстанса: тир A и выше — обычнаяリリースная стадия (проверки, слияние
-  в main, деплой сайта); ниже A (B, C) — публикация ветки, отчёт в журнале задачи, задача в «Проверке»;
-  автоматический выпуск не выполняется. Модель без измеренного тира — unverified, выпуск не повышается по
-  тиру слота.
-- Данные о работе собираются как у основного — токены, время, шаги, сессии — с признаком инстанса
-  (роль, провайдер, модель) для сравнения. В снимке воркера (`PUT /dev/worker`) — `instances[]` с `id`,
-  `роль`, `провайдер`, `статус` (`idle`/`busy`/`paused`/`offline`), `current`.
-- Управление: `ocw instance <enable|disable|pause|resume> <id>` и `POST /instances/:id/<enable|disable|pause|resume>`
-  API воркера. Состояние (пауза/выключение) сохраняется и восстанавливается после перезапуска службы.
-
-Ограниченный эксперимент для измерения конфигурации, не арена. Метрики маркируются config/harness/version и
-считаются по одинаковым task buckets (doc:118).
-
-The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (the contract) and
-`tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another
-adapter, not a change of the worker core.
-
-Each dev task carries a `project` field naming the repository it belongs to; the worker picks the project from the
-task card (not only from the shared `pullProject`). A task whose project is `opencode-worker` is executed in that
-repository: its own clone, worktree and branch, its own checks (contracts, smoke, distribution check) and release
-stage without `tsc` and without site deploy. Tasks for `tfc-plans` keep the previous flow (lint, prettier, `tsc`,
-`deploy:site`). Until this is proven end-to-end and a release is installed, worker code tasks are run by the
-interactive agent, not the queue, and dependent worker-code tasks are not enqueued.
+Each dev task chooses its own project repository and delivery requirements; source checks do not prove installation
+of a worker release. The project's current delivery/readiness rules and transition boundaries are in the
+[project map](../architecture.md#карта-проектов-repo-source-checks-release-runtime). The worker's tracker interface
+and TFC adapter remain independent of its execution core.
 
 Starting a queued task as `OCWorker` can transfer the legacy `OpenCode` assignment only with `queueClaim: {id,
 generation}` in `POST /dev/tasks/:id/start`: the current queue generation must match, and that queue-id/dev-id

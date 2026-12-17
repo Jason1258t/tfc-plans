@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, Select, Tag } from '@/shared/ui';
+import { Button, EmptyState, ErrorBox, Input, Select, Tag } from '@/shared/ui';
 import { type ModelCatalogRow, modelCatalog, type WorkerModelStatus } from '../../model/api';
 import { modelLink } from '@/pages/dev/model/models';
+import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
 import { fmtSince } from '../../model/workerFormat';
 import styles from './ModelCatalog.module.css';
 
@@ -14,9 +14,9 @@ const PROVIDERS: { value: string; label: string }[] = [
 ];
 
 const SORT_LABELS: Record<string, string> = {
-  speedMsPerAttempt: 'Скорость',
-  stability: 'Стабильность',
-  qualityTokensPerAttempt: 'Качество',
+  speedMsPerAttempt: 'Длительность попытки',
+  stability: 'Завершено, %',
+  qualityTokensPerAttempt: 'Выходных токенов / попытку',
   tier: 'Тир',
 };
 
@@ -71,34 +71,40 @@ function statusLabel(status: WorkerModelStatus | null, reason: string | null): s
 
 export function ModelCatalog() {
   const navigate = useNavigate();
+  const { snapshot, loaded, error: snapshotError } = useWorkerSnapshot();
   const [params, setParams] = useSearchParams();
   const [rows, setRows] = useState<ModelCatalogRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [providerFilter, setProviderFilter] = useState(params.get('provider') ?? '');
-  const [sortKey, setSortKey] = useState<string | null>(null);
-  const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const [query, setQuery] = useState('');
+  const [sortKey, setSortKey] = useState<string | null>(params.get('sort'));
+  const [sortDir, setSortDir] = useState<SortDir>(params.get('dir') === 'desc' ? 'desc' : 'asc');
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const data = await modelCatalog();
+      const data = await modelCatalog(snapshot);
       setRows(data);
     } catch (e) {
       setError((e as Error).message);
       setRows([]);
     }
-  }, []);
+  }, [snapshot]);
 
   // Загрузка при монтировании; повторная — по кнопке «Обновить»
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (loaded && snapshot) void load();
+  }, [load, loaded, snapshot]);
 
   const filtered = useMemo(() => {
     const list = rows ?? [];
-    if (!providerFilter) return list;
-    return list.filter((r) => r.provider === providerFilter);
-  }, [rows, providerFilter]);
+    const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    return list.filter(
+      (r) =>
+        (!providerFilter || r.provider === providerFilter) &&
+        words.every((word) => `${r.name} ${r.id} ${r.provider}`.toLowerCase().includes(word)),
+    );
+  }, [rows, providerFilter, query]);
 
   const sorted = useMemo(() => {
     if (!sortKey) return filtered;
@@ -107,8 +113,8 @@ export function ModelCatalog() {
       const av = (a as unknown as Record<string, unknown>)[sortKey];
       const bv = (b as unknown as Record<string, unknown>)[sortKey];
       if (av == null && bv == null) return 0;
-      if (av == null) return dir;
-      if (bv == null) return -dir;
+      if (av == null) return 1;
+      if (bv == null) return -1;
       if (typeof av === 'string' && typeof bv === 'string') {
         return av.localeCompare(bv, 'ru') * dir;
       }
@@ -139,15 +145,13 @@ export function ModelCatalog() {
     });
   };
 
-  if (!rows && !error) {
+  if (!rows && !error && !snapshotError && (!loaded || snapshot)) {
     return (
       <section className={styles.root} aria-label="Каталог моделей">
         <div className={styles.head}>
           <div className={styles.titleWrap}>
-            <div className={styles.title}>Каталог моделей</div>
-            <div className={styles.sub}>
-              Провайдер · подпровайдер · модель · скорость · стабильность · качество · тир
-            </div>
+            <h1 className={styles.title}>Каталог моделей</h1>
+            <div className={styles.sub}>Доступность, накопленные результаты попыток и расход токенов</div>
           </div>
           <p className={styles.sub}>Загружаю модели…</p>
         </div>
@@ -155,25 +159,28 @@ export function ModelCatalog() {
     );
   }
 
-  if (error) {
+  if (error || !snapshot) {
     return (
       <section className={styles.root} aria-label="Каталог моделей">
         <div className={styles.head}>
           <div className={styles.titleWrap}>
-            <div className={styles.title}>Каталог моделей</div>
+            <h1 className={styles.title}>Каталог моделей</h1>
           </div>
         </div>
-        <div className={styles.empty}>Не удалось загрузить каталог моделей: {error}</div>
+        <ErrorBox>
+          Не удалось загрузить каталог моделей: {error ?? snapshotError ?? 'Снимок ещё не опубликован'}
+        </ErrorBox>
+        <Button onClick={() => void load()}>Повторить загрузку</Button>
       </section>
     );
   }
 
-  if (sorted.length === 0) {
+  if (rows?.length === 0 && !providerFilter) {
     return (
       <section className={styles.root} aria-label="Каталог моделей">
         <div className={styles.head}>
           <div className={styles.titleWrap}>
-            <div className={styles.title}>Каталог моделей</div>
+            <h1 className={styles.title}>Каталог моделей</h1>
           </div>
         </div>
         <EmptyState>Моделей не найдено.</EmptyState>
@@ -191,24 +198,33 @@ export function ModelCatalog() {
     <section className={styles.root} aria-label="Каталог моделей">
       <div className={styles.head}>
         <div className={styles.titleWrap}>
-          <div className={styles.title}>Каталог моделей</div>
+          <h1 className={styles.title}>Каталог моделей</h1>
           <div className={styles.sub}>{sourceLabel}</div>
         </div>
         <div className={styles.controls}>
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label="Поиск модели"
+            placeholder="Название или id модели"
+          />
           <Select
             value={providerFilter}
             onChange={(e) => handleProviderChange(e.target.value)}
             aria-label="Фильтр по провайдеру"
           >
-            {PROVIDERS.map((p) => (
+            {[
+              ...PROVIDERS,
+              ...[...new Set((rows ?? []).map((r) => r.provider))]
+                .filter((value) => !PROVIDERS.some((p) => p.value === value))
+                .map((value) => ({ value, label: value })),
+            ].map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
               </option>
             ))}
           </Select>
-          <Button size="sm" variant="ghost" onClick={() => void load()}>
-            <ArrowRight size={14} /> Обновить
-          </Button>
+
           {providerFilter && (
             <Button
               size="sm"
@@ -222,18 +238,44 @@ export function ModelCatalog() {
           )}
         </div>
       </div>
+      <p className={styles.sub}>
+        За всё время сбора. Длительность включает инструменты и ожидания; объём ответа не является оценкой качества.
+      </p>
+      {!sorted.length && <EmptyState>У выбранного провайдера моделей нет. Выберите другой фильтр.</EmptyState>}
       <div className={styles.tableWrap}>
         <table className={styles.table} aria-label="Каталог моделей">
           <thead>
             <tr>
               <th>Провайдер</th>
-              <th>Подпровайдер</th>
               <th>Модель</th>
-              <th className={styles.numeric} onClick={() => handleSort('speedMsPerAttempt')} role="button" tabIndex={0}>
+              <th className={styles.numeric}>Попыток</th>
+              <th
+                className={styles.numeric}
+                onClick={() => handleSort('speedMsPerAttempt')}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
+                }}
+              >
                 {SORT_LABELS.speedMsPerAttempt}
                 {sortKey === 'speedMsPerAttempt' ? ` (${sortDir === 'asc' ? '↑' : '↓'})` : ''}
               </th>
-              <th className={styles.numeric} onClick={() => handleSort('stability')} role="button" tabIndex={0}>
+              <th
+                className={styles.numeric}
+                onClick={() => handleSort('stability')}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
+                }}
+              >
                 {SORT_LABELS.stability}
                 {sortKey === 'stability' ? ` (${sortDir === 'asc' ? '↑' : '↓'})` : ''}
               </th>
@@ -242,11 +284,27 @@ export function ModelCatalog() {
                 onClick={() => handleSort('qualityTokensPerAttempt')}
                 role="button"
                 tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
+                }}
               >
                 {SORT_LABELS.qualityTokensPerAttempt}
                 {sortKey === 'qualityTokensPerAttempt' ? ` (${sortDir === 'asc' ? '↑' : '↓'})` : ''}
               </th>
-              <th onClick={() => handleSort('tier')} role="button" tabIndex={0}>
+              <th
+                onClick={() => handleSort('tier')}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.currentTarget.click();
+                  }
+                }}
+              >
                 {SORT_LABELS.tier}
                 {sortKey === 'tier' ? ` (${sortDir === 'asc' ? '↑' : '↓'})` : ''}
               </th>
@@ -256,23 +314,28 @@ export function ModelCatalog() {
           <tbody>
             {sorted.map((r) => {
               const tone = statusTone(r.status);
-              const dotColor =
-                tone === 'ok' ? 'var(--success)' : tone === 'bad' ? 'var(--destructive)' : 'var(--text-3)';
+              const dotColor = tone === 'ok' ? 'var(--success)' : tone === 'bad' ? 'var(--danger)' : 'var(--text-3)';
               return (
                 <tr
-                  key={r.id}
+                  key={`${r.provider}/${r.subProvider ?? ''}/${r.id}`}
                   className={styles.linkRow}
-                  onClick={() => navigate(modelLink(r.provider, r.subProvider, r.id))}
                   title={`Открыть страницу модели ${r.name}`}
                 >
                   <td className={styles.providerCell}>{r.provider}</td>
-                  <td className={styles.subProviderCell}>{r.subProvider ?? '—'}</td>
                   <td className={styles.modelCell} title={r.name}>
-                    {r.name}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => navigate(modelLink(r.provider, r.subProvider, r.id))}
+                    >
+                      {r.name}
+                      {r.subProvider ? ` · ${r.subProvider}` : ''}
+                    </Button>
                   </td>
-                  <td className={styles.numeric}>{fmtMsPerAttempt(r.speedMsPerAttempt)}</td>
-                  <td className={styles.numeric}>{fmtRate(r.stability)}</td>
-                  <td className={styles.numeric}>{fmtTokens(r.qualityTokensPerAttempt)}</td>
+                  <td className={styles.numeric}>{r.hasStats ? r.attempts : '—'}</td>
+                  <td className={styles.numeric}>{r.hasStats ? fmtMsPerAttempt(r.speedMsPerAttempt) : '—'}</td>
+                  <td className={styles.numeric}>{r.hasStats ? fmtRate(r.stability) : '—'}</td>
+                  <td className={styles.numeric}>{r.hasStats ? fmtTokens(r.qualityTokensPerAttempt) : '—'}</td>
                   <td className={styles.tierCell}>{fmtTier(r.tier)}</td>
                   <td className={styles.numeric}>
                     <span className={styles.statusDot} style={{ backgroundColor: dotColor }} />
@@ -286,9 +349,9 @@ export function ModelCatalog() {
         </table>
       </div>
       <div className={styles.controls}>
-        <Tag>Попыток: {sorted.reduce((s, r) => s + r.attempts, 0)}</Tag>
-        <Tag>Успешно: {sorted.reduce((s, r) => s + r.completed, 0)}</Tag>
-        <Tag>Ошибок: {sorted.reduce((s, r) => s + r.failed, 0)}</Tag>
+        <Tag>Учтено попыток: {sorted.reduce((s, r) => s + (r.hasStats ? r.attempts : 0), 0)}</Tag>
+        <Tag>Успешно: {sorted.reduce((s, r) => s + (r.hasStats ? r.completed : 0), 0)}</Tag>
+        <Tag>Ошибок: {sorted.reduce((s, r) => s + (r.hasStats ? r.failed : 0), 0)}</Tag>
         <span className={styles.sub}>{sourceLabel}</span>
       </div>
     </section>

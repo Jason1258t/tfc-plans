@@ -8,6 +8,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
 }
 
@@ -18,6 +19,7 @@
 }
 
 .title {
+  margin: 0;
   font-size: 18px;
   font-weight: 600;
 }
@@ -28,6 +30,8 @@
 }
 
 .controls {
+  flex: 1 1 280px;
+  max-width: 460px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -83,7 +87,7 @@
 }
 
 .table tr:hover {
-  background: var(--hover);
+  background: var(--surface-2);
 }
 
 .modelCell {
@@ -94,19 +98,10 @@
   font-size: 12px;
 }
 
-.subProviderCell {
-  font-size: 12px;
-  color: var(--text-3);
-}
-
 .numeric {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.muted {
-  color: var(--text-3);
 }
 
 .tierCell {
@@ -123,26 +118,30 @@
   margin-right: 6px;
 }
 
-.statusOk {
-  background: var(--success);
-}
-
-.statusBad {
-  background: var(--destructive);
-}
-
-.statusUnknown {
-  background: var(--text-3);
-}
-
-.noData {
-  color: var(--text-3);
-}
-
 .linkRow {
   cursor: pointer;
 }
 
 .linkRow:hover {
-  background: var(--hover);
+  background: var(--surface-2);
+}
+
+.root {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.head h1 {
+  font-size: 28px;
+}
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (max-width: 600px) {
+  .root {
+    padding: 12px;
+  }
+  .head h1 {
+    font-size: 24px;
+  }
 }

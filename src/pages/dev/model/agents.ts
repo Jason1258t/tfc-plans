@@ -63,12 +63,6 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
     globalProblems.push(RESOURCE_MODE[resourceMode] ?? `Ресурсы: ${resourceMode}`);
   if (stale) globalProblems.push('Нет свежего снимка воркера');
 
-  const models = snapshot.models ?? [];
-  const modelFor = (provider: ProviderId): string | null =>
-    models.find((m) => m.provider === provider && m.enabled)?.name ??
-    models.find((m) => m.provider === provider)?.name ??
-    null;
-
   return PROVIDERS.map((provider) => {
     const active = byProvider[provider] ?? null;
     const problems = [...globalProblems];
@@ -80,7 +74,7 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
 
     if (provider === 'nvidia') {
       ready = snapshot.modelReady === true;
-      if (!model) model = snapshot.model ?? modelFor('nvidia');
+      if (!model) model = snapshot.model ?? null;
       if (snapshot.modelReady === false)
         problems.push('Модель NVIDIA не готова (нет токенов или проверка не пройдена)');
     } else {
@@ -89,7 +83,7 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
         problems.push('Нет данных о слоте FreeLLMAPI');
       } else {
         ready = !!(fl.enabled && fl.ready && !fl.failed);
-        if (!model) model = fl.model ?? modelFor('freellmapi');
+        if (!model) model = fl.model ?? null;
         if (!tier) tier = fl.tier ?? null;
         if (!fl.enabled) problems.push('Слот FreeLLMAPI выключен в конфигурации воркера');
         else if (fl.failed) problems.push(fl.error || 'Слот FreeLLMAPI нерабочий (контрольный запрос не прошёл)');
@@ -107,9 +101,13 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
 
     const queued = queuedFor(snapshot, provider);
 
+    ready = ready && problems.length === 0;
     let state: AgentState;
     let statusText: string;
-    if (active) {
+    if (stale) {
+      state = 'unavailable';
+      statusText = 'Нет связи';
+    } else if (active) {
       state = 'working';
       statusText = 'Работает';
     } else if (snapshot.paused) {
@@ -183,18 +181,13 @@ function instanceStatusText(status: InstanceView['status']): string {
 export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow[] = []): InstanceView[] {
   const stale = workerStale(snapshot);
   const instances = snapshot.instances ?? [];
-  const models = snapshot.models ?? [];
-  const catalogByModel = new Map(catalog.map((c) => [c.id, c]));
-
-  const modelFor = (provider: string): string | null =>
-    models.find((m) => m.provider === provider && m.enabled)?.name ??
-    models.find((m) => m.provider === provider)?.name ??
-    null;
+  const catalogFor = (provider: string, model: string | null) =>
+    catalog.find((row) => row.provider === provider && row.id === model);
 
   if (instances.length === 0) {
     // Fallback на старые два слота провайдеров.
     return agentViews(snapshot).map((v) => {
-      const cat = v.model ? catalogByModel.get(v.model) : null;
+      const cat = catalogFor(v.provider, v.model);
       return {
         id: v.provider,
         name: v.label,
@@ -221,22 +214,27 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
     if (snapshot.paused) problems.push('Воркер на паузе');
     if (snapshot.error) problems.push(`Ошибка воркера: ${snapshot.error}`);
 
-    const model = modelFor(inst.provider);
-    const cat = model ? catalogByModel.get(model) : null;
+    const active = snapshot.activeByProvider?.[inst.provider];
+    const matches =
+      active && inst.current?.queueId && active.queueId === inst.current.queueId && active.devId === inst.current.devId;
+    const model = matches ? active.model : null;
+    const cat = catalogFor(inst.provider, model);
+    const effectiveStatus = stale ? 'offline' : snapshot.paused && inst.status === 'idle' ? 'paused' : inst.status;
 
     return {
       id: inst.id,
       name: inst.name,
       role: inst.role,
       provider: inst.provider,
-      status: inst.status,
+      status: effectiveStatus,
       current: inst.current,
       queueLen: inst.queueLen,
       model,
       tier: cat?.tier ?? null,
-      statusText: instanceStatusText(inst.status),
+      statusText:
+        effectiveStatus === 'idle' && problems.length ? 'Запуск ограничен' : instanceStatusText(effectiveStatus),
       problems,
-      ready: inst.status === 'idle' && !stale && !snapshot.paused,
+      ready: inst.status === 'idle' && problems.length === 0,
       speedMsPerAttempt: cat?.speedMsPerAttempt ?? null,
       stability: cat?.stability ?? null,
       qualityTokensPerAttempt: cat?.qualityTokensPerAttempt ?? null,

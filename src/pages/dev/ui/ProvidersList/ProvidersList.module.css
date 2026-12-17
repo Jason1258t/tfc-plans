@@ -1,16 +1,16 @@
 .root {
-  padding: var(--space-6);
+  padding: 24px;
 }
 
 .head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-6);
+  gap: 8px;
+  margin-bottom: 24px;
 }
 
 .head h1 {
-  font-size: var(--font-size-5xl);
+  font-size: 28px;
   line-height: 1.2;
   margin: 0;
 }
@@ -22,13 +22,13 @@
 
 .hint {
   margin: 0;
-  font-size: var(--font-size-sm);
+  font-size: 13px;
   color: var(--text-2);
 }
 
 .tableWrap {
   overflow-x: auto;
-  margin-bottom: var(--space-6);
+  margin-bottom: 24px;
 }
 
 .table {
@@ -38,11 +38,11 @@
 
 .row {
   cursor: pointer;
-  transition: background-color var(--transition-fast);
+  transition: background-color 120ms ease;
 }
 
 .row:hover {
-  background-color: var(--muted-2);
+  background-color: var(--surface-2);
 }
 
 .name {
@@ -52,7 +52,7 @@
 .status {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 4px;
 }
 
 .badgeOk {
@@ -60,11 +60,11 @@
 }
 
 .badgeBad {
-  color: var(--destructive);
+  color: var(--danger);
 }
 
 .reason {
-  font-size: var(--font-size-sm);
+  font-size: 13px;
   color: var(--text-2);
 }
 
@@ -78,7 +78,32 @@
 }
 
 .source {
-  margin-top: var(--space-4);
-  font-size: var(--font-size-sm);
+  margin-top: 16px;
+  font-size: 13px;
   color: var(--text-2);
+}
+
+.root {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.head h1 {
+  font-size: 28px;
+}
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (max-width: 600px) {
+  .root {
+    padding: 12px;
+  }
+  .head h1 {
+    font-size: 24px;
+  }
+}
+@media (max-width: 600px) {
+  .row {
+    flex-wrap: wrap;
+  }
 }

@@ -1,16 +1,16 @@
 .root {
-  padding: var(--space-6);
+  padding: 24px;
 }
 
 .head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-6);
+  gap: 8px;
+  margin-bottom: 24px;
 }
 
 .head h1 {
-  font-size: var(--font-size-5xl);
+  font-size: 28px;
   line-height: 1.2;
   margin: 0;
 }
@@ -23,33 +23,33 @@
 .titleWrap {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .section {
-  margin-bottom: var(--space-6);
+  margin-bottom: 24px;
 }
 
 .section h2 {
-  font-size: var(--font-size-3xl);
-  margin: 0 0 var(--space-4) 0;
+  font-size: 22px;
+  margin: 0 0 16px 0;
 }
 
 .section h3 {
-  font-size: var(--font-size-xl);
-  margin: 0 0 var(--space-3) 0;
+  font-size: 18px;
+  margin: 0 0 12px 0;
   color: var(--text-2);
 }
 
 .readinessList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 8px;
 }
 
 .row {
   display: flex;
-  gap: var(--space-4);
+  gap: 16px;
 }
 
 .row dt {
@@ -65,7 +65,7 @@
 
 .mono {
   font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
+  font-size: 13px;
 }
 
 .valueOk {
@@ -74,73 +74,57 @@
 }
 
 .valueBad {
-  color: var(--destructive);
+  color: var(--danger);
   font-weight: 600;
 }
 
 .note {
-  margin-top: var(--space-2);
-  font-size: var(--font-size-sm);
+  margin-top: 8px;
+  font-size: 13px;
   color: var(--text-2);
 }
 
 .metricsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
-.tokenGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 .cardStat {
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: var(--space-4);
-  background: var(--panel);
+  padding: 16px;
+  background: var(--surface);
 }
 
 .cardStatValue {
-  font-size: var(--font-size-3xl);
+  font-size: 22px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
 .cardStatLabel {
-  font-size: var(--font-size-sm);
+  font-size: 13px;
   color: var(--text-2);
-  margin-top: var(--space-1);
+  margin-top: 4px;
 }
 
 .hint {
-  margin: 0 0 var(--space-3) 0;
-  font-size: var(--font-size-sm);
+  margin: 0 0 12px 0;
+  font-size: 13px;
   color: var(--text-2);
 }
 
 .tableWrap {
   overflow-x: auto;
-  margin-bottom: var(--space-4);
+  margin-bottom: 16px;
 }
 
 .table {
   width: 100%;
   border-collapse: collapse;
-}
-
-.linkRow {
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-
-.linkRow:hover {
-  background-color: var(--muted-2);
 }
 
 .modelCell {
@@ -150,7 +134,7 @@
 .statusCell {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 4px;
 }
 
 .badgeOk {
@@ -158,11 +142,11 @@
 }
 
 .badgeBad {
-  color: var(--destructive);
+  color: var(--danger);
 }
 
 .reason {
-  font-size: var(--font-size-sm);
+  font-size: 13px;
   color: var(--text-2);
 }
 
@@ -172,18 +156,41 @@
 }
 
 .empty {
-  font-size: var(--font-size-sm);
+  font-size: 13px;
   color: var(--text-2);
-}
-
-.quotaList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 
 .source {
-  margin-top: var(--space-4);
-  font-size: var(--font-size-sm);
+  margin-top: 16px;
+  font-size: 13px;
   color: var(--text-2);
+}
+
+.root {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.head h1 {
+  font-size: 28px;
+}
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (max-width: 600px) {
+  .root {
+    padding: 12px;
+  }
+  .head h1 {
+    font-size: 24px;
+  }
+}
+
+.cardStat dd {
+  margin: 4px 0 0;
+}
+@media (max-width: 600px) {
+  .row {
+    flex-wrap: wrap;
+  }
 }

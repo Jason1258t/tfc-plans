@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import { Tag } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { Table, TableWrap } from '@/shared/ui/Table';
-import type { FreellmapiGateway, WorkerFreellmapi, WorkerFreellmapiQuota, WorkerSnapshot } from '@/pages/dev/model/api';
+import type { FreellmapiGateway, WorkerFreellmapi, WorkerSnapshot } from '@/pages/dev/model/api';
 import { fmtDuration, fmtSince, fmtTokens } from '@/pages/dev/model/workerFormat';
+import { quotaOf } from '../../model/freellmapi';
 import styles from './WorkerFreellmapi.module.css';
 
 const TIER_LABEL: Record<string, string> = {
@@ -42,17 +43,6 @@ function slotStatus(fl: WorkerFreellmapi): { label: string; state: 'ok' | 'bad' 
   if (fl.failed) return { label: 'Недоступен', state: 'bad' };
   if (fl.ready) return { label: 'Готов', state: 'ok' };
   return { label: 'Проверяется', state: 'unknown' };
-}
-
-/** Квота слота: в снимке новой версии — объект `quota`, в старой — плоские поля того же смысла. */
-function quotaOf(fl: WorkerFreellmapi): WorkerFreellmapiQuota {
-  if (fl.quota) return fl.quota;
-  return {
-    limit: fl.limit ?? null,
-    reservedTokens: fl.reservedTokens ?? 0,
-    remaining: fl.remaining ?? null,
-    unknownRemaining: fl.unknownRemaining ?? fl.limit == null,
-  };
 }
 
 /** Причина, по которой слот FreeLLMAPI недоступен (или null, если доступен). */

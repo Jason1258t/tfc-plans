@@ -1,38 +1,30 @@
 .studio {
-  --worker-rail: 380px;
-  --worker-gap: 24px;
-  color-scheme: dark;
-  --bg: #101213;
-  --surface: #181b1d;
-  --surface-2: #202426;
-  --surface-3: #2b3033;
-  --text: #edeae4;
-  --text-2: #bdc0bd;
-  --text-3: #939b98;
-  --border: #2d3435;
-  --border-strong: #485251;
-  --accent: #d3a184;
-  --accent-hover: #e7bda2;
-  --focus: #91bed2;
-  --diamond: #91bed2;
-  --amethyst: #b6a4ed;
-  --amethyst-soft: #2e273c;
-  --accent-text: #241812;
-  --accent-soft: #30261f;
-  --success: #91cfb7;
-  --success-soft: #1c3028;
-  --danger: #f39494;
-  --danger-soft: #392222;
-  --imp-2: #e8c780;
-  --agent-tool: #dea6dc;
-  --agent-reasoning: #b6a4ed;
-  --agent-writing: #eea7b5;
-  padding: clamp(16px, 3vw, 36px);
-  border-radius: 22px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.summary div {
+  padding: 16px;
+  display: grid;
+  gap: 8px;
   border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: 0 16px 48px #00000018;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.summary dt {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.summary dd {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
 }
 .studioHead {
   display: flex;
@@ -40,7 +32,6 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 24px;
-  margin-bottom: 24px;
 }
 .studioHead h2 {
   margin: 0 0 6px;
@@ -136,7 +127,7 @@
   flex: none;
   display: grid;
   place-items: center;
-  padding: 4px;
+  padding: 8px;
   background: none;
   border: 0;
   border-radius: var(--radius-sm);
@@ -264,8 +255,8 @@
   }
   .arrows button,
   .jumps button {
-    width: 30px;
-    height: 30px;
+    width: 40px;
+    height: 40px;
   }
   .pos {
     width: 18px;
@@ -277,12 +268,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-@media (min-width: 1280px) {
-  .studio {
-    margin-left: calc(var(--worker-rail) + var(--worker-gap));
-  }
 }
 
 @media (min-width: 761px) {
@@ -319,9 +304,18 @@
   grid-template-columns: 1fr;
   align-items: start;
 }
-@media (min-width: 1024px) {
-  .workerBottom {
-    grid-template-columns: minmax(0, 1fr) 1fr;
-    align-items: start;
+
+.handle {
+  min-width: 40px;
+  min-height: 40px;
+}
+.arrows button,
+.jumps button {
+  min-width: 40px;
+  min-height: 40px;
+}
+@media (min-width: 761px) {
+  .row {
+    grid-template-columns: 40px 22px 40px 40px minmax(0, 1fr) auto;
   }
 }

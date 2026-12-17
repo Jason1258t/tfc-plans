@@ -22,6 +22,8 @@ import { DevPage } from '@/pages/dev';
 import { ModelCatalog } from '@/pages/dev/ui/ModelCatalog';
 import { ModelPage } from '@/pages/dev/ui/ModelPage';
 import { AgentRedirect } from '@/pages/dev/ui/AgentPage';
+import { WorkerFrame } from '@/pages/dev/ui/WorkerNavigation';
+import { ExecutorsPage } from '@/pages/dev/ui/ExecutorsPage';
 import { ExecutorPage } from '@/pages/dev/ui/ExecutorPage';
 import { ProvidersList } from '@/pages/dev/ui/ProvidersList';
 import { ProviderPage } from '@/pages/dev/ui/ProviderPage';
@@ -141,7 +143,9 @@ export default function App() {
             path="/dev/models"
             element={
               <KeyRequired section="Разработка">
-                <ModelCatalog />
+                <WorkerFrame>
+                  <ModelCatalog />
+                </WorkerFrame>
               </KeyRequired>
             }
           />
@@ -149,7 +153,9 @@ export default function App() {
             path="/dev/models/:provider/:subprovider/:model"
             element={
               <KeyRequired section="Разработка">
-                <ModelPage />
+                <WorkerFrame>
+                  <ModelPage />
+                </WorkerFrame>
               </KeyRequired>
             }
           />
@@ -157,7 +163,9 @@ export default function App() {
             path="/dev/providers"
             element={
               <KeyRequired section="Разработка">
-                <ProvidersList />
+                <WorkerFrame>
+                  <ProvidersList />
+                </WorkerFrame>
               </KeyRequired>
             }
           />
@@ -165,7 +173,9 @@ export default function App() {
             path="/dev/providers/:provider"
             element={
               <KeyRequired section="Разработка">
-                <ProviderPage />
+                <WorkerFrame>
+                  <ProviderPage />
+                </WorkerFrame>
               </KeyRequired>
             }
           />
@@ -173,7 +183,9 @@ export default function App() {
             path="/dev/freellmapi"
             element={
               <KeyRequired section="Разработка">
-                <FreeLlmApiPage />
+                <WorkerFrame>
+                  <FreeLlmApiPage />
+                </WorkerFrame>
               </KeyRequired>
             }
           />
@@ -188,10 +200,22 @@ export default function App() {
             }
           />
           <Route
+            path="/dev/executors"
+            element={
+              <KeyRequired section="Разработка">
+                <WorkerFrame>
+                  <ExecutorsPage />
+                </WorkerFrame>
+              </KeyRequired>
+            }
+          />
+          <Route
             path="/dev/executor/:id"
             element={
               <KeyRequired section="Разработка">
-                <ExecutorPage />
+                <WorkerFrame>
+                  <ExecutorPage />
+                </WorkerFrame>
               </KeyRequired>
             }
           />
