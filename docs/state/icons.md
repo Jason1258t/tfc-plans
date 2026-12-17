@@ -7,7 +7,7 @@ Icons are built by the pack server from the snapshot jars (`npm run mods` locall
 pack-server rebuild and publish.
 
 - **3D icons.** An item with an element model gets the model itself at inventory angle as its icon
-  (`scripts/mods/icons3d.mjs` → shared generator `scripts/mcp/render.mjs`, content-hash cache), field `g` in
+  (`scripts/mods/icons3d.mjs` → `@jason1258t/mc-item-icons` through `scripts/mcp/render.mjs`, content-hash cache), field `g` in
   `items.json`; the texture field `t` stays — multiblock and schematic cube faces use it. The view is rotated as in the
   game (mouth of a furnace on the right); if the pack server has no platform jar, Minecraft/NeoForge resources are
   downloaded (`scripts/mods/platform-assets.mjs`). A build that drew no renders keeps the existing `icons/*/render/` on
@@ -18,7 +18,7 @@ pack-server rebuild and publish.
   tools (visible OBJ parts per their callbacks). `builtin/entity` models — chests (incl. TFC), beds, shulkers, banners,
   heads, shield, conduit, pot, Functional Storage drawers (`scripts/mcp/entityModels.mjs`). `paletted_permutations`
   atlases give TFC bookshelves, lumber, twigs, boats, water wheels and signs their wood colour. Per-mod «drawn by code»
-  rules live in `scripts/mcp/models/` (a registry, one module per mod; a failing handler leaves the item a texture).
+  rules live in `mc-item-icons` (`models/`) (a registry, one module per mod; a failing handler leaves the item a texture).
 - **Resource layers.** Icons read resources as the game does, first file wins: resource packs → KubeJS `assets` → mod
   jars → Minecraft/NeoForge. Both models and textures are overridden, including vanilla ones (pack KubeJS paints
   vanilla and mod buckets wooden and adds the fluid as an overlay layer). The layers come from the server snapshot
@@ -36,3 +36,6 @@ pack-server rebuild and publish.
   `facing=down`, `subfacing=north`, block variant plus the item rotation). In-game comparison stays #435 item 34.
 - **Not ported:** IE feedthrough — a custom loader (`immersiveengineering:feedthrough`: middle block and two
   connectors); the item has no icon yet, tracked as #500.
+
+The TFC adapter `scripts/mcp/renderer-runtime.mjs` binds resource layers, jar providers, manifest and platform assets
+to one renderer context. Block-model JSON is built by `@jason1258t/mc-block-models` using that same context.
