@@ -325,6 +325,26 @@ SQLite/Supabase/TFC contract is [TaskService v1](../plans/ocw-784-task-service-c
 server (#760), отдельно от pack server. `executorId` и модель политики раздельны; явная адресация сохраняется, выбор из
 разрешённых конфигураций делает #763. Gate #759 обязателен при выдаче/claim. Не переносить игровые функции в OCW.
 
+## Тестовые исполнители (#681)
+
+Тестовые инстансы (роль `test` в реестре `OCW_INSTANCES`) стартуют параллельно с основным и не мешают ему:
+берут только адресованные им задачи, имеют свой worktree и ветку, лимиты через тот же systemd-контейнер
+(`executor.mjs`, общий бюджет памяти с `resources.mjs`; основной имеет приоритет). Конфигурация инстанса
+— провайдер, политика моделей и тиров, агент — задаётся в реестре (#680).
+
+- Выдача по оценочному тиру модели инстанса: тир A и выше — обычнаяリリースная стадия (проверки, слияние
+  в main, деплой сайта); ниже A (B, C) — публикация ветки, отчёт в журнале задачи, задача в «Проверке»;
+  автоматический выпуск не выполняется. Модель без измеренного тира — unverified, выпуск не повышается по
+  тиру слота.
+- Данные о работе собираются как у основного — токены, время, шаги, сессии — с признаком инстанса
+  (роль, провайдер, модель) для сравнения. В снимке воркера (`PUT /dev/worker`) — `instances[]` с `id`,
+  `роль`, `провайдер`, `статус` (`idle`/`busy`/`paused`/`offline`), `current`.
+- Управление: `ocw instance <enable|disable|pause|resume> <id>` и `POST /instances/:id/<enable|disable|pause|resume>`
+  API воркера. Состояние (пауза/выключение) сохраняется и восстанавливается после перезапуска службы.
+
+Ограниченный эксперимент для измерения конфигурации, не арена. Метрики маркируются config/harness/version и
+считаются по одинаковым task buckets (doc:118).
+
 The dev tracker sits behind an interface: the worker has `tracker-client.mjs` (the contract) and
 `tracker-tfc-plans.mjs` (the adapter over the HTTP API of this project's server) — another tracker means another
 adapter, not a change of the worker core.
