@@ -116,11 +116,13 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   tracker data in SQLite. New-task files upload after creation; deleting a task removes its files first, with
   file-list/upload readiness checks.
 - The attachments of a dev task are one big field (`features/task-files`: `FileZone` + `TaskFiles`): drop a file
-  anywhere in it — images go to the gallery, the rest to the file list. A ZIP dropped there is renamed to
-  `*.report.zip` and opens in the report viewer `/dev/tasks/:task/reports/:file`; the `.report.zip` suffix identifies
-  the attachment. Agents name a report the same way (`dev_file_put report=true`); an ordinary archive stays `.zip`.
-  The site reads original paths, an image gallery and read-only text/code from the archive in the
-  browser; binary files can be downloaded individually.
+  anywhere in it — images go to the gallery, the rest to the file list. An ordinary ZIP stays `.zip` — it is NOT
+  renamed to `*.report.zip` just to be viewed. Only a file explicitly named `*.report.zip` (a special report created
+  explicitly, e.g. via `dev_file_put report=true`) opens in the report viewer
+  `/dev/tasks/:task/reports/:file`; the `.report.zip` suffix identifies the report attachment. Agents name a report
+  the same way (`dev_file_put report=true`); an ordinary archive stays `.zip`.
+  The shared file viewer (`features/file-viewer`) reads original paths, an image gallery and read-only text/Markdown
+  from the archive in the browser; binary files can be downloaded individually.
 - The dev task window (`pages/dev/ui/DevTaskDialog`) keeps its logic in two hooks — `pages/dev/model`
   `useDevTaskDialog.ts` (load, draft, save, checklist, notes) and `useDevTaskFiles.ts` (attachments). Fields: status,
   kind, area and priority in one row, assignee and branch in the next. Area is a free-form short label: the field
