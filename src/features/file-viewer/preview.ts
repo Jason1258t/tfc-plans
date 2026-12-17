@@ -1,0 +1,45 @@
+/** Реестр просмотрщиков: определяет вид превью файла по имени, MIME-типу и размеру.
+ *
+ * Не зависит от dev-задачи, вердикта отчёта и .report.zip. HTML/SVG/скрипты
+ * не исполняются и не показываются как превью — возвращают 'unsupported'.
+ */
+import type { PreviewKind } from './types';
+
+const IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'ico']);
+const MD_EXT = new Set(['md', 'markdown']);
+const TEXT_EXT = new Set([
+  'txt',
+  'log',
+  'csv',
+  'json',
+  'json5',
+  'toml',
+  'yaml',
+  'yml',
+  'cfg',
+  'properties',
+  'mcfunction',
+  'mcmeta',
+  'snbt',
+  'xml',
+  'js',
+  'ts',
+]);
+const ARCHIVE_EXT = new Set(['zip', 'rar', '7z', 'gz', 'tar']);
+const UNSUPPORTED_EXT = new Set(['html', 'htm', 'svg']);
+
+function ext(name: string): string {
+  return name.split('.').at(-1)?.toLowerCase() ?? '';
+}
+
+/** Определить вид превью файла. */
+export function previewFor({ name, type, size: _size }: { name: string; type?: string; size: number }): PreviewKind {
+  const e = ext(name);
+  if (IMAGE_EXT.has(e)) return 'image';
+  if (type && type.startsWith('image/')) return 'image';
+  if (MD_EXT.has(e)) return 'markdown';
+  if (TEXT_EXT.has(e)) return 'text';
+  if (ARCHIVE_EXT.has(e)) return 'archive';
+  if (UNSUPPORTED_EXT.has(e)) return 'unsupported';
+  return 'binary';
+}

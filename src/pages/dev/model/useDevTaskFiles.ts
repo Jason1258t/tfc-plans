@@ -1,10 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { reportZipName } from '@tfc/core/fileNames';
 import { useFileIntake } from '@/features/task-files';
 import { startUpload, useUploads } from '@/lib/uploads';
 import { devApi, type DevFile } from './api';
 import { DEV_FILE_MAX, devFileSource, uploadDevFile } from './files';
-import { isDevReport } from './reportArchive';
 
 interface Options {
   /** null — новая задача: файлы ждут создания */
@@ -17,12 +15,6 @@ interface Options {
 }
 
 const NO_FILES: DevFile[] = [];
-
-/** Отчёт — это ZIP с суффиксом .report.zip; обычный архив переименовываем на лету */
-const asReport = (file: File) => {
-  if (!/\.zip$/i.test(file.name) || isDevReport(file.name)) return file;
-  return new File([file], reportZipName(file.name.slice(0, -4).slice(0, 189)), { type: 'application/zip' });
-};
 
 /** Вложения окна задачи: загрузка, черновик новой задачи, список для галереи и списка файлов */
 export function useDevTaskFiles({ id, nick, files, onFiles }: Options) {
@@ -58,9 +50,11 @@ export function useDevTaskFiles({ id, nick, files, onFiles }: Options) {
 
   const removePending = (file: File) => setPending((cur) => cur.filter((f) => f !== file));
 
-  /** Добавить файлы: картинки и прочее раскладываются по своим спискам */
+  /** Добавить файлы: картинки и прочее раскладываются по своим спискам.
+   * Обычный .zip остаётся обычным файлом — не переименовывается в .report.zip.
+   * Отчёт (.report.zip) создаётся явно, если пользователь так назвал файл. */
   const add = (list: File[]) => {
-    void intake.add(list.map(asReport));
+    void intake.add(list);
   };
 
   /** Файлы черновика уходят на сервер после создания задачи */
