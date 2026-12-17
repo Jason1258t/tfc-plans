@@ -201,3 +201,10 @@ target isn't found in 2.5 s — the step is centred.
   locking follows `html:has(dialog:modal)` instead of saving/restoring body styles per window, avoiding a stale
   lock when dialogs overlap or close out of order. The image lightbox also uses a native dialog so it stays
   interactive above task dialogs; cancel events stop at their own dialog (including React portal propagation).
+
+## Worker workspace
+
+Development's worker pages share `pages/dev/ui/WorkerNavigation` and `WorkerFrame`: common section links, snapshot
+freshness and the same 1100 px content width. The overview keeps its state card in normal flow, with the site's
+theme tokens; executor cards show visible reasons instead of hover-only problem dots. Domain behaviour and data
+limits live in [site-tasks.md](site-tasks.md#worker-detail-pages).

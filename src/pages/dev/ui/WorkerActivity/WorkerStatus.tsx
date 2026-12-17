@@ -12,7 +12,6 @@ import {
   workerBackgroundActivity,
   workerExecutionStatus,
 } from '../../model/workerFormat';
-import { useWorkerCardDrag } from '../../model/useWorkerCardDrag';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import type { ActivityProps } from './WorkerActivity';
 import { QueueSync } from './QueueSync';
@@ -31,7 +30,6 @@ const MAINTENANCE_LABEL: Record<string, string> = {
 
 /** Прежняя карточка состояния воркера, вынесенная из основной колонки. */
 export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
-  const { cardRef, handle } = useWorkerCardDrag();
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -82,8 +80,8 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
   }, []);
 
   return (
-    <section ref={cardRef} className={styles.status} aria-label="Состояние воркера">
-      <div className={styles.head} {...handle}>
+    <section className={styles.status} aria-label="Состояние воркера">
+      <div className={styles.head}>
         <span className={styles.online} data-state={execution.state}>
           <DotMatrix
             active={['running', 'busy', 'warning'].includes(execution.state)}
@@ -91,7 +89,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
             size={16}
           />
         </span>
-        <b>Воркер</b>
+        <b>Состояние и управление</b>
         {snapshot.host && <span>{snapshot.host}</span>}
       </div>
       <span className={styles.connection} data-stale={stale}>
@@ -151,7 +149,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         <Button
           size="sm"
           variant="ghost"
-          disabled={busy}
+          disabled={busy || stale}
           aria-pressed={snapshot.paused === true}
           onClick={snapshot.paused ? onResume : onPause}
           onPointerDown={(event) => event.stopPropagation()}

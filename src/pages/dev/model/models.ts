@@ -1,22 +1,13 @@
-import type { WorkerModelStat, WorkerSnapshot, ModelRating } from './api';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEK_MS = 7 * DAY_MS;
+import type { WorkerModel, WorkerModelStat, WorkerSnapshot, ModelRating } from './api';
 
 /** Подпровайдер модели по провайдеру (такая же логика, как в строках каталога). */
-export function subProviderOf(provider: string): string | null {
-  return provider === 'freellmapi' ? 'шлюз' : null;
+export function subProviderOf(model: Pick<WorkerModel, 'subprovider'>): string | null {
+  return model.subprovider ?? null;
 }
 
 /** Ключ модели в URL: каждая часть кодируется отдельно — слэш в id модели и пустой подпроваридер не ломают маршрут. */
 export function modelLink(provider: string, subProvider: string | null, modelId: string): string {
-  return `/dev/models/${encodeURIComponent(provider)}/${encodeURIComponent(subProvider ?? '')}/${encodeURIComponent(modelId)}`;
-}
-
-/** Попытки модели попали в окно: последняя попытка не старше окна. */
-export function inWindow(lastAt: number | null, windowMs: number): boolean {
-  if (lastAt == null) return false;
-  return Date.now() - lastAt <= windowMs;
+  return `/dev/models/${encodeURIComponent(provider)}/${encodeURIComponent(subProvider || '_')}/${encodeURIComponent(modelId)}`;
 }
 
 /** Детальная статистика одной модели: снимок воркера + агрегированные попытки. */
@@ -36,6 +27,7 @@ export interface ModelDetail {
   stability: number | null;
   /** Среднее число выходных токенов на попытку. */
   qualityTokensPerAttempt: number | null;
+  hasStats: boolean;
   attempts: number;
   completed: number;
   failed: number;
@@ -58,16 +50,26 @@ export function modelDetail(
   stats: WorkerModelStat[],
   provider: string,
   modelId: string,
+  subProvider?: string | null,
 ): ModelDetail | null {
   const models = snapshot?.models ?? [];
-  const m = models.find((mm) => mm.provider === provider && mm.id === modelId);
+  const matches = models.filter(
+    (mm) =>
+      mm.provider === provider &&
+      mm.id === modelId &&
+      (subProvider === undefined || (mm.subprovider ?? null) === subProvider),
+  );
+  const m = matches.length === 1 ? matches[0] : null;
   if (!m) return null;
 
-  const stat = stats.find((s) => s.model === m.id);
+  const stat =
+    new Set(models.filter((mm) => mm.id === m.id).map((mm) => `${mm.provider}::${mm.subprovider ?? ''}`)).size === 1
+      ? stats.find((s) => s.model === m.id)
+      : undefined;
   const attempts = stat?.attempts ?? 0;
   const completed = stat?.completed ?? 0;
   const failed = stat?.failed ?? 0;
-  const durationMs = stat?.durationMs ?? m.durationMs ?? 0;
+  const durationMs = stat?.durationMs ?? 0;
   const tokens = stat?.tokens ?? {};
   const output = tokens.output ?? 0;
 
@@ -75,7 +77,7 @@ export function modelDetail(
     id: m.id,
     name: m.name,
     provider: m.provider,
-    subProvider: subProviderOf(m.provider),
+    subProvider: subProviderOf(m),
     tier: m.tier ?? null,
     enabled: m.enabled,
     status: m.status ?? null,
@@ -84,6 +86,7 @@ export function modelDetail(
     speedMsPerAttempt: attempts > 0 && durationMs > 0 ? durationMs / attempts : null,
     stability: attempts > 0 ? completed / attempts : null,
     qualityTokensPerAttempt: attempts > 0 && output > 0 ? output / attempts : null,
+    hasStats: stat != null,
     attempts,
     completed,
     failed,
@@ -104,18 +107,3 @@ export function modelDetail(
     source: { checkedAt: m.checkedAt ?? null },
   };
 }
-
-/** Показания модели за окно (сутки / неделя). Попытки учитываются, если последняя в окне. */
-export function modelWindow(detail: ModelDetail, windowMs: number) {
-  const hit = inWindow(detail.lastAt, windowMs) && detail.attempts > 0;
-  return {
-    attempts: hit ? detail.attempts : 0,
-    completed: hit ? detail.completed : 0,
-    failed: hit ? detail.failed : 0,
-    tokens: hit ? detail.tokens : { input: 0, output: 0, reasoning: 0, cacheRead: 0, cacheWrite: 0 },
-    durationMs: hit ? detail.durationMs : 0,
-    hasData: hit,
-  };
-}
-
-export { DAY_MS, WEEK_MS };

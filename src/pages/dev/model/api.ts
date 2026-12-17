@@ -250,6 +250,8 @@ export interface WorkerModel {
   id: string;
   name: string;
   provider: string;
+  /** Шлюз, если он опубликован в каталоге; отсутствие не заменяется предположением. */
+  subprovider?: string | null;
   tier: 'S' | 'A' | 'B' | 'C';
   /** Короткий признак «доступна сейчас» (совместимость со старым воркером); подробнее — status. */
   enabled: boolean;
@@ -469,12 +471,14 @@ export interface ModelCatalogRow {
   enabled: boolean;
   status: WorkerModelStatus | null;
   reason: string | null;
-  /** Скорость: мс на одну попытку */
+  /** Средняя длительность попытки, включая инструменты и ожидание. */
   speedMsPerAttempt: number | null;
   /** Стабильность: доля успешных попыток 0..1 */
   stability: number | null;
-  /** Качество: среднее число выходных токенов на попытку */
+  /** Средний объём ответа в токенах на попытку; не оценка качества. */
   qualityTokensPerAttempt: number | null;
+  /** Есть адресная статистика; отсутствие измерений не равно нулю. */
+  hasStats: boolean;
   attempts: number;
   completed: number;
   failed: number;
@@ -815,16 +819,18 @@ export const devApi = {
  * Рейтинги Q/R/S из аналитики OCW server пока недоступны через pack-сервер —
  * rating = null, источник явно указан как снимок воркера.
  */
-export async function modelCatalog(): Promise<ModelCatalogRow[]> {
-  const { models, availability } = await devApi.modelsList();
-  let stats: WorkerModelStat[] = [];
-  try {
-    const res = await devApi.workerStats();
-    stats = Array.isArray(res) ? res : [];
-  } catch {
-    stats = [];
-  }
+export async function modelCatalog(snapshot?: WorkerSnapshot | null): Promise<ModelCatalogRow[]> {
+  const { models, availability } = snapshot
+    ? { models: snapshot.models ?? [], availability: snapshot.availability }
+    : await devApi.modelsList();
+  const stats = snapshot?.stats ?? (await devApi.workerStats());
   const statsByModel = new Map(stats.map((s) => [s.model, s]));
+  const owners = new Map<string, Set<string>>();
+  for (const model of models) {
+    const providers = owners.get(model.id) ?? new Set<string>();
+    providers.add(`${model.provider}::${model.subprovider ?? ''}`);
+    owners.set(model.id, providers);
+  }
 
   const source: ModelCatalogSource = {
     kind: 'worker-snapshot',
@@ -832,18 +838,18 @@ export async function modelCatalog(): Promise<ModelCatalogRow[]> {
   };
 
   return models.map((m) => {
-    const stat = statsByModel.get(m.id);
+    const stat = owners.get(m.id)?.size === 1 ? statsByModel.get(m.id) : undefined;
     const attempts = stat?.attempts ?? 0;
     const completed = stat?.completed ?? 0;
     const failed = stat?.failed ?? 0;
-    const durationMs = stat?.durationMs ?? m.durationMs ?? null;
+    const durationMs = stat?.durationMs ?? null;
     const tokensOut = stat?.tokens?.output ?? null;
 
     return {
       id: m.id,
       name: m.name,
       provider: m.provider,
-      subProvider: m.provider === 'freellmapi' ? 'шлюз' : null,
+      subProvider: m.subprovider ?? null,
       tier: m.tier,
       enabled: m.enabled,
       status: m.status ?? null,
@@ -851,6 +857,7 @@ export async function modelCatalog(): Promise<ModelCatalogRow[]> {
       speedMsPerAttempt: attempts > 0 && durationMs != null ? durationMs / attempts : null,
       stability: attempts > 0 ? completed / attempts : null,
       qualityTokensPerAttempt: attempts > 0 && tokensOut != null ? tokensOut / attempts : null,
+      hasStats: stat != null,
       attempts,
       completed,
       failed,

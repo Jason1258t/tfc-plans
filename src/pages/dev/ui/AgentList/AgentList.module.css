@@ -1,210 +1,92 @@
 .root {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: 12px 14px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
 }
-
 .head {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
   flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
 }
-
 .head h2 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 18px;
 }
-
-.sub {
-  margin: 0;
-  color: var(--text-3);
-  font-size: 13px;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.table th {
-  text-align: left;
-  padding: 6px 8px;
-  color: var(--text-3);
-  font-weight: 500;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-.table td {
-  padding: 7px 8px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-
-.row {
-  cursor: pointer;
-  transition: background 0.1s;
-}
-
-.row:hover {
-  background: var(--surface-2);
-}
-
-.name {
-  min-width: 0;
-}
-
-.instName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 170px;
-  display: inline-block;
-}
-
-.role {
-  white-space: nowrap;
-}
-
-.roleText {
-  color: var(--text-2);
-}
-
-.status {
-  white-space: nowrap;
-}
-
-.badge {
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.badgeok {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.badgebad {
-  background: var(--critical-soft, var(--accent-soft));
-  color: var(--critical, var(--accent));
-}
-
-.badgemuted {
-  background: var(--surface-2);
-  color: var(--text-3);
-}
-
-.badgewarn {
-  background: var(--warning-soft, rgba(201, 138, 0, 0.12));
-  color: var(--warning, #c98a00);
-}
-
-.currentTask {
-  min-width: 0;
-}
-
-.taskLink {
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  padding: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: var(--text-2);
-  text-underline-offset: 2px;
-}
-
-.taskLink:hover {
-  color: var(--accent);
-}
-
-.none {
-  color: var(--text-3);
-}
-
-.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.queue {
-  color: var(--text-2);
-}
-
-.model {
-  min-width: 0;
-}
-
-.modelName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 160px;
-  display: inline-block;
-  color: var(--text);
-}
-
-.tierChip {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.problemDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--critical, var(--accent));
-  display: inline-block;
-  margin-left: 6px;
-  flex: none;
-}
-
+.head p,
 .hint {
   margin: 0;
   color: var(--text-3);
   font-size: 13px;
 }
-
-.empty {
-  color: var(--text-3);
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+.card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.card a {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.card-head a {
+  font-weight: 600;
+}
+.badge {
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  background: var(--surface-2);
+  font-size: 12px;
+}
+.badge[data-state='busy'],
+.badge[data-state='idle'] {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.task {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+.details {
+  display: grid;
+  gap: 8px;
+  margin: 0;
   font-size: 13px;
 }
-
-@media (max-width: 760px) {
-  .table {
-    font-size: 12px;
-  }
-  .table th,
-  .table td {
-    padding: 5px 6px;
-  }
-  .instName {
-    max-width: 120px;
-  }
-  .modelName {
-    max-width: 110px;
-  }
-  .tierChip {
-    display: block;
-    margin-left: 0;
-    margin-top: 4px;
-  }
+.details div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: space-between;
+}
+.details dt {
+  color: var(--text-3);
+}
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.problem {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }

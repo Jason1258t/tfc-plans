@@ -24,7 +24,7 @@ export function ProvidersList() {
       </section>
     );
   }
-  if (snapshotError) {
+  if (snapshotError && !snapshot) {
     return (
       <section className={styles.root} aria-label="Список провайдеров">
         <EmptyState>Не удалось загрузить данные провайдеров: {snapshotError}</EmptyState>
@@ -55,8 +55,8 @@ export function ProvidersList() {
               <th>Провайдер</th>
               <th>Состояние</th>
               <th className={styles.num}>Моделей</th>
-              <th className={styles.num}>Попыток за сутки</th>
-              <th className={styles.num}>Попыток за неделю</th>
+              <th className={styles.num}>Попыток накоплено</th>
+              <th className={styles.num}>Сбоев</th>
               <th>Действие</th>
             </tr>
           </thead>
@@ -74,8 +74,8 @@ export function ProvidersList() {
                   {s.problems.length > 0 && <span className={styles.reason}>{s.problems[0]}</span>}
                 </td>
                 <td className={styles.num}>{s.modelsCount}</td>
-                <td className={styles.num}>{s.attemptsDay}</td>
-                <td className={styles.num}>{s.attemptsWeek}</td>
+                <td className={styles.num}>{s.hasStats ? s.attempts : '—'}</td>
+                <td className={styles.num}>{s.hasStats ? s.failed : '—'}</td>
                 <td className={styles.action}>
                   <Button
                     size="sm"
@@ -93,8 +93,8 @@ export function ProvidersList() {
         </Table>
       </div>
       <p className={styles.source}>
-        Данные: снимок воркера (GET /dev/worker) и статистика попыток (GET /dev/stats). Ключи и адреса прокси в ответах
-        не содержатся.
+        Источник: опубликованный снимок воркера. Показатели накоплены за всё время сбора; разбивка по датам не
+        опубликована.
       </p>
     </section>
   );

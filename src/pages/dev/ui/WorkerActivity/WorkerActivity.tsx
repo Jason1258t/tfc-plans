@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Button } from '@/shared/ui';
 import { timeAgo } from '@/shared/lib';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import type { DevTask, WorkerPlanItem, WorkerSnapshot } from '../../model/api';
@@ -40,6 +42,7 @@ interface Props extends ActivityProps {
 
 /** Состояние воркера и отдельная карточка задачи с последними действиями и живым журналом. */
 export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) {
+  const [sessionOpen, setSessionOpen] = useState(false);
   const stale = workerStale(snapshot);
   const execution = workerExecutionStatus(snapshot, stale);
   const activity = workerBackgroundActivity(snapshot);
@@ -66,12 +69,12 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
   const currentSession = sessions?.find((s) => s.number === attempt?.number);
 
   return (
-    <>
+    <div className={styles.overview}>
       <WorkerStatus snapshot={snapshot} title={title} onOpen={onOpen} queue={queue} />
       <div className={styles.activity}>
         <section className={styles.current} aria-label="Текущая задача воркера" data-stale={stale}>
           <div className={styles.head}>
-            <h2>Текущая задача</h2>
+            <h2>{current ? `Подробности задачи #${current.devId}` : 'Активность'}</h2>
             {current && (
               <AgentStatus active={!stale} status="starting" label={stale ? 'Последний снимок' : 'В работе'} />
             )}
@@ -129,11 +132,21 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
               {progress?.error && <p className={styles.error}>{progress.error}</p>}
 
               {progress?.updatedAt && <p className={styles.meta}>Прогресс обновлён {timeAgo(progress.updatedAt)}</p>}
-              <WorkerSession
-                key={`${current.queueId}-${attempt?.number}`}
-                taskId={current.devId}
-                attempt={attempt?.number}
-              />
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-expanded={sessionOpen}
+                onClick={() => setSessionOpen(!sessionOpen)}
+              >
+                {sessionOpen ? 'Скрыть журнал' : 'Открыть живой журнал'}
+              </Button>
+              {sessionOpen && (
+                <WorkerSession
+                  key={`${current.queueId}-${attempt?.number}`}
+                  taskId={current.devId}
+                  attempt={attempt?.number}
+                />
+              )}
             </>
           ) : (
             <div className={styles.idle} data-state={execution.state} role="status">
@@ -150,6 +163,6 @@ export function WorkerActivity({ snapshot, title, onOpen, queue, plan }: Props) 
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }

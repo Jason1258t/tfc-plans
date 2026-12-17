@@ -9,7 +9,7 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   remains available. A blocked task can wait in the queue: before choosing it the worker asks the tracker to
   prepend its permitted dependency chain, preserving the tail. A busy/forbidden dependency leaves the queue unchanged.
 
-- The worker queue has its own tab «Очередь воркера» (`?section=queue`, `ui/WorkerQueuePanel`): every `queued`
+- The worker queue has its own tab «Воркер» (`?section=queue`, `ui/WorkerQueuePanel`): every `queued`
   task in execution order — the order is the server's `queued_at`. Dragging a row by its handle or using ↑/↓
   sends the full new order to `POST /dev/queue`; arrows also work on mobile and with a keyboard. A drop shows
   the insertion position and refuses if the queue changed during dragging. A second pair of arrows moves a task
@@ -22,47 +22,23 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   (`POST /dev/tasks/:id/requeue`, confirmed) for `doing`/`review` — a task the worker took and abandoned returns to
   the end of the queue with its checklist, journal and branch intact. The list updates from the server answer;
   refusals (forbidden tasks, a queue that changed) arrive as a notification.
-- The worker tab is a dark, locally themed agent workspace in both site themes, with Inter and IBM Plex Mono,
-  a local-time dot clock, a live action capsule (Dots Engine Agent status patterns), and coloured connectivity.
-  Orbit marks queue synchronisation; circular Plasma reproduces the Focus example for a matching queue.
-- Worker connectivity, model, resources and queue sync live in a floating card on the left of the worker tab.
-  Resources include the reason for throttling, the adaptive cgroup budget and its consumption; sufficient host RAM
-  removes the ceiling even while Minecraft is running. The execution indicator distinguishes running, memory
-  throttling, critical freeze, queue pause, background checks, idle and stale state; API connectivity remains a
-  neutral separate label. `snapshot.activity` names provider/model checks, worker updates and Open Code CLI checks,
-  with only the progress published by the worker. A running task stays the main status; concurrent background
-  activity appears separately, including on a paused queue. Without a task, an active check replaces the idle
-  placeholder. Older snapshots fall back to `availability.checking`, `update.checking` and `opencode.checking`.
-  The gear opens a settings overlay with model/resource details and CLI update controls; the admin-only technical
-  status buttons live inside that dialog. Pause/resume stays outside, and interactive controls are outside the drag
-  header. A manual technical status is separate from connectivity and actual execution. Policy details live in the README of the worker repository (`opencode-worker`).
-  From 1280 px the page widens to 1560 px and reserves a 380 px rail plus a 24 px gap, keeping the card clear of
-  the current task, queue and controls by default. Page heading and tabs stay above both areas. Drag the card's
-  header to move it, or focus it and use arrow keys (Shift for larger steps). The browser remembers its position;
-  double-clicking the header or pressing Home/Enter/Space returns it to the rail. Moving, resizing the window or
-  expanding the card keeps it within the viewport below the site header. Below 1280 px the card stays in the page
-  flow above the current task. Its original typography, spacing and indicators are preserved; task dialogs cover it.
-  Queue rows place kind, area and wait metadata below the title, leaving more room for the task name and its controls.
-  The workspace heading and idle card are compact; tabs and outcome filters scroll within their own area on small screens.
-  - «Модели воркера» (`ui/WorkerModels`) shows the worker's model policy with real availability. The worker publishes
-    `models[].status`/`reason` plus an `availability` table built from provider catalogs and control requests; the widget
-    renders «Доступна», «Недоступна», «Не проверена», «Провайдер выключен», «Нет в каталоге». A snapshot from an older
-    worker without `availability` falls back to the former `enabled` flag. «Подробно» groups models by tier with the
-    reason, last check and duration, and lists provider/aggregator catalogs with model counts by owner — what each slot
-    actually offers. Availability is not selection: «не проверена» or an offer from a disabled slot is a normal state, and
-    the configured model is not the only one the catalog has. In the worker panel the widget is compact and links to the
-    full catalogue («Все модели» → `/dev/models`); the old `WorkerStats` table is removed — its data now lives in the
-    catalogue.
+- The worker workspace follows the site's light/dark theme and normal page flow. A shared navigation bar links
+  «Обзор и очередь», «Исполнители», «Модели» and «Провайдеры», with a return to development tasks. Every worker
+  page shows snapshot freshness; stale data remains explicitly historical. The overview shows active and queued
+  counts, blocked worker entries, executor cards, state/actions, current task details, editable queue and history.
+- Connectivity, resources, background operations, queue sync and pause/resume live in the state card beside task
+  details (one column below 900 px). Settings contain model/resource details, CLI updates and admin-only technical
+  status. Pause stops new work; current work continues. Manual technical status is separate from connectivity and
+  execution. Resource policy lives in the worker repository README. Queue rows show wait reasons beside task metadata.
+- The model catalogue (`/dev/models`, `ui/ModelCatalog`) compares availability, internal tier, average attempt
+  duration, completion share and output tokens per attempt. It supports provider filtering, sortable headers and
+  links to model/provider pages. Duration includes tools and waiting; output volume is not quality. Measurements
+  are cumulative, with sample size and unknown values shown explicitly. A model id shared by providers is not
+  attributed to either provider. Time buckets, generation timing, Q/R/S and instance-attributed history are tracked
+  as #943; no daily/weekly totals or quality scores are inferred from the current aggregate.
 
-- Каталог моделей (`/dev/models`, `ui/ModelCatalog`) — список «Провайдер | подпровайдер | Модель» со строкой-плашкой:
-  скорость генерации (мс/попытка), рейтинг стабильности (доля успешных), рейтинг качества (токенов на попытку) и тир.
-  Данные берутся с pack-сервера: модели и статистика — из снимка воркера (`GET /dev/worker`, `GET /dev/stats`).
-  Есть сортировка по любому рейтингу (клик по заголовку) и фильтр по провайдеру. Там, где измерений ещё мало, вместо нуля
-  показывается «—». Клик по строке открывает страницу модели. В строке видны источник данных, момент проверки и причина
-  недоступности модели; неопределённые значения не показываются как 0.
-
-- Above the queue, `ui/WorkerActivity` shows a full-width «Текущая задача» card:
-  attempt, elapsed active time, steps, tool calls, tokens, «Прогресс работы» and the live transcript with
+- Above the queue, `ui/WorkerActivity` shows «Подробности задачи #…» for the task published as the global current entry:
+  attempt, elapsed active time, steps, tool calls, tokens, «Прогресс работы» and an on-demand live transcript with
   «Свежий лог». Token statistics with `tokenUsageScope=session` accumulate the main session and its executors,
   including resumed history; context occupancy uses only the main session's latest request and includes cache reads/writes.
   Older worker snapshots are labelled «Токены последнего шага» instead of claiming session totals.
@@ -171,64 +147,29 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   (`Отчёт «…» — tfc-report:<id> — …/dev?report=<id>`), download, delete. `?report=<id>` opens the right tab,
   highlights and scrolls to the row.
 
-## Сводка исполнителей
+## Worker detail pages
 
-- На вкладке «Задачи» раздела `/dev` над списком задач показана сводка исполнителей (`ui/AgentList`, `AgentList`): все инстансы из живого снимка воркера в одном списке — основной и тестовые, роль видна в каждой строке.
-- По каждому исполнителю: имя и роль, статус (готовит к работе / работает / пауза / нет связи), текущая задача со ссылкой на карточку (`/dev?task=<id>`), длина его очереди, модель и тир, а также оценки модели из каталога (#683): скорость (мс/попытка), стабильность (доля успешных) и качество (токенов на попытку). Если замеров ещё нет — показывается «—».
-- Старый снимок воркера без реестра инстансов показывает прежние два слота провайдеров (NVIDIA и FreeLLMAPI) как раньше.
-- Клик по строке исполнителя открывает страницу агента (`/dev/agent/<провайдер>`); клик по текущей задаче открывает карточку задачи.
-- Переходы по задаче ведут на `/dev?task=<id>` (карточка задачи), а не на несуществующий `/dev/tasks/<id>`.
-
-## Страницы провайдеров
-
-- Список интегрированных провайдеров — `/dev/providers` (`ui/ProvidersList`, `ProvidersList`): состояние каждого
-  провайдера (готов или причина), число моделей в каталоге, объём попыток за сутки и неделю. Вход — из панели воркера
-  (клик по строке исполнителя) и из каталога моделей (кнопка «Страница провайдера» при фильтре по провайдеру).
-- Страница отдельного провайдера — `/dev/providers/:provider` (`ui/ProviderPage`, `ProviderPage`): готовность
-  провайдера и причина, если не готов; модель и тир; объём работы (попытки, успешные и ошибки, задачи за сутки и
-  неделю, токены по категориям); скорость (токенов в секунду, время выполнения); модели с доступностью, тиром и
-  ссылкой на страницу модели; лимиты и квота за период. Ключи, адрес прокси и содержимое worker.env в ответы API
-  не попадают. Нет данных — честные пустые состояния.
-- Страница агента `/dev/agent/:provider` (`ui/AgentPage`, `AgentRedirect`) остаётся входом на страницу основного
-  инстанса этого провайдера — при загрузке перенаправляет на `/dev/executor/<id>` основного инстанса (`role: primary`).
-  Если в снимке воркера нет реестра инстансов — ведёт на страницу провайдера `/dev/providers/:provider`.
-- Страница инстанса исполнителя `/dev/executor/:id` (`ui/ExecutorPage`, `ExecutorPage`) — полная активность воркера
-  этого инстанса: шапка с именем, ролью, провайдером, моделью, состоянием и причиной; активность — токены по категориям
-  и по сессиям (формат итога — #686), время — длительность и простой, попытки, шаги; консоль — живой вывод текущей
-  попытки (`WorkerSession`), отчёты прошлых (`WorkerAttemptReport`); своя история попыток (только попытки этого
-  инстанса) со ссылкой на задачу; своя очередь (ждущие задачи с его провайдером); оценки скорости и качества (#683),
-  когда они есть.
-
-## Страница модели
-
-- Страница отдельной модели — `/dev/models/:provider/:subprovider/:model` (`ui/ModelPage`, `ModelPage`): ключ «провайдер | подпровайдер | модель»; каждая часть ключа кодируется отдельно, поэтому слэш в id модели и пустой подпроваридер не ломают маршрут.
-- Шапка: провайдер, подпровайдер, модель, внутренний тир S/A/B/C и доступность из снимка воркера; источник — снимок воркера (GET /dev/worker) и статистика попыток (GET /dev/stats).
-- Объём работы: попытки, завершённые, ошибки, шаги, токены по категориям (вход/выход/рассуждения/кеш), время выполнения, момент последней попытки.
-- Скорость: токенов в секунду, мс на попытку, задержки; время до первого токена (TTFT) и замеры зонда скорости (#673) — «нет данных», пока модель не публиковала замеры.
-- Стабильность: доля завершённых попыток, доля сбоев, ошибок на попытку; ошибки 429 снимком воркера не выделяются отдельно; доступность за период — статус из снимка.
-- Качество: рейтинг Q/R/S, доверие, охват, свежесть — «нет данных», полная аналитика доступна только через OCW сервер (#761, #763).
-- Бенчмарки: зонд скорости (#673) и оценка качества (#674) — «нет данных» без настроенного OCW сервера.
-- Лимиты и квота: квота модели не отслеживается снимком на уровне модели; для FreeLLMAPI — квота шлюза на странице провайдера.
-- Тир и рекомендация: внутренний тир и общая характеристика тира; персонализированная рекомендация — после оценки качества #765.
-- История за период: переключатель сутки/неделя, попытки за период, пустое состояние, когда данных нет. Данные — статистика попыток (#672).
-- Связанные данные: исполнители этого провайдера из реестра инстансов воркера (ссылки на страницы исполнителей) и последние попытки воркера из снимка; кнопки «К каталогу моделей» и «Страница провайдера».
-- Вход: из каталога моделей (клик по строке) и со страницы провайдера (таблица моделей).
-
-## Страница FreeLLMAPI
-
-- Страница FreeLLMAPI — `/dev/freellmapi` (`ui/FreeLlmApiPage`, `FreeLlmApiPage`): второй слот воркера,
-  шлюзы (подпровайдеры FreeLLMAPI) и их модели, доступность и причина, квота, скорость. Шлюзы берутся из
-  снимка воркера (`freellmapi.gateways[]`); статичная таблица «топовые модели — провайдеры и заявленные лимиты»
-  убрана (не источник истины).
-- Неподключённые шлюзы — списком по рекомендованности из исследований #641
-  (`freellmapi-providers.md`, `freellmapi-connection-plan.md`, итоговый отчёт): что это, квота, нужна ли карта,
-  шаги подключения. Подозрительные проекты (#663) не попадают в список.
-- Подключение нового шлюза — подготовленная инструкция для хозяина: управление шлюзами через API воркера не
-  доказано контрактом #671, шлюз добавляется на стороне FreeLLMAPI. Ключ в форму не вводится, не попадает в
-  логи, снимки и ответы API.
-- Состояние подключения видно на странице: отправлено, проверяется, готов, ошибка с причиной — по снимку
-  воркера (`freellmapi.enabled/ready/failed/checkedAt/error`).
-- Ключи и адреса прокси в ответы API не попадают.
+- Executor cards (`ui/AgentList`) appear in the overview and `/dev/executors`, separate from the task list. They
+  show role, state, task link, published queue length and problems as visible text. Stale snapshots cannot report
+  readiness. Registered executors link to `/dev/executor/:id`; legacy provider slots link to their provider page.
+- An executor page (`ui/ExecutorPage`) shows only confirmed attribution: global progress/attempt details require
+  matching `devId` and `queueId`; the model comes from a matching active provider entry. Otherwise it says the
+  data was not published. Saved attempts are scoped to the current queue entry, not claimed as the executor's
+  entire history. Logs/reports open on demand. The published waiting count links to the shared queue; a provider's
+  waiting entries are not presented as an instance's private queue.
+- `/dev/agent/:provider` remains a compatibility redirect to the provider's primary registered executor, or to the
+  provider page when no registry exists.
+- `/dev/providers` and `/dev/providers/:provider` show readiness/reasons, model availability, cumulative measured
+  attempts/completions/failures/tokens and links to models. Provider totals include only unambiguously attributed
+  model measurements. No data remains unknown, rather than zero. FreeLLMAPI links to its gateway/quota page.
+- `/dev/models/:provider/:subprovider/:model` shows model availability, internal tier, cumulative attempts, tokens,
+  duration and completion share, with catalogue/provider links. URL parts are encoded individually; `_` represents
+  the absent subprovider. Published subprovider metadata is preserved; missing gateway attribution is not guessed. There is one compact
+  explanation when quality evaluations are unavailable; unrelated worker history is not shown as model history.
+- `/dev/freellmapi` shows the published slot, gateways/models, availability/reasons and quota. Nested and legacy
+  flat quota formats share one normalizer; an unknown remainder is never presented as unlimited or zero. Gateway
+  configuration belongs to the host in FreeLLMAPI; the site does not provide an unsupported connection form or
+  static rankings of unconnected services.
 
 ## Dev task indicators
 
