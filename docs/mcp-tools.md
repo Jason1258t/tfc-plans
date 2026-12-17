@@ -114,7 +114,8 @@ Tools: `quests_list`, `quest_chapter`, `quest_chapter_put`.
 
 Quests live in `config/ftbquests/quests/` of the pack snapshot (next to the jars), read live; `overlay=` reads a
 folder of edits over it. Texts live apart from chapters, one file per language (`lang/ru_ru.snbt`, fallback
-`en_us`); SNBT round trip — `@tfc/core/snbt` (byte-exact), edits — `@tfc/core/ftbQuestsEdit`.
+`en_us`); SNBT round trip — `@jason1258t/ftb-quests-toolkit/snbt` via `@tfc/core/snbt` (byte-exact), edits —
+`@tfc/core/ftbQuestsEdit`.
 
 Workflow: `quest_chapter format=spec` → `quest_chapter_put` → `quest_chapter overlay=…` to read it back →
 `stand_submit kind=server overlay=…` (FTB Quests loads the book at start; errors are in `latest.log`) → the host
@@ -124,7 +125,7 @@ the game (accepted — no client from MCP) — the host can move nodes in the in
 
 **Ids.** FTB Quests reads an id with `Long.parseLong(hex)`: 16 digits starting with 8–F overflow, and the mod
 silently gives the object a random id on every load — its lang texts and dependencies are lost (chapter shows
-«Безымянный»). New ids therefore start with 0–7 (`newQuestId` in `@tfc/core/ftbQuests`). Any `quest_chapter_put` on
+«Безымянный»). New ids therefore start with 0–7 (`newQuestId` in `@jason1258t/ftb-quests-toolkit/ftbQuests`). Any `quest_chapter_put` on
 an existing chapter replaces unreadable ids in it and renames their lang keys; dependencies from other chapters on
 the old ids are only warned about. To repair a chapter, put an empty spec `{}` into a fresh overlay.
 

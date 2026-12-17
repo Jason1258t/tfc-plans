@@ -222,7 +222,8 @@ src/data/         адаптеры addonVersions, guides, onboarding; состо
 src/lib/          kubejsFix, datapack, kubejsScripts, materials, reference, meals, multiblocks, power, guideFormat,
                   guideScope, powerGuideScope, geo, atlas, addons (карточки tools/*/addon.json)
 packages/core/    @tfc/core — код для сайта и Node: nbt, schematicFile(+BlockFixes), datapackFiles, addonVersions,
-                  projection, recipeFilter/Refs/View, liquidFuel, hash, freshness, ftbQuests(+Edit), snbt, printCheck,
+                  projection, recipeFilter/Refs/View, liquidFuel, hash, freshness, ftbQuests(+Edit) и snbt (ре-экспорт
+                  @jason1258t/ftb-quests-toolkit), printCheck,
                   copycatPairs, files.config, fileAccess (общий доступ к файлам: кеш, сверка размера/SHA256);
                   правила — packages/core/AGENTS.md
 server/pack-server/  pack server: снимки, ключи, медиа сайта (вложения, отчёты), dev-трекер, очередь заданий;
