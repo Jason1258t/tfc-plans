@@ -23,6 +23,7 @@ import { ModelCatalog } from '@/pages/dev/ui/ModelCatalog';
 import { AgentPage } from '@/pages/dev/ui/AgentPage';
 import { ProvidersList } from '@/pages/dev/ui/ProvidersList';
 import { ProviderPage } from '@/pages/dev/ui/ProviderPage';
+import { FreeLlmApiPage } from '@/pages/dev/ui/FreeLlmApiPage';
 import { TasksPage } from '@/pages/tasks';
 import { HomePage } from '@/pages/home';
 import { legacyTasksTarget, mapReferenceTarget, recipesReferenceTarget, tagsReferenceTarget } from '@/shared/lib';
@@ -163,6 +164,14 @@ export default function App() {
             element={
               <KeyRequired section="Разработка">
                 <ProviderPage />
+              </KeyRequired>
+            }
+          />
+          <Route
+            path="/dev/freellmapi"
+            element={
+              <KeyRequired section="Разработка">
+                <FreeLlmApiPage />
               </KeyRequired>
             }
           />

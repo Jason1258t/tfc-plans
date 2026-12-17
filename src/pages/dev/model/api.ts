@@ -300,6 +300,24 @@ export interface WorkerAvailability {
   catalog: WorkerCatalogEntry[];
 }
 
+/** Один шлюз FreeLLMAPI (провайдер за спиной FreeLLMAPI — подпровайдер) во воркере. */
+export interface FreellmapiGateway {
+  /** Идентификатор шлюза (subprovider, через который идут модели). */
+  id: string;
+  /** Название шлюза для отображения. */
+  name: string;
+  /** Доступен ли шлюз сейчас. */
+  available: boolean;
+  /** Причина недоступности (пусто, если доступен). */
+  reason: string | null;
+  /** Модели шлюза в каталоге FreeLLMAPI (id без префикса провайдера). */
+  models: string[];
+  /** Идентификатор пула квоты шлюза (если отслеживается). */
+  quotaPoolId: string | null;
+  /** Лимиты шлюза (лимит/остаток/зарезервировано — как в конфигурации FreeLLMAPI). */
+  limits: { limit?: number | null; remaining?: number | null; reserved?: number | null } | null;
+}
+
 /** Состояние слота FreeLLMAPI во воркере: модель, готовность, тир слота и квота. */
 export interface WorkerFreellmapiQuota {
   /** Лимит токенов из конфигурации воркера (null — не задан, остаток неизвестен). */
@@ -337,6 +355,8 @@ export interface WorkerFreellmapi {
   cooldownUntil?: number | null;
   /** Тир слота FreeLLMAPI (A, B или C); S зарезервирован за NVIDIA. */
   tier?: 'A' | 'B' | 'C' | null;
+  /** Шлюзы FreeLLMAPI: подпровайдеры, через которые идут модели (нет в снимке старого воркера). */
+  gateways?: FreellmapiGateway[] | null;
   /** Квота: лимит, резерв и остаток токенов (нет в снимке старого воркера). */
   quota?: WorkerFreellmapiQuota;
   /** Старая плоская форма квоты: лимит токенов. */

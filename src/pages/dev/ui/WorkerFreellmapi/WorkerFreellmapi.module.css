@@ -72,13 +72,11 @@
   color: var(--muted-foreground, var(--text-2));
 }
 
-.models,
-.providers {
+.models {
   margin-top: 0.5rem;
 }
 
-.models h3,
-.providers h3 {
+.models h3 {
   margin: 0 0 0.5rem 0;
   font-size: 1rem;
   color: var(--text);
@@ -159,4 +157,66 @@
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
   border: 1px solid currentColor;
+}
+
+.gateways {
+  margin-top: 0.5rem;
+}
+
+.gateways h3,
+.models h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.gatewayModels {
+  margin-top: 0.75rem;
+}
+
+.gatewayModels h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.gatewayBlock {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  margin-bottom: 0.5rem;
+}
+
+.gatewayHead {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.modelsList {
+  margin: 0 0 0.4rem 0;
+  font-size: 0.85rem;
+  color: var(--text);
+  font-family: var(--mono, monospace);
+  word-break: break-all;
+}
+
+.pool {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted-foreground, var(--text-2));
+}
+
+.tokens {
+  text-align: right;
+  font-family: var(--mono, monospace);
+  font-size: 0.85rem;
+}
+
+.time {
+  text-align: right;
+  font-family: var(--mono, monospace);
+  font-size: 0.85rem;
 }

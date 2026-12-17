@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Tag } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { Table, TableWrap } from '@/shared/ui/Table';
-import type { WorkerFreellmapi, WorkerFreellmapiQuota, WorkerSnapshot } from '@/pages/dev/model/api';
+import type { FreellmapiGateway, WorkerFreellmapi, WorkerFreellmapiQuota, WorkerSnapshot } from '@/pages/dev/model/api';
 import { fmtDuration, fmtSince, fmtTokens } from '@/pages/dev/model/workerFormat';
 import styles from './WorkerFreellmapi.module.css';
 
@@ -26,6 +26,16 @@ interface ModelUsage {
   lastAt: number | null;
 }
 
+/** Использование одного шлюза FreeLLMAPI (агрегировано по его моделям). */
+interface GatewayUsage {
+  gatewayId: string;
+  attempts: number;
+  completed: number;
+  failed: number;
+  durationMs: number;
+  tokensOut: number | null;
+}
+
 /** Статус доступности слота FreeLLMAPI в целом. */
 function slotStatus(fl: WorkerFreellmapi): { label: string; state: 'ok' | 'bad' | 'unknown' } {
   if (!fl.enabled) return { label: 'Слот выключен', state: 'unknown' };
@@ -45,7 +55,7 @@ function quotaOf(fl: WorkerFreellmapi): WorkerFreellmapiQuota {
   };
 }
 
-/** Причина, по которой модель недоступна (или null, если доступна). */
+/** Причина, по которой слот FreeLLMAPI недоступен (или null, если доступен). */
 function unavailableReason(fl: WorkerFreellmapi | null): string | null {
   if (!fl) return null;
   if (!fl.enabled) return 'Слот FreeLLMAPI выключен в конфигурации воркера';
@@ -64,6 +74,12 @@ function modelUnavailableReason(fl: WorkerFreellmapi | null, id: string): string
   return 'Слот ещё не готов';
 }
 
+/** Причина недоступности шлюза (или null, если доступен). */
+function gatewayUnavailableReason(g: FreellmapiGateway): string | null {
+  if (!g.available) return g.reason || 'Шлюз недоступен';
+  return null;
+}
+
 export function WorkerFreellmapi({
   snapshot,
   loaded,
@@ -76,6 +92,7 @@ export function WorkerFreellmapi({
   const fl = snapshot?.freellmapi ?? null;
   const stats = snapshot?.stats ?? null;
   const candidates = fl?.candidates ?? [];
+  const gateways = fl?.gateways ?? [];
   const reason = unavailableReason(fl);
   const status = fl ? slotStatus(fl) : { label: 'Нет данных', state: 'unknown' };
 
@@ -98,6 +115,34 @@ export function WorkerFreellmapi({
           });
         }
       }
+    }
+    return map;
+  }, [stats]);
+
+  // Использование по шлюзам: агрегируем статистику моделей, ключ которых начинается с «freellmapi:<шлюз>::».
+  const usageByGateway = useMemo(() => {
+    const map = new Map<string, GatewayUsage>();
+    if (!stats) return map;
+    for (const row of stats) {
+      if (typeof row.model !== 'string' || !row.model.startsWith(PREFIX)) continue;
+      const rest = row.model.slice(PREFIX.length);
+      const doubleColon = rest.indexOf('::');
+      if (doubleColon === -1) continue;
+      const gatewayId = rest.slice(0, doubleColon);
+      const cur = map.get(gatewayId) ?? {
+        gatewayId,
+        attempts: 0,
+        completed: 0,
+        failed: 0,
+        durationMs: 0,
+        tokensOut: null,
+      };
+      cur.attempts += row.attempts;
+      cur.completed += row.completed;
+      cur.failed += row.failed;
+      cur.durationMs += row.durationMs;
+      if (row.tokens?.output != null) cur.tokensOut = (cur.tokensOut ?? 0) + row.tokens.output;
+      map.set(gatewayId, cur);
     }
     return map;
   }, [stats]);
@@ -164,6 +209,10 @@ export function WorkerFreellmapi({
             <dt>В каталоге</dt>
             <dd>{fl.catalogCount != null ? `${fl.catalogCount} моделей` : 'каталог не проверен'}</dd>
           </div>
+          <div className={styles.row}>
+            <dt>Шлюзов</dt>
+            <dd>{gateways.length}</dd>
+          </div>
           {fl.checkedAt && (
             <div className={styles.row}>
               <dt>Проверено</dt>
@@ -183,6 +232,95 @@ export function WorkerFreellmapi({
           </p>
         )}
       </div>
+
+      {/* Шлюзы FreeLLMAPI (подпровайдеры) — модели, доступность, причина, квота, скорость */}
+      <section className={styles.gateways} aria-label="Шлюзы FreeLLMAPI">
+        <h3>Шлюзы</h3>
+        <p className={styles.hint}>
+          Шлюз — провайдер, за которым стоит FreeLLMAPI. У каждого шлюза свои модели, доступность, причина
+          недоступности, квота и скорость генерации по завершённым попыткам воркера.
+        </p>
+        {gateways.length === 0 ? (
+          <p className={styles.empty}>В снимке воркера нет шлюзов FreeLLMAPI.</p>
+        ) : (
+          <>
+            <TableWrap className={styles.wrap}>
+              <Table className={styles.table} aria-label="Шлюзы FreeLLMAPI">
+                <thead>
+                  <tr>
+                    <th>Шлюз</th>
+                    <th className={styles.num}>Доступность</th>
+                    <th className={styles.num}>Моделей</th>
+                    <th className={styles.num}>Попыток</th>
+                    <th className={styles.num}>Успешно</th>
+                    <th className={styles.num}>Ошибок</th>
+                    <th className={styles.tokens}>Токены на попытку</th>
+                    <th className={styles.time}>Время</th>
+                    <th className={styles.reason}>Причина недоступности</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {gateways.map((g) => {
+                    const usage = usageByGateway.get(g.id) ?? null;
+                    const gwReason = gatewayUnavailableReason(g);
+                    const okRate = usage
+                      ? usage.attempts
+                        ? Math.round((usage.completed / usage.attempts) * 100)
+                        : 0
+                      : 0;
+                    return (
+                      <tr key={g.id} className={styles.row} data-unavailable={Boolean(gwReason)}>
+                        <td className={styles.model} title={g.name}>
+                          <span className={styles.mono}>{g.name}</span>{' '}
+                          <span className={cx(styles.badge, gwReason ? styles.bad : styles.ok)}>
+                            {gwReason ? 'недоступен' : 'доступен'}
+                          </span>
+                        </td>
+                        <td className={styles.num}>{g.models.length}</td>
+                        <td className={styles.num}>{usage?.attempts ?? '—'}</td>
+                        <td className={styles.num}>
+                          <span
+                            className={cx(styles.badge, okRate === 100 && usage?.attempts ? styles.ok : styles.bad)}
+                          >
+                            {usage?.completed ?? '—'}
+                          </span>
+                        </td>
+                        <td className={styles.num}>{usage?.failed ?? '—'}</td>
+                        <td className={styles.tokens}>
+                          {usage?.tokensOut != null && usage?.attempts
+                            ? Math.round(usage.tokensOut / usage.attempts)
+                            : '—'}
+                        </td>
+                        <td className={styles.time}>{usage ? fmtDuration(usage.durationMs) : '—'}</td>
+                        <td className={styles.reason}>{gwReason ?? '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            </TableWrap>
+            <section className={styles.gatewayModels} aria-label="Модели шлюзов FreeLLMAPI">
+              <h4>Модели по шлюзам</h4>
+              {gateways.map((g) => (
+                <div key={g.id} className={styles.gatewayBlock}>
+                  <div className={styles.gatewayHead}>
+                    <span className={styles.mono}>{g.name}</span>
+                    <span className={cx(styles.badge, g.available ? styles.ok : styles.bad)}>
+                      {g.available ? 'доступен' : 'недоступен'}
+                    </span>
+                  </div>
+                  <p className={styles.modelsList}>{g.models.length === 0 ? 'нет моделей' : g.models.join(', ')}</p>
+                  {g.quotaPoolId && (
+                    <p className={styles.pool}>
+                      Пул квоты: <span className={styles.mono}>{g.quotaPoolId}</span>
+                    </p>
+                  )}
+                </div>
+              ))}
+            </section>
+          </>
+        )}
+      </section>
 
       <section className={styles.models} aria-label="Модели FreeLLMAPI">
         <h3>Модели из каталога</h3>
@@ -251,76 +389,9 @@ export function WorkerFreellmapi({
           </TableWrap>
         )}
       </section>
-
-      <section className={styles.providers} aria-label="Провайдеры и лимиты">
-        <h3>Топовые модели: провайдеры и заявленные лимиты</h3>
-        <p className={styles.hint}>
-          FreeLLMAPI агрегирует модели нескольких провайдеров. Ниже — ориентировочные данные о доступных провайдерах и
-          их заявленных лимитах для топовых моделей; сверяйте с каталогом провайдера (GET /v1/models), так как лимиты
-          могут меняться.
-        </p>
-        <TableWrap className={styles.wrap}>
-          <Table className={styles.table} aria-label="Провайдеры и лимиты топовых моделей">
-            <thead>
-              <tr>
-                <th>Модель</th>
-                <th>Провайдер</th>
-                <th className={styles.num}>Заявленный лимит</th>
-                <th className={styles.num}>Тип лимита</th>
-              </tr>
-            </thead>
-            <tbody>
-              {TOP_MODELS.map((m) => (
-                <tr key={`${m.model}|${m.provider}`}>
-                  <td className={styles.model} title={m.model}>
-                    {m.model}
-                  </td>
-                  <td>{m.provider}</td>
-                  <td className={styles.num}>{m.limit}</td>
-                  <td className={styles.num}>{m.limitType}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableWrap>
-      </section>
     </section>
   );
 }
-
-/** Ориентировочные данные о провайдерах и лимитах для топовых моделей FreeLLMAPI.
- * Подготовлено из открытых источников о каталоге FreeLLMAPI — не источник истины для живой приёмки. */
-const TOP_MODELS: Array<{
-  model: string;
-  provider: string;
-  limit: string;
-  limitType: string;
-}> = [
-  {
-    model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
-    provider: 'NVIDIA',
-    limit: '1 млн',
-    limitType: 'токенов/месяц (бесплатный уровень)',
-  },
-  {
-    model: 'minimaxai/minimax-m3.1-flash',
-    provider: 'MiniMax',
-    limit: '100 тыс.',
-    limitType: 'токенов/день (пробный)',
-  },
-  {
-    model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
-    provider: 'NVIDIA',
-    limit: '1 млн',
-    limitType: 'токенов/месяц (бесплатный уровень)',
-  },
-  {
-    model: 'nvidia/nemotron-3.5-bolt-e4b',
-    provider: 'NVIDIA',
-    limit: '1 млн',
-    limitType: 'токенов/месяц (бесплатный уровень)',
-  },
-];
 
 function cx(...classes: Array<string | boolean | undefined | null>): string {
   return classes.filter(Boolean).join(' ');
