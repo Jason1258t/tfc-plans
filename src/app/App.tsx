@@ -20,7 +20,8 @@ import { SchematicsPage } from '@/pages/schematics';
 import { StatsPage } from '@/pages/stats';
 import { DevPage } from '@/pages/dev';
 import { ModelCatalog } from '@/pages/dev/ui/ModelCatalog';
-import { AgentPage } from '@/pages/dev/ui/AgentPage';
+import { AgentRedirect } from '@/pages/dev/ui/AgentPage';
+import { ExecutorPage } from '@/pages/dev/ui/ExecutorPage';
 import { ProvidersList } from '@/pages/dev/ui/ProvidersList';
 import { ProviderPage } from '@/pages/dev/ui/ProviderPage';
 import { FreeLlmApiPage } from '@/pages/dev/ui/FreeLlmApiPage';
@@ -186,10 +187,18 @@ export default function App() {
             }
           />
           <Route
+            path="/dev/executor/:id"
+            element={
+              <KeyRequired section="Разработка">
+                <ExecutorPage />
+              </KeyRequired>
+            }
+          />
+          <Route
             path="/dev/agent/:provider"
             element={
               <KeyRequired section="Разработка">
-                <AgentPage />
+                <AgentRedirect />
               </KeyRequired>
             }
           />
