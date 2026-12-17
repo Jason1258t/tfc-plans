@@ -1,0 +1,225 @@
+/* Универсальный просмотрщик файлов — общие стили для текст/PDF/DOCX/изображений. */
+
+.previewLoading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40vh;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.previewError {
+  font-size: 13px;
+  padding: 12px;
+}
+
+.previewTextWrap {
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.previewPre {
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  margin: 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.previewPre code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  display: block;
+  padding: 12px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+}
+
+.previewHint {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 10px;
+}
+
+.previewImageWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.previewImage {
+  max-width: 100%;
+  max-height: 60vh;
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.previewUnsupportedWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* PDF */
+
+.pdfView {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.pdfToolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+
+.pdfControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pdfScale {
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.pdfPageWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 12px;
+}
+
+.pdfPageLoading {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.pdfPage {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.pdfPageImg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* DOCX */
+
+.docxView {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.docxHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+
+.docxNote {
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.5;
+  flex: 1;
+  min-width: 0;
+}
+
+.docxContent {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 12px;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.docxContent h1,
+.docxContent h2,
+.docxContent h3,
+.docxContent h4,
+.docxContent h5,
+.docxContent h6 {
+  color: var(--text);
+  margin-top: 1em;
+  margin-bottom: 0.5em;
+}
+
+.docxContent p {
+  margin: 0 0 1em;
+}
+
+.docxContent ul,
+.docxContent ol {
+  margin: 0 0 1em 1.5em;
+}
+
+.docxContent table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+}
+
+.docxContent th,
+.docxContent td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+}
+
+@media (max-width: 600px) {
+  .pdfToolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .pdfControls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .docxHead {
+    flex-direction: column;
+    gap: 8px;
+  }
+}

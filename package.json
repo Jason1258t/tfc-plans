@@ -86,6 +86,8 @@
     "cm-live-markdown": "^0.1.7",
     "fflate": "^0.8.3",
     "firebase": "^12.19.0",
+    "mammoth": "^1.13.1",
+    "unpdf": "^3.1.0",
     "firestore-files": "^0.1.0",
     "fuse.js": "^7.5.0",
     "lucide-react": "^1.51.0",

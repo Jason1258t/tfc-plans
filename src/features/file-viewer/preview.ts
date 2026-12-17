@@ -27,6 +27,8 @@ const TEXT_EXT = new Set([
 ]);
 const ARCHIVE_EXT = new Set(['zip', 'rar', '7z', 'gz', 'tar']);
 const UNSUPPORTED_EXT = new Set(['html', 'htm', 'svg']);
+const PDF_EXT = new Set(['pdf']);
+const DOCX_EXT = new Set(['docx']);
 
 function ext(name: string): string {
   return name.split('.').at(-1)?.toLowerCase() ?? '';
@@ -35,11 +37,13 @@ function ext(name: string): string {
 /** Определить вид превью файла. */
 export function previewFor({ name, type, size: _size }: { name: string; type?: string; size: number }): PreviewKind {
   const e = ext(name);
+  if (UNSUPPORTED_EXT.has(e)) return 'unsupported';
   if (IMAGE_EXT.has(e)) return 'image';
   if (type && type.startsWith('image/')) return 'image';
   if (MD_EXT.has(e)) return 'markdown';
   if (TEXT_EXT.has(e)) return 'text';
   if (ARCHIVE_EXT.has(e)) return 'archive';
-  if (UNSUPPORTED_EXT.has(e)) return 'unsupported';
+  if (PDF_EXT.has(e)) return 'pdf';
+  if (DOCX_EXT.has(e)) return 'docx';
   return 'binary';
 }

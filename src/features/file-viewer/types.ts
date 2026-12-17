@@ -19,4 +19,4 @@ export interface FileEntry {
 }
 
 /** Вид превью файла. */
-export type PreviewKind = 'image' | 'text' | 'markdown' | 'archive' | 'binary' | 'unsupported';
+export type PreviewKind = 'image' | 'text' | 'markdown' | 'archive' | 'pdf' | 'docx' | 'binary' | 'unsupported';

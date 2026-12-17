@@ -3,23 +3,17 @@
  * Импортирует только shared/ui и entidades/file — слой features не заходит в pages/.
  */
 import { Download, Folder, Image, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { formatSize } from '@/entities/file';
 import { cx } from '@/shared/lib';
 import { Button } from '@/shared/ui/Button';
 import { ErrorBox } from '@/shared/ui/ErrorBox';
 import { Search } from '@/shared/ui/Search';
 import { Tag } from '@/shared/ui/Tag';
-import { Markdown } from '@/components/Markdown';
-import { listEntries, previewFor, readEntry, TEXT_LIMIT } from '../index';
+import { listEntries, previewFor, readEntry } from '../index';
 import type { FileEntry, PreviewKind } from '../index';
+import { FileView } from '../FileView';
 import styles from './ArchiveView.module.css';
-
-/** Предел размера для текстового/маркдаун-превью. Больше — только скачивание. */
-const PREVIEW_TEXT_LIMIT = TEXT_LIMIT;
-
-/** Предел размера для просмотра изображения. Больше — только скачивание. */
-const IMAGE_PREVIEW_LIMIT = 12 * 1024 * 1024;
 
 /** Props ArchiveView. */
 export interface ArchiveViewProps {
@@ -107,126 +101,15 @@ function kindLabel(kind: PreviewKind): string {
       return 'Markdown';
     case 'archive':
       return 'Вложенный архив';
+    case 'pdf':
+      return 'PDF';
+    case 'docx':
+      return 'DOCX';
     case 'binary':
       return 'Бинарный файл';
     case 'unsupported':
       return 'Не поддерживается';
   }
-}
-
-/** Превью выбранного файла. */
-function EntryPreview({
-  entry,
-  data,
-  onDownload,
-}: {
-  entry: FileEntry;
-  data: Uint8Array;
-  onDownload: () => void;
-}): ReactNode {
-  const [text, setText] = useState<string | null>(null);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const prevUrlRef = useRef<string | null>(null);
-
-  const release = useCallback(() => {
-    if (prevUrlRef.current) {
-      URL.revokeObjectURL(prevUrlRef.current);
-      prevUrlRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      release();
-      if (abortRef.current) abortRef.current.abort();
-    };
-  }, [release]);
-
-  const load = useCallback(async () => {
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-    setError(null);
-    const kind = previewFor(entry);
-    try {
-      if (kind === 'image') {
-        if (entry.size > IMAGE_PREVIEW_LIMIT) throw new Error('Изображение слишком велико для превью.');
-        const bytes = await readEntry(data, entry, { signal: ctrl.signal });
-        const blob = new Blob([bytes as unknown as BlobPart], { type: entry.type });
-        const url = URL.createObjectURL(blob);
-        if (ctrl.signal.aborted) return;
-        prevUrlRef.current = url;
-        setImageUrl(url);
-        return;
-      }
-      if (kind === 'text' || kind === 'markdown') {
-        if (entry.size > PREVIEW_TEXT_LIMIT) throw new Error('Файл слишком велик для просмотра.');
-        const bytes = await readEntry(data, entry, { signal: ctrl.signal });
-        const t = new TextDecoder().decode(bytes);
-        if (ctrl.signal.aborted) return;
-        setText(t);
-        return;
-      }
-      // archive, binary, unsupported — нет превью, только скачивание.
-    } catch (e) {
-      if (ctrl.signal.aborted) return;
-      setError(e instanceof Error ? e.message : 'Не удалось прочитать файл.');
-    } finally {
-      if (!ctrl.signal.aborted) setLoading(false);
-    }
-  }, [entry, data]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const kind = previewFor(entry);
-  const tooBig = kind === 'image' ? entry.size > IMAGE_PREVIEW_LIMIT : entry.size > PREVIEW_TEXT_LIMIT;
-
-  if (loading) return <span className={styles.previewLoading}>Загрузка превью…</span>;
-  if (error) return <ErrorBox className={styles.previewError}>{error}</ErrorBox>;
-  if (tooBig) {
-    return (
-      <div className={styles.previewUnsupported}>
-        <Tag>Файл слишком велик для превью</Tag>
-        <Button variant="ghost" size="sm" icon onClick={onDownload} aria-label={'Скачать ' + entry.name}>
-          <Download size={16} />
-        </Button>
-      </div>
-    );
-  }
-
-  if (kind === 'image' && imageUrl) {
-    return (
-      <div className={styles.previewImageWrap}>
-        <img className={styles.previewImage} src={imageUrl} alt={entry.name} />
-        <Button variant="ghost" size="sm" icon onClick={onDownload} aria-label={'Скачать ' + entry.name}>
-          <Download size={16} />
-        </Button>
-      </div>
-    );
-  }
-  if (kind === 'text' || kind === 'markdown') {
-    return (
-      <div className={styles.previewTextWrap}>
-        <Markdown source={text ?? ''} inline />
-        <Button variant="ghost" size="sm" icon onClick={onDownload} aria-label={'Скачать ' + entry.name}>
-          <Download size={16} />
-        </Button>
-      </div>
-    );
-  }
-  // archive / binary / unsupported: только скачивание, без исполнения.
-  return (
-    <div className={styles.previewUnsupported}>
-      <Tag>{kindLabel(kind)}</Tag>
-      <Button variant="ghost" size="sm" icon onClick={onDownload} aria-label={'Скачать ' + entry.name}>
-        <Download size={16} />
-      </Button>
-    </div>
-  );
 }
 
 /** TreeChildren — чистый компонент, замыкается на data/onEntryDownload извне. */
@@ -486,7 +369,13 @@ export function ArchiveView({ archiveName, data, onDownloadArchive, onEntryDownl
                 </div>
               </header>
               <div className={styles.previewContent}>
-                <EntryPreview entry={selected} data={data} onDownload={() => void downloadEntry(selected)} />
+                <FileView
+                  data={data}
+                  name={selected.name}
+                  type={selected.type}
+                  size={selected.size}
+                  onDownload={() => void downloadEntry(selected)}
+                />
               </div>
             </div>
           ) : (
