@@ -212,7 +212,7 @@ src/features/     действия и потоки для нескольких �
   task-files/      Attachments, Gallery, useFileIntake — вложения задач и их галерея
 src/widgets/      header (шапка: меню, поиск по id, значки обновлений, «?»), onboarding (текст — lib/onboarding.ts),
                   agent-panel (ArtifactPane, AgentPanel — ИИ), recipe-browser (RecipeCatalog), pack-nav
-src/pages/        home, tasks, doc, schematics, builder, datapacks, reference (+ map как вкладка), addons, updates
+src/pages/        home, tasks, doc, schematics, datapacks, reference (+ map как вкладка), addons, updates
                   (+ freshness), stats, dev — каждый раздел в своём слайсе с index.ts; приватные ui/model рядом с владельцем
 src/components/   ErrorBoundary, FileBadge, KubejsConstructor, Markdown/MarkdownField/LiveMarkdown, NickDialog,
                   SyncBadge, VisitTracker, useTextImages
@@ -221,7 +221,7 @@ src/lib/          kubejsFix, datapack, kubejsScripts, materials, reference, meal
                   guideScope, powerGuideScope, geo, atlas, addons (карточки tools/*/addon.json)
 packages/core/    @tfc/core — код для сайта и Node: nbt, schematicFile(+BlockFixes), datapackFiles, addonVersions,
                   projection, recipeFilter/Refs/View, liquidFuel, hash, freshness, ftbQuests(+Edit), snbt, printCheck,
-                  copycatPairs, building/, files.config, fileAccess (общий доступ к файлам: кеш, сверка размера/SHA256);
+                  copycatPairs, files.config, fileAccess (общий доступ к файлам: кеш, сверка размера/SHA256);
                   правила — packages/core/AGENTS.md
 server/pack-server/  pack server: снимки, ключи, медиа сайта (вложения, отчёты), dev-трекер, очередь заданий;
                   периодические задания — server/maintenance/; на VPS — docs/pack-server.md

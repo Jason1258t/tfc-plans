@@ -8,8 +8,8 @@ Part of [STATE.md](../STATE.md). Open only the topic needed for the task; curren
   ZIP reports.
 - [site-schematics.md](site-schematics.md) — schematic library, replacements, layer editor, 3D rendering, copycats and
   export.
-- [site-builder.md](site-builder.md) — building generation, volumes, roofs, palettes, roles, brush and library
-  integration.
+- [site-builder.md](site-builder.md) — building generator removed; BuildingSpec kept as historical data in schematic
+  library records; /builder redirects to /schematics.
 - [site-datapacks.md](site-datapacks.md) — datapack and KubeJS editing, recipe templates, tags, validation and install
   selection.
 - [site-reference.md](site-reference.md) — items and recipes, fuel, food, quests, geology, botany, multiblocks and

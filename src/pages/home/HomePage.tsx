@@ -6,7 +6,6 @@ import {
   Boxes,
   Code2,
   FileText,
-  Hammer,
   ListChecks,
   Map,
   Package,
@@ -106,14 +105,6 @@ const ITEMS: NavigationItem[] = [
     keywords: 'файлы хранилище вложения',
     icon: FileText,
     group: 'work',
-  },
-  {
-    to: '/builder',
-    title: 'Конструктор построек',
-    description: 'Сгенерировать здание и сохранить его как схему Create.',
-    keywords: 'здания дома генератор nbt',
-    icon: Hammer,
-    group: 'extra',
   },
   {
     to: '/updates',
