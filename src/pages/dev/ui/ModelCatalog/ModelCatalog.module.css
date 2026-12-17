@@ -145,3 +145,15 @@
     font-size: 24px;
   }
 }
+
+.unmatched {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.unmatched summary {
+  min-height: 40px;
+  padding: 8px 0;
+  cursor: pointer;
+  color: var(--text-2);
+}

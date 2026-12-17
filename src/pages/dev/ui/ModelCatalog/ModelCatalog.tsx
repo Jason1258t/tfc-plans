@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, ErrorBox, Input, Select, Tag } from '@/shared/ui';
+import { Button, EmptyState, ErrorBox, Input, Select, TableWrap, Tag } from '@/shared/ui';
 import { type ModelCatalogRow, modelCatalog, type WorkerModelStatus } from '../../model/api';
 import { modelLink } from '@/pages/dev/model/models';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
@@ -102,7 +102,7 @@ export function ModelCatalog() {
     return list.filter(
       (r) =>
         (!providerFilter || r.provider === providerFilter) &&
-        words.every((word) => `${r.name} ${r.id} ${r.provider}`.toLowerCase().includes(word)),
+        words.every((word) => `${r.name} ${r.id} ${r.provider} ${r.owner}`.toLowerCase().includes(word)),
     );
   }, [rows, providerFilter, query]);
 
@@ -188,6 +188,8 @@ export function ModelCatalog() {
     );
   }
 
+  const matchedKeys = new Set((rows ?? []).map((row) => row.statsKey));
+  const unmatched = (snapshot.stats ?? []).filter((entry) => !matchedKeys.has(entry.model));
   const checkedAt = rows?.[0]?.source.checkedAt;
   const sourceLabel =
     checkedAt != null
@@ -246,7 +248,7 @@ export function ModelCatalog() {
         <table className={styles.table} aria-label="Каталог моделей">
           <thead>
             <tr>
-              <th>Провайдер</th>
+              <th>Сервис доступа</th>
               <th>Модель</th>
               <th className={styles.numeric}>Попыток</th>
               <th
@@ -331,6 +333,7 @@ export function ModelCatalog() {
                       {r.name}
                       {r.subProvider ? ` · ${r.subProvider}` : ''}
                     </Button>
+                    {r.owner !== r.provider && <div className={styles.sub}>Автор: {r.owner}</div>}
                   </td>
                   <td className={styles.numeric}>{r.hasStats ? r.attempts : '—'}</td>
                   <td className={styles.numeric}>{r.hasStats ? fmtMsPerAttempt(r.speedMsPerAttempt) : '—'}</td>
@@ -348,6 +351,37 @@ export function ModelCatalog() {
           </tbody>
         </table>
       </div>
+      {unmatched.length > 0 && (
+        <details className={styles.unmatched}>
+          <summary>Другие записи статистики · {unmatched.length}</summary>
+          <p className={styles.sub}>
+            Эти записи не удалось однозначно связать с маршрутом модели из текущего каталога. Они показаны отдельно и не
+            входят в сводные показатели.
+          </p>
+          <TableWrap>
+            <table className={styles.table} aria-label="Несопоставленная статистика">
+              <thead>
+                <tr>
+                  <th>Ключ записи</th>
+                  <th>Попыток</th>
+                  <th>Завершено</th>
+                  <th>Сбоев</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unmatched.map((entry, index) => (
+                  <tr key={`${entry.model}/${index}`}>
+                    <td>{entry.model}</td>
+                    <td>{entry.attempts}</td>
+                    <td>{entry.completed}</td>
+                    <td>{entry.failed}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        </details>
+      )}
       <div className={styles.controls}>
         <Tag>Учтено попыток: {sorted.reduce((s, r) => s + (r.hasStats ? r.attempts : 0), 0)}</Tag>
         <Tag>Успешно: {sorted.reduce((s, r) => s + (r.hasStats ? r.completed : 0), 0)}</Tag>

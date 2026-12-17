@@ -33,8 +33,10 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 - The model catalogue (`/dev/models`, `ui/ModelCatalog`) compares availability, internal tier, average attempt
   duration, completion share and output tokens per attempt. It supports provider filtering, sortable headers and
   links to model/provider pages. Duration includes tools and waiting; output volume is not quality. Measurements
-  are cumulative, with sample size and unknown values shown explicitly. A model id shared by providers is not
-  attributed to either provider. Time buckets, generation timing, Q/R/S and instance-attributed history are tracked
+  are cumulative, with sample size and unknown values shown explicitly. Qualified writer keys (`provider:provider/catalog-id`) and exact canonical keys are matched to one route;
+  aliases or ambiguous records are shown separately in the catalogue, never summed. Missing token measurements
+  remain unknown even when attempt counts exist. The author of a model is separate from the access service: `offered` supplies routes and `probeProvider`
+  identifies the route actually checked. A model id shared by access routes is not attributed to either route. Time buckets, generation timing, Q/R/S and instance-attributed history are tracked
   as #943; no daily/weekly totals or quality scores are inferred from the current aggregate.
 
 - Above the queue, `ui/WorkerActivity` shows «Подробности задачи #…» for the task published as the global current entry:

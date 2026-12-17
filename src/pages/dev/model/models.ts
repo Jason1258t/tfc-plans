@@ -1,3 +1,4 @@
+import { workerCatalogModels, workerModelStat } from './api';
 import type { WorkerModel, WorkerModelStat, WorkerSnapshot, ModelRating } from './api';
 
 /** Подпровайдер модели по провайдеру (такая же логика, как в строках каталога). */
@@ -14,6 +15,7 @@ export function modelLink(provider: string, subProvider: string | null, modelId:
 export interface ModelDetail {
   id: string;
   name: string;
+  owner: string;
   provider: string;
   subProvider: string | null;
   tier: string | null;
@@ -28,6 +30,7 @@ export interface ModelDetail {
   /** Среднее число выходных токенов на попытку. */
   qualityTokensPerAttempt: number | null;
   hasStats: boolean;
+  hasTokens: boolean;
   attempts: number;
   completed: number;
   failed: number;
@@ -52,7 +55,7 @@ export function modelDetail(
   modelId: string,
   subProvider?: string | null,
 ): ModelDetail | null {
-  const models = snapshot?.models ?? [];
+  const models = workerCatalogModels(snapshot?.models ?? []);
   const matches = models.filter(
     (mm) =>
       mm.provider === provider &&
@@ -62,10 +65,7 @@ export function modelDetail(
   const m = matches.length === 1 ? matches[0] : null;
   if (!m) return null;
 
-  const stat =
-    new Set(models.filter((mm) => mm.id === m.id).map((mm) => `${mm.provider}::${mm.subprovider ?? ''}`)).size === 1
-      ? stats.find((s) => s.model === m.id)
-      : undefined;
+  const stat = workerModelStat(models, stats, m);
   const attempts = stat?.attempts ?? 0;
   const completed = stat?.completed ?? 0;
   const failed = stat?.failed ?? 0;
@@ -76,6 +76,7 @@ export function modelDetail(
   return {
     id: m.id,
     name: m.name,
+    owner: m.owner ?? m.provider,
     provider: m.provider,
     subProvider: subProviderOf(m),
     tier: m.tier ?? null,
@@ -87,6 +88,7 @@ export function modelDetail(
     stability: attempts > 0 ? completed / attempts : null,
     qualityTokensPerAttempt: attempts > 0 && output > 0 ? output / attempts : null,
     hasStats: stat != null,
+    hasTokens: stat?.tokens != null,
     attempts,
     completed,
     failed,

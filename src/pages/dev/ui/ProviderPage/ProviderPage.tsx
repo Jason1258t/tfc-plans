@@ -102,8 +102,8 @@ export function ProviderPage() {
           <CardStat label="Попыток" value={detail.hasStats ? String(detail.attempts) : '—'} />
           <CardStat label="Завершено" value={detail.hasStats ? String(detail.completed) : '—'} />
           <CardStat label="Сбоев" value={detail.hasStats ? String(detail.failed) : '—'} />
-          <CardStat label="Входные токены" value={detail.hasStats ? formatTokens(detail.input) : '—'} />
-          <CardStat label="Выходные токены" value={detail.hasStats ? formatTokens(detail.output) : '—'} />
+          <CardStat label="Входные токены" value={detail.hasTokens ? formatTokens(detail.input) : '—'} />
+          <CardStat label="Выходные токены" value={detail.hasTokens ? formatTokens(detail.output) : '—'} />
         </div>
         <p className={styles.hint}>
           Сумма накопленных показателей моделей с однозначным провайдером. Разбивка по суткам и неделям не опубликована.
