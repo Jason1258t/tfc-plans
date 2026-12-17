@@ -149,7 +149,7 @@ export function AgentList({ snapshot, tasks }: AgentListProps) {
               <tr
                 key={view.id}
                 className={styles.row}
-                onClick={() => void navigate(`/dev/agent/${view.provider}`)}
+                onClick={() => void navigate(`/dev/providers/${view.provider}`)}
                 aria-label={`Исполнитель ${view.name}, ${badge.label}`}
               >
                 <td className={styles.name}>

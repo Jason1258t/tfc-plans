@@ -70,6 +70,15 @@ export function AgentPage() {
         <Button size="sm" variant="ghost" onClick={() => navigate(-1)} aria-label="Назад к панели воркера">
           ← Назад
         </Button>
+        <Button
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            void navigate(`/dev/providers/${providerKey}`);
+          }}
+        >
+          Страница провайдера
+        </Button>
         <div>
           <h1>{label}</h1>
           <p className={styles.subtitle}>
