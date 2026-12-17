@@ -7,9 +7,11 @@ import { cx, timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Search, Segmented, Select } from '@/shared/ui';
 import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
 import { useDevTasks } from '../model/useDevTasks';
+import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
 import { WorkerQueuePanel } from '../ui/WorkerQueuePanel';
+import { AgentList } from '../ui/AgentList';
 import { QueueAction } from '../ui/QueueAction';
 import { CopyRef } from '../ui/CopyRef';
 import { DevDocDialog } from '../ui/DevDocDialog';
@@ -45,6 +47,7 @@ const STATUS_CLASS: Record<DevStatus, string | undefined> = {
 
 export function DevPage() {
   const { tasks, error, refreshing, reload, put, drop } = useDevTasks();
+  const { snapshot } = useWorkerSnapshot();
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState<View>('open');
   const [kind, setKind] = useState('');
@@ -228,6 +231,7 @@ export function DevPage() {
           <p className={styles.hint} role="status">
             {refreshing ? 'Обновляю…' : error ? 'Не удалось обновить данные' : 'Автообновление каждые 10 секунд'}
           </p>
+          {snapshot && <AgentList snapshot={snapshot} tasks={tasks} />}
           <div className={styles.filters}>
             <Segmented
               className={styles.views}
