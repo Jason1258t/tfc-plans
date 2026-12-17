@@ -51,7 +51,9 @@ A package change is first merged in its repository; the composition pins the res
 expand gitlink changes into their source files; stand snapshots include those files and each repository's state.
 Package CI substitutes its candidate into the composition using the shared `component.yml` workflow.
 
-CSS auditing and JVM inspection use published npm libraries through compatibility adapters in `scripts/`.
+CSS auditing, JVM inspection and Minecraft resource/ZIP IO use published npm libraries through compatibility adapters in `scripts/`.
+NBT and schematic transformations use `@jason1258t/mc-structure-tools` through the existing `@tfc/core` module entries;
+editor state and undo/redo stay with the site. Package manifests pin library versions, and the composition lockfile pins their archives.
 Their source ownership and adapter contracts are described in the
 [scripts package](https://github.com/Jason1258t/tfc-scripts#публичные-библиотеки).
 
