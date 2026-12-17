@@ -192,6 +192,22 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 - Страница агента `/dev/agent/:provider` (`ui/AgentPage`, `AgentPage`) остаётся для базового статуса слота; кнопка
   «Страница провайдера» ведёт на `/dev/providers/:provider`.
 
+## Страница FreeLLMAPI
+
+- Страница FreeLLMAPI — `/dev/freellmapi` (`ui/FreeLlmApiPage`, `FreeLlmApiPage`): второй слот воркера,
+  шлюзы (подпровайдеры FreeLLMAPI) и их модели, доступность и причина, квота, скорость. Шлюзы берутся из
+  снимка воркера (`freellmapi.gateways[]`); статичная таблица «топовые модели — провайдеры и заявленные лимиты»
+  убрана (не источник истины).
+- Неподключённые шлюзы — списком по рекомендованности из исследований #641
+  (`freellmapi-providers.md`, `freellmapi-connection-plan.md`, итоговый отчёт): что это, квота, нужна ли карта,
+  шаги подключения. Подозрительные проекты (#663) не попадают в список.
+- Подключение нового шлюза — подготовленная инструкция для хозяина: управление шлюзами через API воркера не
+  доказано контрактом #671, шлюз добавляется на стороне FreeLLMAPI. Ключ в форму не вводится, не попадает в
+  логи, снимки и ответы API.
+- Состояние подключения видно на странице: отправлено, проверяется, готов, ошибка с причиной — по снимку
+  воркера (`freellmapi.enabled/ready/failed/checkedAt/error`).
+- Ключи и адреса прокси в ответы API не попадают.
+
 ## Dev task indicators
 
 - Every priority has a coloured dot using the theme's `--imp-*` scale: low grey, normal blue, high amber, urgent

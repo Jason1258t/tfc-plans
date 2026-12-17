@@ -1,0 +1,356 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.head h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--text);
+}
+
+.sub {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+
+.errorBox {
+  padding: 0.75rem;
+  border: 1px solid var(--destructive, #a33a30);
+  border-radius: var(--radius);
+  background: rgba(163, 58, 48, 0.08);
+  color: var(--destructive, #a33a30);
+  font-size: 0.9rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.section h2 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.section h3 {
+  margin: 0.75rem 0 0.4rem 0;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.section h4 {
+  margin: 0.5rem 0 0.25rem 0;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.empty {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+
+.statusList {
+  display: contents;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: contents;
+  margin: 0;
+}
+
+.row dt {
+  grid-column: 1;
+  align-self: center;
+  font-size: 0.85rem;
+  color: var(--muted-foreground, var(--text-2));
+}
+
+.row dd {
+  grid-column: 2;
+  align-self: center;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.mono {
+  font-family: var(--mono, monospace);
+  font-size: 0.85rem;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.table th {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 2px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--muted-foreground, var(--text-2));
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  color: var(--text);
+}
+
+.num {
+  text-align: right;
+}
+
+.reason {
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--destructive, #a33a30);
+}
+
+.model {
+  font-family: var(--mono, monospace);
+  font-size: 0.85rem;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.ok {
+  color: var(--success, #2a6a38);
+}
+
+.bad {
+  color: var(--destructive, #a33a30);
+}
+
+.stateOk {
+  color: var(--success, #2a6a38);
+}
+
+.statePending {
+  color: var(--warning, #b8860b);
+}
+
+.stateError {
+  color: var(--destructive, #a33a30);
+}
+
+.stateUnknown {
+  color: var(--text-2);
+}
+
+.gatewayModels {
+  margin-top: 0.75rem;
+}
+
+.gatewayModels h3 {
+  margin-top: 0;
+}
+
+.gatewayBlock {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  margin-bottom: 0.5rem;
+}
+
+.gatewayHead {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.modelsList {
+  margin: 0 0 0.4rem 0;
+  font-size: 0.85rem;
+  color: var(--text);
+  font-family: var(--mono, monospace);
+  word-break: break-all;
+}
+
+.pool {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted-foreground, var(--text-2));
+}
+
+.gatewayCard {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  margin-bottom: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cardRank {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground, var(--text-2));
+}
+
+.cardHead h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.cardWhat {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.cardMeta {
+  display: contents;
+  margin: 0.4rem 0 0 0;
+  padding: 0;
+}
+
+.cardRow {
+  display: contents;
+  margin: 0;
+}
+
+.cardRow dt {
+  grid-column: 1;
+  align-self: center;
+  font-size: 0.8rem;
+  color: var(--muted-foreground, var(--text-2));
+}
+
+.cardRow dd {
+  grid-column: 2;
+  align-self: center;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.steps {
+  margin: 0.25rem 0 0 0;
+  padding-left: 1.2rem;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.steps li {
+  margin-bottom: 0.25rem;
+}
+
+.checkCommand {
+  margin: 0.25rem 0 0 0;
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+.checkCommand .mono {
+  word-break: break-all;
+}
+
+.notes {
+  margin: 0.25rem 0 0 0;
+  padding-left: 1.2rem;
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.notes li {
+  margin-bottom: 0.15rem;
+}
+
+.notRecommended {
+  margin: 0.25rem 0 0 0;
+  padding-left: 1.2rem;
+  color: var(--text-2);
+  font-size: 0.85rem;
+}
+
+.notRecommended li {
+  margin-bottom: 0.15rem;
+}
+
+.instructionBox {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.instructionBox h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.instructionBox ol {
+  margin: 0 0 0.5rem 0;
+  padding-left: 1.2rem;
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+.instructionBox ol li {
+  margin-bottom: 0.3rem;
+}
+
+.securityNote {
+  margin: 0.5rem 0 0 0;
+  padding: 0.5rem;
+  border-radius: var(--radius);
+  background: rgba(163, 58, 48, 0.08);
+  border: 1px solid rgba(163, 58, 48, 0.2);
+  color: var(--destructive, #a33a30);
+  font-size: 0.85rem;
+}
+
+.securityNote strong {
+  color: var(--destructive, #a33a30);
+}
