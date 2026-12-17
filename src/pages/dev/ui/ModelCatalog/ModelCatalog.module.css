@@ -89,6 +89,8 @@
 }
 
 .modelCell {
+  min-width: 160px;
+  max-width: 300px;
   font-weight: 500;
 }
 
@@ -159,10 +161,6 @@
 .head > .controls {
   flex: 1 1 280px;
   max-width: 460px;
-}
-.model-cell {
-  min-width: 160px;
-  max-width: 300px;
 }
 .model-link {
   display: block;
