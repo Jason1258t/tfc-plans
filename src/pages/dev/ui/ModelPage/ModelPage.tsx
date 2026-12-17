@@ -10,7 +10,7 @@ import styles from './ModelPage.module.css';
 
 function fmtMsPerAttempt(v: number | null): string {
   if (v == null || !Number.isFinite(v) || v < 0) return '—';
-  return `${v.toFixed(0)} мс/попытка`;
+  return fmtDuration(v) ?? '—';
 }
 
 function fmtTokens(v: number | null): string {
@@ -119,7 +119,11 @@ export function ModelPage() {
       <section className={styles.section} aria-label="Шапка модели">
         <dl className={styles.readinessList}>
           <div className={styles.row}>
-            <dt>Провайдер</dt>
+            <dt>Автор модели</dt>
+            <dd>{detail.owner}</dd>
+          </div>
+          <div className={styles.row}>
+            <dt>Сервис доступа</dt>
             <dd className={styles.mono}>{detail.provider}</dd>
           </div>
           <div className={styles.row}>
@@ -175,19 +179,19 @@ export function ModelPage() {
         )}
         <dl className={styles.metricsGrid}>
           {[
-            ['Попыток', detail.attempts],
-            ['Завершено', detail.completed],
-            ['Сбоев', detail.failed],
-            ['Вызовов инструментов', detail.toolCalls],
-            ['Входные токены', detail.tokens.input],
-            ['Выходные токены', detail.tokens.output],
-            ['Токены рассуждений', detail.tokens.reasoning],
-            ['Чтение кэша', detail.tokens.cacheRead],
-            ['Запись кэша', detail.tokens.cacheWrite],
-          ].map(([label, value]) => (
+            ['Попыток', detail.attempts, detail.hasStats],
+            ['Завершено', detail.completed, detail.hasStats],
+            ['Сбоев', detail.failed, detail.hasStats],
+            ['Вызовов инструментов', detail.toolCalls, detail.hasStats],
+            ['Входные токены', detail.tokens.input, detail.hasTokens],
+            ['Выходные токены', detail.tokens.output, detail.hasTokens],
+            ['Токены рассуждений', detail.tokens.reasoning, detail.hasTokens],
+            ['Чтение кэша', detail.tokens.cacheRead, detail.hasTokens],
+            ['Запись кэша', detail.tokens.cacheWrite, detail.hasTokens],
+          ].map(([label, value, known]) => (
             <div key={String(label)} className={styles.cardStat}>
               <dt className={styles.cardStatLabel}>{label}</dt>
-              <dd className={styles.cardStatValue}>{detail.hasStats ? fmtTokens(Number(value)) : '—'}</dd>
+              <dd className={styles.cardStatValue}>{known ? fmtTokens(Number(value)) : '—'}</dd>
             </div>
           ))}
         </dl>

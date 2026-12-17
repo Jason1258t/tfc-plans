@@ -30,8 +30,6 @@
 }
 
 .controls {
-  flex: 1 1 280px;
-  max-width: 460px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -91,6 +89,8 @@
 }
 
 .modelCell {
+  min-width: 160px;
+  max-width: 300px;
   font-weight: 500;
 }
 
@@ -144,4 +144,40 @@
   .head h1 {
     font-size: 24px;
   }
+}
+
+.unmatched {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.unmatched summary {
+  min-height: 40px;
+  padding: 8px 0;
+  cursor: pointer;
+  color: var(--text-2);
+}
+
+.head > .controls {
+  flex: 1 1 280px;
+  max-width: 460px;
+}
+.model-link {
+  display: block;
+  min-height: 40px;
+  padding: 8px 0;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.availability {
+  min-width: 160px;
+  max-width: 240px;
+}
+.reason {
+  display: block;
+  white-space: normal;
+  font-size: 12px;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
 }

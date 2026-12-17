@@ -1,4 +1,4 @@
-import type { WorkerSnapshot } from './api';
+import { workerCatalogModels, type WorkerSnapshot } from './api';
 import { agentViews, type ProviderId } from './agents';
 import { modelDetail, modelLink, subProviderOf } from './models';
 
@@ -6,7 +6,7 @@ import { modelDetail, modelLink, subProviderOf } from './models';
 export function providerDetail(snapshot: WorkerSnapshot | null, provider: ProviderId) {
   const view = snapshot ? agentViews(snapshot).find((v) => v.provider === provider) : null;
   if (!view) return null;
-  const models = (snapshot?.models ?? [])
+  const models = workerCatalogModels(snapshot?.models ?? [])
     .filter((m) => m.provider === provider)
     .map((m) => ({
       ...modelDetail(snapshot, snapshot?.stats ?? [], provider, m.id, m.subprovider ?? null)!,
@@ -17,6 +17,7 @@ export function providerDetail(snapshot: WorkerSnapshot | null, provider: Provid
     models,
     modelsCount: models.length,
     hasStats: models.some((m) => m.hasStats),
+    hasTokens: models.some((m) => m.hasTokens),
     attempts: models.reduce((sum, m) => sum + m.attempts, 0),
     completed: models.reduce((sum, m) => sum + m.completed, 0),
     failed: models.reduce((sum, m) => sum + m.failed, 0),

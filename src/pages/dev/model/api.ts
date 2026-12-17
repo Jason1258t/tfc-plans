@@ -250,6 +250,8 @@ export interface WorkerModel {
   id: string;
   name: string;
   provider: string;
+  /** Автор модели в нормализованном каталоге; сервис доступа хранится в provider. */
+  owner?: string;
   /** Шлюз, если он опубликован в каталоге; отсутствие не заменяется предположением. */
   subprovider?: string | null;
   tier: 'S' | 'A' | 'B' | 'C';
@@ -464,6 +466,7 @@ export interface ModelRating {
 export interface ModelCatalogRow {
   id: string;
   name: string;
+  owner: string;
   provider: string;
   /** Подпровайдер / шлюз (для FreeLLMAPI — шлюз) */
   subProvider: string | null;
@@ -479,6 +482,7 @@ export interface ModelCatalogRow {
   qualityTokensPerAttempt: number | null;
   /** Есть адресная статистика; отсутствие измерений не равно нулю. */
   hasStats: boolean;
+  statsKey: string | null;
   attempts: number;
   completed: number;
   failed: number;
@@ -814,31 +818,61 @@ export const devApi = {
   ) => call<{ ids: number[]; changed: boolean }>('POST', `tasks/${id}/prepare`, { ...opts, by }),
 };
 
+/** Разворачивает предложения модели по сервисам доступа, сохраняя автора отдельно. */
+export function workerCatalogModels(models: WorkerModel[]): WorkerModel[] {
+  return models.flatMap((model) => {
+    const providers = [...new Set(model.offered?.length ? model.offered : [model.probeProvider ?? model.provider])];
+    return providers.map((provider) => {
+      const verified = model.probeProvider ? model.probeProvider === provider : providers.length === 1;
+      return {
+        ...model,
+        owner: model.owner ?? model.provider,
+        provider,
+        subprovider: model.subprovider || null,
+        status: verified ? model.status : 'unverified',
+        reason: verified ? model.reason : 'Контрольный запрос через этот сервис не опубликован',
+      };
+    });
+  });
+}
+
+/** Точное сопоставление ключей writer/телеметрии; неоднозначные и повторные записи не складываются. */
+export function workerModelStat(
+  models: WorkerModel[],
+  stats: WorkerModelStat[],
+  model: WorkerModel,
+): WorkerModelStat | undefined {
+  const sameId = models.filter((entry) => entry.id === model.id);
+  const route = (entry: WorkerModel) => `${entry.provider}::${entry.subprovider || ''}`;
+  const providerRoutes = new Set(sameId.filter((entry) => entry.provider === model.provider).map(route));
+  const allRoutes = new Set(sameId.map(route));
+  const keys = new Set([`${model.provider}::${model.subprovider || ''}::${model.id}`]);
+  // Текущий writer хранит provider:fullModel, где fullModel = access provider + '/' + catalog id.
+  if (providerRoutes.size === 1 && !model.subprovider) keys.add(`${model.provider}:${model.provider}/${model.id}`);
+  // Старый простой model id допустим лишь при единственном известном маршруте.
+  if (allRoutes.size === 1 && !model.subprovider) keys.add(model.id);
+  const matches = stats.filter((entry) => keys.has(entry.model));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 /**
  * Каталог моделей: объединяет модели из снимка воркера со статистикой попытки.
  * Рейтинги Q/R/S из аналитики OCW server пока недоступны через pack-сервер —
  * rating = null, источник явно указан как снимок воркера.
  */
 export async function modelCatalog(snapshot?: WorkerSnapshot | null): Promise<ModelCatalogRow[]> {
-  const { models, availability } = snapshot
+  const { models: publishedModels, availability } = snapshot
     ? { models: snapshot.models ?? [], availability: snapshot.availability }
     : await devApi.modelsList();
+  const models = workerCatalogModels(publishedModels);
   const stats = snapshot?.stats ?? (await devApi.workerStats());
-  const statsByModel = new Map(stats.map((s) => [s.model, s]));
-  const owners = new Map<string, Set<string>>();
-  for (const model of models) {
-    const providers = owners.get(model.id) ?? new Set<string>();
-    providers.add(`${model.provider}::${model.subprovider ?? ''}`);
-    owners.set(model.id, providers);
-  }
-
   const source: ModelCatalogSource = {
     kind: 'worker-snapshot',
     checkedAt: availability?.checkedAt ?? null,
   };
 
   return models.map((m) => {
-    const stat = owners.get(m.id)?.size === 1 ? statsByModel.get(m.id) : undefined;
+    const stat = workerModelStat(models, stats, m);
     const attempts = stat?.attempts ?? 0;
     const completed = stat?.completed ?? 0;
     const failed = stat?.failed ?? 0;
@@ -848,6 +882,7 @@ export async function modelCatalog(snapshot?: WorkerSnapshot | null): Promise<Mo
     return {
       id: m.id,
       name: m.name,
+      owner: m.owner ?? m.provider,
       provider: m.provider,
       subProvider: m.subprovider ?? null,
       tier: m.tier,
@@ -858,6 +893,7 @@ export async function modelCatalog(snapshot?: WorkerSnapshot | null): Promise<Mo
       stability: attempts > 0 ? completed / attempts : null,
       qualityTokensPerAttempt: attempts > 0 && tokensOut != null ? tokensOut / attempts : null,
       hasStats: stat != null,
+      statsKey: stat?.model ?? null,
       attempts,
       completed,
       failed,
