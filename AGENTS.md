@@ -16,6 +16,9 @@ schematics, datapacks, recipes, reference, world map, pack updates.
 ## Packages
 
 Package map, paths and exports — [docs/architecture.md#packages-npm-workspaces](docs/architecture.md#packages-npm-workspaces).
+The full **repo → source → checks → release → runtime** map lives in
+[docs/architecture.md#карта-проектов-repo-source-checks-release-runtime](docs/architecture.md#карта-проектов-repo-source-checks-release-runtime);
+all other instructions reference it instead of duplicating it.
 
 `@tfc/minecraft-stand` is an external pinned release from [its own repo](https://github.com/Jason1258t/minecraft-stand),
 used by scripts; setup and support boundaries — [docs/state/stand.md](docs/state/stand.md).
@@ -40,12 +43,22 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
   `doing` under another agent — ask the user, don't take it. Before editing shared agent files (`AGENTS.md`, skills,
   `docs/mcp.md`, `docs/mcp-tools.md`) check other worktrees for the same files (`git worktree list`,
   `git log main..<branch>`).
+- **One project per task** — each dev task carries a `project` field naming the repository it belongs to; Git tools
+  (`tfc-plans-dev`) address that project, not `tfc-plans` by default. One worktree per task **in the task's repository**,
+  `npm ci` runs in the root of the chosen repository. Unknown `project` is never silently redirected to `tfc-plans`
+  (запрет fallback). Readiness is defined by the required delivery, not by mandatory hosting: a task whose delivery is
+  a branch publication, a journal entry or an install does not require `deploy:site`.
 - **Addons are their own repo** — the `tools/` submodule; workflow and release order — `tools/AGENTS.md`. `ship` refuses a
   `tools` pointer not on its `origin/main` and uncommitted work in `tools/`.
 - **Lint and format before commit**: `npm run lint` (zero errors), `npx prettier --write <changed files>`; `ship` and CI
   (`.github/workflows/ci.yml`) refuse otherwise. Commit message `Раздел: что сделано`, one line; merge
   `Слияние feat/<short>: что сделано`. Co-author trailer — the one your harness uses.
 - Firestore rules change with the code: deploy `firestore:rules` first, then hosting.
+
+Не объявлять уже выполненным то, что ещё не установлено (профили) и не завершённое выносом — действующее правило и план
+перехода разделены явно (см. карту проектов и «Действующее правило и план перехода» в
+`docs/architecture.md`).
+
 - **Game facts (mod mechanics, KubeJS filters, map projection) — from jars via MCP, never from memory**; say what was
   checked in code and what wasn't. You can't run the game: no routine «в игре не проверялось» unless it matters.
 - **Report to the user** (not a frontend dev): what changed for players, what was checked and how, what wasn't; no

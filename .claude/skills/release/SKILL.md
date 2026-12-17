@@ -9,6 +9,13 @@ description: Version and release rule for everything in this project — addons 
 expect — nothing else. A fix that took three days and touched forty files is still a **patch** if the user only gets
 "the thing that was broken now works". A small edit that makes the user do something is a **major**.
 
+## Адресация проекта
+
+Каждый выпуск принадлежит репозиторию, указанном в поле `project` задачи (см. карту проектов `docs/architecture.md`).
+Git-инструменты адресуются этому репозиторию; неизвестный `project` не подменяется `tfc-plans` (запрет fallback).
+Выпуск компонента — это отдельный host-этап тройки «подготовка → хост-публикация → интеграция»; автономная задача не
+выпускает ничего. Хост-публикация требует отдельного «да» хоста на каждый выпуск.
+
 ## The rule: by effect, in three questions
 
 Ask in order; stop at the first "yes".
