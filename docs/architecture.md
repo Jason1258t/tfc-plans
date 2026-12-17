@@ -50,6 +50,9 @@ package graph. The site and shared configuration remain in this repository.
 A package change is first merged in its repository; the composition pins the resulting commit. Integration checks
 expand gitlink changes into their source files; stand snapshots include those files and each repository's state.
 Package CI substitutes its candidate into the composition using the shared `component.yml` workflow.
+Its temporary checkout may append exact new runtime dependencies with SHA-512 registry integrity, without changing
+existing artifacts or adding unlocked transitive dependencies. It still runs `npm ci`; composition CI always
+uses the committed lockfile unchanged.
 
 CSS auditing, JVM inspection and Minecraft resource/ZIP IO use published npm libraries through compatibility adapters in `scripts/`.
 NBT and schematic transformations use `@jason1258t/mc-structure-tools` through the existing `@tfc/core` module entries;
