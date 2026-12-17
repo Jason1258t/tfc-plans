@@ -1,0 +1,189 @@
+.root {
+  padding: var(--space-6);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.head h1 {
+  font-size: var(--font-size-5xl);
+  line-height: 1.2;
+  margin: 0;
+}
+
+.sub {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.titleWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.section {
+  margin-bottom: var(--space-6);
+}
+
+.section h2 {
+  font-size: var(--font-size-3xl);
+  margin: 0 0 var(--space-4) 0;
+}
+
+.section h3 {
+  font-size: var(--font-size-xl);
+  margin: 0 0 var(--space-3) 0;
+  color: var(--text-2);
+}
+
+.readinessList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.row dt {
+  min-width: 150px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin: 0;
+}
+
+.row dd {
+  margin: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+.valueOk {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.valueBad {
+  color: var(--destructive);
+  font-weight: 600;
+}
+
+.note {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--text-2);
+}
+
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.tokenGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.cardStat {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  background: var(--panel);
+}
+
+.cardStatValue {
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.cardStatLabel {
+  font-size: var(--font-size-sm);
+  color: var(--text-2);
+  margin-top: var(--space-1);
+}
+
+.hint {
+  margin: 0 0 var(--space-3) 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-2);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  margin-bottom: var(--space-4);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.linkRow {
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.linkRow:hover {
+  background-color: var(--muted-2);
+}
+
+.modelCell {
+  font-weight: 600;
+}
+
+.statusCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.badgeOk {
+  color: var(--success);
+}
+
+.badgeBad {
+  color: var(--destructive);
+}
+
+.reason {
+  font-size: var(--font-size-sm);
+  color: var(--text-2);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  font-size: var(--font-size-sm);
+  color: var(--text-2);
+}
+
+.quotaList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.source {
+  margin-top: var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--text-2);
+}

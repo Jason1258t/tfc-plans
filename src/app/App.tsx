@@ -21,6 +21,8 @@ import { StatsPage } from '@/pages/stats';
 import { DevPage } from '@/pages/dev';
 import { ModelCatalog } from '@/pages/dev/ui/ModelCatalog';
 import { AgentPage } from '@/pages/dev/ui/AgentPage';
+import { ProvidersList } from '@/pages/dev/ui/ProvidersList';
+import { ProviderPage } from '@/pages/dev/ui/ProviderPage';
 import { TasksPage } from '@/pages/tasks';
 import { HomePage } from '@/pages/home';
 import { legacyTasksTarget, mapReferenceTarget, recipesReferenceTarget, tagsReferenceTarget } from '@/shared/lib';
@@ -145,6 +147,22 @@ export default function App() {
             element={
               <KeyRequired section="Разработка">
                 <div>Страница модели — будет добавлена в задаче #678.</div>
+              </KeyRequired>
+            }
+          />
+          <Route
+            path="/dev/providers"
+            element={
+              <KeyRequired section="Разработка">
+                <ProvidersList />
+              </KeyRequired>
+            }
+          />
+          <Route
+            path="/dev/providers/:provider"
+            element={
+              <KeyRequired section="Разработка">
+                <ProviderPage />
               </KeyRequired>
             }
           />

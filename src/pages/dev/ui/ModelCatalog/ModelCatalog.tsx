@@ -208,6 +208,17 @@ export function ModelCatalog() {
           <Button size="sm" variant="ghost" onClick={() => void load()}>
             <ArrowRight size={14} /> Обновить
           </Button>
+          {providerFilter && (
+            <Button
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                void navigate(`/dev/providers/${providerFilter}`);
+              }}
+            >
+              Страница провайдера
+            </Button>
+          )}
         </div>
       </div>
       <div className={styles.tableWrap}>
