@@ -207,4 +207,4 @@ target isn't found in 2.5 s — the step is centred.
 Development's worker pages share `pages/dev/ui/WorkerNavigation` and `WorkerFrame`: common section links, snapshot
 freshness and the same 1100 px content width. The overview keeps its state card in normal flow, with the site's
 theme tokens; executor cards show visible reasons instead of hover-only problem dots. Domain behaviour and data
-limits live in [site-tasks.md](site-tasks.md#worker-detail-pages).
+limits live in [worker detail pages](site-worker-detail.md).

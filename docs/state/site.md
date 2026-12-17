@@ -6,6 +6,7 @@ Part of [STATE.md](../STATE.md). Open only the topic needed for the task; curren
   map, updates and Firebase.
 - [site-tasks.md](site-tasks.md) — player tasks, Markdown plans/editor, file storage, development tasks, attachments and
   ZIP reports.
+- [site-worker-detail.md](site-worker-detail.md) — executor, provider, model and gateway detail pages.
 - [site-schematics.md](site-schematics.md) — schematic library, replacements, layer editor, 3D rendering, copycats and
   export.
 - [site-builder.md](site-builder.md) — building generator removed; BuildingSpec kept as historical data in schematic
