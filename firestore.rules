@@ -57,6 +57,11 @@ service cloud.firestore {
         && nick(request.resource.data.updatedBy);
     }
 
+    // Адрес внутренней админки: один документ для администратора, без списков и записи с сайта.
+    match /gatewayAdmin/freellmapi {
+      allow get: if player() && request.auth.token.role == 'admin';
+    }
+
     // Обновления сборки: создаёт scripts/pack-release.mjs при деплое (от имени CLI, мимо правил).
     // С сайта можно только записать/поправить патчноут (поле notes).
     match /packUpdates/{id} {

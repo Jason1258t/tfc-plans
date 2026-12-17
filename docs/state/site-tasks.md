@@ -171,8 +171,8 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   explanation when quality evaluations are unavailable; unrelated worker history is not shown as model history.
 - `/dev/freellmapi` shows the published slot, internal providers/models, availability/reasons and quota. Nested and legacy
   flat quota formats preserve unknown values. The page explains host setup, provider accounts and the separate
-  client-profile key. The admin link appears only when the deployment sets `VITE_FREELLMAPI_ADMIN_URL` to a
-  working tailnet HTTPS URL without credentials. Before enabling the slot, the host configures the worker URL
+  client-profile key. The admin-only link is read from private Firestore `gatewayAdmin/freellmapi.url` (tailnet HTTPS),
+  never from a public build variable. Before enabling the slot, the host configures the worker URL
   and key and checks a real model/tool call. The page never writes gateway settings or ranks unconnected services.
 
 ## Dev task indicators

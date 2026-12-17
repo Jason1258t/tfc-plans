@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { EmptyState, ErrorBox } from '@/shared/ui';
 import { useWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
-import { freellmapiAdminUrl, quotaOf } from '../../model/freellmapi';
+import { quotaOf } from '../../model/freellmapi';
+import { useFreellmapiAdminUrl } from '../../model/useFreellmapiAdminUrl';
 import { fmtDateTime } from '../../model/workerFormat';
 import styles from './FreeLlmApiPage.module.css';
 
@@ -9,7 +10,7 @@ import styles from './FreeLlmApiPage.module.css';
 export function FreeLlmApiPage() {
   const { snapshot, loaded, error } = useWorkerSnapshot();
   const fl = snapshot?.freellmapi;
-  const adminUrl = freellmapiAdminUrl(import.meta.env.VITE_FREELLMAPI_ADMIN_URL);
+  const adminUrl = useFreellmapiAdminUrl();
   const stale = snapshot ? workerStale(snapshot) : false;
   const gateways = fl?.gateways ?? [];
   const quota = fl ? quotaOf(fl) : null;

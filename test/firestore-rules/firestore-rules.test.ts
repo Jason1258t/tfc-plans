@@ -1,6 +1,6 @@
 import { describe, beforeEach, afterEach, it, expect } from 'vitest';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, deleteDoc, updateDoc, collection, addDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, collection, addDoc } from 'firebase/firestore';
 import fs from 'node:fs';
 
 const RULES = fs.readFileSync('firestore.rules', 'utf8');
@@ -23,7 +23,7 @@ function dbOf(ctx: any) {
 }
 
 const EMULATOR_HOST = '127.0.0.1';
-const EMULATOR_PORT = 8080;
+const EMULATOR_PORT = Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').at(-1) || 8080);
 
 async function env() {
   return await initializeTestEnvironment({
@@ -680,5 +680,29 @@ describe('firestore.rules — addonVersions (ревизии, неизменяе�
     const d = dbOf(me);
     await seedAddonVersion('a1');
     await assertFails(updateDoc(doc(d, 'addonVersions/a1'), { jar: 'другой.jar' }));
+  });
+});
+
+describe('firestore.rules — приватный адрес админки FreeLLMAPI', () => {
+  it('только администратор может прочитать один документ; списки и запись запрещены', async () => {
+    const testEnv = await env();
+    const path = 'gatewayAdmin/freellmapi';
+    try {
+      await testEnv.withSecurityRulesDisabled(async (ctx: any) => {
+        await setDoc(doc(ctx.firestore(), path), { url: 'https://gateway.example.test' });
+      });
+      const adminDb = testEnv.authenticatedContext('gateway-admin', { player: true, role: 'admin' }).firestore();
+      const incompleteAdminDb = testEnv.authenticatedContext('no-player', { role: 'admin' }).firestore();
+      const read = await assertSucceeds(getDoc(doc(adminDb, path)));
+      expect(read.data()?.url).toBe('https://gateway.example.test');
+      await assertFails(getDoc(doc(dbOf(playerContext(testEnv, 'gateway-player')), path)));
+      await assertFails(getDoc(doc(dbOf(anonContext(testEnv, 'gateway-guest')), path)));
+      await assertFails(getDoc(doc(dbOf(unauthedContext(testEnv)), path)));
+      await assertFails(getDoc(doc(incompleteAdminDb, path)));
+      await assertFails(getDocs(collection(adminDb, 'gatewayAdmin')));
+      await assertFails(setDoc(doc(adminDb, path), { url: 'https://other.example.test' }));
+    } finally {
+      await testEnv.cleanup();
+    }
   });
 });
