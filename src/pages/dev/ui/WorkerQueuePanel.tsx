@@ -11,7 +11,6 @@ import { WorkerActivity, WorkerHistory } from './WorkerActivity';
 import { WorkerFreellmapi } from './WorkerFreellmapi';
 import { WorkerModels } from './WorkerModels';
 
-import { WorkerStats } from './WorkerStats';
 import styles from './WorkerQueuePanel.module.css';
 
 interface Props {
@@ -304,12 +303,11 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
       {snapshot && (
         <div className={styles.workerBottom}>
           <WorkerHistory snapshot={snapshot} tasks={tasks} title={title} onOpen={onOpen} onRequeue={requeueTask} />
-          <WorkerModels snapshot={snapshot} />
+          <WorkerModels snapshot={snapshot} compact />
         </div>
       )}
       {snapshot && <div style={{ height: 48 }}></div>}
       {snapshot && <WorkerFreellmapi snapshot={snapshot} loaded={loaded} />}
-      {snapshot && <WorkerStats snapshot={snapshot} />}
     </div>
   );
 }
