@@ -1,4 +1,4 @@
-import type { WorkerActiveAgent, WorkerSnapshot } from './api';
+import type { ModelCatalogRow, WorkerActiveAgent, WorkerSnapshot } from './api';
 import { RESOURCE_MODE } from './workerFormat';
 import { workerStale } from './useWorkerSnapshot';
 
@@ -137,6 +137,109 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
       tier,
       queued,
       problems,
+    };
+  });
+}
+
+/** Один инстанс исполнителя из живого снимка воркера (§5, #680) с данными для строки сводки. */
+export interface InstanceView {
+  id: string;
+  name: string;
+  role: 'primary' | 'test';
+  provider: string;
+  status: 'idle' | 'busy' | 'paused' | 'offline';
+  current: { devId: number; queueId?: string } | null;
+  queueLen: number;
+  model: string | null;
+  tier: string | null;
+  /** Человекочитаемый статус для бейджа строки */
+  statusText: string;
+  /** Проблемы: нет связи, пауза, сбой модели и т. п. */
+  problems: string[];
+  /** Инстанс готов взять задачу (не занят, не на паузе, связь есть) */
+  ready: boolean;
+  /** Оценки модели из каталога (#683): скорость, стабильность, качество — null, если ещё нет замеров. */
+  speedMsPerAttempt: number | null;
+  stability: number | null;
+  qualityTokensPerAttempt: number | null;
+}
+
+/** Статус инстанса по-русски для бейджа строки. */
+function instanceStatusText(status: InstanceView['status']): string {
+  return {
+    idle: 'Готов к работе',
+    busy: 'Работает',
+    paused: 'Пауза',
+    offline: 'Нет связи',
+  }[status];
+}
+
+/**
+ * Строит сводку исполнителей из списка инстансов снимка (#680).
+ * Если в снимке нет реестра инстансов (старые воркеры) — возвращает прежние два слота
+ * через `agentViews`, приведённые к виду инстанса.
+ * `catalog` — строки каталога моделей (modelCatalog()), для оценок скорости и качества.
+ */
+export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow[] = []): InstanceView[] {
+  const stale = workerStale(snapshot);
+  const instances = snapshot.instances ?? [];
+  const models = snapshot.models ?? [];
+  const catalogByModel = new Map(catalog.map((c) => [c.id, c]));
+
+  const modelFor = (provider: string): string | null =>
+    models.find((m) => m.provider === provider && m.enabled)?.name ??
+    models.find((m) => m.provider === provider)?.name ??
+    null;
+
+  if (instances.length === 0) {
+    // Fallback на старые два слота провайдеров.
+    return agentViews(snapshot).map((v) => {
+      const cat = v.model ? catalogByModel.get(v.model) : null;
+      return {
+        id: v.provider,
+        name: v.label,
+        role: v.provider === 'nvidia' ? 'primary' : 'test',
+        provider: v.provider,
+        status: v.state === 'working' ? 'busy' : v.state === 'paused' ? 'paused' : v.ready ? 'idle' : 'offline',
+        current: v.active ? { devId: v.active.devId, queueId: v.active.queueId } : null,
+        queueLen: v.queued,
+        model: v.model,
+        tier: cat?.tier ?? null,
+        statusText: v.statusText,
+        problems: v.problems,
+        ready: v.ready,
+        speedMsPerAttempt: cat?.speedMsPerAttempt ?? null,
+        stability: cat?.stability ?? null,
+        qualityTokensPerAttempt: cat?.qualityTokensPerAttempt ?? null,
+      };
+    });
+  }
+
+  return instances.map((inst) => {
+    const problems: string[] = [];
+    if (stale) problems.push('Нет свежего снимка воркера');
+    if (snapshot.paused) problems.push('Воркер на паузе');
+    if (snapshot.error) problems.push(`Ошибка воркера: ${snapshot.error}`);
+
+    const model = modelFor(inst.provider);
+    const cat = model ? catalogByModel.get(model) : null;
+
+    return {
+      id: inst.id,
+      name: inst.name,
+      role: inst.role,
+      provider: inst.provider,
+      status: inst.status,
+      current: inst.current,
+      queueLen: inst.queueLen,
+      model,
+      tier: cat?.tier ?? null,
+      statusText: instanceStatusText(inst.status),
+      problems,
+      ready: inst.status === 'idle' && !stale && !snapshot.paused,
+      speedMsPerAttempt: cat?.speedMsPerAttempt ?? null,
+      stability: cat?.stability ?? null,
+      qualityTokensPerAttempt: cat?.qualityTokensPerAttempt ?? null,
     };
   });
 }

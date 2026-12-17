@@ -130,7 +130,7 @@ export function AgentPage() {
           <h2>Текущая задача</h2>
           <button
             className={styles.taskLink}
-            onClick={() => navigate(`/dev/tasks/${agent.devId}`)}
+            onClick={() => navigate(`/dev?task=${agent.devId}`)}
             aria-label={`Открыть задачу #${agent.devId}`}
           >
             #{agent.devId} {titleOf(agent.devId) ? `· ${titleOf(agent.devId)}` : ''}
@@ -219,7 +219,7 @@ export function AgentPage() {
                 <li key={`${h.queueId}#${h.number}`} className={styles.historyItem}>
                   <button
                     className={styles.historyLink}
-                    onClick={() => navigate(`/dev/tasks/${h.devId}`)}
+                    onClick={() => navigate(`/dev?task=${h.devId}`)}
                     aria-label={`Открыть задачу #${h.devId}`}
                   >
                     #{h.devId}

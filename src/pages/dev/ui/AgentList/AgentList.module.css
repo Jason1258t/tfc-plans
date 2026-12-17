@@ -1,0 +1,210 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px 14px;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sub {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  text-align: left;
+  padding: 6px 8px;
+  color: var(--text-3);
+  font-weight: 500;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.row {
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.name {
+  min-width: 0;
+}
+
+.instName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 170px;
+  display: inline-block;
+}
+
+.role {
+  white-space: nowrap;
+}
+
+.roleText {
+  color: var(--text-2);
+}
+
+.status {
+  white-space: nowrap;
+}
+
+.badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.badgeok {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.badgebad {
+  background: var(--critical-soft, var(--accent-soft));
+  color: var(--critical, var(--accent));
+}
+
+.badgemuted {
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+
+.badgewarn {
+  background: var(--warning-soft, rgba(201, 138, 0, 0.12));
+  color: var(--warning, #c98a00);
+}
+
+.currentTask {
+  min-width: 0;
+}
+
+.taskLink {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--text-2);
+  text-underline-offset: 2px;
+}
+
+.taskLink:hover {
+  color: var(--accent);
+}
+
+.none {
+  color: var(--text-3);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.queue {
+  color: var(--text-2);
+}
+
+.model {
+  min-width: 0;
+}
+
+.modelName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 160px;
+  display: inline-block;
+  color: var(--text);
+}
+
+.tierChip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.problemDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--critical, var(--accent));
+  display: inline-block;
+  margin-left: 6px;
+  flex: none;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.empty {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .table {
+    font-size: 12px;
+  }
+  .table th,
+  .table td {
+    padding: 5px 6px;
+  }
+  .instName {
+    max-width: 120px;
+  }
+  .modelName {
+    max-width: 110px;
+  }
+  .tierChip {
+    display: block;
+    margin-left: 0;
+    margin-top: 4px;
+  }
+}
