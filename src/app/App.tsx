@@ -17,7 +17,6 @@ import { FilesPage } from '@/pages/files';
 import { ReferencePage } from '@/pages/reference';
 import { FreshnessPage, UpdatesPage } from '@/pages/updates';
 import { SchematicsPage } from '@/pages/schematics';
-import { BuilderPage } from '@/pages/builder';
 import { StatsPage } from '@/pages/stats';
 import { DevPage } from '@/pages/dev';
 import { ModelCatalog } from '@/pages/dev/ui/ModelCatalog';
@@ -53,6 +52,11 @@ function ReferenceRedirect({ target }: { target: (search: string) => string }) {
 function OldDocRedirect() {
   const { id = '' } = useParams();
   return <Navigate to={`/doc/${id}`} replace />;
+}
+
+/** Бывшая страница конструктора построек теперь ведёт в библиотеку схем. */
+function BuilderRedirect() {
+  return <Navigate to="/schematics" replace />;
 }
 
 export default function App() {
@@ -109,7 +113,7 @@ export default function App() {
           />
           <Route path="/docs/:id" element={<OldDocRedirect />} />
           <Route path="/schematics" element={<SchematicsPage />} />
-          <Route path="/builder" element={<BuilderPage />} />
+          <Route path="/builder" element={<BuilderRedirect />} />
           <Route path="/datapacks" element={<DatapacksPage />} />
           <Route path="/recipes" element={<ReferenceRedirect target={recipesReferenceTarget} />} />
           <Route path="/tags" element={<ReferenceRedirect target={tagsReferenceTarget} />} />

@@ -1,5 +1,5 @@
-import { Download, FileBox, ImagePlus, Library, Search, Trash2, Wand2, X } from 'lucide-react';
-import { Button, ButtonLink, ErrorBox, confirmDialog } from '@/shared/ui';
+import { Download, FileBox, ImagePlus, Library, Search, Trash2, X } from 'lucide-react';
+import { Button, ErrorBox, confirmDialog } from '@/shared/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
@@ -187,17 +187,6 @@ export function SchematicLibrary({ openIds, onOpen, onDownload }: Props) {
                 >
                   {isOpen ? 'Открыта' : 'Открыть'}
                 </Button>
-                {entry.building && (
-                  <ButtonLink
-                    size="sm"
-                    icon
-                    to={`/builder?from=${entry.id}`}
-                    aria-label={`Открыть ${entry.name} в генераторе построек`}
-                    title="Открыть в генераторе построек: поменять размеры, материалы, текстуру"
-                  >
-                    <Wand2 size={14} />
-                  </ButtonLink>
-                )}
                 <Button
                   variant="ghost"
                   size="sm"

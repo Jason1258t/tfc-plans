@@ -19,8 +19,8 @@ never into a doc.
     attachments and ZIP reports.
   - [schematics](state/site-schematics.md) — 14 KB — schematic library, replacements, layer editor, 3D rendering,
     copycats and export.
-  - [builder](state/site-builder.md) — 9 KB — building generation, volumes, roofs, palettes, roles, brush and library
-    integration.
+  - [builder](state/site-builder.md) — building generator removed; BuildingSpec kept as historical data in schematic
+    library records; /builder redirects to /schematics.
   - [datapacks](state/site-datapacks.md) — 4 KB — datapack and KubeJS editing, recipe templates, tags, validation and
     install selection.
   - [reference](state/site-reference.md) — 8 KB — items and recipes, fuel, food, quests, geology, botany, multiblocks
