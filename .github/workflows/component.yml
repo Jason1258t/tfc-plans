@@ -70,6 +70,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: integration/package-lock.json
+      - name: Дополнить временный lockfile новыми точными зависимостями
+        working-directory: integration
+        env:
+          COMPONENT_PATH: ${{ inputs.component-path }}
+        run: node .github/scripts/component-lock.mjs "$COMPONENT_PATH"
       - run: npm ci
         working-directory: integration
       - name: Проверки кода и потребителей
