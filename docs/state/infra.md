@@ -275,14 +275,11 @@ its own queue and project clone on `home-server`, separate from Minecraft Stand.
 `OCW_WORKER_REPO` (default `https://github.com/Jason1258t/opencode-worker.git`). Worker source code and its CI live
 only in that repository; this repository keeps the pack server, site and MCP sides of the API contracts.
 
-Installation and update, the `ocw` CLI and HTTP API, attempts, journals and diagnostics, retries and network waits,
-resource limits, the OpenCode proxy, the NVIDIA model tiers, advisor-led delegation and the colocated-stand task setup
-— [worker operations](https://github.com/Jason1258t/opencode-worker/blob/main/README.md) (the README of the worker repository).
-
-The provider registry, adapter contracts, physical-call telemetry, model keys/tiers, test-executor controls and
-resource/delivery policies belong to [worker operations](https://github.com/Jason1258t/opencode-worker/blob/main/README.md).
+[Worker operations](https://github.com/Jason1258t/opencode-worker/blob/main/README.md) owns installation, updates,
+the `ocw` CLI and HTTP API, attempts, diagnostics, waits/retries, resource/delivery limits, the OpenCode proxy,
+provider/adapter contracts, model keys and tiers, telemetry, advisor delegation, test executors and colocated-stand setup.
 The site consumes the published snapshot through the pack server; its UI and attribution rules live in
-[site tasks](site-tasks.md#worker-detail-pages). A provider/gateway catalogue and cumulative model-id statistics are
+[worker detail pages](site-worker-detail.md). A provider/gateway catalogue and cumulative model-id statistics are
 separate data sources: the current site contract cannot infer per-gateway usage, dated windows or quality scores
 from those totals (tracked as #943).
 

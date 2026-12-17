@@ -15,8 +15,9 @@ never into a doc.
 - [site.md](state/site.md) — site topic index; open only the relevant page:
   - [ui](state/site-ui.md) — 17 KB — navigation, player-key access, branding, theme, shared components, onboarding,
     analytics, map, updates and Firebase.
-  - [tasks](state/site-tasks.md) — 15 KB — player tasks, Markdown plans/editor, file storage, development tasks,
-    attachments and ZIP reports.
+  - [tasks](state/site-tasks.md) — player tasks, Markdown plans/editor, file storage, development tasks, attachments
+    and ZIP reports.
+  - [worker details](state/site-worker-detail.md) — executor, provider, model and gateway detail pages.
   - [schematics](state/site-schematics.md) — 14 KB — schematic library, replacements, layer editor, 3D rendering,
     copycats and export.
   - [builder](state/site-builder.md) — building generator removed; BuildingSpec kept as historical data in schematic
