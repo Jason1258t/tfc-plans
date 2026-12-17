@@ -1,0 +1,12 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+}
+
+.maxSize {
+  font-size: 11px;
+  color: #6b7280;
+  padding-top: 4px;
+}
