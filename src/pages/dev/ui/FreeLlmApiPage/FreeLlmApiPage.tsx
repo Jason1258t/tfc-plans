@@ -27,7 +27,7 @@ export function FreeLlmApiPage() {
   return (
     <section className={styles.root} aria-label="Шлюзы FreeLLMAPI">
       <header className={styles.head}>
-        <h1>Шлюзы FreeLLMAPI</h1>
+        <h1>FreeLLMAPI</h1>
         <p>Опубликованные шлюзы, модели каталога и учёт квоты по последнему состоянию воркера.</p>
         <nav className={styles.links} aria-label="Связанные страницы FreeLLMAPI">
           <Link to="/dev/providers/freellmapi">Провайдер FreeLLMAPI →</Link>
@@ -40,6 +40,13 @@ export function FreeLlmApiPage() {
         <EmptyState>
           Воркер ещё не опубликовал сведения о FreeLLMAPI. Это не подтверждает отсутствие подключённых шлюзов.
         </EmptyState>
+      )}
+      {fl && !fl.enabled && (
+        <p className={styles.notice}>
+          {stale ? 'По последним данным слот выключен.' : 'Слот выключен в настройках воркера.'} Для запуска нужны
+          настроенный сервис, ключ исполнителя и успешная проверка модели. Этот статус не сообщает, какие аккаунты уже
+          добавлены в сервис. Порядок подключения — ниже.
+        </p>
       )}
       {fl && (
         <>
@@ -145,11 +152,106 @@ export function FreeLlmApiPage() {
         </>
       )}
       <section className={styles.card} aria-label="Подключение шлюзов">
-        <h2>Подключение шлюза</h2>
+        <h2>Как включить второй слот</h2>
         <p className={styles.hint}>
-          Хозяин подключает шлюзы на стороне FreeLLMAPI. После подключения опубликованные сведения появятся здесь при
-          обновлении состояния воркера.
+          FreeLLMAPI — отдельный сервис, который объединяет ваши ключи провайдеров. Сначала хозяин настраивает его,
+          затем подключает к нему воркер. Наличие этой страницы не означает, что сервис уже установлен.
         </p>
+        <ol className={styles.steps}>
+          <li>
+            Разверните{' '}
+            <a href="https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/install/01-install.md">
+              FreeLLMAPI по инструкции проекта
+            </a>{' '}
+            на хосте, доступном воркеру, и откройте его панель управления.
+          </li>
+          <li>
+            Создайте ключ хотя бы у одного провайдера из вариантов ниже и добавьте его на странице Keys в FreeLLMAPI.
+          </li>
+          <li>
+            На странице Profiles создайте отдельный профиль исполнителя и получите его ключ с префиксом{' '}
+            <code>sk-cp-</code>.
+          </li>
+          <li>
+            Проверьте доступные модели, ответ выбранной модели и вызов инструмента. Список моделей сам по себе ещё не
+            подтверждает работу агента.
+          </li>
+          <li>
+            Задайте адрес сервиса и ключ профиля в настройках воркера, включите слот и примените настройки между
+            попытками. После обновления состояния здесь должны появиться выбранная модель и статус «Готов».
+          </li>
+        </ol>
+        <details className={styles.models}>
+          <summary>Параметры подключения для администратора</summary>
+          <div className={styles.hint}>
+            <p>
+              В закрытом <code>config.json</code> воркера задайте <code>freellmapiUrl</code> без суффикса{' '}
+              <code>/v1</code> и <code>freellmapiKey</code> — ключ профиля исполнителя. Файл хранится вне Git с правами
+              0600. Только после успешной живой проверки установите <code>freellmapiEnabled: true</code>.
+            </p>
+            <p>
+              Адрес <code>http://127.0.0.1:3001</code> подходит, только если сервис и воркер на одной машине. Для
+              другого хоста нужен его доступный HTTPS-адрес.
+            </p>
+            <p>
+              Ключ исполнителя также задаётся как <code>FREELLMAPI_API_KEY</code> в закрытом <code>worker.env</code>{' '}
+              (0600). Одной переменной окружения текущей версии недостаточно: ключ нужен и в конфигурации.
+            </p>
+            <p>
+              Проверки с ключом профиля: <code>GET /v1/models?available=true&amp;execution_status=ready</code>,{' '}
+              <code>GET /v1/gateways</code>, <code>POST /v1/chat/completions</code> и выполнение вызова инструмента.
+              Отсутствие доступа к списку шлюзов не подтверждает отсутствие моделей.
+            </p>
+            <p>
+              Для второго слота требуется отдельное окружение исполнителя с ключом профиля. Unified key диспетчера и
+              ключ NVIDIA туда не передаются. Перезапуск установленного воркера выполняет владелец, когда нет активных
+              попыток.
+            </p>
+          </div>
+        </details>
+      </section>
+      <section aria-label="Аккаунты провайдеров">
+        <h2 className={styles.sectionTitle}>Какие аккаунты добавить</h2>
+        <p className={styles.hint}>
+          Начать можно с одного провайдера. Это варианты подключения; доступность и лимиты своего аккаунта проверяйте в
+          кабинете.
+        </p>
+        <div className={styles.gateways}>
+          <article className={styles.card}>
+            <h3>Groq</h3>
+            <p className={styles.hint}>
+              Для быстрых ответов открытых моделей. Создайте аккаунт в Groq Console, получите{' '}
+              <a href="https://console.groq.com/keys">API-ключ</a> и добавьте его на Keys в FreeLLMAPI.
+            </p>
+            <p className={styles.hint}>
+              У бесплатного плана есть лимиты запросов и токенов, разные для моделей.{' '}
+              <a href="https://console.groq.com/docs/rate-limits">Условия и лимиты Groq</a>.
+            </p>
+          </article>
+          <article className={styles.card}>
+            <h3>Google AI Studio</h3>
+            <p className={styles.hint}>
+              Для моделей Gemini. Войдите с Google-аккаунтом, создайте{' '}
+              <a href="https://aistudio.google.com/apikey">API-ключ проекта</a> и добавьте его на Keys в FreeLLMAPI.
+            </p>
+            <p className={styles.hint}>
+              Бесплатный доступ зависит от модели и проекта. Данные бесплатного плана используются для улучшения
+              продуктов Google. <a href="https://aistudio.google.com/docs/pricing">Тарифы и условия Gemini API</a>.
+            </p>
+          </article>
+          <article className={styles.card}>
+            <h3>OpenRouter</h3>
+            <p className={styles.hint}>
+              Для доступа к нескольким семействам моделей через один аккаунт. Создайте{' '}
+              <a href="https://openrouter.ai/keys">API-ключ OpenRouter</a> и добавьте его на Keys в FreeLLMAPI.
+            </p>
+            <p className={styles.hint}>
+              Для бесплатного режима выбирайте только модели <code>:free</code> или <code>openrouter/free</code>.
+              Дневные лимиты запросов могут быстро закончиться в длинной агентской сессии.{' '}
+              <a href="https://openrouter.ai/collections/free-models">Бесплатные модели и условия</a>.
+            </p>
+          </article>
+        </div>
       </section>
     </section>
   );

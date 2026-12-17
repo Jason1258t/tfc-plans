@@ -286,6 +286,14 @@ The site consumes the published snapshot through the pack server; its UI and att
 separate data sources: the current site contract cannot infer per-gateway usage, dated windows or quality scores
 from those totals (tracked as #943).
 
+FreeLLMAPI runs separately on `home-server` under `master` in `~/services/freellmapi`: Docker Compose, a pinned
+official image digest, persistent data volume, loopback `127.0.0.1:3001`, and a private `.env` with the encryption
+key. Dashboard access from another machine uses SSH forwarding (`ssh -N -L 3001:127.0.0.1:3001 master@home-server`).
+Provider keys belong on its Keys page; the worker gets a separate Profiles inference key. The worker slot stays
+disabled until live model/tool acceptance (#939; host actions in #435). Setup links are on `/dev/freellmapi`;
+upstream installation and maintenance are documented in the
+[FreeLLMAPI install guide](https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/install/01-install.md).
+
 The snapshot can publish `instances[]` with `id`, `name`, `role`, `provider`, `status`, `current` and `queueLen`.
 Instance configuration/management belongs to the independent OCW service, not to game endpoints. The tracker carries
 `executor`, `project` and `workerMayTake` through the site/MCP/worker adapters. Addressed work is claimed only by its
