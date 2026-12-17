@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox, Input, Select, TableWrap, Tag } from '@/shared/ui';
 import { type ModelCatalogRow, modelCatalog, type WorkerModelStatus } from '../../model/api';
 import { modelLink } from '@/pages/dev/model/models';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
-import { fmtSince } from '../../model/workerFormat';
+import { fmtDuration, fmtSince } from '../../model/workerFormat';
 import styles from './ModelCatalog.module.css';
 
 const PROVIDERS: { value: string; label: string }[] = [
@@ -16,7 +16,6 @@ const PROVIDERS: { value: string; label: string }[] = [
 const SORT_LABELS: Record<string, string> = {
   speedMsPerAttempt: 'Длительность попытки',
   stability: 'Завершено, %',
-  qualityTokensPerAttempt: 'Выходных токенов / попытку',
   tier: 'Тир',
 };
 
@@ -24,17 +23,12 @@ type SortDir = 'asc' | 'desc';
 
 function fmtMsPerAttempt(v: number | null): string {
   if (v == null || !Number.isFinite(v) || v <= 0) return '—';
-  return `${v.toFixed(0)} мс/попытка`;
+  return fmtDuration(v) ?? '—';
 }
 
 function fmtRate(v: number | null): string {
   if (v == null || !Number.isFinite(v)) return '—';
   return `${(v * 100).toFixed(0)}%`;
-}
-
-function fmtTokens(v: number | null): string {
-  if (v == null || !Number.isFinite(v) || v <= 0) return '—';
-  return `${v.toFixed(0)}`;
 }
 
 function fmtTier(tier: ModelCatalogRow['tier']): string {
@@ -282,21 +276,6 @@ export function ModelCatalog() {
                 {sortKey === 'stability' ? ` (${sortDir === 'asc' ? '↑' : '↓'})` : ''}
               </th>
               <th
-                className={styles.numeric}
-                onClick={() => handleSort('qualityTokensPerAttempt')}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    e.currentTarget.click();
-                  }
-                }}
-              >
-                {SORT_LABELS.qualityTokensPerAttempt}
-                {sortKey === 'qualityTokensPerAttempt' ? ` (${sortDir === 'asc' ? '↑' : '↓'})` : ''}
-              </th>
-              <th
                 onClick={() => handleSort('tier')}
                 role="button"
                 tabIndex={0}
@@ -310,7 +289,7 @@ export function ModelCatalog() {
                 {SORT_LABELS.tier}
                 {sortKey === 'tier' ? ` (${sortDir === 'asc' ? '↑' : '↓'})` : ''}
               </th>
-              <th className={styles.numeric}>Статус</th>
+              <th>Статус</th>
             </tr>
           </thead>
           <tbody>
@@ -325,25 +304,20 @@ export function ModelCatalog() {
                 >
                   <td className={styles.providerCell}>{r.provider}</td>
                   <td className={styles.modelCell} title={r.name}>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => navigate(modelLink(r.provider, r.subProvider, r.id))}
-                    >
+                    <Link className={styles.modelLink} to={modelLink(r.provider, r.subProvider, r.id)}>
                       {r.name}
                       {r.subProvider ? ` · ${r.subProvider}` : ''}
-                    </Button>
+                    </Link>
                     {r.owner !== r.provider && <div className={styles.sub}>Автор: {r.owner}</div>}
                   </td>
                   <td className={styles.numeric}>{r.hasStats ? r.attempts : '—'}</td>
                   <td className={styles.numeric}>{r.hasStats ? fmtMsPerAttempt(r.speedMsPerAttempt) : '—'}</td>
                   <td className={styles.numeric}>{r.hasStats ? fmtRate(r.stability) : '—'}</td>
-                  <td className={styles.numeric}>{r.hasStats ? fmtTokens(r.qualityTokensPerAttempt) : '—'}</td>
                   <td className={styles.tierCell}>{fmtTier(r.tier)}</td>
-                  <td className={styles.numeric}>
+                  <td className={styles.availability}>
                     <span className={styles.statusDot} style={{ backgroundColor: dotColor }} />
                     {statusLabel(r.status, r.reason)}
-                    {r.reason ? ` · ${r.reason}` : ''}
+                    {r.reason && <span className={styles.reason}>{r.reason}</span>}
                   </td>
                 </tr>
               );

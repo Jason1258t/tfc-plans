@@ -10,7 +10,7 @@ import styles from './ModelPage.module.css';
 
 function fmtMsPerAttempt(v: number | null): string {
   if (v == null || !Number.isFinite(v) || v < 0) return '—';
-  return `${v.toFixed(0)} мс/попытка`;
+  return fmtDuration(v) ?? '—';
 }
 
 function fmtTokens(v: number | null): string {
