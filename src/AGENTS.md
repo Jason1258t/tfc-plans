@@ -21,7 +21,7 @@ exist only for code several pages really need: code for one page stays in `pages
 | any page, no domain knowledge (Modal, Button, util, firebase wrapper)                | `shared/ui`, `shared/lib`, `shared/api`                                  |
 | any page, shared pack reference (items, recipes, tags, search)                       | `shared/pack-data`                                                       |
 | app shell, providers, theme                                                          | `app/`                                                                   |
-| site **and** Node (scripts, MCP, cli, server): data formats, parsers, pure rules     | `packages/core/src/` (`@tfc/core/<module>`), not `src/`                  |
+| site **and** Node (scripts, MCP, cli, server): data formats, parsers, pure rules     | external `@tfc/core/<module>` (tfc-core repo), not `src/`                |
 
 ## Modules and imports
 
@@ -31,10 +31,11 @@ exist only for code several pages really need: code for one page stays in `pages
   `X/X.module.css`); simple components without styles may stay flat files.
 - Import alias `@/…` = `src/…` (`vite.config.ts` + `tsconfig.app.json`). Inside one folder use relative `./x`; across
   folders `@/…`. CSS imports stay relative (`./X.module.css`).
-- **Code that both the site and Node (`scripts/`, MCP, `cli/`, `server/`) run lives in `packages/core`** (`@tfc/core`,
-  npm workspace; rules — [packages/core/AGENTS.md](../packages/core/AGENTS.md)): `import { readNbt } from
-'@tfc/core/nbt'` from both `src/` and `.mjs`. Node must not import `src/` — Node doesn't know `@/`, and the site is
-  going to be its own package (dev task #138). Check with `grep -rn "src/" scripts cli server`.
+- **Code that both the site and Node (`scripts/`, MCP, `cli/`, `server/`) run lives in the external package
+  `@tfc/core`** (repo [tfc-core](https://github.com/Jason1258t/tfc-core), installed from its GitHub Release tarball —
+  dev #895): `import { readNbt } from '@tfc/core/nbt'` from both `src/` and `.mjs`. Node must not import `src/` — Node
+  doesn't know `@/`, and the site is going to be its own package (dev task #138). Check with `grep -rn "src/" scripts
+cli server`.
 - Harmful (avoid): `shared` importing upward, import cycles, the same code in several places. Everything else is a
   recommendation; exceptions are fine if they are noted in the code.
 
