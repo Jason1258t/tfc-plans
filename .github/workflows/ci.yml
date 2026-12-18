@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: node --test .github/scripts/component-lock.test.mjs
       - run: npm ci
       - name: Проверки проекта (те же, что до commit, push и deploy)
         env:
