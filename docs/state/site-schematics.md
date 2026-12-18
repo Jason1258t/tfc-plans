@@ -55,7 +55,7 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   page when testing 3D changes. Cell edits change the source itself: «В библиотеку» uploads a new file and deletes
   the old one. Adding blocks into empty cells is not supported — tracked as #444.
 - **3D** («Слой / 3D», three.js as a separate chunk): simplified block shapes
-  (`entities/schematic/schematicMesh.ts` — slabs, stairs, trapdoors, doors, fences, walls, panes, Create shafts and
+  (`@jason1258t/mc-schematic-renderer` — slabs, stairs, trapdoors, doors, fences, walls, panes, Create shafts and
   cogs, small stuff as cubes), hidden faces skipped, textures from an `/icons` atlas (block texture by id path, else
   item icon) or average colour; slice at the current layer. **Camera**: middle-drag (or Alt+LMB for trackpads)
   orbits around the point under the cursor (raycast hit; on a miss — the cursor ray at the old target depth,
@@ -79,16 +79,16 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   triangles; wrapper loaders (TFC leaves and plants, Firmalife shelves) → their base model; `composite` children.
   Face textures are copied into `icons/` (paletted TFC textures drawn by the engine). Size: 11.3k blocks, ~11 MB
   raw / ~1.06 MB gzip in all, TFC file 190 KB gz, Create 80 KB; +4.3k textures (~4 MB) in `icons/`; build ~36 s
-  with a warm cache. Site `entities/schematic/blockModels.ts` loads only the namespaces of the schematic's blocks
+  with a warm cache. The site 2D model reader (`entities/schematic/blockModels.ts`) and the published 3D package load only the namespaces of the schematic's blocks
   and bakes faces like `FaceBakery` (variant x/y, element rotation + rescale, face uv rotation, uvlock approximated
-  as world-aligned default uv, cullface after rotation); `schematicMesh.ts` uses them and falls back to `shapeOf`
+  as world-aligned default uv, cullface after rotation); the npm renderer uses them and falls back to `shapeOf`
   when a block has no model (BE-rendered: chests, Create belt; IE machine parts, Firmalife greenhouse panels) or
   the model is known to be incomplete (`CODE_DRAWN`: Create fluid pipe — the jar model is only walls, rims are
   code). Layer editor: top view baked from the model's up-facing faces (`blockTopView`, lower faces darker), else
   the old icon. Limits: tint colours are guessed by block name (code decides in game), no AO/emissive/animation,
   weighted random variants take the first — tracked as #444.
 - **Create fluid pipe in 3D**: the jar core walls (multipart) plus the parts the game adds in code —
-  `fluid_pipe/{connection,rim_connector,rim,drain}/north.json` copied into `entities/schematic/schematicMesh.ts`
+  `fluid_pipe/{connection,rim_connector,rim,drain}/north.json` in the npm renderer
   (`PIPE_PARTS`), turned to each connected side; which part by the neighbour as in
   `StandardPipeFluidTransportBehaviour.getRenderedRimAttachment` (Create 6.0.10, decompiled): straight pipe →
   pipe = connection, bend → rim_connector, empty/glass/encased/non-connecting pipe → rim, pump facing it → nothing,
@@ -102,7 +102,7 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   replacements apply to materials too, none — `copycat_base`. Each box face gets the material model's largest face
   texture from that side, uv by position. Layer view still shows the icon; Create: Connected copycats and the
   vanilla-like Copycats+ doors/trapdoors/fences/walls are not covered — tracked as #444.
-- **Block-entity data fixes on download**: `packages/core/src/schematicBlockFixes.ts` — rules by mod, run by
+- **Block-entity data fixes on download**: `@tfc/core/schematicBlockFixes` — rules by mod, run by
   `applyEdits` on every block after replacements. Copycats+ 3.0.8 `MigrationManager.migrateStructure` runs inside
   `StructureTemplate.load` on the schematic table: a multi-state copycat (board, byte, byte panel, half layer, slab,
   stacked/vertical half layer) with single-copycat data (`Material`) → IllegalStateException; the table has
@@ -135,7 +135,7 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   `codeBlockModel` (index.mjs) → `codeBlock` (render.mjs) → `icons3d.blockCode` → `writeBlockModels({ codeBlock })`
   turns the quads into OBJ triangles and writes variants `facing=…,type=…` (south = y 0, ChestRenderer
   −facing.toYRot). 75 blocks; entity chest textures copied into `icons/`.
-- **Library preview** (`entities/schematic/schematicRender.ts`): on save the browser draws a 480×320 webp
+- **Library preview** (`entities/schematic/render`, via the same npm package): on save the browser draws a 480×320 webp
   (~15–20 KB) with replacements into the `preview` field (rule: ≤300k chars); old records have a «нарисовать
   превью» button.
 - Library is a plain list; clicking opens a right panel: preview (draw/redraw), title and description (Markdown,

@@ -7,8 +7,7 @@ import { useItems } from '@/shared/pack-data';
 import type { AssetSource } from '@/entities/schematic/assetSource';
 import { cx } from '@/shared/lib';
 import type { Schematic, Vec } from '../../schematic';
-import { buildViewportMesh } from '../../render/meshCanary';
-import { disposeMesh, meshObject, newRenderer } from '../../schematicRender';
+import { buildMesh, disposeMesh, meshObject, newRenderer } from '../../render';
 import styles from './SchematicView3D.module.css';
 
 const NO_REPLACE: Map<string, string> = new Map();
@@ -451,7 +450,7 @@ export default function SchematicView3D({
   useEffect(() => {
     if (!items) return;
     let cancelled = false;
-    buildViewportMesh(schematic, replace, items, { maxY }, source)
+    buildMesh(schematic, replace, items, { maxY }, source)
       .then((data) => {
         const t = three.current;
         if (cancelled || !t) return;
