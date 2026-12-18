@@ -2,28 +2,28 @@ import { useEffect, useState } from 'react';
 import { onIdTokenChanged } from 'firebase/auth';
 import { doc, getDocFromServer } from 'firebase/firestore';
 import { auth, db } from '@/shared/api';
-import { freellmapiAdminUrl } from './freellmapi';
+import { freellmapiAdminConfig, type FreellmapiAdminConfig } from './freellmapi';
 
-/** Ссылка живёт вне публичной сборки; правила Firestore разрешают чтение только администратору. */
-export function useFreellmapiAdminUrl(): string | null {
-  const [url, setUrl] = useState<string | null>(null);
+/** Настройки живут вне публичной сборки; правила Firestore разрешают чтение только администратору. */
+export function useFreellmapiAdminConfig(): FreellmapiAdminConfig | null {
+  const [config, setConfig] = useState<FreellmapiAdminConfig | null>(null);
   useEffect(() => {
     if (!auth || !db) return;
     const link = doc(db, 'gatewayAdmin', 'freellmapi');
     let revision = 0;
     const stop = onIdTokenChanged(auth, (user) => {
       const current = ++revision;
-      setUrl(null);
+      setConfig(null);
       if (!user) return;
       void user
         .getIdTokenResult()
         .then(async ({ claims }) => {
           if (current !== revision || claims.player !== true || claims.role !== 'admin') return;
-          const address = (await getDocFromServer(link)).data()?.url;
-          if (current === revision) setUrl(freellmapiAdminUrl(typeof address === 'string' ? address : undefined));
+          const fields = (await getDocFromServer(link)).data();
+          if (current === revision) setConfig(freellmapiAdminConfig(fields));
         })
         .catch(() => {
-          if (current === revision) setUrl(null);
+          if (current === revision) setConfig(null);
         });
     });
     return () => {
@@ -31,5 +31,5 @@ export function useFreellmapiAdminUrl(): string | null {
       stop();
     };
   }, []);
-  return url;
+  return config;
 }

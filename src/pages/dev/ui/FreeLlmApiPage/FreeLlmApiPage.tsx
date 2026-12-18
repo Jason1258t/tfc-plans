@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { EmptyState, ErrorBox } from '@/shared/ui';
 import { useWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
 import { quotaOf } from '../../model/freellmapi';
-import { useFreellmapiAdminUrl } from '../../model/useFreellmapiAdminUrl';
+import { useFreellmapiAdminConfig } from '../../model/useFreellmapiAdminConfig';
 import { fmtDateTime } from '../../model/workerFormat';
 import styles from './FreeLlmApiPage.module.css';
 
@@ -10,7 +10,7 @@ import styles from './FreeLlmApiPage.module.css';
 export function FreeLlmApiPage() {
   const { snapshot, loaded, error } = useWorkerSnapshot();
   const fl = snapshot?.freellmapi;
-  const adminUrl = useFreellmapiAdminUrl();
+  const admin = useFreellmapiAdminConfig();
   const stale = snapshot ? workerStale(snapshot) : false;
   const gateways = fl?.gateways ?? [];
   const quota = fl ? quotaOf(fl) : null;
@@ -37,15 +37,25 @@ export function FreeLlmApiPage() {
           <Link to="/dev/models?provider=freellmapi">Модели FreeLLMAPI →</Link>
         </nav>
       </header>
-      {adminUrl && (
+      {admin && (
         <section className={styles.card} aria-label="Админка FreeLLMAPI">
           <h2>Панель администратора</h2>
           <p>
-            <a href={adminUrl} target="_blank" rel="noreferrer">
+            <a href={admin.url} target="_blank" rel="noreferrer">
               Открыть админку FreeLLMAPI ↗
             </a>
           </p>
           <p className={styles.hint}>Доступ только из сети Tailscale. Для входа нужен отдельный аккаунт FreeLLMAPI.</p>
+          {admin.recoveryCommand && (
+            <details>
+              <summary>Забыли пароль FreeLLMAPI?</summary>
+              <p>Запросите сброс на странице входа FreeLLMAPI, затем выполните команду в своём терминале.</p>
+              <pre className={styles.recoveryCommand}>
+                <code>{admin.recoveryCommand}</code>
+              </pre>
+              <p className={styles.hint}>Код из журнала введите только на странице сброса. Не отправляйте его в чат.</p>
+            </details>
+          )}
         </section>
       )}
       {!loaded && <p role="status">Загружаю состояние шлюзов…</p>}

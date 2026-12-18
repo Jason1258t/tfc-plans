@@ -24,3 +24,20 @@ export function freellmapiAdminUrl(value: string | undefined): string | null {
     return null;
   }
 }
+
+export interface FreellmapiAdminConfig {
+  url: string;
+  recoveryCommand: string | null;
+}
+
+export function freellmapiAdminConfig(value: unknown): FreellmapiAdminConfig | null {
+  if (!value || typeof value !== 'object') return null;
+  const fields = value as Record<string, unknown>;
+  const url = freellmapiAdminUrl(typeof fields.url === 'string' ? fields.url : undefined);
+  if (!url) return null;
+  const command = typeof fields.recoveryCommand === 'string' ? fields.recoveryCommand.trim() : '';
+  return {
+    url,
+    recoveryCommand: command && command.length <= 512 && !/[\x00-\x1f\x7f]/.test(command) ? command : null,
+  };
+}
