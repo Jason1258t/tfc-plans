@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { toggleTaskLine } from '@/components/Markdown';
 import { MarkdownField } from '@/components/MarkdownField';
 import { FilePreview, TaskFiles, type TaskFile } from '@/features/task-files';
+import { AttachmentPreview, isNativeAttachmentPreview } from '@/features/file-viewer';
 import { useNick } from '@/entities/user';
 import { cx, timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Input, Modal, Select, Textarea, confirmDialog } from '@/shared/ui';
@@ -437,7 +438,7 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
               </Link>
             );
           }
-          if (/\.(md|markdown)$/i.test(file.name)) {
+          if (/\.(md|markdown)$/i.test(file.name) || isNativeAttachmentPreview(file)) {
             return (
               <span
                 className={styles.mdLink}
@@ -457,7 +458,7 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
       <p className={styles.muted}>
         Скриншот можно вставить через Ctrl+V.{' '}
         {id === null ? 'Файлы загрузятся после создания задачи.' : 'Вложения сохраняются сразу.'}
-        По клику на имя «.md/.markdown» открывается просмотр, кнопка «Скачать» — скачивание файла.
+        По клику на имя поддерживаемого файла открывается просмотр. Кнопка «Скачать» сохраняет оригинал.
       </p>
     </section>
   );
@@ -772,7 +773,17 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
 
           {!isNew && attachmentSection}
 
-          {previewFile && <FilePreview file={previewFile} source={files.source} onClose={() => setPreviewFile(null)} />}
+          {previewFile &&
+            (isNativeAttachmentPreview(previewFile) ? (
+              <AttachmentPreview
+                file={previewFile}
+                url={files.source.url}
+                download={files.source.download}
+                onClose={() => setPreviewFile(null)}
+              />
+            ) : (
+              <FilePreview file={previewFile} source={files.source} onClose={() => setPreviewFile(null)} />
+            ))}
 
           <details open>
             <summary>
