@@ -18,11 +18,23 @@ import {
 } from '@/entities/file';
 import { FILE_KINDS, fileKind, type FileKind } from '../../../lib/fileKinds';
 import { prepareFile, validateFiles } from '../../../lib/uploads';
+import { auth } from '@/shared/api';
 import { cx, timeAgo } from '@/shared/lib';
+import { readCurrentFile, resolveInventoryFile } from '@/features/task-files';
 import type { SavedSchematic } from '@/entities/schematic';
 import { Search, Segmented, Button, ErrorBox, Modal, confirmDialog } from '@/shared/ui';
 import { ArchiveView, FileView } from '@/features/file-viewer';
 import styles from './FilesPage.module.css';
+
+function currentInventoryFile(file: FileMeta, principal = auth?.currentUser?.uid ?? null) {
+  const { items, error } = useFiles.getState();
+  return resolveInventoryFile(
+    items,
+    file,
+    (row) => !error && !row.report?.kind && (!auth || (principal !== null && auth.currentUser?.uid === principal)),
+  );
+}
+const downloadInventoryFile = (file: FileMeta) => downloadFile(currentInventoryFile(file));
 
 const KINDS: { id: FileKind | 'all'; label: string }[] = [{ id: 'all', label: 'Все' }, ...FILE_KINDS];
 
@@ -85,25 +97,29 @@ export function FilesPage() {
   };
 
   const askRemove = async (f: FileMeta) => {
+    const principal = auth?.currentUser?.uid ?? null;
     const ok = await confirmDialog({
       title: 'Удалить файл?',
       text: `«${f.name}»`,
       confirmText: 'Удалить',
       danger: true,
     });
-    if (ok) await run(f.id, () => removeFile(f));
+    if (ok) await run(f.id, async () => removeFile(currentInventoryFile(f, principal)));
   };
 
   const openFile = useCallback(async (f: FileMeta) => {
-    setViewingFile({ file: f, data: new Uint8Array(0), loading: true, error: null });
+    const principal = auth?.currentUser?.uid ?? null;
+    const pending = { file: f, data: new Uint8Array(0), loading: true, error: null };
+    setViewingFile(pending);
     try {
-      const blob = await fileBlob(f);
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      setViewingFile({ file: f, data: bytes, loading: false, error: null });
-    } catch (e) {
-      setViewingFile((prev) =>
-        prev ? { ...prev, loading: false, error: e instanceof Error ? e.message : String(e) } : null,
+      const bytes = await readCurrentFile(
+        () => currentInventoryFile(f, principal),
+        async (current) => new Uint8Array(await (await fileBlob(current)).arrayBuffer()),
       );
+      setViewingFile((prev) => (prev === pending ? { ...pending, data: bytes, loading: false } : prev));
+    } catch (e) {
+      const error = e instanceof Error ? e.message : String(e);
+      setViewingFile((prev) => (prev === pending ? { ...pending, loading: false, error } : prev));
     }
   }, []);
 
@@ -231,7 +247,7 @@ export function FilesPage() {
                     variant="ghost"
                     size="sm"
                     icon
-                    onClick={() => run(f.id, () => downloadFile(f))}
+                    onClick={() => run(f.id, async () => downloadInventoryFile(f))}
                     disabled={busyId === f.id}
                     aria-label={`Скачать ${f.name}`}
                     title="Скачать"
@@ -266,7 +282,10 @@ export function FilesPage() {
               <Button variant="ghost" onClick={() => void openFile(viewingFile.file)}>
                 Повторить
               </Button>
-              <Button variant="ghost" onClick={() => run(viewingFile.file.id, () => downloadFile(viewingFile.file))}>
+              <Button
+                variant="ghost"
+                onClick={() => run(viewingFile.file.id, async () => downloadInventoryFile(viewingFile.file))}
+              >
                 Скачать
               </Button>
             </div>
@@ -278,7 +297,7 @@ export function FilesPage() {
               name={viewingFile.file.name}
               type={viewingFile.file.type}
               size={viewingFile.file.size}
-              onDownload={() => run(viewingFile.file.id, () => downloadFile(viewingFile.file))}
+              onDownload={() => run(viewingFile.file.id, async () => downloadInventoryFile(viewingFile.file))}
             />
           )}
         </Modal>
