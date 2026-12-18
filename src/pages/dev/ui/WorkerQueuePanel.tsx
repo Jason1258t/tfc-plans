@@ -149,36 +149,40 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           <dd>{snapshot ? (snapshot.waiting?.filter((item) => item.status === 'blocked').length ?? '—') : '—'}</dd>
         </div>
       </dl>
-      {snapshot && primary ? (
-        <ExecutorWorkspace
-          key={primary.id}
-          instance={primary}
-          snapshot={snapshot}
-          tasks={tasks}
-          error={snapshotError}
-          onOpen={onOpen}
-        />
-      ) : snapshot ? (
-        <p className={styles.hint}>Основной исполнитель не указан в снимке. Текущую задачу нельзя привязать к нему.</p>
-      ) : null}
-      {snapshotError && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
+      {snapshot && (
+        <div className={styles.workspaceGrid}>
+          {primary ? (
+            <ExecutorWorkspace
+              key={primary.id}
+              instance={primary}
+              snapshot={snapshot}
+              tasks={tasks}
+              error={snapshotError}
+              onOpen={onOpen}
+            />
+          ) : (
+            <p className={styles.hint}>
+              Основной исполнитель не указан в снимке. Текущую задачу нельзя привязать к нему.
+            </p>
+          )}
+          <section aria-label="Общее управление воркером" className={styles.workerCard}>
+            <h2 className={styles.heading}>Управление всем воркером</h2>
+            <p className={styles.hint}>Эти операции действуют на весь воркер, а не на одного исполнителя.</p>
+            <WorkerStatus
+              snapshot={snapshot}
+              title={title}
+              onOpen={onOpen}
+              queue={tasks ? queue.map((t) => t.id) : null}
+            />
+          </section>
+        </div>
+      )}
+      {snapshotError && !primary && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
       {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
       {!snapshot && !loaded && (
         <p className={styles.hint} role="status">
           <DotMatrix active pattern="pulse" size={16} /> Загружаю состояние воркера…
         </p>
-      )}
-      {snapshot && (
-        <section aria-label="Общее управление воркером">
-          <h2 className={styles.heading}>Управление всем воркером</h2>
-          <p className={styles.hint}>Эти операции действуют на весь воркер, а не на одного исполнителя.</p>
-          <WorkerStatus
-            snapshot={snapshot}
-            title={title}
-            onOpen={onOpen}
-            queue={tasks ? queue.map((t) => t.id) : null}
-          />
-        </section>
       )}
       <h2 className={styles.heading}>
         Общая очередь <span>{tasks ? queue.length : '…'}</span>
