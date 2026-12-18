@@ -55,6 +55,7 @@ test('publisher patches only one field with existing update time and never chang
     now,
     getToken: async () => 'synthetic',
     encodeValue: (value) => ({ synthetic: value }),
+    decodeValue: (value) => value.synthetic,
     request: async (target, options) => {
       calls.push({ target, options });
       const current = { url: { stringValue: 'https://fixture.test' } };
