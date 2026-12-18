@@ -50,7 +50,11 @@ export function sanitizeFeed(field, input, now = Date.now()) {
 }
 
 /** One private field and only while the existing document is unchanged; no overwrite of admin URL/help. */
-export async function publishField(field, value, { docs, getToken, encodeValue, request = fetch, now = Date.now() }) {
+export async function publishField(
+  field,
+  value,
+  { docs, getToken, encodeValue, decodeValue, request = fetch, now = Date.now() },
+) {
   const clean = sanitizeFeed(field, value, now);
   const base = new URL(docs + '/' + RECORD_PATH);
   if (
@@ -79,7 +83,8 @@ export async function publishField(field, value, { docs, getToken, encodeValue, 
   const after = await updated.json();
   const otherFields = (fields) => Object.fromEntries(Object.entries(fields ?? {}).filter(([key]) => key !== field));
   if (
-    !isDeepStrictEqual(after.fields?.[field], encoded) ||
+    !after.fields?.[field] ||
+    !isDeepStrictEqual(decodeValue(after.fields[field]), clean) ||
     !isDeepStrictEqual(otherFields(after.fields), otherFields(before.fields))
   ) {
     throw new Error('Private field write result could not be verified');
@@ -106,7 +111,12 @@ async function main(args) {
     return;
   }
   const firestore = await import('../../scripts/firestore-rest.mjs');
-  await publishField(field, value, { docs: firestore.DOCS, getToken: firestore.token, encodeValue: firestore.toValue });
+  await publishField(field, value, {
+    docs: firestore.DOCS,
+    getToken: firestore.token,
+    encodeValue: firestore.toValue,
+    decodeValue: firestore.fromValue,
+  });
   console.log('Private provider feed field updated.');
 }
 
