@@ -19,7 +19,7 @@ import {
   useScopedTaskFiles,
   type TaskFile,
 } from '@/features/task-files';
-import { AttachmentPreview, isNativeAttachmentPreview } from '@/features/file-viewer';
+import { ScopedNativePreview, isNativeAttachmentPreview } from '@/features/file-viewer';
 import { TaskFields } from './TaskFields';
 import styles from './TaskDialog/TaskDialog.module.css';
 
@@ -230,12 +230,7 @@ export function EditTask({
                 />
                 {previewFile &&
                   (isNativeAttachmentPreview(previewFile) ? (
-                    <AttachmentPreview
-                      file={previewFile}
-                      url={source.url}
-                      download={source.download}
-                      onClose={() => setPreviewFile(null)}
-                    />
+                    <ScopedNativePreview file={previewFile} source={source} onClose={() => setPreviewFile(null)} />
                   ) : (
                     <FilePreview
                       file={previewFile}
@@ -243,12 +238,7 @@ export function EditTask({
                       onClose={() => setPreviewFile(null)}
                       renderNative={(linked, onBack) =>
                         isNativeAttachmentPreview(linked) ? (
-                          <AttachmentPreview
-                            file={linked}
-                            url={source.url}
-                            download={source.download}
-                            onClose={onBack}
-                          />
+                          <ScopedNativePreview file={linked} source={source} onClose={onBack} />
                         ) : null
                       }
                     />

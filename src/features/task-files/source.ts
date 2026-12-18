@@ -32,6 +32,8 @@ export interface FileSource {
   maxSize: number;
   /** URL управляется источником: потребитель не должен освобождать общий object URL. */
   url(f: TaskFile): Promise<string>;
+  /** Optional live membership check (canary only). */
+  isCurrent?(f: TaskFile): boolean;
   download(f: TaskFile): Promise<void>;
   remove(f: TaskFile): Promise<void>;
 }

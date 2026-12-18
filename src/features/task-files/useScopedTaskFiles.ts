@@ -68,6 +68,14 @@ export function useScopedTaskFiles(
       ...source,
       enabled: source.enabled && ownerLoaded,
       files: ownerLoaded ? source.files : [],
+      isCurrent(file) {
+        try {
+          currentRow(file);
+          return createScopedCloudReadPort(scope, latest).canRead();
+        } catch {
+          return false;
+        }
+      },
       url: async (file) => createScopedCloudReadPort(scope, latest).url(currentRow(file)),
       download: async (file) => createScopedCloudReadPort(scope, latest).download(currentRow(file)),
       remove: async (file) => createScopedFileMutations(scope, latest).remove(file),
