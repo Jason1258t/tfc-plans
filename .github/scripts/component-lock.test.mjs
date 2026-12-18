@@ -50,7 +50,22 @@ function sample(component, mutate = () => {}) {
     fs.writeFileSync(path.join(temp, component, 'package.json'), JSON.stringify(manifest));
     fs.writeFileSync(path.join(temp, 'package-lock.json'), JSON.stringify(previous));
     fs.writeFileSync(path.join(temp, 'candidate.json'), JSON.stringify(next));
-    fs.writeFileSync(path.join(temp, 'bin/git'), `#!/bin/sh\necho '${fixture.head}'\n`, { mode: 0o755 });
+    fs.writeFileSync(
+      path.join(temp, 'bin/git'),
+      `#!/bin/sh
+if [ "$3" = show ]; then
+  echo '${fixture.parents ?? 'unreviewed'}'
+  exit 0
+fi
+case "$5" in
+HEAD) echo '${fixture.head}';;
+'HEAD^{tree}') echo '${fixture.tree ?? ''}';;
+*'^{tree}') echo 'reviewed-tree';;
+*) exit 1;;
+esac
+`,
+      { mode: 0o755 },
+    );
     fs.writeFileSync(path.join(temp, 'bin/npm'), '#!/bin/sh\ncp candidate.json package-lock.json\n', { mode: 0o755 });
     const output = spawnSync(process.execPath, [policy, component], {
       cwd: temp,
@@ -72,7 +87,41 @@ for (const component of ['cli', 'scripts']) {
   });
 }
 
+test('accepts a GitHub merge checkout only when its approved second parent and tree match', () => {
+  const { output, final, next } = sample('cli', (f) => {
+    f.parents = `base ${f.head}`;
+    f.head = '0'.repeat(40);
+    f.tree = 'reviewed-tree';
+  });
+  assert.equal(output.status, 0, output.stderr);
+  assert.deepEqual(final, next);
+});
+
 const rejected = [
+  [
+    'different synthetic merge tree',
+    (f) => {
+      f.parents = `base ${f.head}`;
+      f.head = '0'.repeat(40);
+      f.tree = 'other-tree';
+    },
+  ],
+  [
+    'different merge parent',
+    (f) => {
+      f.parents = 'base other';
+      f.head = '0'.repeat(40);
+      f.tree = 'reviewed-tree';
+    },
+  ],
+  [
+    'octopus merge',
+    (f) => {
+      f.parents = `base ${f.head} extra`;
+      f.head = '0'.repeat(40);
+      f.tree = 'reviewed-tree';
+    },
+  ],
   ['different source', (f) => (f.head = '0'.repeat(40))],
   ['arbitrary new runtime package alongside migration', (f) => (f.manifest.dependencies.another = '0.1.1')],
   ['changed existing lock pin', (f) => (f.next.packages[baseKey].integrity = 'other')],

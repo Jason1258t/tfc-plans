@@ -120,8 +120,28 @@ const migrating = additions.filter(
     ((dir === 'cli' && name === inspector) || (dir === 'scripts' && name === resources)),
 );
 if (migrating.length) {
-  const sha = execFileSync('git', ['-C', component, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  if (sha !== migrationHeads[component] || additions.length !== 1) {
+  const verified = migrationHeads[component];
+  const rev = (ref) =>
+    execFileSync('git', ['-C', component, 'rev-parse', '--verify', ref], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  const sha = rev('HEAD');
+  let identicalMerge = false;
+  if (sha !== verified) {
+    // PR checkout — синтетическое слияние. Разрешаем только 2-й родитель, совпадающий с
+    // проверенным SHA, и полностью совпадающее дерево; обновление базы не может скрыть иной исходник.
+    try {
+      const parents = execFileSync('git', ['-C', component, 'show', '-s', '--format=%P', 'HEAD'], { encoding: 'utf8' })
+        .trim()
+        .split(' ');
+      identicalMerge =
+        parents.length === 2 && parents[1] === verified && rev('HEAD^{tree}') === rev(`${verified}^{tree}`);
+    } catch {
+      /* Нет ожидаемого merge parent/tree. */
+    }
+  }
+  if ((sha !== verified && !identicalMerge) || additions.length !== 1) {
     throw new Error('Временная миграция разрешена только для проверенного коммита и одной точной зависимости');
   }
 }
