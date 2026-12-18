@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox, Modal } from '@/shared/ui';
 import { useExecutor } from '../../model/useExecutor';
@@ -67,6 +67,7 @@ export function ExecutorWorkspace({
   error,
   onOpen,
   onQueueChanged,
+  activityAside,
   showBack = false,
 }: {
   instance: WorkerInstance;
@@ -75,6 +76,7 @@ export function ExecutorWorkspace({
   error: string | null;
   onOpen: (id: number) => void;
   onQueueChanged?: () => void;
+  activityAside?: ReactNode;
   showBack?: boolean;
 }) {
   const navigate = useNavigate();
@@ -97,6 +99,13 @@ export function ExecutorWorkspace({
   );
   const status = stale ? 'Нет свежих данных' : instance.paused ? 'Пауза исполнителя' : STATUS[instance.status];
   const Heading = showBack ? 'h1' : 'h2';
+  const activity = (
+    <WorkerActivity
+      source={{ current, taskId, stale }}
+      title={(id) => tasks?.find((task) => task.id === id)?.title ?? 'Открыть задачу'}
+      onOpen={onOpen}
+    />
+  );
 
   return (
     <section className={showBack ? styles.page : styles.embedded} aria-label={`Исполнитель ${instance.name}`}>
@@ -123,11 +132,14 @@ export function ExecutorWorkspace({
         </p>
       )}
       <ExecutorControls key={instance.id} instance={instance} snapshot={snapshot} unavailable={Boolean(error)} />
-      <WorkerActivity
-        source={{ current, taskId, stale }}
-        title={(id) => tasks?.find((task) => task.id === id)?.title ?? 'Открыть задачу'}
-        onOpen={onOpen}
-      />
+      {activityAside ? (
+        <div className={styles.activityRow}>
+          {activity}
+          {activityAside}
+        </div>
+      ) : (
+        activity
+      )}
       <section className={styles.card} aria-label="Состояние исполнителя">
         <h2>Сейчас</h2>
         <dl className={styles.metrics}>
