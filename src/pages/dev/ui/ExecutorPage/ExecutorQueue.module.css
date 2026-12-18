@@ -1,0 +1,80 @@
+.list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.row[data-dragging='true'] {
+  opacity: 0.6;
+}
+.row[data-drop='true'] {
+  outline: 2px solid var(--focus);
+}
+.rowContent {
+  display: grid;
+  flex: 1 1 168px;
+  min-width: 0;
+  gap: 6px;
+  justify-items: start;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-2);
+}
+.controls button,
+.grip {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  width: 28px;
+  border-radius: var(--radius-sm);
+}
+.grip {
+  cursor: grab;
+}
+.controls button {
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  cursor: pointer;
+}
+.controls button:hover:not(:disabled) {
+  color: var(--accent);
+}
+.controls button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.notice {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.notice:empty {
+  margin: 0;
+}
+.hint {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.groupTitle {
+  font-size: 14px;
+}

@@ -1,1 +1,1 @@
-export { WorkerNavigation, WorkerFrame } from './WorkerNavigation';
+export { WorkerNavigation, WorkerFrame, WorkerOverviewSurface } from './WorkerNavigation';

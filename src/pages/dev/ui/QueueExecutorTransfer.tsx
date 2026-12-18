@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button, ErrorBox, Modal } from '@/shared/ui';
 import {
@@ -110,12 +111,20 @@ export function QueueExecutorTransfer({
 
   return (
     <span className={styles.transfer} ref={opener}>
-      {identity && <span>Назначено: {QUEUE_EXECUTOR_LABEL[identity.current]}</span>}
-      {Array.isArray(row?.eligibleExecutorIds) && (
-        <span>Доступно: {eligible.length ? eligible.map((id) => QUEUE_EXECUTOR_LABEL[id]).join(', ') : 'нет'}</span>
+      {(identity || Array.isArray(row?.eligibleExecutorIds)) && (
+        <span className={styles.details}>
+          {identity && (
+            <span>
+              Назначено: <strong>{QUEUE_EXECUTOR_LABEL[identity.current]}</strong>
+            </span>
+          )}
+          {Array.isArray(row?.eligibleExecutorIds) && (
+            <span>Доступно: {eligible.length ? eligible.map((id) => QUEUE_EXECUTOR_LABEL[id]).join(', ') : 'нет'}</span>
+          )}
+        </span>
       )}
       <Button
-        variant="ghost"
+        className={styles.action}
         size="sm"
         disabled={!targets.length}
         aria-label={task ? `Перенести задачу #${task.id}` : 'Перенести задачу'}
@@ -129,7 +138,7 @@ export function QueueExecutorTransfer({
           setDialog(identity);
         }}
       >
-        Перенести…
+        <ArrowLeftRight size={14} aria-hidden="true" /> Перенести…
       </Button>
       {reason && (
         <span id={`${name}-reason`} className={styles.reason}>

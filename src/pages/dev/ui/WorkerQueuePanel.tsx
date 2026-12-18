@@ -161,6 +161,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
               snapshot={snapshot}
               tasks={tasks}
               error={snapshotError}
+              onQueueChanged={onChanged}
               onOpen={onOpen}
             />
           ) : (
@@ -247,62 +248,64 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
                 });
               }}
             >
-              <button
-                className={styles.handle}
-                draggable={!busy}
-                disabled={busy}
-                aria-label={`Перетащить задачу #${t.id}`}
-                title="Перетащить задачу"
-                onDragStart={(e) => {
-                  if (saving.current) {
-                    e.preventDefault();
-                    return;
-                  }
-                  drag.current = { id: t.id, order: queue.map((t) => t.id).join(',') };
-                  setDragging(t.id);
-                  e.dataTransfer.effectAllowed = 'move';
-                  e.dataTransfer.setData('text/plain', String(t.id));
-                }}
-                onDragEnd={clearDrag}
-              >
-                <GripVertical size={18} />
-              </button>
-              <span className={styles.pos}>{i + 1}</span>
-              <span className={styles.arrows}>
+              <div className={styles.orderControls}>
                 <button
-                  aria-label={`Передвинуть выше задачу #${t.id}`}
-                  disabled={busy || i === 0}
-                  onClick={() => move(i, -1)}
+                  className={styles.handle}
+                  draggable={!busy}
+                  disabled={busy}
+                  aria-label={`Перетащить задачу #${t.id}`}
+                  title="Перетащить задачу"
+                  onDragStart={(e) => {
+                    if (saving.current) {
+                      e.preventDefault();
+                      return;
+                    }
+                    drag.current = { id: t.id, order: queue.map((t) => t.id).join(',') };
+                    setDragging(t.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', String(t.id));
+                  }}
+                  onDragEnd={clearDrag}
                 >
-                  <ArrowUp size={14} />
+                  <GripVertical size={18} />
                 </button>
-                <button
-                  aria-label={`Передвинуть ниже задачу #${t.id}`}
-                  disabled={busy || i === queue.length - 1}
-                  onClick={() => move(i, 1)}
-                >
-                  <ArrowDown size={14} />
-                </button>
-              </span>
-              <span className={styles.jumps}>
-                <button
-                  aria-label={`Переместить задачу #${t.id} в начало очереди`}
-                  title="В начало очереди"
-                  disabled={busy || i === 0}
-                  onClick={() => jump(i, 'start')}
-                >
-                  <ArrowUpToLine size={14} />
-                </button>
-                <button
-                  aria-label={`Переместить задачу #${t.id} в конец очереди`}
-                  title="В конец очереди"
-                  disabled={busy || i === queue.length - 1}
-                  onClick={() => jump(i, 'end')}
-                >
-                  <ArrowDownToLine size={14} />
-                </button>
-              </span>
-              <button className={styles.main} onClick={() => onOpen(t.id)}>
+                <span className={styles.pos}>{i + 1}</span>
+                <span className={styles.arrows}>
+                  <button
+                    aria-label={`Передвинуть выше задачу #${t.id}`}
+                    disabled={busy || i === 0}
+                    onClick={() => move(i, -1)}
+                  >
+                    <ArrowUp size={14} />
+                  </button>
+                  <button
+                    aria-label={`Передвинуть ниже задачу #${t.id}`}
+                    disabled={busy || i === queue.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
+                    <ArrowDown size={14} />
+                  </button>
+                </span>
+                <span className={styles.jumps}>
+                  <button
+                    aria-label={`Переместить задачу #${t.id} в начало очереди`}
+                    title="В начало очереди"
+                    disabled={busy || i === 0}
+                    onClick={() => jump(i, 'start')}
+                  >
+                    <ArrowUpToLine size={14} />
+                  </button>
+                  <button
+                    aria-label={`Переместить задачу #${t.id} в конец очереди`}
+                    title="В конец очереди"
+                    disabled={busy || i === queue.length - 1}
+                    onClick={() => jump(i, 'end')}
+                  >
+                    <ArrowDownToLine size={14} />
+                  </button>
+                </span>
+              </div>
+              <button className={styles.main} title={t.title} onClick={() => onOpen(t.id)}>
                 <span className={styles.title}>
                   <b>#{t.id}</b> {t.title}
                 </span>
@@ -319,13 +322,17 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
                     </span>
                   ))}
               </span>
-              <QueueExecutorTransfer
-                admin={transferAdmin}
-                snapshot={snapshot}
-                snapshotError={snapshotError}
-                task={t}
-                onResult={setNotice}
-              />
+              {transferAdmin && (
+                <div className={styles.transferArea}>
+                  <QueueExecutorTransfer
+                    admin={transferAdmin}
+                    snapshot={snapshot}
+                    snapshotError={snapshotError}
+                    task={t}
+                    onResult={setNotice}
+                  />
+                </div>
+              )}
               <Button
                 className={styles.release}
                 size="sm"

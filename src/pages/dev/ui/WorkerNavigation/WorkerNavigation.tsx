@@ -4,6 +4,7 @@ import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox } from '@/shared/ui';
 import { refreshWorkerSnapshot, useWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
 import styles from './WorkerNavigation.module.css';
+import surface from './WorkerSurface.module.css';
 
 /** Общая навигация и свежесть показаний всех разделов управления воркером. */
 export function WorkerNavigation() {
@@ -70,9 +71,14 @@ export function WorkerNavigation() {
 /** Общая ширина и ритм страниц моделей, провайдеров и исполнителей. */
 export function WorkerFrame({ children }: { children: ReactNode }) {
   return (
-    <main className={styles.frame}>
+    <main className={`${styles.frame} ${surface.graphite}`}>
       <WorkerNavigation />
       {children}
     </main>
   );
+}
+
+/** Dark worker-only surface; the DevPage tabs and task dialogs retain the site theme. */
+export function WorkerOverviewSurface({ children }: { children: ReactNode }) {
+  return <div className={`${surface.graphite} ${surface.overview}`}>{children}</div>;
 }

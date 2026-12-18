@@ -1,0 +1,40 @@
+.graphite {
+  --bg: #14171b;
+  --surface: #1c2026;
+  --surface-2: #252b33;
+  --surface-3: #2d3540;
+  --border: #343c47;
+  --border-strong: #515c69;
+  --text: #e3e7ed;
+  --text-2: #bbc4ce;
+  --text-3: #a4afbd;
+  --accent: #e4ab84;
+  --accent-hover: #f0c2a2;
+  --accent-soft: #3b2e2a;
+  --accent-text: #211813;
+  --focus: #99c5df;
+  --diamond: #9ac2dc;
+  --amethyst: #c1a8da;
+  --amethyst-soft: #362d42;
+  --success: #8bc69b;
+  --success-soft: #223b2e;
+  --warning: #e0b778;
+  --warning-soft: #413522;
+  --danger: #f0a198;
+  --danger-soft: #482b2c;
+  --imp-0: #a4afbd;
+  --imp-1: #98bfdf;
+  --imp-2: #e0b778;
+  --imp-3: #f0a198;
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 20px 56px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  min-width: 0;
+}
+.overview {
+  padding: clamp(10px, 2.5vw, 24px);
+}
