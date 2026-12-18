@@ -1,6 +1,7 @@
 import type { Firestore } from 'firebase/firestore';
 import { createFileStore, type FileStoreConfig } from 'firestore-files';
-import { createFileAccess, type FileAdapter, type StoredFile } from '@tfc/core/fileAccess';
+import type { FileAdapter, StoredFile } from '@tfc/core/fileAccess';
+import { createFileAccess } from './implementation';
 import { saveInBrowser } from './save';
 
 /** Реализация на пакете firestore-files: метаданные в {collection}/{id}, содержимое в {collection}/{id}/chunks/{n} */
