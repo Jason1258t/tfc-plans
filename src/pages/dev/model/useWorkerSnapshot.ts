@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { devApi, type WorkerSnapshot } from './api';
+import { devApi, type QueueExecutorTransferReceipt, type WorkerSnapshot } from './api';
+import { overlayTransfer } from './queueExecutorTransfer';
 
 /** Один опрос снимка для панели и окон задач; кеш сохраняется между подписчиками. */
 interface State {
@@ -10,6 +11,7 @@ interface State {
 let cached: State = { snapshot: null, loaded: false, error: null };
 let pending: Promise<WorkerSnapshot | null> | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
+const confirmations = new Map<string, QueueExecutorTransferReceipt>();
 const listeners = new Set<(s: State) => void>();
 const POLL_MS = 10_000;
 /** Нет свежего снимка дольше трёх тактов публикации — связи с воркером нет. */
@@ -19,7 +21,15 @@ async function poll() {
   if (pending) return;
   pending = devApi.workerSnapshot();
   try {
-    cached = { snapshot: await pending, loaded: true, error: null };
+    let snapshot = await pending;
+    if (snapshot) {
+      for (const [id, receipt] of confirmations) {
+        const updated = overlayTransfer(snapshot, receipt);
+        if (updated === snapshot) confirmations.delete(id);
+        else snapshot = updated;
+      }
+    } else confirmations.clear();
+    cached = { snapshot, loaded: true, error: null };
   } catch (e) {
     cached = { ...cached, loaded: true, error: (e as Error).message };
   } finally {
@@ -29,7 +39,20 @@ async function poll() {
 }
 
 /** Немедленно перечитать общий снимок после действия пользователя. */
-export const refreshWorkerSnapshot = () => poll();
+export async function refreshWorkerSnapshot() {
+  if (pending) await pending.catch(() => undefined);
+  await poll();
+}
+
+/** Show only a server receipt, and never apply it to a new generation or a claimed row. */
+export function confirmQueueExecutorTransfer(receipt: QueueExecutorTransferReceipt) {
+  if (!cached.snapshot) return;
+  const snapshot = overlayTransfer(cached.snapshot, receipt);
+  if (snapshot === cached.snapshot) return;
+  confirmations.set(receipt.queueId, receipt);
+  cached = { ...cached, snapshot };
+  listeners.forEach((listener) => listener(cached));
+}
 
 const tick = () => document.visibilityState === 'visible' && void poll();
 
