@@ -25,3 +25,35 @@
   document's `recoveryCommand` field; never store OTPs, passwords, outputs or user identifiers there. Before enabling the slot,
   the host configures the worker URL
   and key and checks a real model/tool call. The page never writes gateway settings or ranks unconnected services.
+
+### FreeLLMAPI provider recommendations
+
+The bottom section is admin-only and reads the same private `gatewayAdmin/freellmapi` document.
+Its independent `providerInventory` field has `{ complete: true, checkedAt, providerIds }`: publish
+only canonical platform IDs from a successful full dashboard Keys inventory, including disabled or
+unhealthy configured rows. Do not infer this inventory from gateway health, public model catalog,
+or a failing fetch, and never publish raw key records, secrets, or dashboard sessions. Keep provider
+IDs fresh (7 days); after any key change, refresh the inventory or leave it marked incomplete.
+
+`providerRecommendations` is a separate reviewed list of
+`{ providerId, title, summary, signupUrl, termsUrl, reviewedAt }`, using epoch milliseconds and
+public HTTPS provider sources. No discovery, signup, or provider request happens in the website.
+Entries reviewed more than 45 days ago are omitted. An authorized publisher updates the two fields
+independently with field masks, leaving the admin URL and recovery help untouched.
+
+For the pinned FreeLLMAPI v0.16.76 host, a local operator can project the SQLite inventory in read-only
+mode with `SELECT DISTINCT platform FROM api_keys ORDER BY platform`. Run the fixed query within the
+existing trusted host/database context, with an established path and pinned schema; share only the
+validated identifiers, not a database copy or a dashboard token. Keyless sentinel rows conservatively
+suppress duplicate connections; the section does not claim an account exists or offer account upgrades.
+If the schema/query or completeness cannot be verified, do not advance the inventory timestamp.
+Do not place this projection in the existing worker snapshot: the normal Dev reader can read that snapshot,
+while the recommendation inventory is admin-only. A future host-side publisher must use a separate
+private field-masked write path; the weekly discovery job prepares candidates for review, not live writes.
+
+Operator handoff (`gateway/freellmapi/provider-feed.mjs`, Node with TypeScript stripping and local
+`sqlite3`): `node gateway/freellmapi/provider-feed.mjs project <local-sqlite-path>` prints only
+an inventory JSON projection. Keep it private. Validate a local inventory or reviewed offer list with
+`node gateway/freellmapi/provider-feed.mjs publish <field> <json-path>` (no network by default).
+Only after owner approval, an existing authorized Firestore operator can add `--apply`: only the chosen
+field is written with an update-time precondition; no URL/recovery settings are overwritten.

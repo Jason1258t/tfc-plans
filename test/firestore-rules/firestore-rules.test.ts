@@ -687,23 +687,26 @@ describe('firestore.rules — приватный адрес админки FreeL
   it('только администратор может прочитать один документ; списки и запись запрещены', async () => {
     const testEnv = await env();
     const path = 'gatewayAdmin/freellmapi';
+    const fixture = {
+      url: 'https://gateway.example.test',
+      recoveryCommand: 'echo fixture-only',
+      providerInventory: { complete: true, checkedAt: 123, providerIds: ['fixture'] },
+      providerRecommendations: [{ providerId: 'other-fixture', title: 'Synthetic' }],
+    };
     try {
       await testEnv.withSecurityRulesDisabled(async (ctx: any) => {
-        await setDoc(doc(ctx.firestore(), path), {
-          url: 'https://gateway.example.test',
-          recoveryCommand: 'echo fixture-only',
-        });
+        await setDoc(doc(ctx.firestore(), path), fixture);
       });
       const adminDb = testEnv.authenticatedContext('gateway-admin', { player: true, role: 'admin' }).firestore();
       const incompleteAdminDb = testEnv.authenticatedContext('no-player', { role: 'admin' }).firestore();
       const read = await assertSucceeds(getDoc(doc(adminDb, path)));
-      expect(read.data()).toEqual({ url: 'https://gateway.example.test', recoveryCommand: 'echo fixture-only' });
+      expect(read.data()).toEqual(fixture);
       await assertFails(getDoc(doc(dbOf(playerContext(testEnv, 'gateway-player')), path)));
       await assertFails(getDoc(doc(dbOf(anonContext(testEnv, 'gateway-guest')), path)));
       await assertFails(getDoc(doc(dbOf(unauthedContext(testEnv)), path)));
       await assertFails(getDoc(doc(incompleteAdminDb, path)));
       await assertFails(getDocs(collection(adminDb, 'gatewayAdmin')));
-      await assertFails(setDoc(doc(adminDb, path), { recoveryCommand: 'echo unauthorized-change' }));
+      await assertFails(setDoc(doc(adminDb, path), { providerRecommendations: [] }));
     } finally {
       await testEnv.cleanup();
     }
