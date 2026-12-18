@@ -1,5 +1,5 @@
 import { Copy, Download } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type ReactElement, useEffect, useState } from 'react';
 import { Markdown } from '@/components/Markdown';
 import { formatSize } from '@/entities/file';
 import { cx, timeAgo } from '@/shared/lib';
@@ -19,6 +19,8 @@ interface Props {
   file: TaskFile;
   /** Источник файла — переиспользуется для dev и player вложений */
   source: FileSource;
+  /** Страница использует тот же просмотр поддерживаемых форматов, что и при прямом клике. */
+  renderNative?: (file: TaskFile, onBack: () => void) => ReactElement | null;
   onClose: () => void;
 }
 
@@ -30,8 +32,16 @@ interface Props {
  * хранилища. HTML/скрипты из файла не исполняются — react-markdown экранирует
  * сырую разметку по умолчанию.
  */
-export function FilePreview({ file: initialFile, source, onClose }: Props) {
-  const [currentFile, setCurrentFile] = useState(initialFile);
+export function FilePreview({ file: initialFile, source, onClose, renderNative }: Props) {
+  const [markdownFile, setMarkdownFile] = useState(initialFile);
+  const [linkedId, setLinkedId] = useState<string | null>(null);
+  const linkedFile = linkedId ? source.files.find((file) => file.id === linkedId) : undefined;
+  const currentFile = linkedFile ?? markdownFile;
+  const onBack = () => {
+    setLinkedId(null);
+    setActionError(null);
+    setCopiedFileId(null);
+  };
   const [preview, setPreview] = useState<{
     file: TaskFile;
     urlFor: FileSource['url'];
@@ -109,12 +119,22 @@ export function FilePreview({ file: initialFile, source, onClose }: Props) {
     }
     setActionError(null);
     setCopiedFileId(null);
-    setCurrentFile(linked);
+    if (MD_EXT.test(linked.name)) {
+      setLinkedId(null);
+      setMarkdownFile(linked);
+    } else {
+      setLinkedId(linked.id);
+    }
   };
+
+  const nativePreview = linkedFile ? renderNative?.(linkedFile, onBack) : null;
+  if (nativePreview) return nativePreview;
+  const dismiss = linkedId ? onBack : onClose;
+  const message = actionError ?? (linkedId && !linkedFile ? 'Ссылка ведёт на отсутствующий файл вложения.' : null);
 
   if (loading) {
     return (
-      <Modal wide onClose={onClose} title={currentFile.name}>
+      <Modal wide onClose={dismiss} title={currentFile.name}>
         <div className={styles.loading}>
           <span role="status">Загрузка…</span>
         </div>
@@ -123,7 +143,7 @@ export function FilePreview({ file: initialFile, source, onClose }: Props) {
   }
 
   return (
-    <Modal wide onClose={onClose} title={currentFile.name}>
+    <Modal wide onClose={dismiss} title={currentFile.name}>
       <div className={styles.root}>
         <header className={styles.header}>
           <h2 className={styles.title}>{currentFile.name}</h2>
@@ -148,9 +168,9 @@ export function FilePreview({ file: initialFile, source, onClose }: Props) {
           </div>
         </header>
         <div className={styles.body} tabIndex={-1} role="region" aria-label="Содержимое файла">
-          {actionError && (
+          {message && (
             <p className={cx(styles.notice, styles.error)} role="alert">
-              {actionError}
+              {message}
             </p>
           )}
           {error && (
