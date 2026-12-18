@@ -9,6 +9,7 @@ import { refreshWorkerSnapshot, workerStale } from '../../model/useWorkerSnapsho
 import { fmtDateTime, fmtDuration, fmtSince, presentWorkerHistory } from '../../model/workerFormat';
 import { WorkerAttemptReport } from '../WorkerSession';
 import { WorkerActivity } from '../WorkerActivity';
+import { QueueExecutorTransfer } from '../QueueExecutorTransfer';
 import styles from './ExecutorPage.module.css';
 
 const STATUS = { idle: 'Готов к работе', busy: 'Работает', paused: 'Пауза', offline: 'Нет связи' };
@@ -74,6 +75,8 @@ export function ExecutorWorkspace({
 }) {
   const navigate = useNavigate();
   const [report, setReport] = useState<string | null>(null);
+  const [transferNotice, setTransferNotice] = useState('');
+  const transferAdmin = useExecutorAdmin();
   const scope = executorScope(snapshot, instance);
   const stale = workerStale(snapshot);
   const { current, taskId, queueId } = scope;
@@ -201,6 +204,7 @@ export function ExecutorWorkspace({
       </section>
       <section className={styles.card} aria-label="Очередь исполнителя">
         <h2>Очередь исполнителя</h2>
+        {transferNotice && <p role="status">{transferNotice}</p>}
         {scope.assigned === null ? (
           <p className={styles.hint}>
             Список не опубликован. Последнее известное число ожидающих задач: {instance.queueLen}.
@@ -213,6 +217,13 @@ export function ExecutorWorkspace({
                   #{row.devId} {tasks?.find((t) => t.id === row.devId)?.title}
                 </Button>
                 {row.reason && <span className={styles.hint}>{row.reason}</span>}
+                <QueueExecutorTransfer
+                  admin={transferAdmin}
+                  snapshot={snapshot}
+                  snapshotError={error}
+                  task={tasks?.find((task) => task.id === row.devId) ?? null}
+                  onResult={setTransferNotice}
+                />
               </li>
             ))}
           </ul>
@@ -228,6 +239,13 @@ export function ExecutorWorkspace({
                   <Button size="sm" variant="ghost" onClick={() => onOpen(row.devId)}>
                     #{row.devId} {tasks?.find((t) => t.id === row.devId)?.title}
                   </Button>
+                  <QueueExecutorTransfer
+                    admin={transferAdmin}
+                    snapshot={snapshot}
+                    snapshotError={error}
+                    task={tasks?.find((task) => task.id === row.devId) ?? null}
+                    onResult={setTransferNotice}
+                  />
                 </li>
               ))}
             </ul>

@@ -5,6 +5,8 @@ import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Tag } from '@/shared/ui';
 import { DotClock, DotMatrix } from '@/shared/ui/DotMatrix';
 import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
+import { useExecutorAdmin } from '../model/useExecutorAdmin';
+import { QueueExecutorTransfer } from './QueueExecutorTransfer';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 
 import { WorkerHistory, WorkerStatus } from './WorkerActivity';
@@ -38,6 +40,7 @@ const useTitles = (tasks: DevTask[]) => {
  */
 export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   const nick = useNick();
+  const transferAdmin = useExecutorAdmin();
   const { snapshot, loaded, error: snapshotError } = useWorkerSnapshot();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -316,6 +319,13 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
                     </span>
                   ))}
               </span>
+              <QueueExecutorTransfer
+                admin={transferAdmin}
+                snapshot={snapshot}
+                snapshotError={snapshotError}
+                task={t}
+                onResult={setNotice}
+              />
               <Button
                 className={styles.release}
                 size="sm"
