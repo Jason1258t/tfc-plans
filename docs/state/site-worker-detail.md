@@ -21,5 +21,7 @@
 - `/dev/freellmapi` shows the published slot, internal providers/models, availability/reasons and quota. Nested and legacy
   flat quota formats preserve unknown values. The page explains host setup, provider accounts and the separate
   client-profile key. The admin-only link is read from private Firestore `gatewayAdmin/freellmapi.url` (tailnet HTTPS),
-  never from a public build variable. Before enabling the slot, the host configures the worker URL
+  never from a public build variable. Optional recovery instructions read only the operator command in the same admin-only
+  document's `recoveryCommand` field; never store OTPs, passwords, outputs or user identifiers there. Before enabling the slot,
+  the host configures the worker URL
   and key and checks a real model/tool call. The page never writes gateway settings or ranks unconnected services.

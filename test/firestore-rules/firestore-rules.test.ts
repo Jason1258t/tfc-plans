@@ -689,18 +689,21 @@ describe('firestore.rules — приватный адрес админки FreeL
     const path = 'gatewayAdmin/freellmapi';
     try {
       await testEnv.withSecurityRulesDisabled(async (ctx: any) => {
-        await setDoc(doc(ctx.firestore(), path), { url: 'https://gateway.example.test' });
+        await setDoc(doc(ctx.firestore(), path), {
+          url: 'https://gateway.example.test',
+          recoveryCommand: 'echo fixture-only',
+        });
       });
       const adminDb = testEnv.authenticatedContext('gateway-admin', { player: true, role: 'admin' }).firestore();
       const incompleteAdminDb = testEnv.authenticatedContext('no-player', { role: 'admin' }).firestore();
       const read = await assertSucceeds(getDoc(doc(adminDb, path)));
-      expect(read.data()?.url).toBe('https://gateway.example.test');
+      expect(read.data()).toEqual({ url: 'https://gateway.example.test', recoveryCommand: 'echo fixture-only' });
       await assertFails(getDoc(doc(dbOf(playerContext(testEnv, 'gateway-player')), path)));
       await assertFails(getDoc(doc(dbOf(anonContext(testEnv, 'gateway-guest')), path)));
       await assertFails(getDoc(doc(dbOf(unauthedContext(testEnv)), path)));
       await assertFails(getDoc(doc(incompleteAdminDb, path)));
       await assertFails(getDocs(collection(adminDb, 'gatewayAdmin')));
-      await assertFails(setDoc(doc(adminDb, path), { url: 'https://other.example.test' }));
+      await assertFails(setDoc(doc(adminDb, path), { recoveryCommand: 'echo unauthorized-change' }));
     } finally {
       await testEnv.cleanup();
     }
