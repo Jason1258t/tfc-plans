@@ -23,13 +23,7 @@ export function useExecutor() {
     };
   }, []);
   const instance = state.snapshot?.instances?.find((item) => item.id === id) ?? null;
-  const identity = instance?.current;
-  const matches = (entry: { devId: number; queueId: string } | null | undefined) =>
-    !!identity?.queueId && entry?.queueId === identity.queueId && entry.devId === identity.devId;
-  const current = matches(state.snapshot?.current) ? (state.snapshot?.current ?? null) : null;
-  const candidate = instance ? state.snapshot?.activeByProvider?.[instance.provider] : null;
-  const active = matches(candidate) ? (candidate ?? null) : null;
-  return { ...state, instance, current, active, tasks };
+  return { ...state, instance, tasks };
 }
 
 export type ExecutorContext = ReturnType<typeof useExecutor>;
