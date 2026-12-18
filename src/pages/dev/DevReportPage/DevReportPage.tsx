@@ -22,8 +22,9 @@ function ReportLoader({ task, id }: { task: string; id: string }) {
     async function load() {
       if (!/^\d+$/.test(task) || !Number.isSafeInteger(Number(task))) throw new Error('Задача не найдена.');
       const full = await devApi.get(Number(task));
-      const file = full.files?.find((item) => item.id === id && isDevReport(item.name));
-      if (!file) throw new Error('Отчёт не найден в этой задаче.');
+      const matches = full.files?.filter((item) => item.id === id && isDevReport(item.name)) ?? [];
+      if (full.task.id !== Number(task) || matches.length !== 1) throw new Error('Отчёт не найден в этой задаче.');
+      const [file] = matches;
       if (!active) return;
       const bytes = new Uint8Array(await (await readDevFile(file)).arrayBuffer());
       if (!active) return;

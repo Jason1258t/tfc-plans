@@ -260,7 +260,10 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
     });
 
   /** Новый список вложений — после загрузки или удаления файла */
-  const patchFiles = useCallback((files: DevFile[]) => setFull((cur) => (cur ? { ...cur, files } : cur)), []);
+  const patchFiles = useCallback(
+    (taskId: number, files: DevFile[]) => setFull((cur) => (cur?.task.id === taskId ? { ...cur, files } : cur)),
+    [],
+  );
 
   return {
     full,

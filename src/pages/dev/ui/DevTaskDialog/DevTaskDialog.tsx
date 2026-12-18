@@ -87,6 +87,7 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
   const files = useDevTaskFiles({
     id,
     nick,
+    ownerLoaded: id !== null && task.full?.task.id === id,
     files: task.full?.files,
     onFiles: task.patchFiles,
   });
