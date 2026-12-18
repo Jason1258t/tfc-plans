@@ -783,7 +783,21 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
                 onClose={() => setPreviewFile(null)}
               />
             ) : (
-              <FilePreview file={previewFile} source={files.source} onClose={() => setPreviewFile(null)} />
+              <FilePreview
+                file={previewFile}
+                source={files.source}
+                onClose={() => setPreviewFile(null)}
+                renderNative={(linked, onBack) =>
+                  isNativeAttachmentPreview(linked) ? (
+                    <AttachmentPreview
+                      file={linked}
+                      url={files.source.url}
+                      download={files.source.download}
+                      onClose={onBack}
+                    />
+                  ) : null
+                }
+              />
             ))}
 
           <details open>

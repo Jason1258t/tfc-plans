@@ -189,9 +189,7 @@ export function FreeLlmApiPage() {
             </a>{' '}
             на хосте, доступном воркеру, и откройте его панель управления.
           </li>
-          <li>
-            Создайте ключ хотя бы у одного провайдера из вариантов ниже и добавьте его на странице Keys в FreeLLMAPI.
-          </li>
+          <li>Если провайдеров ещё нет, добавьте хотя бы один аккаунт на странице Keys в FreeLLMAPI.</li>
           <li>
             В Keys → Client profiles создайте отдельный профиль исполнителя и получите его ключ с префиксом{' '}
             <code>sk-cp-</code>.
@@ -234,49 +232,36 @@ export function FreeLlmApiPage() {
           </div>
         </details>
       </section>
-      <section aria-label="Аккаунты провайдеров">
-        <h2 className={styles.sectionTitle}>Какие аккаунты добавить</h2>
-        <p className={styles.hint}>
-          Начать можно с одного провайдера. Это варианты подключения; доступность и лимиты своего аккаунта проверяйте в
-          кабинете.
-        </p>
-        <div className={styles.gateways}>
-          <article className={styles.card}>
-            <h3>Groq</h3>
+      {admin && (
+        <section aria-label="Рекомендации провайдеров">
+          <h2 className={styles.sectionTitle}>Новые провайдеры</h2>
+          {admin.recommendations.status !== 'ready' ? (
             <p className={styles.hint}>
-              Для быстрых ответов открытых моделей. Создайте аккаунт в Groq Console, получите{' '}
-              <a href="https://console.groq.com/keys">API-ключ</a> и добавьте его на Keys в FreeLLMAPI.
+              Подборка недоступна: нет свежего списка подключений или проверенных вариантов.
             </p>
-            <p className={styles.hint}>
-              У бесплатного плана есть лимиты запросов и токенов, разные для моделей.{' '}
-              <a href="https://console.groq.com/docs/rate-limits">Условия и лимиты Groq</a>.
-            </p>
-          </article>
-          <article className={styles.card}>
-            <h3>Google AI Studio</h3>
-            <p className={styles.hint}>
-              Для моделей Gemini. Войдите с Google-аккаунтом, создайте{' '}
-              <a href="https://aistudio.google.com/apikey">API-ключ проекта</a> и добавьте его на Keys в FreeLLMAPI.
-            </p>
-            <p className={styles.hint}>
-              Бесплатный доступ зависит от модели и проекта. Данные бесплатного плана используются для улучшения
-              продуктов Google. <a href="https://aistudio.google.com/docs/pricing">Тарифы и условия Gemini API</a>.
-            </p>
-          </article>
-          <article className={styles.card}>
-            <h3>OpenRouter</h3>
-            <p className={styles.hint}>
-              Для доступа к нескольким семействам моделей через один аккаунт. Создайте{' '}
-              <a href="https://openrouter.ai/keys">API-ключ OpenRouter</a> и добавьте его на Keys в FreeLLMAPI.
-            </p>
-            <p className={styles.hint}>
-              Для бесплатного режима выбирайте только модели <code>:free</code> или <code>openrouter/free</code>.
-              Дневные лимиты запросов могут быстро закончиться в длинной агентской сессии.{' '}
-              <a href="https://openrouter.ai/collections/free-models">Бесплатные модели и условия</a>.
-            </p>
-          </article>
-        </div>
-      </section>
+          ) : !admin.recommendations.offers.length ? (
+            <p className={styles.hint}>Сейчас нет новых проверенных вариантов. Уже добавленные провайдеры скрыты.</p>
+          ) : (
+            <div className={styles.gateways}>
+              {admin.recommendations.offers.map((offer) => (
+                <article className={styles.card} key={offer.providerId}>
+                  <h3>{offer.title}</h3>
+                  <p className={styles.hint}>{offer.summary}</p>
+                  <p className={styles.hint}>Проверено {fmtDateTime(offer.reviewedAt)}</p>
+                  <div className={styles.links}>
+                    <a href={offer.signupUrl} target="_blank" rel="noreferrer">
+                      Кабинет провайдера ↗
+                    </a>
+                    <a href={offer.termsUrl} target="_blank" rel="noreferrer">
+                      Условия и лимиты ↗
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </section>
   );
 }

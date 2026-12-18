@@ -1,2 +1,2 @@
-export { ExecutorPage } from './ExecutorPage';
+export { ExecutorPage, ExecutorWorkspace } from './ExecutorPage';
 export type { ExecutorContext } from '../../model/useExecutor';

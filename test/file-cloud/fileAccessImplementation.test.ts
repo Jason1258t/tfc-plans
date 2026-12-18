@@ -5,26 +5,25 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe('released file-access leaf staging selector', () => {
+describe('released file-access leaf build selector', () => {
   it.each([
-    ['production', 'registry'],
-    ['development', 'registry'],
-    ['file-cloud-canary', ''],
-  ])('stays on local transport helper in mode %s with flag %s', async (mode, flag) => {
+    ['production', true, undefined, 'registry'],
+    ['production', true, 'registry', 'registry'],
+    ['production', true, 'local', 'local'],
+    ['production', false, undefined, 'local'],
+    ['development', false, 'registry', 'local'],
+    ['test', true, 'registry', 'local'],
+    ['file-cloud-canary', true, undefined, 'local'],
+    ['file-cloud-canary', true, 'registry', 'registry'],
+    ['file-cloud-canary', true, 'local', 'local'],
+  ] as const)('mode %s, PROD=%s, flag %s selects %s', async (mode, prod, flag, expected) => {
     vi.stubEnv('MODE', mode);
+    vi.stubEnv('PROD', prod);
     vi.stubEnv('VITE_FILE_CLOUD_CLIENT', flag);
     const selected = await import('../../src/entities/file/fileStorage/implementation');
-    const local = await import('@tfc/core/fileAccess');
-    expect(selected.createFileAccess).toBe(local.createFileAccess);
-    expect(selected.sha256Hex).toBe(local.sha256Hex);
-  });
-
-  it('uses the pinned released leaf only when the staging mode and flag agree', async () => {
-    vi.stubEnv('MODE', 'file-cloud-canary');
-    vi.stubEnv('VITE_FILE_CLOUD_CLIENT', 'registry');
-    const selected = await import('../../src/entities/file/fileStorage/implementation');
-    const release = await import('tfc-file-cloud/fileAccess');
-    expect(selected.createFileAccess).toBe(release.createFileAccess);
-    expect(selected.sha256Hex).toBe(release.sha256Hex);
+    const implementation =
+      expected === 'registry' ? await import('tfc-file-cloud/fileAccess') : await import('@tfc/core/fileAccess');
+    expect(selected.createFileAccess).toBe(implementation.createFileAccess);
+    expect(selected.sha256Hex).toBe(implementation.sha256Hex);
   });
 });

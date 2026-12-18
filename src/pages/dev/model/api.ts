@@ -224,6 +224,8 @@ export interface WorkerActiveAgent {
   reason: string | null;
 }
 export interface WorkerWaiting extends WorkerEntry {
+  executorId?: string | null;
+  eligibleExecutorIds?: string[];
   status: string;
   reason?: string | null;
   /** Провайдер, которому воркер назначил ждущую задачу; нет, если подбор ещё не выполнялся */
@@ -231,6 +233,7 @@ export interface WorkerWaiting extends WorkerEntry {
   providerReason?: string | null;
 }
 export interface WorkerHistoryEntry {
+  executorId?: string | null;
   devId: number;
   queueId: string;
   number: number;
@@ -547,6 +550,7 @@ export interface WorkerSnapshot {
     checkedAt?: number;
   };
   current?: WorkerCurrent | null;
+  currentByExecutor?: Record<string, WorkerCurrent | null>;
   /** Активные задачи по провайдерам: ключ — «nvidia» | «freellmapi», значение null — слот свободен */
   activeByProvider?: Record<string, WorkerActiveAgent | null> | null;
   waiting?: WorkerWaiting[];
@@ -575,6 +579,7 @@ export interface WorkerInstance {
   role: 'primary' | 'test';
   provider: string;
   status: 'idle' | 'busy' | 'paused' | 'offline';
+  paused?: boolean;
   current: { devId: number; queueId?: string } | null;
   queueLen: number;
 }
@@ -761,8 +766,11 @@ export const devApi = {
   requeue: (id: number, by: string) => call<DevTaskFull>('POST', `tasks/${id}/requeue`, { by }),
   /** Живой снимок воркера; null — воркер ещё не публиковал состояние */
   workerSnapshot: () => call<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => r.worker),
+  /** Управление конкретным ID: сервер подтверждает адресата и состояние, тело запроса не нужно. */
+  executorControl: (id: string, operation: 'pause' | 'resume') =>
+    call<{ executorId: string; paused: boolean }>('POST', `worker/executors/${encodeURIComponent(id)}/${operation}`),
   /**
-   * Поставить воркер на паузу: новые задачи не берутся, текущая доигрывает.
+   * Поставить весь воркер на паузу: новые задачи не берутся, текущая доигрывает.
    * Ответ — тело worker.status() воркера (снимок состояния после паузы).
    */
   workerPause: () => call<{ worker: WorkerSnapshot | null }>('POST', 'worker/pause'),
