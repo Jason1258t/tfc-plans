@@ -57,6 +57,10 @@ test('publisher patches only one field with existing update time and never chang
     encodeValue: (value) => ({ synthetic: value }),
     request: async (target, options) => {
       calls.push({ target, options });
+      const current = { url: { stringValue: 'https://fixture.test' } };
+      if (options.method === 'PATCH') {
+        return new Response(JSON.stringify({ fields: { ...current, ...JSON.parse(options.body).fields } }));
+      }
       return new Response(
         JSON.stringify({
           updateTime: '2026-12-18T12:00:00Z',

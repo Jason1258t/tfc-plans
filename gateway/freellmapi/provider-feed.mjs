@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -68,12 +69,21 @@ export async function publishField(field, value, { docs, getToken, encodeValue, 
   const patch = new URL(base);
   patch.searchParams.set('updateMask.fieldPaths', field);
   patch.searchParams.set('currentDocument.updateTime', before.updateTime);
+  const encoded = encodeValue(clean);
   const updated = await request(patch, {
     method: 'PATCH',
     headers,
-    body: JSON.stringify({ fields: { [field]: encodeValue(clean) } }),
+    body: JSON.stringify({ fields: { [field]: encoded } }),
   });
   if (!updated.ok) throw new Error('Private field write was rejected (' + updated.status + ')');
+  const after = await updated.json();
+  const otherFields = (fields) => Object.fromEntries(Object.entries(fields ?? {}).filter(([key]) => key !== field));
+  if (
+    !isDeepStrictEqual(after.fields?.[field], encoded) ||
+    !isDeepStrictEqual(otherFields(after.fields), otherFields(before.fields))
+  ) {
+    throw new Error('Private field write result could not be verified');
+  }
 }
 
 async function main(args) {
