@@ -223,7 +223,24 @@ export interface WorkerActiveAgent {
   tier: string | null;
   reason: string | null;
 }
+export type QueueExecutorId = 'shared' | 'main' | 'freellmapi';
+export interface QueueExecutorTransferRequest {
+  devId: number;
+  queueGeneration: number;
+  expectedRevision: number;
+  executorId: QueueExecutorId;
+  requestId: string;
+}
+export interface QueueExecutorTransferReceipt extends Omit<QueueExecutorTransferRequest, 'expectedRevision'> {
+  ok: true;
+  queueId: string;
+  queueAssignmentRev: number;
+}
 export interface WorkerWaiting extends WorkerEntry {
+  requestedExecutorId?: QueueExecutorId;
+  queueGeneration?: number | null;
+  queueAssignmentRev?: number;
+
   executorId?: string | null;
   eligibleExecutorIds?: string[];
   status: string;
@@ -766,6 +783,9 @@ export const devApi = {
   requeue: (id: number, by: string) => call<DevTaskFull>('POST', `tasks/${id}/requeue`, { by }),
   /** Живой снимок воркера; null — воркер ещё не публиковал состояние */
   workerSnapshot: () => call<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => r.worker),
+  /** Адресное назначение одной ожидающей записи, без изменения порядка очереди. */
+  transferExecutor: (queueId: string, body: QueueExecutorTransferRequest) =>
+    call<QueueExecutorTransferReceipt>('PUT', `worker/queue/${encodeURIComponent(queueId)}/executor`, body),
   /** Управление конкретным ID: сервер подтверждает адресата и состояние, тело запроса не нужно. */
   executorControl: (id: string, operation: 'pause' | 'resume') =>
     call<{ executorId: string; paused: boolean }>('POST', `worker/executors/${encodeURIComponent(id)}/${operation}`),
