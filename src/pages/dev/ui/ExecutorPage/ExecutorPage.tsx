@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, EmptyState, ErrorBox } from '@/shared/ui';
+import { Button, EmptyState, ErrorBox, Modal } from '@/shared/ui';
 import { useExecutor } from '../../model/useExecutor';
 import { executorScope } from '../../model/executorScope';
 import { useExecutorAdmin } from '../../model/useExecutorAdmin';
@@ -74,7 +74,6 @@ export function ExecutorWorkspace({
   showBack?: boolean;
 }) {
   const navigate = useNavigate();
-  const [report, setReport] = useState<string | null>(null);
   const [transferNotice, setTransferNotice] = useState('');
   const transferAdmin = useExecutorAdmin();
   const scope = executorScope(snapshot, instance);
@@ -92,7 +91,6 @@ export function ExecutorWorkspace({
   const history = presentWorkerHistory(scope.history ?? legacyHistory, tasks).sort(
     (a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0),
   );
-  const selected = history.find((entry) => `${entry.queueId}#${entry.number}` === report);
   const status = stale ? 'Нет свежих данных' : instance.paused ? 'Пауза исполнителя' : STATUS[instance.status];
   const Heading = showBack ? 'h1' : 'h2';
 
@@ -151,57 +149,6 @@ export function ExecutorWorkspace({
           )}
         </dl>
       </section>
-      <section className={styles.card} aria-label="История исполнителя">
-        <h2>{scope.history ? 'История исполнителя' : 'Попытки текущей записи очереди'}</h2>
-        {!scope.history && <p className={styles.hint}>Отдельная история этого исполнителя не опубликована.</p>}
-        {scope.historicalAttributionIncomplete && (
-          <p className={styles.hint}>Старые попытки без ID исполнителя здесь не показаны.</p>
-        )}
-        {history.length ? (
-          <ul className={styles.history}>
-            {history.map((entry) => {
-              const key = `${entry.queueId}#${entry.number}`;
-              return (
-                <li key={key}>
-                  <div>
-                    <Button size="sm" variant="ghost" onClick={() => onOpen(entry.devId)}>
-                      #{entry.devId} {tasks?.find((task) => task.id === entry.devId)?.title}
-                    </Button>
-                    <strong>Попытка {entry.number}</strong>
-                    <span
-                      className={styles.outcome}
-                      data-outcome={entry.presentation.outcome}
-                      title={entry.presentation.note}
-                    >
-                      {' '}
-                      {entry.presentation.label}
-                    </span>
-                  </div>
-                  <p className={styles.hint}>
-                    {fmtDateTime(entry.startedAt)} ·{' '}
-                    {entry.finishedAt ? fmtDuration(entry.finishedAt - entry.startedAt) : 'Ещё не завершена'}
-                  </p>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-expanded={report === key}
-                    onClick={() => setReport(report === key ? null : key)}
-                  >
-                    {report === key ? 'Скрыть отчёт' : 'Открыть отчёт'}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className={styles.hint}>
-            {scope.history
-              ? 'Нет опубликованных попыток этого исполнителя.'
-              : 'Нет сохранённых попыток, связанных с текущей записью очереди. История всех задач доступна на панели воркера.'}
-          </p>
-        )}
-        {selected && report && <WorkerAttemptReport key={report} taskId={selected.devId} attempt={report} />}
-      </section>
       <section className={styles.card} aria-label="Очередь исполнителя">
         <h2>Очередь исполнителя</h2>
         {transferNotice && <p role="status">{transferNotice}</p>}
@@ -213,9 +160,11 @@ export function ExecutorWorkspace({
           <ul className={styles.history}>
             {scope.assigned.map((row) => (
               <li key={row.queueId}>
-                <Button size="sm" variant="ghost" onClick={() => onOpen(row.devId)}>
-                  #{row.devId} {tasks?.find((t) => t.id === row.devId)?.title}
-                </Button>
+                <ExecutorTaskLink
+                  id={row.devId}
+                  title={tasks?.find((task) => task.id === row.devId)?.title}
+                  onOpen={onOpen}
+                />
                 {row.reason && <span className={styles.hint}>{row.reason}</span>}
                 <QueueExecutorTransfer
                   admin={transferAdmin}
@@ -236,9 +185,11 @@ export function ExecutorWorkspace({
             <ul className={styles.history}>
               {scope.eligible.map((row) => (
                 <li key={row.queueId}>
-                  <Button size="sm" variant="ghost" onClick={() => onOpen(row.devId)}>
-                    #{row.devId} {tasks?.find((t) => t.id === row.devId)?.title}
-                  </Button>
+                  <ExecutorTaskLink
+                    id={row.devId}
+                    title={tasks?.find((task) => task.id === row.devId)?.title}
+                    onOpen={onOpen}
+                  />
                   <QueueExecutorTransfer
                     admin={transferAdmin}
                     snapshot={snapshot}
@@ -257,7 +208,140 @@ export function ExecutorWorkspace({
           </Button>
         )}
       </section>
+      <ExecutorHistory
+        history={history}
+        scoped={scope.history !== null}
+        incomplete={scope.historicalAttributionIncomplete}
+        tasks={tasks}
+        onOpen={onOpen}
+      />
     </section>
+  );
+}
+
+const RECENT_ATTEMPTS = 5;
+type PresentedAttempts = ReturnType<typeof presentWorkerHistory>;
+
+function ExecutorTaskLink({ id, title, onOpen }: { id: number; title?: string; onOpen: (id: number) => void }) {
+  const name = title ? `#${id} ${title}` : `#${id}`;
+  return (
+    <Button className={styles.taskLink} size="sm" variant="ghost" title={name} onClick={() => onOpen(id)}>
+      <span>{name}</span>
+    </Button>
+  );
+}
+
+function ExecutorHistory({
+  history,
+  scoped,
+  incomplete,
+  tasks,
+  onOpen,
+}: {
+  history: PresentedAttempts;
+  scoped: boolean;
+  incomplete: boolean;
+  tasks: DevTask[] | null;
+  onOpen: (id: number) => void;
+}) {
+  const [showFull, setShowFull] = useState(false);
+  const title = scoped ? 'История исполнителя' : 'Попытки текущей записи очереди';
+  const opener = useRef<HTMLSpanElement>(null);
+  const close = () => {
+    setShowFull(false);
+    requestAnimationFrame(() => opener.current?.querySelector('button')?.focus());
+  };
+  return (
+    <section className={styles.card} aria-label="История исполнителя">
+      <div className={styles.historyHead}>
+        <h2>{title}</h2>
+        {!!history.length && (
+          <span ref={opener}>
+            <Button size="sm" variant="ghost" aria-haspopup="dialog" onClick={() => setShowFull(true)}>
+              Вся история ({history.length})
+            </Button>
+          </span>
+        )}
+      </div>
+      {!scoped && <p className={styles.hint}>Отдельная история этого исполнителя не опубликована.</p>}
+      {incomplete && <p className={styles.hint}>Старые попытки без ID исполнителя здесь не показаны.</p>}
+      {history.length ? (
+        <ExecutorHistoryList entries={history.slice(0, RECENT_ATTEMPTS)} tasks={tasks} onOpen={onOpen} />
+      ) : (
+        <p className={styles.hint}>
+          {scoped
+            ? 'Нет опубликованных попыток этого исполнителя.'
+            : 'Нет сохранённых попыток, связанных с текущей записью очереди. История всех задач доступна на панели воркера.'}
+        </p>
+      )}
+      {showFull && (
+        <Modal title={title} onClose={close} initialFocus="[data-executor-history-scroll]">
+          <div
+            className={styles.historyScroll}
+            data-executor-history-scroll=""
+            role="region"
+            aria-label="Список всех попыток"
+            tabIndex={0}
+          >
+            <ExecutorHistoryList
+              entries={history}
+              tasks={tasks}
+              onOpen={(id) => {
+                setShowFull(false);
+                onOpen(id);
+              }}
+            />
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
+function ExecutorHistoryList({
+  entries,
+  tasks,
+  onOpen,
+}: {
+  entries: PresentedAttempts;
+  tasks: DevTask[] | null;
+  onOpen: (id: number) => void;
+}) {
+  const [report, setReport] = useState<string | null>(null);
+  return (
+    <ul className={styles.history}>
+      {entries.map((entry) => {
+        const key = `${entry.queueId}#${entry.number}`;
+        const opened = report === key;
+        return (
+          <li key={key}>
+            <div className={styles.attemptHead}>
+              <ExecutorTaskLink
+                id={entry.devId}
+                title={tasks?.find((task) => task.id === entry.devId)?.title}
+                onOpen={onOpen}
+              />
+              <strong>Попытка {entry.number}</strong>
+              <span
+                className={styles.outcome}
+                data-outcome={entry.presentation.outcome}
+                title={entry.presentation.note}
+              >
+                {entry.presentation.label}
+              </span>
+            </div>
+            <p className={styles.hint}>
+              {fmtDateTime(entry.startedAt)} ·{' '}
+              {entry.finishedAt ? fmtDuration(entry.finishedAt - entry.startedAt) : 'Ещё не завершена'}
+            </p>
+            <Button size="sm" variant="ghost" aria-expanded={opened} onClick={() => setReport(opened ? null : key)}>
+              {opened ? 'Скрыть отчёт' : 'Открыть отчёт'}
+            </Button>
+            {opened && <WorkerAttemptReport key={key} taskId={entry.devId} attempt={key} />}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

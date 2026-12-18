@@ -86,11 +86,54 @@
   padding: 0;
   margin: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 12px;
 }
-.history li {
+.history > li {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 12px;
   border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.historyHead,
+.attemptHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+.historyHead {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.card .historyHead h2 {
+  margin: 0;
+}
+.history .taskLink {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  padding-block: 4px;
+  text-align: left;
+  white-space: normal;
+}
+.taskLink > span {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.historyScroll {
+  max-height: 65dvh;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: var(--radius-sm);
 }
 .outcome {
