@@ -1,13 +1,23 @@
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Button, ErrorBox } from '@/shared/ui';
+import { cx } from '@/shared/lib';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { DevError, devApi, type SessionInfo } from '../../model/api';
 import { useWorkerSession } from '../../model/useWorkerSession';
 import { WorkerTranscript } from './WorkerTranscript';
 import styles from './WorkerSession.module.css';
+
+const reportMarkdown: Components = {
+  pre: ({ node: _node, ...props }) => <pre {...props} tabIndex={0} aria-label="Блок кода отчёта" />,
+  table: ({ node: _node, ...props }) => (
+    <div className={styles.reportTable} role="region" aria-label="Таблица отчёта" tabIndex={0}>
+      <table {...props} />
+    </div>
+  ),
+};
 
 /** Живой журнал только текущей попытки; история не открывает трансляцию. */
 export function WorkerSession({ taskId, attempt }: { taskId: number; attempt?: number }) {
@@ -57,8 +67,10 @@ export function WorkerAttemptReport({ taskId, attempt }: { taskId: number; attem
           {lastMessage && (
             <section className={styles.summary} aria-label="Итоговый отчёт">
               <h2 className={styles.summaryTitle}>Итоговый отчёт</h2>
-              <div className={styles.summaryBody}>
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{lastMessage.text}</ReactMarkdown>
+              <div className={cx(styles.summaryBody, styles.markdown)}>
+                <ReactMarkdown remarkPlugins={[remarkGfm]} components={reportMarkdown}>
+                  {lastMessage.text}
+                </ReactMarkdown>
               </div>
             </section>
           )}
