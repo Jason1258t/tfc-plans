@@ -6,10 +6,11 @@ Part of [STATE.md](../STATE.md). Human docs: [pack-server.md](../pack-server.md)
 
 - The site composes packages with npm workspaces. Source ownership and pinned submodule paths —
   [Packages](../architecture.md#packages-npm-workspaces).
-- `packages/core` (`@tfc/core`) — 12 modules both the site and Node run (nbt, schematicFile + BlockFixes, datapackFiles,
-  addonVersions, projection, recipeFilter, recipeRefs, liquidFuel, hash, freshness, files.config); `scripts/`, MCP and
-  `cli/` never import `src/`. The pack server picks core modules from its builders copy at `packages/core/src` and falls
-  back to `src/lib` for an old copy; `tfc admin rebuild --pull` runs `git pull` + `npm ci` there when
+- `@tfc/core` — an external package (GitHub Release tarball of [tfc-core](https://github.com/Jason1258t/tfc-core),
+  dev #895): modules both the site and Node run (nbt, schematicFile + BlockFixes, datapackFiles, addonVersions,
+  projection, recipeFilter, recipeRefs, liquidFuel, hash, freshness, files.config); `scripts/`, MCP and `cli/` never
+  import `src/`. The pack server picks core modules from the installed package in its builders copy
+  (`node_modules/@tfc/core/dist`); `tfc admin rebuild --pull` runs `git pull` + `npm ci` there when
   `package-lock.json` changed.
 - Worktrees: `worktree_add`/`worktree_preview` write the entry `wt-<name>` to the main `.claude/launch.json` (the app
   reads only that file); `ship`/`worktree_remove` prune entries of removed worktrees. `worktree_add` also links the
@@ -107,7 +108,7 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
 ## File storage
 
 - Package **firestore-files** (its own repo) — attachments and schematic sources in Firestore as chunks; config —
-  `packages/core/src/files.config.ts` (the `files` block of `firestore.rules` is generated from it:
+  `@tfc/core/files.config` of the installed package (the `files` block of `firestore.rules` is generated from it:
   `npm run rules:files`). Package **cm-live-markdown** (its own repo) — the live Markdown editor ([site.md](site.md)).
 - **Attachments, dev-task files and reports are stored on the pack server** as content-addressed files
   (`<DATA_DIR>/media/files`, `server/pack-server/lib/media-storage.mjs`); lists stay with their domain (site SSE, the dev
@@ -118,7 +119,7 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
   the Firestore compatibility adapter; old Firestore schematic sources stay readable; nothing migrates or is deleted
   automatically). The standalone file server and `files-migrate.mjs` are gone.
 - The client-side access contract (cache, size/SHA256 checks, object URL, download) is shared code —
-  `packages/core/src/fileAccess.ts`; the site wraps it (`src/entities/file/fileStorage`), Node scripts use it directly.
+  `@tfc/core/fileAccess`; the site wraps it (`src/entities/file/fileStorage`), Node scripts use it directly.
   Saving a file stays in the site (`fileStorage/save.ts`) — the core has no DOM.
 - **Repeatable local check:** `npm run media:smoke` — raises an isolated pack server on a free port with temporary keys
   and data (`DATA_DIR` in a temp folder, tiny limits), checks access/roles, CORS, CRUD, SSE, SHA256, limits and quota,
@@ -251,7 +252,7 @@ on task delete. Site `/dev` uploads and shows them through the pack server (no F
 
 ## Multi-agent setup
 
-`AGENTS.md` (root + `src/`, `packages/core/`, `scripts/`, `scripts/mcp/`, `cli/`, `server/`, `tools/`) is the source
+`AGENTS.md` (root + `src/`, `scripts/`, `scripts/mcp/`, `cli/`, `server/`, `tools/`) is the source
 of truth; every `CLAUDE.md` is `@AGENTS.md` + Claude-only notes (root). Skills stay in `.claude/skills/`;
 `.agents/skills` is a symlink to the same folder for Codex and others. MCP signs writes with `TFC_AGENT_NICK`, else
 the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup — [docs/agents.md](../agents.md).

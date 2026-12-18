@@ -39,13 +39,15 @@ in the bundle).
 Table of packages — AGENTS.md. Source repositories are pinned as submodules while npm workspaces preserve the local
 package graph. The site and shared configuration remain in this repository.
 
-| Path             | Repository                                               |
-| ---------------- | -------------------------------------------------------- |
-| `server/`        | [tfc-server](https://github.com/Jason1258t/tfc-server)   |
-| `cli/`           | [tfc-cli](https://github.com/Jason1258t/tfc-cli)         |
-| `scripts/`       | [tfc-scripts](https://github.com/Jason1258t/tfc-scripts) |
-| `packages/core/` | [tfc-core](https://github.com/Jason1258t/tfc-core)       |
-| `tools/`         | [tfc-addons](https://github.com/Jason1258t/tfc-addons)   |
+| Path       | Repository                                               |
+| ---------- | -------------------------------------------------------- |
+| `server/`  | [tfc-server](https://github.com/Jason1258t/tfc-server)   |
+| `cli/`     | [tfc-cli](https://github.com/Jason1258t/tfc-cli)         |
+| `scripts/` | [tfc-scripts](https://github.com/Jason1258t/tfc-scripts) |
+| `tools/`   | [tfc-addons](https://github.com/Jason1258t/tfc-addons)   |
+
+`@tfc/core` больше не подмодуль: состав ставит его из архива GitHub Release репозитория tfc-core
+(`package.json` → `node_modules/@tfc/core`, dev #895); SHA256 архива — в тексте релиза.
 
 A package change is first merged in its repository; the composition pins the resulting commit. Integration checks
 expand gitlink changes into their source files; stand snapshots include those files and each repository's state.
@@ -85,7 +87,7 @@ docs/agents.md, dev-tracker) ссылаются на эту таблицу и н
 | Проект                                              | Git-репозиторий                                                  | Источник (где правят и коммитят)                             | Проверки                                                                                                                         | Выпуск                                                                               | Среда выполнения                               |
 | --------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------- |
 | **tfc-plans** (сайт)                                | [tfc-plans](https://github.com/Jason1258t/tfc-plans)             | корень репозитория (сайт + подмодули + workspaces)           | `npm run check -- --gate ci` (lint, prettier, tsc, boundaries, ui:boundaries, agent:docs, hooks:smoke, stand:smoke, media:smoke) | GitHub Release `site-<дата>` + `deploy:site`/`deploy:rules` только из чистого `main` | Firebase Hosting + Firestore (eur3)            |
-| **tfc-core** (`@tfc/core`)                          | [tfc-core](https://github.com/Jason1258t/tfc-core)               | `packages/core/` в композиции, затем отдельный репо          | `tsc`, `lint`, `prettier`, `boundaries`, `hooks:smoke`                                                                           | npm `0.x`, GitHub Release в своём репо                                               | сайт (Vite) и Node (scripts, MCP, cli, server) |
+| **tfc-core** (`@tfc/core`)                          | [tfc-core](https://github.com/Jason1258t/tfc-core)               | отдельный репозиторий (без подмодуля в композиции, dev #895) | `npm ci`, `build`, `check` + artifact (Node ESM, NodeNext, Vite) в своём CI                                                      | GitHub Release `v<версия>` (tarball `npm pack`, SHA256 в релизе), без npm publish    | сайт (Vite) и Node (scripts, MCP, cli, server) |
 | **tfc-scripts** (`@tfc/scripts`)                    | [tfc-scripts](https://github.com/Jason1258t/tfc-scripts)         | `scripts/` в композиции, затем отдельный репо                | `tsc`, `lint`, `prettier`, `boundaries`, `mcp:boundaries`, `hooks:smoke`                                                         | npm, GitHub Release в своём репо                                                     | Node скрипты, MCP серверы, сборка pack server  |
 | **tfc-cli** (`@tfc/cli`)                            | [tfc-cli](https://github.com/Jason1258t/tfc-cli)                 | `cli/` в композиции, затем отдельный репо                    | `tsc`, `lint`, `prettier`, `tfc:dist` (允itelist импортов)                                                                       | npm + GitHub Release `<версия>`                                                      | `tfc` приложение (Windows/macOS/Linux)         |
 | **tfc-server** (`@tfc/pack-server`)                 | [tfc-server](https://github.com/Jason1258t/tfc-server)           | `server/pack-server/` в композиции, затем отдельный репо     | без npm (Node без зависимостей), `lint`, `prettier`                                                                              | копия папки на VPS (`deploy/install.sh`), GitHub Release                             | pack server на VPS (127.0.0.1:8788)            |
@@ -158,7 +160,7 @@ The site is a static SPA. All "pack knowledge" is built locally by scripts and d
 - **server config zip/folder** — `serverconfig.mjs` → Firestore `config/{scope}__{path}`
 - **manifest diff at publish** — `pack-release.mjs` (from `publish-data.mjs` on the pack server) → Firestore
   `packUpdates/{id}`
-- **manifest + Modrinth/CurseForge** — `freshness.mjs` (prebuild) + `packages/core/src/freshness.ts` →
+- **manifest + Modrinth/CurseForge** — `freshness.mjs` (prebuild) + `@tfc/core/freshness` →
   `public/pack-freshness.json`
 
 - Scripts write Firestore via REST as `firebase login` or a service key (`GOOGLE_APPLICATION_CREDENTIALS`)
@@ -224,11 +226,6 @@ src/components/   ErrorBoundary, FileBadge, KubejsConstructor, Markdown/Markdown
 src/data/         адаптеры addonVersions, guides, onboarding; состояния страниц здесь нет
 src/lib/          kubejsFix, datapack, kubejsScripts, materials, reference, meals, multiblocks, power, guideFormat,
                   guideScope, powerGuideScope, geo, atlas, addons (карточки tools/*/addon.json)
-packages/core/    @tfc/core — код для сайта и Node: nbt, schematicFile(+BlockFixes), datapackFiles, addonVersions,
-                  projection, recipeFilter/Refs/View, liquidFuel, hash, freshness, ftbQuests(+Edit) и snbt (ре-экспорт
-                  @jason1258t/ftb-quests-toolkit), printCheck,
-                  copycatPairs, files.config, fileAccess (общий доступ к файлам: кеш, сверка размера/SHA256);
-                  правила — packages/core/AGENTS.md
 server/pack-server/  pack server: снимки, ключи, медиа сайта (вложения, отчёты), dev-трекер, очередь заданий;
                   периодические задания — server/maintenance/; на VPS — docs/pack-server.md
 cli/              `tfc` PC app; docs/tfc-app.md, cli/README.md

@@ -19,11 +19,11 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 - **Datapacks**: template / replace / remove recipes, arbitrary files, zip, «К задаче», «Сохранить как файл» (zip
   in Documents without a task, replaces a file with the same name), checks (stale source, missing items, **«KubeJS
   удалит»**), export as a KubeJS script. «Ставить в мир» flag (`install`, «в мир» badge) — for the `tfc` app; test
-  packs are not flagged. Files are built by `packages/core/src/datapackFiles.ts`, shared with Node.
+  packs are not flagged. Files are built by `@tfc/core/datapackFiles`, shared with Node.
 - **KubeJS scripts** (`kubejsScripts`, list under datapacks): file name, text, «Ставить на сервер»; edit, download,
   delete; the «KubeJS удалит» builder saves a script via «На сайт». Installed by `tfc pull kubejs` (datapacks —
   `tfc pull datapacks`, schematics — `tfc pull schematics`). Schematic replacements and shape — shared module
-  `packages/core/src/schematicFile.ts`.
+  `@tfc/core/schematicFile`.
 - **Recipes**: full catalogue without limit, statuses including KubeJS, **builder** to work around removals.
 - **Tags**: members by mod and KubeJS, search by id and content, datapack edit editor (add / remove / replace).
   Tag kind is a coloured label (items / blocks / fluids / entities); same id in another kind links to it. Datapack

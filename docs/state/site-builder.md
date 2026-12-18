@@ -16,5 +16,5 @@ What was removed:
 
 - Building generation: volumes, roofs, palettes, roles, brush, copycat trim.
 - The `/builder` page itself.
-- Core `packages/core/src/building/` modules (the generator modules); `color/`, `families/`, `grid/`, `similar/` and
-  `spec` remain as shared modules used by the schematic library.
+- Core building modules (the generator modules); `color/`, `families/`, `grid/`, `similar/` and
+  `spec` remain in `@tfc/core/building/*` as shared modules used by the schematic library.

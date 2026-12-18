@@ -102,7 +102,7 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   replacements apply to materials too, none — `copycat_base`. Each box face gets the material model's largest face
   texture from that side, uv by position. Layer view still shows the icon; Create: Connected copycats and the
   vanilla-like Copycats+ doors/trapdoors/fences/walls are not covered — tracked as #444.
-- **Block-entity data fixes on download**: `packages/core/src/schematicBlockFixes.ts` — rules by mod, run by
+- **Block-entity data fixes on download**: `@tfc/core/schematicBlockFixes` — rules by mod, run by
   `applyEdits` on every block after replacements. Copycats+ 3.0.8 `MigrationManager.migrateStructure` runs inside
   `StructureTemplate.load` on the schematic table: a multi-state copycat (board, byte, byte panel, half layer, slab,
   stacked/vertical half layer) with single-copycat data (`Material`) → IllegalStateException; the table has

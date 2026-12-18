@@ -144,14 +144,14 @@ npm run mods         # собрать данные модов из этих jar 
 
 ## Вложения
 
-Медиа доступны через единый интерфейс [`FileAccess`](packages/core/src/fileAccess.ts): загрузка, чтение,
+Медиа доступны через единый интерфейс `FileAccess` (`@tfc/core/fileAccess`): загрузка, чтение,
 скачивание и удаление. По умолчанию файлы сайта хранятся на сервере сборки (`/files`, список обновляется через SSE).
 Вложения разработки и отчёты используют тот же механизм доступа, сохраняя свои связи и списки.
 Отдельный файл-сервер устанавливать не нужно. Доступ — по ключу игрока либо входу сайта с правом игрока и App Check.
 Файлы сайта лежат в `<DATA_DIR>/media/files`; их нужно включать в бэкап папки данных.
 `VITE_FILES_STORAGE=firestore` явно включает совместимую реализацию Firestore. Автоматического переноса данных нет.
 В этом режиме пакет [`firestore-files`](https://github.com/Jason1258t/firestore-files) хранит содержимое кусками.
-Его конфиг и правила — [`packages/core/src/files.config.ts`](packages/core/src/files.config.ts);
+Его конфиг и правила — `@tfc/core/files.config` (пакет `@tfc/core` из GitHub Release tfc-core);
 после изменения правил режима совместимости: `npm run rules:files`, затем `npm run deploy:rules`.
 
 ## Датапаки
@@ -301,7 +301,7 @@ jar с порядком источников. Скрипты KubeJS (`ServerEven
 
 ## Карта мира
 
-Формулы проекции перенесены из мода TFC Real World один в один (`packages/core/src/projection.ts`): Equal Earth,
+Формулы проекции перенесены из мода TFC Real World один в один (`@tfc/core/projection`): Equal Earth,
 `horizontal_scale`/`vertical_scale` — радиус карты в блоках, за краями мир повторяется зеркально.
 Города, регионы и карты-картинки профилей берутся из jar мода (`scripts/mods/geo.mjs` → `public/geo.json`, `public/geo/`).
 

@@ -3,7 +3,7 @@ import { authReady, db, recoverableSubscription, requirePlayer } from '@/shared/
 import { ADDON_VERSIONS, sortVersions, type AddonVersion, type AddonVersionRevision } from '@tfc/core/addonVersions';
 
 /**
- * Версии аддонов — коллекция addonVersions (packages/core/src/addonVersions.ts), у каждой история правок revisions.
+ * Версии аддонов — коллекция addonVersions (@tfc/core/addonVersions), у каждой история правок revisions.
  * Создаёт версию выпуск (MCP и сервер сборки), сайт только правит ченджлог, статус и «что проверено».
  */
 

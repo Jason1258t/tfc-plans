@@ -178,7 +178,7 @@ something didn't render.
 
 Tools: `map_point`, `map_rocks`, `map_find`, `map_regions`.
 
-Projection — the same `packages/core/src/projection.ts` as the site. Climate reimplemented from TFC Real World and
+Projection — the same `@tfc/core/projection` package module as the site. Climate reimplemented from TFC Real World and
 TFC bytecode. Scale, profile and spawn — from the server config. Caveats (accepted — the world seed and the data
 decide): `map_rocks` gives options, not an answer; no country borders — a region is named by the nearest city.
 
@@ -239,7 +239,7 @@ one-off script via `scripts/firestore-rest.mjs`. Repo plans (`docs/plans/*.md`) 
 
 **Datapack writes** (`datapack_put`; logic — `scripts/mcp/datapack-write.mjs`): `kind` is inferred when omitted
 (`file` / `remove` / `replace` / `add`). Refused (nothing written): bad JSON, path not `data/<ns>/…` or
-`recipes/`, duplicate paths (shared `datapackIssues` in `packages/core/src/datapackFiles.ts`), bad namespace,
+`recipes/`, duplicate paths (shared `datapackIssues` in `@tfc/core/datapackFiles`), bad namespace,
 name > 80, > 300 entries, document > 1 MB. Warnings repeat the site editor's `staleIssues`/`kubejsIssues`. A
 datapack pinned in the pack (`kubejs.json.datapacks`) gets the site's «В сборке» notice: the card edit does not
 change the confirmed ZIP — the host runs `tfc datapacks unconfirm <id>` to retest. `dry_run` shows the result

@@ -1,6 +1,6 @@
 # Running other coding agents on this repo
 
-Rules for every agent are in [AGENTS.md](../AGENTS.md) (root and per folder: `src/`, `packages/core/`, `scripts/`, `scripts/mcp/`,
+Rules for every agent are in [AGENTS.md](../AGENTS.md) (root and per folder: `src/`, `scripts/`, `scripts/mcp/`,
 `cli/`, `server/`, `tools/`). Each `CLAUDE.md` is only `@AGENTS.md` plus Claude-only notes, so Claude Code and the rest read the same text.
 Edit rules in `AGENTS.md`, never duplicate them in tool-specific files.
 
