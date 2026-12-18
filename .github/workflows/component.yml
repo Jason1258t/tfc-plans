@@ -80,4 +80,5 @@ jobs:
       - name: Проверки кода и потребителей
         working-directory: integration
         # HEAD PR ещё не обязан находиться в origin/main: этот указатель проверяет CI родительского репозитория.
-        run: npm run check -- --base HEAD --only lint,classes,tests,rules,stand,media,types,bundle,layers,packages,agents,format
+        # Юнит-тесты опубликованного @tfc/core запускает собственный CI ядра, а не композиция.
+        run: npm run check -- --base HEAD --only lint,classes,rules,stand,media,types,bundle,layers,packages,agents,format
