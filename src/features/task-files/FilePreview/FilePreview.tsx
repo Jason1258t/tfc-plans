@@ -6,7 +6,7 @@ import { cx, hasEquivalentFileRecord, timeAgo } from '@/shared/lib';
 import { Button } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
 import { toast } from '@/shared/ui/Toast';
-import { type FileSource, type TaskFile } from '../source';
+import { type ScopedFileSource, type TaskFile } from '../source';
 import styles from './FilePreview.module.css';
 
 /** Предел текстового превью, Б. Больше — только скачивание. */
@@ -18,7 +18,7 @@ interface Props {
   /** Файл (.md/.markdown) для просмотра */
   file: TaskFile;
   /** Источник файла — переиспользуется для dev и player вложений */
-  source: FileSource;
+  source: ScopedFileSource;
   /** Страница использует тот же просмотр поддерживаемых форматов, что и при прямом клике. */
   renderNative?: (file: TaskFile, onBack: () => void) => ReactElement | null;
   onClose: () => void;
@@ -35,15 +35,10 @@ interface Props {
 export function FilePreview({ file: initialFile, source, onClose, renderNative }: Props) {
   const [markdownFile, setMarkdownFile] = useState(initialFile);
   const [linkedSelection, setLinkedSelection] = useState<TaskFile | null>(null);
-  const linkedFile = linkedSelection
-    ? source.isCurrent
-      ? hasEquivalentFileRecord(source.files, linkedSelection)
-        ? linkedSelection
-        : undefined
-      : source.files.find((file) => file.id === linkedSelection.id)
-    : undefined;
+  const linkedFile =
+    linkedSelection && hasEquivalentFileRecord(source.files, linkedSelection) ? linkedSelection : undefined;
   const currentFile = linkedFile ?? markdownFile;
-  const available = !source.isCurrent || (source.enabled && hasEquivalentFileRecord(source.files, currentFile));
+  const available = source.enabled && hasEquivalentFileRecord(source.files, currentFile);
   const onBack = () => {
     setLinkedSelection(null);
     setActionError(null);
@@ -51,7 +46,7 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
   };
   const [preview, setPreview] = useState<{
     file: TaskFile;
-    urlFor: FileSource['url'];
+    urlFor: ScopedFileSource['url'];
     text: string | null;
     error: string | null;
   } | null>(null);
@@ -79,7 +74,7 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
         const response = await fetch(url, { signal });
         if (!response.ok) throw new Error(`Статус ${response.status}`);
         const content = await response.text();
-        if (!signal.aborted && (!isCurrent || isCurrent(currentFile))) {
+        if (!signal.aborted && isCurrent(currentFile)) {
           setPreview({ file: currentFile, urlFor, text: content, error: null });
         }
       } catch (reason) {
@@ -166,22 +161,24 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
           <span className={styles.meta}>
             {formatSize(currentFile.size)} · {currentFile.author} · {timeAgo(currentFile.createdAt)}
           </span>
-          <div className={styles.actions}>
-            <Button variant="ghost" size="sm" icon onClick={download} aria-label={'Скачать ' + currentFile.name}>
-              <Download size={16} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon
-              onClick={copyLink}
-              disabled={loading}
-              aria-label={copied ? 'Скопировано' : 'Скопировать ссылку'}
-              title={copied ? 'Скопировано в буфер обмена' : 'Скопировать ссылку'}
-            >
-              <Copy size={16} />
-            </Button>
-          </div>
+          {available && (
+            <div className={styles.actions}>
+              <Button variant="ghost" size="sm" icon onClick={download} aria-label={'Скачать ' + currentFile.name}>
+                <Download size={16} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon
+                onClick={copyLink}
+                disabled={loading}
+                aria-label={copied ? 'Скопировано' : 'Скопировать ссылку'}
+                title={copied ? 'Скопировано в буфер обмена' : 'Скопировать ссылку'}
+              >
+                <Copy size={16} />
+              </Button>
+            </div>
+          )}
         </header>
         <div className={styles.body} tabIndex={-1} role="region" aria-label="Содержимое файла">
           {message && (
@@ -189,7 +186,7 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
               {message}
             </p>
           )}
-          {error && (
+          {available && error && (
             <div className={cx(styles.notice, styles.error)}>
               {error}
               <Button size="sm" variant="ghost" className={styles.inline} onClick={download}>
@@ -197,7 +194,7 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
               </Button>
             </div>
           )}
-          {!error && notMarkdown && (
+          {available && !error && notMarkdown && (
             <div className={styles.notice}>
               Превью доступно для Markdown-файлов (.md, .markdown).{' '}
               <Button size="sm" variant="ghost" className={styles.inline} onClick={download}>
@@ -205,7 +202,7 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
               </Button>
             </div>
           )}
-          {!error && tooBig && (
+          {available && !error && tooBig && (
             <div className={styles.notice}>
               Файл слишком велик для просмотра ({formatSize(currentFile.size)}).{' '}
               <Button size="sm" variant="ghost" className={styles.inline} onClick={download}>
@@ -213,7 +210,7 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
               </Button>
             </div>
           )}
-          {!error && !notMarkdown && !tooBig && text !== null && (
+          {available && !error && !notMarkdown && !tooBig && text !== null && (
             <div className={styles.content}>
               <Markdown
                 source={text}
@@ -234,7 +231,7 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
               />
             </div>
           )}
-          {!error && !notMarkdown && !tooBig && text === null && !loading && (
+          {available && !error && !notMarkdown && !tooBig && text === null && !loading && (
             <div className={styles.notice}>{'Не удалось прочитать содержимое файла.'}</div>
           )}
         </div>

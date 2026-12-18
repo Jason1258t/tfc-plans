@@ -32,11 +32,22 @@ export interface FileSource {
   maxSize: number;
   /** URL управляется источником: потребитель не должен освобождать общий object URL. */
   url(f: TaskFile): Promise<string>;
-  /** Optional live membership check (canary only). */
-  isCurrent?(f: TaskFile): boolean;
   download(f: TaskFile): Promise<void>;
   remove(f: TaskFile): Promise<void>;
 }
+
+export interface ScopedFileSource extends FileSource {
+  isCurrent(f: TaskFile): boolean;
+}
+
+/** New-card drafts keep local File objects only; there is no durable owner before creation. */
+export function createDraftFileSource(enabled: boolean, maxSize: number): FileSource {
+  const unavailable = async (): Promise<never> => {
+    throw new Error('Вложения доступны после создания задачи');
+  };
+  return { enabled, maxSize, files: [], url: unavailable, download: unavailable, remove: unavailable };
+}
+export const draftTaskFileSource = createDraftFileSource(filesEnabled, MAX_FILE_SIZE);
 
 /** Общее хранилище сайта: одна подписка на все файлы, отбор по taskId */
 export function useStoreSource(taskId: string | undefined): FileSource {

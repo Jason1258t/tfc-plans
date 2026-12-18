@@ -6,7 +6,7 @@ import { dismissUpload, isImage, useUploads } from '@/lib/uploads';
 import { cx, timeAgo } from '@/shared/lib';
 import styles from './Attachments.module.css';
 import { FileBadge } from '@/components/FileBadge';
-import { useStoreSource, type FileSource, type TaskFile } from '../source';
+import { type FileSource, type TaskFile } from '../source';
 
 interface Props {
   /** Существующая задача; без него — черновик новой задачи */
@@ -18,22 +18,14 @@ interface Props {
   onAdd: (files: File[]) => void;
   error?: string | null;
   renderFileLink?: (file: TaskFile) => ReactNode;
-  /** Своё хранилище; без него — общее хранилище файлов сайта */
-  source?: FileSource;
+  /** Явный scoped-источник или локальный черновик, не глобальный fallback. */
+  source: FileSource;
   /** Кнопку добавления и перетаскивание берёт на себя родитель (FileZone) */
   hidePicker?: boolean;
 }
 
 /** Список вложений, кроме картинок — те показываются галереей */
-export function Attachments(props: Props) {
-  return props.source ? <AttachmentsView {...props} source={props.source} /> : <StoreAttachments {...props} />;
-}
-
-function StoreAttachments(props: Props) {
-  return <AttachmentsView {...props} source={useStoreSource(props.taskId)} />;
-}
-
-function AttachmentsView({
+export function Attachments({
   taskId,
   pending,
   onRemovePending,
@@ -42,7 +34,7 @@ function AttachmentsView({
   renderFileLink,
   source,
   hidePicker,
-}: Props & { source: FileSource }) {
+}: Props) {
   const uploads = useUploads(taskId).filter((u) => !u.image);
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
