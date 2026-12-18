@@ -2,7 +2,7 @@ import { Copy, Download } from 'lucide-react';
 import { type ReactElement, useEffect, useState } from 'react';
 import { Markdown } from '@/components/Markdown';
 import { formatSize } from '@/entities/file';
-import { cx, timeAgo } from '@/shared/lib';
+import { cx, hasEquivalentFileRecord, timeAgo } from '@/shared/lib';
 import { Button } from '@/shared/ui/Button';
 import { Modal } from '@/shared/ui/Modal';
 import { toast } from '@/shared/ui/Toast';
@@ -34,11 +34,18 @@ interface Props {
  */
 export function FilePreview({ file: initialFile, source, onClose, renderNative }: Props) {
   const [markdownFile, setMarkdownFile] = useState(initialFile);
-  const [linkedId, setLinkedId] = useState<string | null>(null);
-  const linkedFile = linkedId ? source.files.find((file) => file.id === linkedId) : undefined;
+  const [linkedSelection, setLinkedSelection] = useState<TaskFile | null>(null);
+  const linkedFile = linkedSelection
+    ? source.isCurrent
+      ? hasEquivalentFileRecord(source.files, linkedSelection)
+        ? linkedSelection
+        : undefined
+      : source.files.find((file) => file.id === linkedSelection.id)
+    : undefined;
   const currentFile = linkedFile ?? markdownFile;
+  const available = !source.isCurrent || (source.enabled && hasEquivalentFileRecord(source.files, currentFile));
   const onBack = () => {
-    setLinkedId(null);
+    setLinkedSelection(null);
     setActionError(null);
     setCopiedFileId(null);
   };
@@ -52,15 +59,16 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
   const [copiedFileId, setCopiedFileId] = useState<string | null>(null);
   const copied = copiedFileId === currentFile.id;
   const urlFor = source.url;
+  const isCurrent = source.isCurrent;
   const tooBig = currentFile.size > PREVIEW_TEXT_LIMIT;
   const notMarkdown = !MD_EXT.test(currentFile.name);
-  const activePreview = preview?.file === currentFile && preview.urlFor === urlFor ? preview : null;
-  const loading = !tooBig && !notMarkdown && activePreview === null;
+  const activePreview = available && preview?.file === currentFile && preview.urlFor === urlFor ? preview : null;
+  const loading = available && !tooBig && !notMarkdown && activePreview === null;
   const text = activePreview?.text ?? null;
   const error = activePreview?.error;
 
   useEffect(() => {
-    if (tooBig || notMarkdown) return;
+    if (!available || tooBig || notMarkdown) return;
     const controller = new AbortController();
     const { signal } = controller;
     // URL принадлежит FileSource и может использоваться галереей или соседним окном.
@@ -71,7 +79,9 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
         const response = await fetch(url, { signal });
         if (!response.ok) throw new Error(`Статус ${response.status}`);
         const content = await response.text();
-        if (!signal.aborted) setPreview({ file: currentFile, urlFor, text: content, error: null });
+        if (!signal.aborted && (!isCurrent || isCurrent(currentFile))) {
+          setPreview({ file: currentFile, urlFor, text: content, error: null });
+        }
       } catch (reason) {
         if (!signal.aborted)
           setPreview({
@@ -83,7 +93,7 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
       }
     })();
     return () => controller.abort();
-  }, [currentFile, notMarkdown, tooBig, urlFor]);
+  }, [available, currentFile, isCurrent, notMarkdown, tooBig, urlFor]);
 
   useEffect(() => {
     if (!copiedFileId) return;
@@ -120,17 +130,23 @@ export function FilePreview({ file: initialFile, source, onClose, renderNative }
     setActionError(null);
     setCopiedFileId(null);
     if (MD_EXT.test(linked.name)) {
-      setLinkedId(null);
+      setLinkedSelection(null);
       setMarkdownFile(linked);
     } else {
-      setLinkedId(linked.id);
+      setLinkedSelection(linked);
     }
   };
 
   const nativePreview = linkedFile ? renderNative?.(linkedFile, onBack) : null;
   if (nativePreview) return nativePreview;
-  const dismiss = linkedId ? onBack : onClose;
-  const message = actionError ?? (linkedId && !linkedFile ? 'Ссылка ведёт на отсутствующий файл вложения.' : null);
+  const dismiss = linkedSelection ? onBack : onClose;
+  const message =
+    actionError ??
+    (linkedSelection && !linkedFile
+      ? 'Ссылка ведёт на отсутствующий файл вложения.'
+      : !available
+        ? 'Вложение больше недоступно.'
+        : null);
 
   if (loading) {
     return (

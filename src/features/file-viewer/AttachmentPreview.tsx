@@ -12,6 +12,7 @@ interface Props<T extends Attachment> {
   file: T;
   download: (file: T) => Promise<void>;
   onClose: () => void;
+  available?: boolean;
 }
 
 type ReadSource<T extends Attachment> =
@@ -24,12 +25,13 @@ export function AttachmentPreview<T extends Attachment>({
   read,
   download,
   onClose,
+  available = true,
 }: Props<T> & ReadSource<T>) {
   const zip = /\.zip$/i.test(file.name);
   const kind = previewFor(file);
   const allowed = isNativeAttachmentPreview(file);
   const limited = zip ? file.size > MAX_ENTRY_BYTES : previewTooLarge(kind, file.size);
-  const shouldRead = allowed && !limited;
+  const shouldRead = available && allowed && !limited;
   const loader = read ?? url;
   const [reading, setReading] = useState<{ file: T; loader: typeof loader; data?: Uint8Array; error?: string }>();
   const [actionError, setActionError] = useState<string>();
@@ -70,7 +72,9 @@ export function AttachmentPreview<T extends Attachment>({
   return (
     <Modal wide onClose={onClose} title={file.name}>
       {actionError && <ErrorBox>{actionError}</ErrorBox>}
-      {!allowed || limited || active?.error ? (
+      {!available ? (
+        <p role="alert">Вложение больше недоступно.</p>
+      ) : !allowed || limited || active?.error ? (
         <div>
           <p>{active?.error ?? (limited ? 'Файл слишком велик для предпросмотра.' : 'Формат без предпросмотра.')}</p>
           <Button onClick={save}>Скачать «{file.name}»</Button>
