@@ -9,3 +9,5 @@ export {
   recipesReferenceTarget,
   tagsReferenceTarget,
 } from './routes';
+
+export { sameFileRecord, hasEquivalentFileRecord } from './fileRecordIdentity';

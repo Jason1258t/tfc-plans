@@ -189,3 +189,67 @@ test('scoped writes keep actor, authoritative scope, returned revision and origi
   await assert.rejects(port.upload(bytes, onProgress));
   assert.equal(calls.length, 2);
 });
+
+test('a same-scope refresh reconciles equivalent authoritative JSON and delegates the latest row', async () => {
+  const { current, set, port, calls } = setup();
+  const base = current();
+  const equivalent = JSON.parse(JSON.stringify(file)) as typeof file;
+  assert.notEqual(equivalent, file);
+  set({ ...base, files: [{ scope, file: equivalent }] });
+  assert.equal(port.hasRecord(file), true);
+  assert.equal(await port.urlFor(file), 'blob:synthetic');
+  await port.downloadFor(file);
+  assert.equal((calls[0] as unknown[])[1], equivalent);
+  assert.equal((calls[1] as unknown[])[1], equivalent);
+});
+
+test('same id does not permit a different immutable revision, author, digest, owner or duplicate', async () => {
+  const { current, set, port, calls } = setup();
+  const base = current();
+  for (const refreshed of [
+    { ...file, revision: 'r2' },
+    { ...file, author: 'different-author' },
+    { ...file, sha256: 'different-hash' },
+    { ...file, createdAt: 124 },
+  ]) {
+    set({ ...base, files: [{ scope, file: refreshed }] });
+    assert.equal(port.hasRecord(file), false);
+    await assert.rejects(port.urlFor(file));
+    await assert.rejects(port.downloadFor(file));
+  }
+  set({ ...base, files: [{ scope: devScope, file: { ...file } }] });
+  await assert.rejects(port.urlFor(file));
+  set({
+    ...base,
+    files: [
+      { scope, file },
+      { scope, file: { ...file } },
+    ],
+  });
+  await assert.rejects(port.urlFor(file));
+  assert.deepEqual(calls, []);
+});
+
+test('equivalent SSE is allowed across an in-flight read but revised or deauthorised rows are refused', async () => {
+  for (const what of ['equivalent', 'revoked', 'changed'] as const) {
+    const { current, set, port } = setup();
+    const base = current();
+    let finish!: (url: string) => void;
+    set({
+      ...base,
+      source: {
+        ...base.source,
+        url: () =>
+          new Promise((ok) => {
+            finish = ok;
+          }),
+      },
+    });
+    const launched = port.urlFor(file);
+    const refreshed = { ...file, revision: what === 'changed' ? 'r2' : 'r1' };
+    set({ ...current(), canRead: what !== 'revoked', files: [{ scope, file: refreshed }] });
+    finish('blob:fixture');
+    if (what === 'equivalent') assert.equal(await launched, 'blob:fixture');
+    else await assert.rejects(launched);
+  }
+});

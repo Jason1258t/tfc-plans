@@ -1,10 +1,10 @@
 import { onAuthStateChanged } from 'firebase/auth';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { scopedFileUiEnabled } from '@/entities/file';
 import { auth, isPlayer } from '@/shared/api';
 import type { Uploader } from '@/lib/uploads';
 import { createScopedCloudReadPort, createScopedFileMutations } from './scopedFileCloudSource';
-import type { FileSource } from './source';
+import type { FileSource, TaskFile } from './source';
 
 const principal = () => (auth ? (auth.currentUser?.uid ?? null) : 'browser-local');
 type TaskScope = { kind: 'task' | 'dev-task'; taskId: string };
@@ -16,68 +16,85 @@ export function useScopedTaskFiles(
   author: string,
   upload: Uploader,
 ): { source: FileSource; upload: Uploader } {
-  const [identity, setIdentity] = useState(principal);
+  const [session, setSession] = useState(() => ({ uid: principal() }));
   useEffect(() => {
-    if (scopedFileUiEnabled && auth) return onAuthStateChanged(auth, () => setIdentity(principal()));
+    if (scopedFileUiEnabled && auth) {
+      return onAuthStateChanged(auth, () => {
+        const uid = principal();
+        setSession((previous) => (previous.uid === uid ? previous : { uid }));
+      });
+    }
   }, []);
   const snapshot = useRef<{
     scope: TaskScope;
-    identity: string;
+    session: typeof session;
     source: FileSource;
     author: string;
     upload: Uploader;
-    files: { scope: TaskScope; file: FileSource['files'][number] }[];
+    files: { scope: TaskScope; file: TaskFile }[];
   } | null>(null);
   useLayoutEffect(() => {
     snapshot.current =
-      scopedFileUiEnabled && ownerLoaded && identity
-        ? { scope, identity, source, author, upload, files: source.files.map((file) => ({ scope, file })) }
+      scopedFileUiEnabled && ownerLoaded && session.uid
+        ? { scope, session, source, author, upload, files: source.files.map((file) => ({ scope, file })) }
         : null;
-    return () => {
-      snapshot.current = null;
-    };
   });
+  useLayoutEffect(
+    () => () => {
+      snapshot.current = null;
+    },
+    [],
+  );
+
+  const { kind, taskId } = scope;
+  const latest = useCallback(() => {
+    const value = snapshot.current;
+    if (!session.uid || value?.session !== session || value.session.uid !== principal()) return null;
+    return {
+      ...value,
+      canRead: true,
+      canWrite: isPlayer(),
+      upload: (file: File, target: { author: string }, progress: (fraction: number) => void) => {
+        if (value.author !== target.author) throw new Error('Вложения этой задачи недоступны');
+        return value.upload(file, progress);
+      },
+      remove: value.source.remove,
+    };
+  }, [session]);
+  // Bind action identity to owner/session, not an array identity from SSE.
+  const isCurrent = useCallback(
+    (file: TaskFile) => createScopedCloudReadPort({ kind, taskId }, latest).hasRecord(file),
+    [kind, latest, taskId],
+  );
+  const url = useCallback(
+    async (file: TaskFile) => createScopedCloudReadPort({ kind, taskId }, latest).urlFor(file),
+    [kind, latest, taskId],
+  );
+  const download = useCallback(
+    async (file: TaskFile) => createScopedCloudReadPort({ kind, taskId }, latest).downloadFor(file),
+    [kind, latest, taskId],
+  );
+  const remove = useCallback(
+    async (file: TaskFile) => createScopedFileMutations({ kind, taskId }, latest).remove(file),
+    [kind, latest, taskId],
+  );
+  const send = useCallback(
+    async (file: File, progress: (fraction: number) => void) =>
+      createScopedFileMutations({ kind, taskId }, latest).upload(file, progress),
+    [kind, latest, taskId],
+  );
 
   if (!scopedFileUiEnabled) return { source, upload };
-  const latest = () => {
-    const value = snapshot.current;
-    return value
-      ? {
-          ...value,
-          // Both existing backends allow signed-in reads; writes keep the live player gate.
-          canRead: value.identity === principal(),
-          canWrite: isPlayer(),
-          upload: (file: File, target: { author: string }, progress: (fraction: number) => void) => {
-            if (value.author !== target.author) throw new Error('Вложения этой задачи недоступны');
-            return value.upload(file, progress);
-          },
-          remove: value.source.remove,
-        }
-      : null;
-  };
-  function currentRow(file: FileSource['files'][number]) {
-    if (!snapshot.current?.files.some((row) => row.file === file)) {
-      throw new Error('Вложения этой задачи недоступны');
-    }
-    return file.id;
-  }
   return {
     source: {
       ...source,
-      enabled: source.enabled && ownerLoaded,
-      files: ownerLoaded ? source.files : [],
-      isCurrent(file) {
-        try {
-          currentRow(file);
-          return createScopedCloudReadPort(scope, latest).canRead();
-        } catch {
-          return false;
-        }
-      },
-      url: async (file) => createScopedCloudReadPort(scope, latest).url(currentRow(file)),
-      download: async (file) => createScopedCloudReadPort(scope, latest).download(currentRow(file)),
-      remove: async (file) => createScopedFileMutations(scope, latest).remove(file),
+      enabled: source.enabled && ownerLoaded && !!session.uid,
+      files: ownerLoaded && session.uid ? source.files : [],
+      isCurrent,
+      url,
+      download,
+      remove,
     },
-    upload: async (file, progress) => createScopedFileMutations(scope, latest).upload(file, progress),
+    upload: send,
   };
 }
