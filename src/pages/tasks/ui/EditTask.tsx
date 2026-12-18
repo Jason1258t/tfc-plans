@@ -163,7 +163,7 @@ export function EditTask({
             )
           }
           checklistError={aiError}
-          gallery={<Gallery taskId={task.id} onAdd={intake.add} />}
+          gallery={<Gallery source={source} taskId={task.id} onAdd={intake.add} />}
           belowDescription={
             <>
               <section>

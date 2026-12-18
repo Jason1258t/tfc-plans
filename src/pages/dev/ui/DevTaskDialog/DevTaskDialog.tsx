@@ -426,7 +426,7 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
       <h3>Вложения и скриншоты</h3>
       <TaskFiles
         taskId={files.taskId}
-        source={files.source}
+        source={files.displaySource}
         pending={files.pending}
         onRemovePending={files.removePending}
         onAdd={files.add}

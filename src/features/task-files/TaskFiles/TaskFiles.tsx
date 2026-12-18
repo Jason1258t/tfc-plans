@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Attachments } from '../Attachments';
 import { Gallery } from '../Gallery';
 import { FileZone } from '../FileZone';
-import { useStoreSource, type FileSource, type TaskFile } from '../source';
+import { type FileSource, type TaskFile } from '../source';
 import styles from './TaskFiles.module.css';
 
 interface Props {
@@ -15,28 +15,12 @@ interface Props {
   onAdd: (files: File[]) => void;
   error?: string | null;
   renderFileLink?: (file: TaskFile) => ReactNode;
-  /** Своё хранилище; без него — общее хранилище файлов сайта */
-  source?: FileSource;
+  /** Явный scoped-источник или локальный черновик, не глобальный fallback. */
+  source: FileSource;
 }
 
 /** Вложения задачи в одном большом поле: картинки — в галерею, остальные файлы — в список */
-export function TaskFiles(props: Props) {
-  return props.source ? <TaskFilesView {...props} source={props.source} /> : <StoreTaskFiles {...props} />;
-}
-
-function StoreTaskFiles(props: Props) {
-  return <TaskFilesView {...props} source={useStoreSource(props.taskId)} />;
-}
-
-function TaskFilesView({
-  taskId,
-  pending,
-  onRemovePending,
-  onAdd,
-  error,
-  renderFileLink,
-  source,
-}: Props & { source: FileSource }) {
+export function TaskFiles({ taskId, pending, onRemovePending, onAdd, error, renderFileLink, source }: Props) {
   return (
     <FileZone onAdd={onAdd} maxSize={source.maxSize}>
       <div className={styles.inside}>

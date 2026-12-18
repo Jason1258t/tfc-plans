@@ -1,10 +1,9 @@
 import { onAuthStateChanged } from 'firebase/auth';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { scopedFileUiEnabled } from '@/entities/file';
 import { auth, isPlayer } from '@/shared/api';
 import type { Uploader } from '@/lib/uploads';
 import { createScopedCloudReadPort, createScopedFileMutations } from './scopedFileCloudSource';
-import type { FileSource, TaskFile } from './source';
+import type { FileSource, ScopedFileSource, TaskFile } from './source';
 
 const principal = () => (auth ? (auth.currentUser?.uid ?? null) : 'browser-local');
 type TaskScope = { kind: 'task' | 'dev-task'; taskId: string };
@@ -15,10 +14,10 @@ export function useScopedTaskFiles(
   ownerLoaded: boolean,
   author: string,
   upload: Uploader,
-): { source: FileSource; upload: Uploader } {
+): { source: ScopedFileSource; upload: Uploader } {
   const [session, setSession] = useState(() => ({ uid: principal() }));
   useEffect(() => {
-    if (scopedFileUiEnabled && auth) {
+    if (auth) {
       return onAuthStateChanged(auth, () => {
         const uid = principal();
         setSession((previous) => (previous.uid === uid ? previous : { uid }));
@@ -35,7 +34,7 @@ export function useScopedTaskFiles(
   } | null>(null);
   useLayoutEffect(() => {
     snapshot.current =
-      scopedFileUiEnabled && ownerLoaded && session.uid
+      ownerLoaded && session.uid
         ? { scope, session, source, author, upload, files: source.files.map((file) => ({ scope, file })) }
         : null;
   });
@@ -84,7 +83,6 @@ export function useScopedTaskFiles(
     [kind, latest, taskId],
   );
 
-  if (!scopedFileUiEnabled) return { source, upload };
   return {
     source: {
       ...source,

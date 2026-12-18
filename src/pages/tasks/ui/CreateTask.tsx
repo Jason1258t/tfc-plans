@@ -7,7 +7,7 @@ import { artifactsStore } from '@/entities/artifact';
 import { uploadFile } from '@/entities/file';
 import { Button, Modal } from '@/shared/ui';
 import { cx } from '@/shared/lib';
-import { Attachments, Gallery, useFileIntake } from '@/features/task-files';
+import { Attachments, Gallery, draftTaskFileSource, useFileIntake } from '@/features/task-files';
 import { TaskFields } from './TaskFields';
 import styles from './TaskDialog/TaskDialog.module.css';
 
@@ -111,7 +111,14 @@ export function CreateTask({
           live={false}
           onPatch={(p) => setDraft((d) => ({ ...d, ...p }))}
           autoFocusTitle
-          gallery={<Gallery pending={pendingFiles} onRemovePending={removePending} onAdd={intake.add} />}
+          gallery={
+            <Gallery
+              source={draftTaskFileSource}
+              pending={pendingFiles}
+              onRemovePending={removePending}
+              onAdd={intake.add}
+            />
+          }
           belowDescription={
             <>
               <section>
@@ -156,6 +163,7 @@ export function CreateTask({
                   <h3>Файлы</h3>
                 </div>
                 <Attachments
+                  source={draftTaskFileSource}
                   pending={pendingFiles}
                   onRemovePending={removePending}
                   onAdd={intake.add}

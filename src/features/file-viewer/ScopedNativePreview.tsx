@@ -1,15 +1,14 @@
 import { useMemo } from 'react';
 import { FilePreviewPure, type FileRecord, type PreviewRenderer } from 'tfc-file-cloud';
-import { saveInBrowser, scopedFileUiEnabled } from '@/entities/file';
+import { saveInBrowser } from '@/entities/file';
 import { hasEquivalentFileRecord } from '@/shared/lib';
 import { AttachmentPreview } from './AttachmentPreview';
 
 interface NativeSource<T extends FileRecord> {
   enabled: boolean;
   files: readonly T[];
-  isCurrent?(record: T): boolean;
+  isCurrent(record: T): boolean;
   url(record: T): Promise<string>;
-  download(record: T): Promise<void>;
 }
 
 /** Scoped composition: no additional modal/parser, no arbitrary-ID route or viewer-owned transport. */
@@ -22,11 +21,10 @@ export function ScopedNativePreview<T extends FileRecord>({
   source: NativeSource<T>;
   onClose: () => void;
 }) {
-  const { enabled, isCurrent: canUse, url, download } = source;
+  const { enabled, isCurrent: canUse, url } = source;
   const port = useMemo(() => {
-    if (!scopedFileUiEnabled || !canUse) return null;
     const denied = () => new DOMException('Запись недоступна', 'NotAllowedError');
-    const isCurrent = (record: T) => record === file && canUse(record);
+    const isCurrent = (record: T) => record === file && canUse?.(record) === true;
     async function read(record: T, signal: AbortSignal) {
       signal.throwIfAborted();
       if (!isCurrent(record)) throw denied();
@@ -52,26 +50,21 @@ export function ScopedNativePreview<T extends FileRecord>({
     };
     return {
       access,
+      // The slot handles this preview completely. Never fall back to unbound adapter actions.
       adapter: {
         canRead: () => enabled,
-        async url(id: string) {
-          if (id !== file.id || !isCurrent(file)) throw denied();
-          return url(file);
+        async url(): Promise<never> {
+          throw denied();
         },
-        async download(id: string) {
-          if (id !== file.id || !isCurrent(file)) throw denied();
-          return download(file);
+        async download(): Promise<never> {
+          throw denied();
         },
       },
     };
-  }, [canUse, download, enabled, file, url]);
-
-  if (!port) {
-    return <AttachmentPreview file={file} url={url} download={download} onClose={onClose} />;
-  }
+  }, [canUse, enabled, file, url]);
 
   // Check membership in the render snapshot too; already displayed bytes must disappear on removal/revision changes.
-  const available = enabled && hasEquivalentFileRecord(source.files, file);
+  const available = enabled && !!canUse && hasEquivalentFileRecord(source.files, file);
   const renderer: PreviewRenderer<T> = {
     access: port.access,
     render: ({ file: bound, close }) => ({
