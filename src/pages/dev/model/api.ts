@@ -1,3 +1,4 @@
+import type { WorkerSpeedProbeSnapshot } from './speedProbe';
 import { getToken } from 'firebase/app-check';
 import { appCheck, auth, authReady, PACK_SERVER_URL } from '@/shared/api';
 
@@ -582,6 +583,8 @@ export interface WorkerSnapshot {
   availability?: WorkerAvailability | null;
   /** Статистика по моделям, собранная обёрткой воркера (токены, ошибки, задержки, время). */
   stats?: WorkerModelStat[];
+  /** Контрольные замеры скорости, отдельно от рабочих попыток и оценок качества. */
+  speedProbe?: WorkerSpeedProbeSnapshot;
   /** Состояние слота FreeLLMAPI (второй слот воркера): модель, доступность, тир и квота. */
   freellmapi?: WorkerFreellmapi | null;
   /** Версия воркера (семвер из package.json воркера); null — версия неизвестна */

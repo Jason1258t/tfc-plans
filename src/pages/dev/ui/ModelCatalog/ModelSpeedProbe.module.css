@@ -1,0 +1,69 @@
+.root {
+  display: grid;
+  gap: 8px;
+}
+
+.root h2,
+.root h3,
+.caption,
+.failure {
+  margin: 0;
+}
+
+.root h2 {
+  font-size: 15px;
+}
+
+.root h3 {
+  font-size: 13px;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 8px;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.caption,
+.metrics dt {
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.metrics {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.metrics div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.metrics dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
