@@ -6,15 +6,15 @@ import { formatSize } from '@/entities/file';
 import { dismissUpload, isImage, useUploads } from '@/lib/uploads';
 import { cx, timeAgo } from '@/shared/lib';
 import styles from './Gallery.module.css';
-import { useStoreSource, type FileSource, type TaskFile } from '../source';
+import { type FileSource, type TaskFile } from '../source';
 
 interface Props {
   taskId?: string;
   pending?: File[];
   onRemovePending?: (file: File) => void;
   onAdd: (files: File[]) => void;
-  /** Своё хранилище; без него — общее хранилище файлов сайта */
-  source?: FileSource;
+  /** Явный scoped-источник или локальный черновик, не глобальный fallback. */
+  source: FileSource;
   /** Кнопку добавления и перетаскивание берёт на себя родитель (FileZone) */
   hidePicker?: boolean;
 }
@@ -25,15 +25,7 @@ type Shot =
   | { key: string; kind: 'pending'; file: File; name: string; url: string };
 
 /** Картинки задачи: превью-сетка под описанием + просмотр на весь экран */
-export function Gallery(props: Props) {
-  return props.source ? <GalleryView {...props} source={props.source} /> : <StoreGallery {...props} />;
-}
-
-function StoreGallery(props: Props) {
-  return <GalleryView {...props} source={useStoreSource(props.taskId)} />;
-}
-
-function GalleryView({ taskId, pending, onRemovePending, onAdd, source, hidePicker }: Props & { source: FileSource }) {
+export function Gallery({ taskId, pending, onRemovePending, onAdd, source, hidePicker }: Props) {
   const files = source.files;
   const uploads = useUploads(taskId).filter((u) => u.image);
   const inputRef = useRef<HTMLInputElement>(null);

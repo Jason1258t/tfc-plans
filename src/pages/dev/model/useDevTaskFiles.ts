@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useFileIntake, useScopedTaskFiles } from '@/features/task-files';
+import { createDraftFileSource, useFileIntake, useScopedTaskFiles } from '@/features/task-files';
 import { startUpload, useUploads } from '@/lib/uploads';
 import { devApi, type DevFile } from './api';
 import { DEV_FILE_MAX, devFileSource, uploadDevFile } from './files';
@@ -16,6 +16,7 @@ interface Options {
 }
 
 const NO_FILES: DevFile[] = [];
+const draftSource = createDraftFileSource(true, DEV_FILE_MAX);
 
 /** Вложения окна задачи: загрузка, черновик новой задачи, список для галереи и списка файлов */
 export function useDevTaskFiles({ id, nick, ownerLoaded, files, onFiles }: Options) {
@@ -74,5 +75,15 @@ export function useDevTaskFiles({ id, nick, ownerLoaded, files, onFiles }: Optio
     setPending([]);
   };
 
-  return { pending, removePending, add, uploadPending, source, uploads, taskId, error: intake.error };
+  return {
+    pending,
+    removePending,
+    add,
+    uploadPending,
+    source,
+    displaySource: id === null ? draftSource : source,
+    uploads,
+    taskId,
+    error: intake.error,
+  };
 }

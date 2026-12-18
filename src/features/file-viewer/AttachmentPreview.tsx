@@ -12,27 +12,18 @@ interface Props<T extends Attachment> {
   file: T;
   download: (file: T) => Promise<void>;
   onClose: () => void;
-  available?: boolean;
+  available: boolean;
+  read: (signal: AbortSignal) => Promise<Blob>;
 }
 
-type ReadSource<T extends Attachment> =
-  { url: (file: T) => Promise<string>; read?: never } | { read: (signal: AbortSignal) => Promise<Blob>; url?: never };
-
 /** Bounded attachment loader; the existing viewers render the actual format. */
-export function AttachmentPreview<T extends Attachment>({
-  file,
-  url,
-  read,
-  download,
-  onClose,
-  available = true,
-}: Props<T> & ReadSource<T>) {
+export function AttachmentPreview<T extends Attachment>({ file, read, download, onClose, available }: Props<T>) {
   const zip = /\.zip$/i.test(file.name);
   const kind = previewFor(file);
   const allowed = isNativeAttachmentPreview(file);
   const limited = zip ? file.size > MAX_ENTRY_BYTES : previewTooLarge(kind, file.size);
   const shouldRead = available && allowed && !limited;
-  const loader = read ?? url;
+  const loader = read;
   const [reading, setReading] = useState<{ file: T; loader: typeof loader; data?: Uint8Array; error?: string }>();
   const [actionError, setActionError] = useState<string>();
   const active = reading?.file === file && reading.loader === loader ? reading : undefined;
@@ -43,15 +34,7 @@ export function AttachmentPreview<T extends Attachment>({
     const { signal } = controller;
     void (async () => {
       try {
-        let payload: Blob | Response;
-        if (read) payload = await read(signal);
-        else {
-          const address = await url(file);
-          if (signal.aborted) return;
-          const response = await fetch(address, { signal });
-          if (!response.ok) throw new Error(`Статус ${response.status}`);
-          payload = response;
-        }
+        const payload = await read(signal);
         const data = new Uint8Array(await payload.arrayBuffer());
         if (zip ? data.byteLength > MAX_ENTRY_BYTES : previewTooLarge(kind, data.byteLength)) {
           throw new Error('Файл слишком велик для предпросмотра.');
@@ -63,7 +46,7 @@ export function AttachmentPreview<T extends Attachment>({
     })();
     // URLs remain owned by the existing attachment source.
     return () => controller.abort();
-  }, [file, kind, loader, read, shouldRead, url, zip]);
+  }, [file, kind, loader, read, shouldRead, zip]);
 
   const save = () => {
     void download(file).catch(() => setActionError('Не удалось скачать вложение.'));
