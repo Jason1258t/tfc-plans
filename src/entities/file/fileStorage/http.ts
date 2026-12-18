@@ -1,4 +1,5 @@
-import { createFileAccess, sha256Hex, type FileAccess, type StoredFile } from '@tfc/core/fileAccess';
+import type { FileAccess, StoredFile } from '@tfc/core/fileAccess';
+import { createFileAccess, sha256Hex } from './implementation';
 import { saveInBrowser } from './save';
 
 export interface HttpFileOptions<M extends object> {
