@@ -63,3 +63,12 @@ PDF/DOCX/TXT/ZIP viewer или возвращает `null`, оставляя п�
 сборка; откат byte-access leaf в production — `VITE_FILE_CLOUD_CLIENT=local`.
 Оба отката без миграции данных. Синтетический App Check в браузерном прогоне
 не заменяет проверку с настоящим Firebase ID/App Check и ролями.
+
+## Отдельное включение на Hosting
+
+Для проверенной базы Hosting scoped UI и npm leaf включаются только при
+`VITE_FILE_CLOUD_SCOPED_UI=1 VITE_FILE_CLOUD_CLIENT=registry` в обычном
+`vite build --mode production`. Оставить оба флага неустановленными или
+задать `VITE_FILE_CLOUD_CLIENT=local` для отката обоих на прежнее поведение.
+Режим canary сохраняет прежний явный флаг. Настройки Firebase, хранилища и
+сервера не мигрируют. Не применять Hosted-флаги до авторизованной приёмки.

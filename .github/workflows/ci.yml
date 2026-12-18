@@ -20,6 +20,8 @@ jobs:
       - run: npm ci
       - name: Границы вложений задачи
         run: node --test test/file-cloud/scopedFileCloudSource.test.ts test/file-cloud/inventoryReads.test.ts
+      - name: Активация файловых карточек и откат
+        run: npm exec -- vitest run test/file-cloud/scopedFileUiActivation.test.ts
       - name: Проверки проекта (те же, что до commit, push и deploy)
         env:
           CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

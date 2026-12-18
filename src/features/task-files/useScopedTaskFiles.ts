@@ -1,13 +1,11 @@
 import { onAuthStateChanged } from 'firebase/auth';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { scopedFileUiEnabled } from '@/entities/file';
 import { auth, isPlayer } from '@/shared/api';
 import type { Uploader } from '@/lib/uploads';
 import { createScopedCloudReadPort, createScopedFileMutations } from './scopedFileCloudSource';
 import type { FileSource } from './source';
 
-// Deliberately independent of the leaf selection: adopting npm bytes does not enable this UI guard.
-const useCanaryScopes =
-  import.meta.env.MODE === 'file-cloud-canary' && import.meta.env.VITE_FILE_CLOUD_CLIENT === 'registry';
 const principal = () => (auth ? (auth.currentUser?.uid ?? null) : 'browser-local');
 type TaskScope = { kind: 'task' | 'dev-task'; taskId: string };
 
@@ -20,7 +18,7 @@ export function useScopedTaskFiles(
 ): { source: FileSource; upload: Uploader } {
   const [identity, setIdentity] = useState(principal);
   useEffect(() => {
-    if (useCanaryScopes && auth) return onAuthStateChanged(auth, () => setIdentity(principal()));
+    if (scopedFileUiEnabled && auth) return onAuthStateChanged(auth, () => setIdentity(principal()));
   }, []);
   const snapshot = useRef<{
     scope: TaskScope;
@@ -32,7 +30,7 @@ export function useScopedTaskFiles(
   } | null>(null);
   useLayoutEffect(() => {
     snapshot.current =
-      useCanaryScopes && ownerLoaded && identity
+      scopedFileUiEnabled && ownerLoaded && identity
         ? { scope, identity, source, author, upload, files: source.files.map((file) => ({ scope, file })) }
         : null;
     return () => {
@@ -40,7 +38,7 @@ export function useScopedTaskFiles(
     };
   });
 
-  if (!useCanaryScopes) return { source, upload };
+  if (!scopedFileUiEnabled) return { source, upload };
   const latest = () => {
     const value = snapshot.current;
     return value

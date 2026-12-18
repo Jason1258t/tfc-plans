@@ -1,9 +1,6 @@
 import { FilePreviewPure, type FileRecord, type PreviewRenderer } from 'tfc-file-cloud';
-import { saveInBrowser } from '@/entities/file';
+import { saveInBrowser, scopedFileUiEnabled } from '@/entities/file';
 import { AttachmentPreview } from './AttachmentPreview';
-
-const usePublishedPreviewSlot =
-  import.meta.env.MODE === 'file-cloud-canary' && import.meta.env.VITE_FILE_CLOUD_CLIENT === 'registry';
 
 interface NativeSource<T extends FileRecord> {
   enabled: boolean;
@@ -12,7 +9,7 @@ interface NativeSource<T extends FileRecord> {
   download(record: T): Promise<void>;
 }
 
-/** Canary composition: no additional modal/parser, no arbitrary-ID route or viewer-owned transport. */
+/** Scoped composition: no additional modal/parser, no arbitrary-ID route or viewer-owned transport. */
 export function ScopedNativePreview<T extends FileRecord>({
   file,
   source,
@@ -22,7 +19,7 @@ export function ScopedNativePreview<T extends FileRecord>({
   source: NativeSource<T>;
   onClose: () => void;
 }) {
-  if (!usePublishedPreviewSlot || !source.isCurrent) {
+  if (!scopedFileUiEnabled || !source.isCurrent) {
     return <AttachmentPreview file={file} url={source.url} download={source.download} onClose={onClose} />;
   }
 
