@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { toggleTaskLine } from '@/components/Markdown';
 import { MarkdownField } from '@/components/MarkdownField';
 import { FilePreview, TaskFiles, type TaskFile } from '@/features/task-files';
-import { AttachmentPreview, isNativeAttachmentPreview } from '@/features/file-viewer';
+import { ScopedNativePreview, isNativeAttachmentPreview } from '@/features/file-viewer';
 import { useNick } from '@/entities/user';
 import { cx, timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Input, Modal, Select, Textarea, confirmDialog } from '@/shared/ui';
@@ -776,12 +776,7 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
 
           {previewFile &&
             (isNativeAttachmentPreview(previewFile) ? (
-              <AttachmentPreview
-                file={previewFile}
-                url={files.source.url}
-                download={files.source.download}
-                onClose={() => setPreviewFile(null)}
-              />
+              <ScopedNativePreview file={previewFile} source={files.source} onClose={() => setPreviewFile(null)} />
             ) : (
               <FilePreview
                 file={previewFile}
@@ -789,12 +784,7 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
                 onClose={() => setPreviewFile(null)}
                 renderNative={(linked, onBack) =>
                   isNativeAttachmentPreview(linked) ? (
-                    <AttachmentPreview
-                      file={linked}
-                      url={files.source.url}
-                      download={files.source.download}
-                      onClose={onBack}
-                    />
+                    <ScopedNativePreview file={linked} source={files.source} onClose={onBack} />
                   ) : null
                 }
               />
