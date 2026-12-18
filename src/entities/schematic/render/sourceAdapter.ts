@@ -1,21 +1,12 @@
 import type { AssetSource as PackageSource, BlockModelsFile } from '@jason1258t/mc-schematic-renderer';
-import { getDefaultSource } from '../assetSource';
-import { buildMesh as buildLegacyMesh } from '../schematicMesh';
+import { getDefaultSource, type AssetSource } from '../assetSource';
 
-const sources = new WeakMap<object, PackageSource>();
+const sources = new WeakMap<AssetSource, PackageSource>();
 const hasOnlyNumericValues = (value: unknown): value is NonNullable<BlockModelsFile['pm']> =>
   Boolean(value && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every(Number.isInteger));
 
-// Only the 3D viewport uses the package. Local dev and test builds remain opt-in.
-const usePackageRenderer =
-  import.meta.env.PROD && import.meta.env.MODE === 'production'
-    ? import.meta.env.VITE_SCHEMATIC_PACKAGE_CANARY !== '0'
-    : import.meta.env.VITE_SCHEMATIC_PACKAGE_CANARY === '1';
-export const buildViewportMesh: typeof buildLegacyMesh = async (schematic, rules, items, opts, source) => {
-  if (!usePackageRenderer) return buildLegacyMesh(schematic, rules, items, opts, source);
-
-  const pkg = await import('@jason1258t/mc-schematic-renderer');
-  const siteSource = source ?? getDefaultSource();
+/** Keep the site's source (including 2D) native; normalize only the view passed to the npm renderer. */
+export function rendererSource(siteSource = getDefaultSource()): PackageSource {
   let adapter = sources.get(siteSource);
   if (!adapter) {
     adapter = {
@@ -39,5 +30,5 @@ export const buildViewportMesh: typeof buildLegacyMesh = async (schematic, rules
     };
     sources.set(siteSource, adapter);
   }
-  return pkg.buildMesh(schematic, rules, items, opts, adapter);
-};
+  return adapter;
+}

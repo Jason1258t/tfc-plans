@@ -1,12 +1,12 @@
 # Renderer package canary (#874)
 
-Normal production builds use the published package in the 3D viewport,
-matching the combined Hosting release. Other modes keep the existing renderer
-unless explicitly built with `VITE_SCHEMATIC_PACKAGE_CANARY=1`. The 2D layer
-editor, previews, library and saved data formats continue on their existing
-paths. For a production rollback, run the usual deployment command with
-`VITE_SCHEMATIC_PACKAGE_CANARY=0`; with `--no-build`, supply an already
-verified fallback artifact instead.
+After the cutover, the published npm renderer builds geometry for the native
+3D viewport and the browser's library previews. The 2D layer editor, library
+save format, site controls and assets remain native. There is no longer a
+build-time legacy flag in this source. To undo the source cleanup in
+production, restore the retained verified pre-cleanup Hosting artifact;
+don't rebuild this revision assuming an environment flag can restore deleted
+code. This does not roll back pack data.
 
 Local canary evidence: Chromium/WebGL loaded textured `old_brick_factory`
 in the real TFC viewport: full 8933 blocks/35385 faces, Y=0 372/1616, Y=10
@@ -14,7 +14,6 @@ in the real TFC viewport: full 8933 blocks/35385 faces, Y=0 372/1616, Y=10
 the correct canonical model table through a temporary compatibility
 adapter. Layout state, item lists and rendering controls remain site-owned.
 Browser smoke of the package's own optional UI is separate.
-Keep the legacy implementation as the build-time rollback path.
 
 ### Extended desktop acceptance
 
