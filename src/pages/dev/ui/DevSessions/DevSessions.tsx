@@ -15,6 +15,8 @@ import { useWorkerSession } from '../../model/useWorkerSession';
 import { TokenUsageWidget } from '../TokenUsageWidget';
 import styles from './DevSessions.module.css';
 
+const EMPTY_SESSIONS: SessionMeta[] = [];
+
 /**
  * Сессии воркера по задаче: сколько их было и расход токенов в каждой.
  * Итог берётся с сервера (воркер приложил его к финалу попытки) — транскрипты
@@ -31,7 +33,7 @@ export function DevSessions({
 }) {
   const { sessions, usage, error, refreshing, pending, reload, loadRest, ...totals } = useTaskSessions(taskId);
   const { live } = useWorkerSession(taskId);
-  const list = sessions ?? [];
+  const list = sessions ?? EMPTY_SESSIONS;
   const latest = latestWorkerAttempt(list);
   const published = new Map(
     history

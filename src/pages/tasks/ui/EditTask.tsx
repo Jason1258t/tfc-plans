@@ -11,6 +11,7 @@ import { markArtifactDeleted, markTaskDeleted, removeOrphanImages } from '@/lib/
 import { timeAgo } from '@/shared/lib';
 import { Button, Modal, confirmDialog } from '@/shared/ui';
 import { Attachments, FilePreview, Gallery, useFileIntake, useStoreSource, type TaskFile } from '@/features/task-files';
+import { AttachmentPreview, isNativeAttachmentPreview } from '@/features/file-viewer';
 import { TaskFields } from './TaskFields';
 import styles from './TaskDialog/TaskDialog.module.css';
 
@@ -199,7 +200,7 @@ export function EditTask({
                   onAdd={intake.add}
                   error={intake.error}
                   renderFileLink={(file) => {
-                    if (/\.(md|markdown)$/i.test(file.name)) {
+                    if (/\.(md|markdown)$/i.test(file.name) || isNativeAttachmentPreview(file)) {
                       return (
                         <span
                           className={styles.mdLink}
@@ -216,7 +217,17 @@ export function EditTask({
                     return null;
                   }}
                 />
-                {previewFile && <FilePreview file={previewFile} source={source} onClose={() => setPreviewFile(null)} />}
+                {previewFile &&
+                  (isNativeAttachmentPreview(previewFile) ? (
+                    <AttachmentPreview
+                      file={previewFile}
+                      url={source.url}
+                      download={source.download}
+                      onClose={() => setPreviewFile(null)}
+                    />
+                  ) : (
+                    <FilePreview file={previewFile} source={source} onClose={() => setPreviewFile(null)} />
+                  ))}
               </section>
             </>
           }
