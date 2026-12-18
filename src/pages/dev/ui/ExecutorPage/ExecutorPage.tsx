@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox } from '@/shared/ui';
 import { useExecutor } from '../../model/useExecutor';
@@ -126,7 +126,7 @@ export function ExecutorWorkspace({
           Состояние получено {fmtSince(snapshot.publishedAt)}. Текущая работа и готовность исполнителя не подтверждены.
         </p>
       )}
-      <ExecutorControls instance={instance} snapshot={snapshot} unavailable={Boolean(error)} />
+      <ExecutorControls key={instance.id} instance={instance} snapshot={snapshot} unavailable={Boolean(error)} />
       <section className={styles.card} aria-label="Состояние исполнителя">
         <h2>Сейчас</h2>
         <dl className={styles.metrics}>
@@ -300,6 +300,8 @@ export function ExecutorWorkspace({
   );
 }
 
+const ACK_SNAPSHOT_TIMEOUT_MS = 15_000;
+
 function ExecutorControls({
   instance,
   snapshot,
@@ -313,6 +315,7 @@ function ExecutorControls({
   const saving = useRef(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [ack, setAck] = useState<{ executorId: string; paused: boolean; previousPublishedAt: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const canControl =
     admin &&
@@ -320,8 +323,27 @@ function ExecutorControls({
     instance.status !== 'offline' &&
     !unavailable &&
     !workerStale(snapshot);
+  const scopedAck = ack?.executorId === instance.id ? ack : null;
+  const reconciled =
+    scopedAck !== null && snapshot.publishedAt > scopedAck.previousPublishedAt && instance.paused === scopedAck.paused;
+  const pendingSnapshot = scopedAck !== null && !reconciled;
+
+  useEffect(() => {
+    if (!scopedAck) return;
+    if (reconciled || !canControl) setAck(null);
+  }, [scopedAck, reconciled, canControl]);
+
+  useEffect(() => {
+    if (!scopedAck) return;
+    const timeout = setTimeout(() => {
+      setAck(null);
+      setMessage('Действие подтверждено сервером, но обновлённый снимок ещё не получен.');
+    }, ACK_SNAPSHOT_TIMEOUT_MS);
+    return () => clearTimeout(timeout);
+  }, [scopedAck]);
+
   const control = async () => {
-    if (!canControl || workerStale(snapshot) || saving.current) return;
+    if (!canControl || workerStale(snapshot) || saving.current || pendingSnapshot) return;
     saving.current = true;
     setBusy(true);
     setError(null);
@@ -332,6 +354,7 @@ function ExecutorControls({
       if (result.executorId !== instance.id || result.paused !== requested) {
         throw new Error('Сервер не подтвердил действие для этого исполнителя.');
       }
+      setAck({ ...result, previousPublishedAt: snapshot.publishedAt });
       setMessage(result.paused ? 'Пауза этого исполнителя подтверждена.' : 'Работа этого исполнителя возобновлена.');
       await refreshWorkerSnapshot();
     } catch (reason) {
@@ -352,15 +375,20 @@ function ExecutorControls({
           Адресное управление недоступно: нет свежего подтверждения возможностей этого исполнителя.
         </p>
       ) : (
-        <Button disabled={busy} onClick={() => void control()}>
-          {busy
+        <Button disabled={busy || pendingSnapshot} onClick={() => void control()}>
+          {busy && !scopedAck
             ? 'Выполняю…'
-            : instance.paused
+            : (scopedAck?.paused ?? instance.paused)
               ? 'Возобновить этого исполнителя'
               : 'Поставить этого исполнителя на паузу'}
         </Button>
       )}
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role="status">
+          {message}
+          {pendingSnapshot ? ' Жду обновлённый снимок.' : ''}
+        </p>
+      )}
       {error && <ErrorBox>{error}</ErrorBox>}
     </section>
   );
