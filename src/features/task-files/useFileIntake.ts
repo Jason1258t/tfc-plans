@@ -19,8 +19,16 @@ export function useFileIntake(
 
   const add = useCallback(async (list: File[]) => {
     setError(null);
-    const prepared = await Promise.all(list.map(prepareFile));
     const t = targetRef.current;
+    const prepared = await Promise.all(list.map(prepareFile));
+    const current = targetRef.current;
+    // Do not redirect a file chosen in an old dialog to a newly opened owner.
+    if (
+      'taskId' in t
+        ? !('taskId' in current) || t.taskId !== current.taskId || t.author !== current.author
+        : 'taskId' in current
+    )
+      return;
     const { ok, error } = validateFiles(prepared, t.maxSize);
     setError(error);
     if ('addPending' in t) t.addPending(ok);

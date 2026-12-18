@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   createScopedCloudReadPort,
+  createScopedFileMutations,
   type ScopedFileSnapshot,
 } from '../../src/features/task-files/scopedFileCloudSource.ts';
 
@@ -146,4 +147,45 @@ test('rejects a late URL after logout or the row losing permission', async () =>
   set(null);
   resolve('blob:stale-fixture');
   await assert.rejects(launched, /недоступны/);
+});
+
+test('scoped writes keep actor, authoritative scope, returned revision and original remove record', async () => {
+  const { current, calls } = setup();
+  const base = {
+    ...current(),
+    author: 'current-player',
+    canWrite: true,
+    upload: async (blob: File, target: unknown, progress: (fraction: number) => void) => {
+      progress(1);
+      calls.push(['upload', blob, target]);
+      return file;
+    },
+    remove: async (row: typeof file) => {
+      calls.push(['remove', row]);
+    },
+  };
+  let snapshot: typeof base | null = base;
+  const port = createScopedFileMutations(scope, () => snapshot);
+  const bytes = new File(['ok'], 'fixed.txt');
+  const progress: number[] = [];
+  const onProgress = (value: number) => progress.push(value);
+  assert.equal(await port.upload(bytes, onProgress), file);
+  assert.deepEqual(progress, [1]);
+  await port.remove(file);
+  assert.deepEqual(calls, [
+    ['upload', bytes, { ...scope, author: 'current-player' }],
+    ['remove', file],
+  ]);
+  await assert.rejects(port.remove({ ...file }));
+  await assert.rejects(port.upload(new File([new Uint8Array(base.source.maxSize + 1)], 'big.txt'), onProgress));
+  snapshot = { ...base, canWrite: false };
+  await assert.rejects(port.upload(bytes, onProgress));
+  await assert.rejects(port.remove(file));
+  snapshot = { ...base, files: [{ scope: devScope, file }] };
+  await assert.rejects(port.upload(bytes, onProgress));
+  snapshot = { ...base, files: [{ scope, file: { ...file, revision: 'r2' } }] };
+  await assert.rejects(port.remove(file));
+  snapshot = null;
+  await assert.rejects(port.upload(bytes, onProgress));
+  assert.equal(calls.length, 2);
 });

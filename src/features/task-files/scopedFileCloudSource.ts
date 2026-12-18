@@ -40,7 +40,7 @@ function metadata({ id, name, size, type, createdAt, author, sha256 }: SourceFil
 }
 
 /**
- * Read-only bridge for a future #916 canary; no caller or production routes are switched.
+ * Read-only scoped port used by the #916 canary; production routes are not switched.
  * Resolve the current authorized snapshot on every call; never open unscoped StorageAdapter.list().
  * URL/download still run through the original source and receive its original metadata.
  */
@@ -108,6 +108,44 @@ export function createScopedCloudReadPort<T extends SourceFile>(
     async download(id) {
       const { source, file } = lookup(id);
       return source.download(file);
+    },
+  };
+}
+
+type ActiveScope = Exclude<FileCloudScope, { kind: 'report' }>;
+// Report portals remain read-only. Write targets come from the already loaded owner, not the file picker.
+export type ScopedUploadTarget = ActiveScope & { author: string };
+
+export function createScopedFileMutations<T extends SourceFile, Result>(
+  scope: ActiveScope,
+  snapshot: () =>
+    | (ScopedFileSnapshot<T> & {
+        author: string;
+        canWrite: boolean;
+        upload(file: File, target: ScopedUploadTarget, progress: (fraction: number) => void): Promise<Result>;
+        remove(file: T): Promise<void>;
+      })
+    | null,
+) {
+  function current() {
+    const state = snapshot();
+    if (!state?.canWrite || !state.author.trim() || !createScopedCloudReadPort(scope, () => state).canRead()) {
+      throw unavailable();
+    }
+    return state;
+  }
+  return {
+    async upload(file: File, progress: (fraction: number) => void) {
+      const state = current();
+      if (file.size > state.source.maxSize) throw unavailable();
+      return state.upload(file, { ...scope, author: state.author }, progress);
+    },
+    async remove(file: TaskFile) {
+      const state = current();
+      // Require original metadata, not merely a matching ID; a refreshed/replaced record must be reopened.
+      const row = state.files.find((row) => row.file === file);
+      if (!row) throw unavailable();
+      return state.remove(row.file);
     },
   };
 }
