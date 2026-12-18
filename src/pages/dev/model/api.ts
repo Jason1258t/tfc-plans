@@ -54,6 +54,8 @@ export interface DevTask {
   workerMayTake?: boolean;
   /** Момент постановки в очередь воркера — позиция в очереди (панель «Очередь воркера» пересортировывает) */
   queuedAt?: number | null;
+  /** Поколение постановки, меняется только при новой постановке. */
+  queueGeneration?: number | null;
   rev: number;
   /** только в списке */
   notes?: number;
@@ -759,6 +761,7 @@ const cacheTask = (full: DevTaskFull) => {
 export const devApi = {
   cached: (id: number) => taskCache.get(id) ?? null,
   list: () => call<{ tasks: DevTask[] }>('GET', 'tasks').then((r) => r.tasks),
+  queuedTasks: () => call<{ tasks: DevTask[] }>('GET', 'tasks?status=queued&order=queue').then((r) => r.tasks),
   get: (id: number) => call<DevTaskFull>('GET', `tasks/${id}?notes=200`).then(cacheTask),
   create: (t: TaskPatch & { title: string; checklist?: DevCheck[] }, by: string) =>
     call<DevTaskFull>('POST', 'tasks', { ...t, by }).then(cacheTask),

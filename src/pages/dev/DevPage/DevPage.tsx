@@ -10,6 +10,7 @@ import { useDevTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
 import { WorkerQueuePanel } from '../ui/WorkerQueuePanel';
+import { WorkerOverviewSurface } from '../ui/WorkerNavigation';
 import { QueueAction } from '../ui/QueueAction';
 import { CopyRef } from '../ui/CopyRef';
 import { DevDocDialog } from '../ui/DevDocDialog';
@@ -208,7 +209,9 @@ export function DevPage() {
       {section === 'stand' ? (
         <DevStandReports focusId={params.get('report')} />
       ) : section === 'queue' ? (
-        <WorkerQueuePanel tasks={tasks} onChanged={() => void reload()} onOpen={(id) => setOpen(id)} />
+        <WorkerOverviewSurface>
+          <WorkerQueuePanel tasks={tasks} onChanged={() => void reload()} onOpen={(id) => setOpen(id)} />
+        </WorkerOverviewSurface>
       ) : section !== 'tasks' ? (
         <DevReports
           kind={section}
