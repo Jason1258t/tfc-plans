@@ -13,12 +13,15 @@ import { Tag } from '@/shared/ui/Tag';
 import { listEntries, previewFor, readEntry } from '../index';
 import type { FileEntry, PreviewKind } from '../index';
 import { FileView } from '../FileView';
+import { previewNeedsBytes } from '../preview';
 import styles from './ArchiveView.module.css';
 
 /** Props ArchiveView. */
 export interface ArchiveViewProps {
   /** Имя архива (для заголовка и имени скачиваемого файла). */
   archiveName: string;
+  /** Имя исходного файла для явного скачивания, если заголовок короче. */
+  downloadName?: string;
   /** Байты архива. */
   data: Uint8Array;
   /** Скачать весь архив. */
@@ -175,7 +178,57 @@ function TreeChildren({ nodes, dirPath, openDirs, onToggleDir, onSelectFile, sel
   );
 }
 
-export function ArchiveView({ archiveName, data, onDownloadArchive, onEntryDownload }: ArchiveViewProps) {
+const EMPTY_BYTES = new Uint8Array(0);
+
+/** Готовим данные только для выбранного поддержанного файла, не всего архива. */
+function ArchiveEntryPreview({
+  archive,
+  entry,
+  onDownload,
+}: {
+  archive: Uint8Array;
+  entry: FileEntry;
+  onDownload: () => void;
+}) {
+  const [bytes, setBytes] = useState<Uint8Array | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const needsBytes = previewNeedsBytes(previewFor(entry), entry.size);
+
+  useEffect(() => {
+    if (!needsBytes) return;
+    const controller = new AbortController();
+    void readEntry(archive, entry, { signal: controller.signal }).then(
+      (data) => {
+        if (!controller.signal.aborted) setBytes(data);
+      },
+      (reason: unknown) => {
+        if (!controller.signal.aborted)
+          setError(reason instanceof Error ? reason.message : 'Не удалось прочитать запись архива.');
+      },
+    );
+    return () => controller.abort();
+  }, [archive, entry, needsBytes]);
+
+  if (error) return <ErrorBox>{error}</ErrorBox>;
+  if (needsBytes && !bytes) return <p role="status">Загрузка записи архива…</p>;
+  return (
+    <FileView
+      data={bytes ?? EMPTY_BYTES}
+      name={entry.name}
+      type={entry.type}
+      size={entry.size}
+      onDownload={onDownload}
+    />
+  );
+}
+
+export function ArchiveView({
+  archiveName,
+  downloadName = archiveName,
+  data,
+  onDownloadArchive,
+  onEntryDownload,
+}: ArchiveViewProps) {
   const [entries, setEntries] = useState<FileEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -205,7 +258,7 @@ export function ArchiveView({ archiveName, data, onDownloadArchive, onEntryDownl
       })
       .catch((e) => {
         if (alive && !ctrl.signal.aborted) {
-          setError(e instanceof Error ? e.message : 'Не удалось прочитать архив.');
+          setError(e instanceof Error ? 'Не удалось открыть ZIP: ' + e.message : 'Не удалось открыть ZIP.');
           setLoading(false);
         }
       });
@@ -264,7 +317,7 @@ export function ArchiveView({ archiveName, data, onDownloadArchive, onEntryDownl
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = archiveName;
+    a.download = downloadName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -288,14 +341,29 @@ export function ArchiveView({ archiveName, data, onDownloadArchive, onEntryDownl
   }, [currentPath]);
 
   if (loading) return <span className={styles.loading}>Загрузка архива…</span>;
-  if (error) return <ErrorBox className={styles.error}>{error}</ErrorBox>;
+  if (error)
+    return (
+      <div>
+        <ErrorBox className={styles.error}>{error}</ErrorBox>
+        <Button size="sm" onClick={downloadArchive}>
+          Скачать архив
+        </Button>
+      </div>
+    );
 
   return (
     <div className={styles.root}>
       <header className={styles.header}>
         <h1 className={styles.title}>{archiveName}</h1>
         <div className={styles.actions}>
-          <Button variant="ghost" size="sm" icon onClick={downloadArchive} disabled={!!downloading}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon
+            onClick={downloadArchive}
+            disabled={!!downloading}
+            aria-label="Скачать архив"
+          >
             <Download size={16} />
           </Button>
           {downloading && (
@@ -369,11 +437,10 @@ export function ArchiveView({ archiveName, data, onDownloadArchive, onEntryDownl
                 </div>
               </header>
               <div className={styles.previewContent}>
-                <FileView
-                  data={data}
-                  name={selected.name}
-                  type={selected.type}
-                  size={selected.size}
+                <ArchiveEntryPreview
+                  key={selected.index}
+                  archive={data}
+                  entry={selected}
                   onDownload={() => void downloadEntry(selected)}
                 />
               </div>

@@ -4,6 +4,7 @@
  * не исполняются и не показываются как превью — возвращают 'unsupported'.
  */
 import type { PreviewKind } from './types';
+import { IMAGE_LIMIT, TEXT_LIMIT } from './limits';
 
 const IMAGE_EXT = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'ico']);
 const MD_EXT = new Set(['md', 'markdown']);
@@ -46,4 +47,13 @@ export function previewFor({ name, type, size: _size }: { name: string; type?: s
   if (PDF_EXT.has(e)) return 'pdf';
   if (DOCX_EXT.has(e)) return 'docx';
   return 'binary';
+}
+
+/** Одинаковая граница для прямого файла и записи ZIP. */
+export function previewTooLarge(kind: PreviewKind, size: number): boolean {
+  return size > (kind === 'image' ? IMAGE_LIMIT : TEXT_LIMIT);
+}
+
+export function previewNeedsBytes(kind: PreviewKind, size: number): boolean {
+  return !previewTooLarge(kind, size) && kind !== 'archive' && kind !== 'binary' && kind !== 'unsupported';
 }

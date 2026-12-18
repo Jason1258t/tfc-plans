@@ -21,7 +21,7 @@ import { prepareFile, validateFiles } from '../../../lib/uploads';
 import { cx, timeAgo } from '@/shared/lib';
 import type { SavedSchematic } from '@/entities/schematic';
 import { Search, Segmented, Button, ErrorBox, Modal, confirmDialog } from '@/shared/ui';
-import { FileView } from '@/features/file-viewer';
+import { ArchiveView, FileView } from '@/features/file-viewer';
 import styles from './FilesPage.module.css';
 
 const KINDS: { id: FileKind | 'all'; label: string }[] = [{ id: 'all', label: 'Все' }, ...FILE_KINDS];
@@ -270,6 +270,8 @@ export function FilesPage() {
                 Скачать
               </Button>
             </div>
+          ) : /\.zip$/i.test(viewingFile.file.name) ? (
+            <ArchiveView archiveName={viewingFile.file.name} data={viewingFile.data} />
           ) : (
             <FileView
               data={viewingFile.data}

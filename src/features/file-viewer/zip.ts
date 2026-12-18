@@ -69,7 +69,7 @@ export async function listEntries(data: Uint8Array, { signal }: { signal?: Abort
           if (isTraversal(entry.name)) return false;
           if (isDirectory(entry.name)) return false;
           count++;
-          total += entry.size;
+          total += entry.originalSize;
           if (count > MAX_ENTRY_COUNT) {
             throw new Error('Слишком много записей в архиве.');
           }

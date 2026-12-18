@@ -36,9 +36,9 @@ export function DocxView({ data, name, onDownload }: Props): ReactNode {
         const result = await mammoth.convertToHtml({ arrayBuffer: data as unknown as ArrayBuffer });
         if (ctrl.signal.aborted) return;
         setHtml(result.value || '');
-      } catch (e) {
+      } catch {
         if (ctrl.signal.aborted) return;
-        setError(e instanceof Error ? e.message : 'Не удалось конвертировать DOCX.');
+        setError('Не удалось прочитать DOCX. Файл может быть повреждён.');
       }
     })();
     return () => {
@@ -54,7 +54,15 @@ export function DocxView({ data, name, onDownload }: Props): ReactNode {
 
   const loading = html === null && error === null;
   if (loading) return <span className={styles.previewLoading}>Загрузка DOCX…</span>;
-  if (error) return <ErrorBox className={styles.previewError}>{error}</ErrorBox>;
+  if (error)
+    return (
+      <div>
+        <ErrorBox className={styles.previewError}>{error}</ErrorBox>
+        <Button size="sm" onClick={onDownload} aria-label={'Скачать ' + name}>
+          Скачать DOCX
+        </Button>
+      </div>
+    );
   if (html === null) return null;
 
   return (

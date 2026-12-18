@@ -67,7 +67,7 @@ function ReportLoader({ task, id }: { task: string; id: string }) {
   return (
     <main>
       {backLink}
-      <ArchiveView archiveName={reportTitle(fileName ?? '')} data={data} />
+      <ArchiveView archiveName={reportTitle(fileName ?? '')} downloadName={fileName} data={data} />
     </main>
   );
 }

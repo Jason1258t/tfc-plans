@@ -30,6 +30,7 @@ export interface FileSource {
   /** Сообщение, если список не загрузился */
   error?: string | null;
   maxSize: number;
+  /** URL управляется источником: потребитель не должен освобождать общий object URL. */
   url(f: TaskFile): Promise<string>;
   download(f: TaskFile): Promise<void>;
   remove(f: TaskFile): Promise<void>;

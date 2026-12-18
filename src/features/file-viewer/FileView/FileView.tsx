@@ -7,7 +7,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import { previewFor, type PreviewKind } from '../index';
-import { TEXT_LIMIT } from '../limits';
+import { IMAGE_LIMIT } from '../limits';
+import { previewTooLarge } from '../preview';
 import { TextView } from './TextView';
 import { Button } from '@/shared/ui/Button';
 import { ErrorBox } from '@/shared/ui/ErrorBox';
@@ -64,7 +65,7 @@ export function FileView({ data, name, type, size, onDownload }: FileViewProps):
       abortRef.current = ctrl;
       setError(null);
       try {
-        if (size > 12 * 1024 * 1024) {
+        if (size > IMAGE_LIMIT) {
           throw new Error('Изображение слишком велико для превью.');
         }
         const blob = new Blob([data as unknown as BlobPart], { type: type || 'application/octet-stream' });
@@ -83,10 +84,8 @@ export function FileView({ data, name, type, size, onDownload }: FileViewProps):
     };
   }, [data, size, type, kind]);
 
-  const tooBig = kind === 'image' ? size > 12 * 1024 * 1024 : size > TEXT_LIMIT;
+  const tooBig = previewTooLarge(kind, size);
 
-  if (loading) return <span className={styles.previewLoading}>Загрузка превью…</span>;
-  if (error) return <ErrorBox className={styles.previewError}>{error}</ErrorBox>;
   if (tooBig) {
     return (
       <div className={styles.previewUnsupportedWrap}>
@@ -97,6 +96,9 @@ export function FileView({ data, name, type, size, onDownload }: FileViewProps):
       </div>
     );
   }
+
+  if (loading) return <span className={styles.previewLoading}>Загрузка превью…</span>;
+  if (error) return <ErrorBox className={styles.previewError}>{error}</ErrorBox>;
 
   switch (kind) {
     case 'image':
