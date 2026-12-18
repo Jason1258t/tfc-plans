@@ -3,14 +3,22 @@ import { useState } from 'react';
 import { useNick } from '@/entities/user';
 import { useTasks, tasksStore, type Task } from '@/entities/task';
 import { useArtifacts, artifactsStore } from '@/entities/artifact';
-import { useFiles } from '@/entities/file';
+import { uploadFile, useFiles } from '@/entities/file';
 import { useItems } from '@/shared/pack-data';
 import { extractResources, geminiEnabled, geminiErrorText } from '@/shared/api';
 import { mergeResources } from '@/lib/resources';
 import { markArtifactDeleted, markTaskDeleted, removeOrphanImages } from '@/lib/planImages';
 import { timeAgo } from '@/shared/lib';
 import { Button, Modal, confirmDialog } from '@/shared/ui';
-import { Attachments, FilePreview, Gallery, useFileIntake, useStoreSource, type TaskFile } from '@/features/task-files';
+import {
+  Attachments,
+  FilePreview,
+  Gallery,
+  useFileIntake,
+  useStoreSource,
+  useScopedTaskFiles,
+  type TaskFile,
+} from '@/features/task-files';
 import { AttachmentPreview, isNativeAttachmentPreview } from '@/features/file-viewer';
 import { TaskFields } from './TaskFields';
 import styles from './TaskDialog/TaskDialog.module.css';
@@ -28,12 +36,15 @@ export function EditTask({
   const { items: artifacts } = useArtifacts();
   const { items: files } = useFiles();
   const nick = useNick();
-  const intake = useFileIntake({ taskId, author: nick });
-  const source = useStoreSource(taskId);
+  const task = tasks.find((t) => t.id === taskId);
+  const rawSource = useStoreSource(taskId);
+  const { source, upload } = useScopedTaskFiles({ kind: 'task', taskId }, rawSource, !!task, nick, (file, progress) =>
+    uploadFile(file, { taskId, author: nick }, progress),
+  );
+  const intake = useFileIntake({ taskId, author: nick, upload });
   /** Файл вложения, открытый в превью (Markdown в оверлее) */
   const [previewFile, setPreviewFile] = useState<TaskFile | null>(null);
   const items = useItems();
-  const task = tasks.find((t) => t.id === taskId);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
