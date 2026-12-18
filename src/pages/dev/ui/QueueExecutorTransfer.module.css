@@ -1,12 +1,48 @@
 .transfer {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   min-width: 0;
-  gap: 4px 8px;
+  max-width: 100%;
+  gap: 4px 10px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.details {
+  display: flex;
+  flex: 1 1 160px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
+  gap: 4px 10px;
+  overflow-wrap: anywhere;
+}
+.details strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.transfer .action {
+  flex: none;
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.transfer .action:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.transfer .action:disabled {
+  opacity: 1;
+  background: transparent;
+  color: var(--text-2);
 }
 
 .reason {
+  flex-basis: 100%;
+  min-width: 0;
+  color: var(--text-2);
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
