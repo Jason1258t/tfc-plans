@@ -1,5 +1,6 @@
 import type { FileRecord, StorageAdapter } from '@tfc/core/fileCloud';
 import type { FileSource, TaskFile } from './source';
+import { sameFileRecord } from '../../shared/lib/fileRecordIdentity.ts';
 
 export type FileCloudScope =
   | { kind: 'task' | 'dev-task'; taskId: string }
@@ -24,6 +25,9 @@ export interface ScopedFileSnapshot<T extends SourceFile> {
 export type ScopedCloudReadPort = Pick<StorageAdapter, 'maxFileSize' | 'canRead' | 'url' | 'download'> & {
   list(): Promise<Array<FileRecord & { author: string }>>;
   get(id: string): Promise<(FileRecord & { author: string }) | null>;
+  hasRecord(file: SourceFile): boolean;
+  urlFor(file: SourceFile): Promise<string>;
+  downloadFor(file: SourceFile): Promise<void>;
 };
 
 function sameScope(left: FileCloudScope, right: FileCloudScope): boolean {
@@ -78,11 +82,25 @@ export function createScopedCloudReadPort<T extends SourceFile>(
     return { source: snapshot.source, files };
   }
 
-  function lookup(id: string) {
+  function lookup(requested: string | SourceFile) {
+    const id = typeof requested === 'string' ? requested : requested.id;
     const state = current();
     const file = state?.files.get(id);
-    if (!file || !state) throw unavailable();
+    if (!file || !state || (typeof requested !== 'string' && !sameFileRecord(requested, file))) throw unavailable();
     return { source: state.source, file };
+  }
+
+  async function urlFor(requested: string | SourceFile) {
+    const { source, file } = lookup(requested);
+    const url = await source.url(file);
+    // Reconcile equivalent refreshes, but never let removed, replaced or deauthorised rows escape.
+    if (!sameFileRecord(file, current()?.files.get(file.id))) throw unavailable();
+    return url;
+  }
+
+  async function downloadFor(requested: string | SourceFile) {
+    const { source, file } = lookup(requested);
+    return source.download(file);
   }
 
   return {
@@ -98,17 +116,11 @@ export function createScopedCloudReadPort<T extends SourceFile>(
       const file = current()?.files.get(id);
       return file ? metadata(file) : null;
     },
-    async url(id) {
-      const { source, file } = lookup(id);
-      const url = await source.url(file);
-      // A late byte/URL read does not expose a record removed or denied during that read.
-      if (current()?.files.get(id) !== file) throw unavailable();
-      return url;
-    },
-    async download(id) {
-      const { source, file } = lookup(id);
-      return source.download(file);
-    },
+    hasRecord: (file) => sameFileRecord(file, current()?.files.get(file.id)),
+    url: urlFor,
+    urlFor,
+    download: downloadFor,
+    downloadFor,
   };
 }
 

@@ -18,3 +18,5 @@ export { httpFileAccess } from './fileStorage/http';
 export type { FileAccess, FileRecord, UploadOptions, StoredFile } from '@tfc/core/fileAccess';
 
 export { saveInBrowser } from './fileStorage/save';
+
+export { scopedFileUiEnabled } from './fileStorage/scopedUi';
