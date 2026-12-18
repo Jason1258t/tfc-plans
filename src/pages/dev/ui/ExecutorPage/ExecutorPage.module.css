@@ -81,6 +81,23 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.activityRow {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+  margin-bottom: 16px;
+}
+.activityRow > * {
+  min-width: 0;
+  margin-bottom: 0;
+}
+@media (max-width: 900px) {
+  .activityRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .history {
   list-style: none;
   padding: 0;

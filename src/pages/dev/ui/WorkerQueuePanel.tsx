@@ -125,6 +125,14 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
     });
   };
 
+  const workerCard = snapshot && (
+    <section aria-label="Общее управление воркером" className={styles.workerCard}>
+      <h2 className={styles.heading}>Управление всем воркером</h2>
+      <p className={styles.hint}>Эти операции действуют на весь воркер, а не на одного исполнителя.</p>
+      <WorkerStatus snapshot={snapshot} title={title} onOpen={onOpen} queue={tasks ? queue.map((t) => t.id) : null} />
+    </section>
+  );
+
   return (
     <div className={styles.studio}>
       <WorkerNavigation />
@@ -152,35 +160,25 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           <dd>{snapshot ? (snapshot.waiting?.filter((item) => item.status === 'blocked').length ?? '—') : '—'}</dd>
         </div>
       </dl>
-      {snapshot && (
-        <div className={styles.workspaceGrid}>
-          {primary ? (
-            <ExecutorWorkspace
-              key={primary.id}
-              instance={primary}
-              snapshot={snapshot}
-              tasks={tasks}
-              error={snapshotError}
-              onQueueChanged={onChanged}
-              onOpen={onOpen}
-            />
-          ) : (
-            <p className={styles.hint}>
-              Основной исполнитель не указан в снимке. Текущую задачу нельзя привязать к нему.
-            </p>
-          )}
-          <section aria-label="Общее управление воркером" className={styles.workerCard}>
-            <h2 className={styles.heading}>Управление всем воркером</h2>
-            <p className={styles.hint}>Эти операции действуют на весь воркер, а не на одного исполнителя.</p>
-            <WorkerStatus
-              snapshot={snapshot}
-              title={title}
-              onOpen={onOpen}
-              queue={tasks ? queue.map((t) => t.id) : null}
-            />
-          </section>
-        </div>
-      )}
+      {snapshot && primary ? (
+        <ExecutorWorkspace
+          key={primary.id}
+          instance={primary}
+          snapshot={snapshot}
+          tasks={tasks}
+          error={snapshotError}
+          onQueueChanged={onChanged}
+          onOpen={onOpen}
+          activityAside={workerCard}
+        />
+      ) : snapshot ? (
+        <>
+          <p className={styles.hint}>
+            Основной исполнитель не указан в снимке. Текущую задачу нельзя привязать к нему.
+          </p>
+          {workerCard}
+        </>
+      ) : null}
       {snapshotError && !primary && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
       {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
       {!snapshot && !loaded && (
