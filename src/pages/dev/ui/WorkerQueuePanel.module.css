@@ -99,12 +99,36 @@
 
 .row {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-areas:
+    'controls title release'
+    'controls meta meta'
+    'controls transfer transfer';
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
   align-items: start;
-  gap: 10px;
+  gap: 6px 12px;
+  min-width: 0;
   padding: 14px 12px;
 }
 
+.orderControls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.orderControls button {
+  min-width: 40px;
+  min-height: 40px;
+  color: var(--text-2);
+}
+.orderControls button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 .row[data-dragging='true'] {
   opacity: 0.5;
 }
@@ -156,14 +180,12 @@
 
 .arrows {
   display: flex;
-  flex-direction: column;
   gap: 2px;
 }
 
 /* В начало и конец очереди — второй столбик рядом со стрелками */
 .jumps {
   display: flex;
-  flex-direction: column;
   gap: 2px;
 }
 
@@ -194,7 +216,7 @@
 }
 
 .main {
-  flex: 1;
+  grid-area: title;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -216,6 +238,7 @@
 }
 
 .meta {
+  grid-area: meta;
   display: flex;
   flex-wrap: wrap;
   align-items: start;
@@ -223,7 +246,6 @@
   color: var(--text-3);
   font-size: 12px;
   min-width: 0;
-  flex: 1 1 auto;
 }
 
 .blocked {
@@ -233,68 +255,38 @@
 }
 
 .release {
-  flex: none;
+  grid-area: release;
+  justify-self: end;
 }
 
-@media (max-width: 760px) {
+.transferArea {
+  grid-area: transfer;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 900px) {
   .row {
-    flex-wrap: wrap;
-    gap: 8px;
+    grid-template-areas:
+      'title release'
+      'controls controls'
+      'meta meta'
+      'transfer transfer';
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 6px 8px;
   }
-  .main {
-    flex-basis: calc(100% - 130px);
-  }
-  .meta {
-    margin-left: 34px;
-    max-width: none;
-    flex: 1 1 150px;
-  }
-  .arrows,
-  .jumps {
-    flex-direction: row;
-  }
-  .arrows button,
-  .jumps button {
-    width: 40px;
-    height: 40px;
-  }
-  .pos {
-    width: 18px;
+  .title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }
-
 .hint[role='status'],
 .notice {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-@media (min-width: 761px) {
-  .row {
-    display: grid;
-    grid-template-columns: 22px 22px 22px 22px minmax(0, 1fr) auto;
-    row-gap: 6px;
-  }
-  .handle,
-  .pos,
-  .arrows,
-  .jumps {
-    grid-row: 1 / span 2;
-  }
-  .main {
-    grid-column: 5;
-    grid-row: 1;
-  }
-  .meta {
-    grid-column: 5;
-    grid-row: 2;
-  }
-  .release {
-    grid-column: 6;
-    grid-row: 1 / span 2;
-    align-self: center;
-  }
 }
 
 .workerBottom {
@@ -303,21 +295,6 @@
   margin-top: 24px;
   grid-template-columns: 1fr;
   align-items: start;
-}
-
-.handle {
-  min-width: 40px;
-  min-height: 40px;
-}
-.arrows button,
-.jumps button {
-  min-width: 40px;
-  min-height: 40px;
-}
-@media (min-width: 761px) {
-  .row {
-    grid-template-columns: 40px 22px 40px 40px minmax(0, 1fr) auto;
-  }
 }
 
 .workspaceGrid {
