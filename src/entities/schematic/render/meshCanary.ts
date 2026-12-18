@@ -6,10 +6,13 @@ const sources = new WeakMap<object, PackageSource>();
 const hasOnlyNumericValues = (value: unknown): value is NonNullable<BlockModelsFile['pm']> =>
   Boolean(value && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every(Number.isInteger));
 
-/** Package canary: preserve the existing 2D editor and previews; only the 3D viewport opts in. */
+// Only the 3D viewport uses the package. Local dev and test builds remain opt-in.
+const usePackageRenderer =
+  import.meta.env.PROD && import.meta.env.MODE === 'production'
+    ? import.meta.env.VITE_SCHEMATIC_PACKAGE_CANARY !== '0'
+    : import.meta.env.VITE_SCHEMATIC_PACKAGE_CANARY === '1';
 export const buildViewportMesh: typeof buildLegacyMesh = async (schematic, rules, items, opts, source) => {
-  if (import.meta.env.VITE_SCHEMATIC_PACKAGE_CANARY !== '1')
-    return buildLegacyMesh(schematic, rules, items, opts, source);
+  if (!usePackageRenderer) return buildLegacyMesh(schematic, rules, items, opts, source);
 
   const pkg = await import('@jason1258t/mc-schematic-renderer');
   const siteSource = source ?? getDefaultSource();
