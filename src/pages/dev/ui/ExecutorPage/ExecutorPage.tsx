@@ -10,6 +10,7 @@ import { fmtDateTime, fmtDuration, fmtSince, presentWorkerHistory } from '../../
 import { WorkerAttemptReport } from '../WorkerSession';
 import { WorkerActivity } from '../WorkerActivity';
 import { QueueExecutorTransfer } from '../QueueExecutorTransfer';
+import { ExecutorQueue } from './ExecutorQueue';
 import styles from './ExecutorPage.module.css';
 
 const STATUS = { idle: 'Готов к работе', busy: 'Работает', paused: 'Пауза', offline: 'Нет связи' };
@@ -18,7 +19,7 @@ const STATUS = { idle: 'Готов к работе', busy: 'Работает', p
 export function ExecutorPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { instance, snapshot, tasks, loaded, error } = useExecutor();
+  const { instance, snapshot, tasks, loaded, error, reload } = useExecutor();
   const back = (
     <Button size="sm" variant="ghost" onClick={() => navigate('/dev/executors')}>
       ← К исполнителям
@@ -53,6 +54,7 @@ export function ExecutorPage() {
       tasks={tasks}
       error={error}
       onOpen={(id) => navigate(`/dev?task=${id}`)}
+      onQueueChanged={() => void reload()}
       showBack
     />
   );
@@ -64,6 +66,7 @@ export function ExecutorWorkspace({
   tasks,
   error,
   onOpen,
+  onQueueChanged,
   showBack = false,
 }: {
   instance: WorkerInstance;
@@ -71,6 +74,7 @@ export function ExecutorWorkspace({
   tasks: DevTask[] | null;
   error: string | null;
   onOpen: (id: number) => void;
+  onQueueChanged?: () => void;
   showBack?: boolean;
 }) {
   const navigate = useNavigate();
@@ -152,56 +156,33 @@ export function ExecutorWorkspace({
       <section className={styles.card} aria-label="Очередь исполнителя">
         <h2>Очередь исполнителя</h2>
         {transferNotice && <p role="status">{transferNotice}</p>}
-        {scope.assigned === null ? (
-          <p className={styles.hint}>
-            Список не опубликован. Последнее известное число ожидающих задач: {instance.queueLen}.
-          </p>
-        ) : scope.assigned.length ? (
-          <ul className={styles.history}>
-            {scope.assigned.map((row) => (
-              <li key={row.queueId}>
-                <ExecutorTaskLink
-                  id={row.devId}
-                  title={tasks?.find((task) => task.id === row.devId)?.title}
-                  onOpen={onOpen}
-                />
+        <ExecutorQueue
+          snapshot={snapshot}
+          executorId={instance.id}
+          tasks={tasks}
+          assigned={scope.assigned}
+          eligible={scope.eligible}
+          admin={transferAdmin}
+          unavailable={stale || Boolean(error)}
+          queueLen={instance.queueLen}
+          onChanged={onQueueChanged}
+          renderRow={(row) => {
+            const task = tasks?.find((task) => task.id === row.devId) ?? null;
+            return (
+              <>
+                <ExecutorTaskLink id={row.devId} title={task?.title} onOpen={onOpen} />
                 {row.reason && <span className={styles.hint}>{row.reason}</span>}
                 <QueueExecutorTransfer
                   admin={transferAdmin}
                   snapshot={snapshot}
                   snapshotError={error}
-                  task={tasks?.find((task) => task.id === row.devId) ?? null}
+                  task={task}
                   onResult={setTransferNotice}
                 />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.hint}>Нет назначенных задач.</p>
-        )}
-        {!!scope.eligible?.length && (
-          <>
-            <h3>Может взять, ещё не назначены</h3>
-            <ul className={styles.history}>
-              {scope.eligible.map((row) => (
-                <li key={row.queueId}>
-                  <ExecutorTaskLink
-                    id={row.devId}
-                    title={tasks?.find((task) => task.id === row.devId)?.title}
-                    onOpen={onOpen}
-                  />
-                  <QueueExecutorTransfer
-                    admin={transferAdmin}
-                    snapshot={snapshot}
-                    snapshotError={error}
-                    task={tasks?.find((task) => task.id === row.devId) ?? null}
-                    onResult={setTransferNotice}
-                  />
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+              </>
+            );
+          }}
+        />
         {showBack && (
           <Button size="sm" onClick={() => navigate('/dev?section=queue')}>
             Открыть общую очередь

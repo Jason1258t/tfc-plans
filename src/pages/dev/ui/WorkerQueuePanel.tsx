@@ -161,6 +161,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
               snapshot={snapshot}
               tasks={tasks}
               error={snapshotError}
+              onQueueChanged={onChanged}
               onOpen={onOpen}
             />
           ) : (
