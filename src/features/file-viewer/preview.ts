@@ -57,3 +57,9 @@ export function previewTooLarge(kind: PreviewKind, size: number): boolean {
 export function previewNeedsBytes(kind: PreviewKind, size: number): boolean {
   return !previewTooLarge(kind, size) && kind !== 'archive' && kind !== 'binary' && kind !== 'unsupported';
 }
+
+/** Task links opt into bounded native viewers without changing the existing Markdown renderer. */
+export function isNativeAttachmentPreview(file: Parameters<typeof previewFor>[0]): boolean {
+  const kind = previewFor(file);
+  return kind === 'text' || kind === 'pdf' || kind === 'docx' || (kind === 'archive' && /\.zip$/i.test(file.name));
+}
