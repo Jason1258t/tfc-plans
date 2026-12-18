@@ -14,3 +14,4 @@ export { FileView } from './FileView';
 export type { FileViewProps } from './FileView';
 export { AttachmentPreview } from './AttachmentPreview';
 export { isNativeAttachmentPreview } from './preview';
+export { ScopedNativePreview } from './ScopedNativePreview';
