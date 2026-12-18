@@ -226,7 +226,21 @@ export function EditTask({
                       onClose={() => setPreviewFile(null)}
                     />
                   ) : (
-                    <FilePreview file={previewFile} source={source} onClose={() => setPreviewFile(null)} />
+                    <FilePreview
+                      file={previewFile}
+                      source={source}
+                      onClose={() => setPreviewFile(null)}
+                      renderNative={(linked, onBack) =>
+                        isNativeAttachmentPreview(linked) ? (
+                          <AttachmentPreview
+                            file={linked}
+                            url={source.url}
+                            download={source.download}
+                            onClose={onBack}
+                          />
+                        ) : null
+                      }
+                    />
                   ))}
               </section>
             </>

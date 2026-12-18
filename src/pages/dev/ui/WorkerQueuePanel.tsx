@@ -7,9 +7,9 @@ import { DotClock, DotMatrix } from '@/shared/ui/DotMatrix';
 import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
 
-import { WorkerActivity, WorkerHistory } from './WorkerActivity';
+import { WorkerHistory, WorkerStatus } from './WorkerActivity';
+import { ExecutorWorkspace } from './ExecutorPage';
 import { WorkerNavigation } from './WorkerNavigation';
-import { AgentList } from './AgentList';
 
 import styles from './WorkerQueuePanel.module.css';
 
@@ -53,23 +53,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
     setDrop(null);
   };
   const title = useTitles(tasks ?? []);
-  // План текущей задачи — чек-лист из трекера (он обновляется опросом списка), иначе копия из снимка воркера.
-  const plan = (() => {
-    const devId = snapshot?.current?.devId;
-    const task = devId ? tasks?.find((t) => t.id === devId) : null;
-    const published = snapshot?.current?.progress?.plan ?? [];
-    if (task?.checklist.length) {
-      // Отметки берём из трекера, оценку заполнения — из снимка воркера, если исполнитель её прислал.
-      const byNum = new Map(published.filter((item) => item.num !== undefined).map((item) => [item.num, item]));
-      return task.checklist.map(({ num, text, done }, index) => ({
-        num,
-        text,
-        done,
-        percent: (num !== undefined ? byNum.get(num) : published[index])?.percent,
-      }));
-    }
-    return published.length ? published : null;
-  })();
+  const primary = snapshot?.instances?.find((instance) => instance.role === 'primary') ?? null;
 
   const queue = useMemo(
     () =>
@@ -165,17 +149,17 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           <dd>{snapshot ? (snapshot.waiting?.filter((item) => item.status === 'blocked').length ?? '—') : '—'}</dd>
         </div>
       </dl>
-      {snapshot && <AgentList snapshot={snapshot} tasks={tasks} />}
-      {snapshot ? (
-        <>
-          <WorkerActivity
-            snapshot={snapshot}
-            queue={tasks ? queue.map((t) => t.id) : null}
-            plan={plan}
-            title={title}
-            onOpen={onOpen}
-          />
-        </>
+      {snapshot && primary ? (
+        <ExecutorWorkspace
+          key={primary.id}
+          instance={primary}
+          snapshot={snapshot}
+          tasks={tasks}
+          error={snapshotError}
+          onOpen={onOpen}
+        />
+      ) : snapshot ? (
+        <p className={styles.hint}>Основной исполнитель не указан в снимке. Текущую задачу нельзя привязать к нему.</p>
       ) : null}
       {snapshotError && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
       {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
@@ -184,8 +168,20 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           <DotMatrix active pattern="pulse" size={16} /> Загружаю состояние воркера…
         </p>
       )}
+      {snapshot && (
+        <section aria-label="Общее управление воркером">
+          <h2 className={styles.heading}>Управление всем воркером</h2>
+          <p className={styles.hint}>Эти операции действуют на весь воркер, а не на одного исполнителя.</p>
+          <WorkerStatus
+            snapshot={snapshot}
+            title={title}
+            onOpen={onOpen}
+            queue={tasks ? queue.map((t) => t.id) : null}
+          />
+        </section>
+      )}
       <h2 className={styles.heading}>
-        В очереди <span>{tasks ? queue.length : '…'}</span>
+        Общая очередь <span>{tasks ? queue.length : '…'}</span>
       </h2>
       <p className={styles.hint}>
         Воркер берёт задачи сверху вниз. Перетаскивайте за ручку или используйте стрелки: ↑/↓ — на шаг, вторая пара —
@@ -331,7 +327,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         </ul>
       )}
       {snapshot && (
-        <div className={styles.workerBottom}>
+        <div className={styles.workerBottom} aria-label="Общая история воркера">
           <WorkerHistory snapshot={snapshot} tasks={tasks} title={title} onOpen={onOpen} onRequeue={requeueTask} />
         </div>
       )}
