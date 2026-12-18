@@ -72,7 +72,7 @@ export default function App() {
   useStartData();
 
   // Сайтовый источник ассетов задаётся один раз при инициализации приложения —
-  // до любого рендера схем (renderPreview, buildMesh, blockTopView берут getDefaultSource()).
+  // до любого рендера схем: для 2D и адаптера источника 3D-пакета.
   useEffect(() => {
     setDefaultSource(getSiteSource());
   }, []);
