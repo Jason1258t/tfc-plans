@@ -170,7 +170,7 @@ target isn't found in 2.5 s — the step is centred.
   build, filter by colour, search, «Перепроверить Modrinth» (live from the browser, CurseForge rows kept),
   «Скачать отчёт (JSON)». Mods not found in Modrinth/CurseForge are hand-built: `tfcr-fixes`, `woodencog-…-TFCR`,
   `TFCBetterBlastFurnace-TFCR`, `tfc_ability_fix`, `kaleidoscopetfctavern`. Third source «Гит сборки»: GitHub
-  releases of the pack devs (`PACK_GIT` in `packages/core/src/freshness.ts`, repos from `local-mods/README.md` of
+  releases of the pack devs (`PACK_GIT` in `@tfc/core/freshness`, repos from `local-mods/README.md` of
   github.com/GranniXXie/TerraFirmaRebirth), only for mods still not found. The recheck button rechecks Modrinth
   and git live; on a GitHub error git rows are kept from the report. Skill `update-plan` («план обновления»,
   `.claude/skills/update-plan/`) turns the report into a plan.

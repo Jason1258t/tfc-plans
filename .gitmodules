@@ -14,7 +14,3 @@
 	path = scripts
 	url = https://github.com/Jason1258t/tfc-scripts.git
 	branch = main
-[submodule "packages/core"]
-	path = packages/core
-	url = https://github.com/Jason1258t/tfc-core.git
-	branch = main
