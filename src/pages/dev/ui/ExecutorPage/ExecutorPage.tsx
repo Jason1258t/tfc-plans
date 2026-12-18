@@ -6,16 +6,9 @@ import { executorScope } from '../../model/executorScope';
 import { useExecutorAdmin } from '../../model/useExecutorAdmin';
 import { devApi, type DevTask, type WorkerInstance, type WorkerSnapshot } from '../../model/api';
 import { refreshWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
-import {
-  fmtCount,
-  fmtDateTime,
-  fmtDuration,
-  fmtSince,
-  fmtTokens,
-  presentWorkerHistory,
-} from '../../model/workerFormat';
-import { WorkerAttemptReport, WorkerSession } from '../WorkerSession';
-import { WorkerProgressBar } from '../WorkerProgressBar';
+import { fmtDateTime, fmtDuration, fmtSince, presentWorkerHistory } from '../../model/workerFormat';
+import { WorkerAttemptReport } from '../WorkerSession';
+import { WorkerActivity } from '../WorkerActivity';
 import styles from './ExecutorPage.module.css';
 
 const STATUS = { idle: 'Готов к работе', busy: 'Работает', paused: 'Пауза', offline: 'Нет связи' };
@@ -84,13 +77,11 @@ export function ExecutorWorkspace({
   const scope = executorScope(snapshot, instance);
   const stale = workerStale(snapshot);
   const { current, taskId, queueId } = scope;
-  const taskTitle = tasks?.find((task) => task.id === taskId)?.title;
   const candidates = Object.values(snapshot.activeByProvider ?? {}).filter(
     (entry) => !!queueId && entry?.queueId === queueId && entry?.devId === taskId,
   );
   const active = candidates.length === 1 ? candidates[0] : null;
   const attempt = current?.attempt;
-  const progress = current?.progress;
   const startedAt = attempt?.startedAt ?? current?.startedAt ?? active?.startedAt;
   const legacyHistory = (snapshot.history ?? []).filter(
     (entry) => !!queueId && entry.queueId === queueId && entry.devId === taskId && entry.executorId == null,
@@ -103,7 +94,7 @@ export function ExecutorWorkspace({
   const Heading = showBack ? 'h1' : 'h2';
 
   return (
-    <section className={showBack ? styles.page : undefined} aria-label={`Исполнитель ${instance.name}`}>
+    <section className={showBack ? styles.page : styles.embedded} aria-label={`Исполнитель ${instance.name}`}>
       <header className={styles.head}>
         <div>
           {showBack && (
@@ -127,6 +118,11 @@ export function ExecutorWorkspace({
         </p>
       )}
       <ExecutorControls key={instance.id} instance={instance} snapshot={snapshot} unavailable={Boolean(error)} />
+      <WorkerActivity
+        source={{ current, taskId, stale }}
+        title={(id) => tasks?.find((task) => task.id === id)?.title ?? 'Открыть задачу'}
+        onOpen={onOpen}
+      />
       <section className={styles.card} aria-label="Состояние исполнителя">
         <h2>Сейчас</h2>
         <dl className={styles.metrics}>
@@ -151,60 +147,7 @@ export function ExecutorWorkspace({
             </div>
           )}
         </dl>
-        {taskId ? (
-          <Button className={styles.taskLink} variant="ghost" onClick={() => onOpen(taskId)}>
-            #{taskId}
-            {taskTitle ? ` · ${taskTitle}` : ''} →
-          </Button>
-        ) : (
-          <p className={styles.hint}>
-            {stale ? 'В последнем снимке текущей задачи нет.' : 'Текущая задача не назначена.'}
-          </p>
-        )}
-        {taskId && !current && (
-          <p className={styles.hint}>Подробности этой попытки не опубликованы. Доступна карточка назначенной задачи.</p>
-        )}
       </section>
-      {current && (
-        <section className={styles.card} aria-label="Прогресс текущей попытки">
-          <h2>{stale ? 'Последний известный прогресс' : 'Текущая попытка'}</h2>
-          <dl className={styles.metrics}>
-            <div>
-              <dt>Попытка</dt>
-              <dd>{attempt?.number ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Шагов</dt>
-              <dd>{fmtCount(progress?.steps) ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Вызовов инструментов</dt>
-              <dd>{fmtCount(progress?.toolCalls) ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Активное время</dt>
-              <dd>{fmtDuration(attempt?.activeMs) ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>{progress?.tokenUsageScope === 'session' ? 'Токены сессии' : 'Токены последнего шага'}</dt>
-              <dd>{progress?.tokens ? fmtTokens(progress.tokens) : '—'}</dd>
-            </div>
-          </dl>
-          <WorkerProgressBar progress={progress ?? null} plan={progress?.plan ?? null} />
-          {progress?.error && <ErrorBox>{progress.error}</ErrorBox>}
-          {progress?.updatedAt && <p className={styles.hint}>Обновлено {fmtSince(progress.updatedAt)}</p>}
-          {!stale && attempt && (
-            <details className={styles.details}>
-              <summary>Живой журнал попытки</summary>
-              <LiveSession
-                key={`${current.queueId}#${attempt.number}`}
-                taskId={current.devId}
-                attempt={attempt.number}
-              />
-            </details>
-          )}
-        </section>
-      )}
       <section className={styles.card} aria-label="История исполнителя">
         <h2>{scope.history ? 'История исполнителя' : 'Попытки текущей записи очереди'}</h2>
         {!scope.history && <p className={styles.hint}>Отдельная история этого исполнителя не опубликована.</p>}
@@ -391,17 +334,5 @@ function ExecutorControls({
       )}
       {error && <ErrorBox>{error}</ErrorBox>}
     </section>
-  );
-}
-
-/** Подписка на живой журнал открывается только по запросу пользователя. */
-function LiveSession({ taskId, attempt }: { taskId: number; attempt: number }) {
-  const [shown, setShown] = useState(false);
-  return shown ? (
-    <WorkerSession taskId={taskId} attempt={attempt} />
-  ) : (
-    <Button size="sm" onClick={() => setShown(true)}>
-      Подключить журнал
-    </Button>
   );
 }
