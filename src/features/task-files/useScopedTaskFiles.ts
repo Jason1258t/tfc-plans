@@ -57,8 +57,6 @@ export function useScopedTaskFiles(
         }
       : null;
   };
-  const read = createScopedCloudReadPort(scope, latest);
-  const write = createScopedFileMutations(scope, latest);
   function currentRow(file: FileSource['files'][number]) {
     if (!snapshot.current?.files.some((row) => row.file === file)) {
       throw new Error('Вложения этой задачи недоступны');
@@ -70,10 +68,10 @@ export function useScopedTaskFiles(
       ...source,
       enabled: source.enabled && ownerLoaded,
       files: ownerLoaded ? source.files : [],
-      url: async (file) => read.url(currentRow(file)),
-      download: async (file) => read.download(currentRow(file)),
-      remove: write.remove,
+      url: async (file) => createScopedCloudReadPort(scope, latest).url(currentRow(file)),
+      download: async (file) => createScopedCloudReadPort(scope, latest).download(currentRow(file)),
+      remove: async (file) => createScopedFileMutations(scope, latest).remove(file),
     },
-    upload: write.upload,
+    upload: async (file, progress) => createScopedFileMutations(scope, latest).upload(file, progress),
   };
 }
