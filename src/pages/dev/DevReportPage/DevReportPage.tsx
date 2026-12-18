@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button, ErrorBox } from '@/shared/ui';
+import { auth, authReady } from '@/shared/api';
+import { readCurrentFile, resolveReportFile } from '@/features/task-files';
 import { devApi } from '../model/api';
 import { readDevFile } from '../model/files';
 import { ArchiveView } from '@/features/file-viewer';
@@ -21,12 +23,23 @@ function ReportLoader({ task, id }: { task: string; id: string }) {
     let active = true;
     async function load() {
       if (!/^\d+$/.test(task) || !Number.isSafeInteger(Number(task))) throw new Error('Задача не найдена.');
-      const full = await devApi.get(Number(task));
-      const matches = full.files?.filter((item) => item.id === id && isDevReport(item.name)) ?? [];
-      if (full.task.id !== Number(task) || matches.length !== 1) throw new Error('Отчёт не найден в этой задаче.');
-      const [file] = matches;
+      await authReady;
       if (!active) return;
-      const bytes = new Uint8Array(await (await readDevFile(file)).arrayBuffer());
+      const principal = auth?.currentUser?.uid;
+      const taskId = Number(task);
+      const full = await devApi.get(taskId);
+      if (!active) return;
+      const current = () => {
+        if (!active || (auth && (principal === undefined || auth.currentUser?.uid !== principal))) {
+          throw new Error('Отчёт больше недоступен.');
+        }
+        return resolveReportFile(taskId, full.task.id, id, full.files ?? [], (file) => isDevReport(file.name));
+      };
+      const bytes = await readCurrentFile(
+        current,
+        async (file) => new Uint8Array(await (await readDevFile(file)).arrayBuffer()),
+      );
+      const file = current();
       if (!active) return;
       setFileName(file.name);
       setData(bytes);
