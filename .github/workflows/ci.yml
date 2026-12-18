@@ -18,6 +18,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Границы вложений задачи
+        run: node --test test/file-cloud/scopedFileCloudSource.test.ts
       - name: Проверки проекта (те же, что до commit, push и deploy)
         env:
           CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
