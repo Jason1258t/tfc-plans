@@ -13,6 +13,9 @@ import { QueueExecutorTransfer } from '../QueueExecutorTransfer';
 import { ExecutorQueue } from './ExecutorQueue';
 import styles from './ExecutorPage.module.css';
 
+// Вернуть виджет после доработки распределения задач между исполнителями.
+const SHOW_EXECUTOR_QUEUE = false;
+
 const STATUS = { idle: 'Готов к работе', busy: 'Работает', paused: 'Пауза', offline: 'Нет связи' };
 
 /** Страница исполнителя показывает только подтверждённые данные его записи очереди. */
@@ -165,42 +168,44 @@ export function ExecutorWorkspace({
           )}
         </dl>
       </section>
-      <section className={styles.card} aria-label="Очередь исполнителя">
-        <h2>Очередь исполнителя</h2>
-        {transferNotice && <p role="status">{transferNotice}</p>}
-        <ExecutorQueue
-          snapshot={snapshot}
-          executorId={instance.id}
-          tasks={tasks}
-          assigned={scope.assigned}
-          eligible={scope.eligible}
-          admin={transferAdmin}
-          unavailable={stale || Boolean(error)}
-          queueLen={instance.queueLen}
-          onChanged={onQueueChanged}
-          renderRow={(row) => {
-            const task = tasks?.find((task) => task.id === row.devId) ?? null;
-            return (
-              <>
-                <ExecutorTaskLink id={row.devId} title={task?.title} onOpen={onOpen} />
-                {row.reason && <span className={styles.hint}>{row.reason}</span>}
-                <QueueExecutorTransfer
-                  admin={transferAdmin}
-                  snapshot={snapshot}
-                  snapshotError={error}
-                  task={task}
-                  onResult={setTransferNotice}
-                />
-              </>
-            );
-          }}
-        />
-        {showBack && (
-          <Button size="sm" onClick={() => navigate('/dev?section=queue')}>
-            Открыть общую очередь
-          </Button>
-        )}
-      </section>
+      {SHOW_EXECUTOR_QUEUE && (
+        <section className={styles.card} aria-label="Очередь исполнителя">
+          <h2>Очередь исполнителя</h2>
+          {transferNotice && <p role="status">{transferNotice}</p>}
+          <ExecutorQueue
+            snapshot={snapshot}
+            executorId={instance.id}
+            tasks={tasks}
+            assigned={scope.assigned}
+            eligible={scope.eligible}
+            admin={transferAdmin}
+            unavailable={stale || Boolean(error)}
+            queueLen={instance.queueLen}
+            onChanged={onQueueChanged}
+            renderRow={(row) => {
+              const task = tasks?.find((task) => task.id === row.devId) ?? null;
+              return (
+                <>
+                  <ExecutorTaskLink id={row.devId} title={task?.title} onOpen={onOpen} />
+                  {row.reason && <span className={styles.hint}>{row.reason}</span>}
+                  <QueueExecutorTransfer
+                    admin={transferAdmin}
+                    snapshot={snapshot}
+                    snapshotError={error}
+                    task={task}
+                    onResult={setTransferNotice}
+                  />
+                </>
+              );
+            }}
+          />
+        </section>
+      )}
+      {showBack && (
+        <Button size="sm" onClick={() => navigate('/dev?section=queue')}>
+          Открыть общую очередь
+        </Button>
+      )}
       <ExecutorHistory
         history={history}
         scoped={scope.history !== null}
