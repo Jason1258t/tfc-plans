@@ -26,7 +26,7 @@ Work in a worktree (AGENTS.md). Game facts — from jars via MCP; nothing is che
 
 ## 2. Upload and changelog
 
-- `npm run tfc -- admin addon upload tools/<mod>/<jar>` (agent key in `~/.config/tfc` is admin): blob + version record
+- `tfc admin addon upload tools/<mod>/<jar>` (agent key in `~/.config/tfc` is admin): blob + version record
   as a draft. Refused if that version already has another jar — bump the version. Check the version inside the jar
   (`neoforge.mods.toml`) — EE Extras 2.2.0 shipped saying 2.1.2.
 - MCP `addon_version_get` → `addon_version_put` (`baseRevision` from get; `"new"` if the upload didn't run): changelog

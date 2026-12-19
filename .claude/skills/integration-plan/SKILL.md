@@ -6,7 +6,7 @@ description: Analyse the pack for an integration («анализ интегра�
 # Integration analysis: pack inventory → candidate by jar → overlaps → routes → plan → site task
 
 The result is advice and a staged plan, not an installation: the agent never adds jars to the pack. Pack file changes
-go through the host (`config_propose`, `npm run tfc -- admin propose`), new jars — the host's own update
+go through the host (`config_propose`, `tfc admin propose`), new jars — the host's own update
 (docs/pack-server.md), own code — an addon in `tools/` (docs/addons.md) in a separate session. Nothing is checked in
 game — in-game steps are noted as unchecked only when load-bearing.
 
@@ -116,7 +116,7 @@ For each piece of the integration pick the cheapest route (the base routes — s
 - ****Config**** — switch off worldgen, explosions; tune rates; `config_propose` after install (keys from the jar's
   config classes)
 - ****KubeJS / datapack**** — recipes, tags, removals, TFC data (veins, heat, melting); pack KubeJS →
-  `npm run tfc -- admin propose`; site datapack — section «Датапаки»
+  `tfc admin propose`; site datapack — section «Датапаки»
 - ****Mixin addon**** — change a number or condition in someone's code; small addon like `ee-overheat`; breaks on target
   updates
 - ****Own addon**** — new block/mechanic, or a borrowed mechanic; `tools/<mod>` per skill `addon-dev`, separate session

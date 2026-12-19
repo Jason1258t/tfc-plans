@@ -85,7 +85,7 @@ How the checks mirror the loader, from its code:
 commands and replies, `MinecraftServer` chat/deaths/saves, «Can't keep up», errors after joining; client chat
 duplicating a server line is collapsed; LOD, ChunkBuilder, JEI/EMI noise removed. `query` adds own lines.
 
-Players' reports: a player runs `tfc report` (`cli/lib/reports.mjs`) — logs or crash reports from the game folder go
+Players' reports: a player runs `tfc report` (`@tfc/cli/reports`) — logs or crash reports from the game folder go
 to the pack server (own `reports.db` + files by sha256; player IPs masked before upload); the site shows them in
 «Разработка» → «Краш-репорты»/«Логи» with a copy-for-agent button. `reports_list`/`report_get` read the pack
 server (`GET /reports`) — zero Firestore reads; report files are cached (`TFC_REPORTS_CACHE`; a file id never
@@ -119,7 +119,7 @@ folder of edits over it. Texts live apart from chapters, one file per language (
 
 Workflow: `quest_chapter format=spec` → `quest_chapter_put` → `quest_chapter overlay=…` to read it back →
 `stand_submit kind=server overlay=…` (FTB Quests loads the book at start; errors are in `latest.log`) → the host
-gets the folder via `npm run tfc -- admin propose <overlay> --note …`. Lang files in the overlay are whole files:
+gets the folder via `tfc admin propose <overlay> --note …`. Lang files in the overlay are whole files:
 propose them from a fresh overlay, not over an older pack version. Quest positions and look are not visible without
 the game (accepted — no client from MCP) — the host can move nodes in the in-game editor.
 

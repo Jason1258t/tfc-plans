@@ -12,13 +12,15 @@ maxTurns: 70
 `dev_*` write) и доступа к боевым ключам: выкатку и применение на VPS подтверждает хозяин/caller. `permissionMode` не
 задаётся — граница только в списке инструментов.
 
-Правила всех агентов — в `AGENTS.md` (прочитай первым); `cli/AGENTS.md`, `server/AGENTS.md`, `scripts/AGENTS.md`,
-`scripts/mcp/AGENTS.md` — по зоне правки (ядро `@tfc/core` — внешний пакет, правится в репозитории tfc-core). Ты — ограниченный исполнитель: задача, ветка,
+Правила всех агентов — в `AGENTS.md` (прочитай первым); `server/AGENTS.md`, `scripts/AGENTS.md`,
+`scripts/mcp/AGENTS.md` — по зоне правки; `@tfc/cli` правится в своём репозитории tfc-cli (`AGENTS.md` там), ядро
+`@tfc/core` — в репозитории tfc-core. Ты — ограниченный исполнитель: задача, ветка,
 коммит, выкатка и закрытие задачи — у caller'а.
 
 ## Жёсткие правила
 
-- **Границы пакетов — закон.** Зависимости идут сайт → core, scripts → core/cli/pack-server, cli → core/pack-server;
+- **Границы пакетов — закон.** Зависимости идут сайт → core, scripts → core/cli/pack-server; standalone tfc-cli →
+  core/pack-server;
   чужой пакет — только как `@tfc/<package>/<module>`, никогда `../другого/…`. `npm run boundaries` после любой правки
   импортов. `@tfc/pack-server` ставится на VPS копированием папки без npm: его код не может импортировать ничего вне
   своей папки; помощники для чужих пакетов — только `lib/` с обратной совместимостью.
@@ -37,9 +39,10 @@ maxTurns: 70
 
 ## Порядок работы по запросу
 
-1. **Правка CLI** — `cli/AGENTS.md`; вывод и сообщения по-русски; платформы win/mac/linux, пути через `node:path`,
-   без shell. Новый импорт из core/pack-server — в allowlist `scripts/tfc-dist.mjs` и в `buildVersion`; перед выкаткой —
-   `npm run tfc:dist` (он сам откажет без бампа версии; бамп — по skill `release`, это решение caller'а).
+1. **Правка CLI** — репозиторий [tfc-cli](https://github.com/Jason1258t/tfc-cli), `AGENTS.md`; вывод и сообщения
+   по-русски; платформы win/mac/linux, пути через `node:path`, без shell. Новый импорт из core/pack-server — в
+   allowlist `scripts/tfc-dist.mjs`; перед выпуском — `npm run bump -- patch|minor|major` (решение caller'а по skill
+   `release`), `npm run build`, выпуск GitHub Release; потребители ставят архив из выпуска.
 2. **Правка pack-сервера** — `server/AGENTS.md`, без зависимостей, `node --check` файлов, смоук по README. Установка —
    только через `deploy/install.sh` на VPS по подтверждению; локально проверяй логику юнит-прогоном/временным каталогом данных.
 3. **Правка MCP** — `scripts/mcp/AGENTS.md`: секции `tools/<section>.mjs`, описания инструментов по-английски, вывод —

@@ -1,7 +1,7 @@
 # Running other coding agents on this repo
 
 Rules for every agent are in [AGENTS.md](../AGENTS.md) (root and per folder: `src/`, `scripts/`, `scripts/mcp/`,
-`cli/`, `server/`, `tools/`). Each `CLAUDE.md` is only `@AGENTS.md` plus Claude-only notes, so Claude Code and the rest read the same text.
+`server/`, `tools/`). Each `CLAUDE.md` is only `@AGENTS.md` plus Claude-only notes, so Claude Code and the rest read the same text.
 Edit rules in `AGENTS.md`, never duplicate them in tool-specific files.
 
 What each agent needs: (1) read `AGENTS.md`, (2) the skills, (3) the `tfc-pack` MCP server, (4) its own name for the
@@ -79,7 +79,7 @@ Both servers: one command `node <repo>/scripts/mcp/server-read.mjs` (or `server-
 
 Paths differ per system: on Windows `~` is `%USERPROFILE%`, and the `tfc` app keeps **its own** settings (pack server
 address and player/admin key) at `%APPDATA%\tfc\config.json` — not in `~/.config/tfc`, where only the MCP Firestore key
-lives (`configDir()` in `cli/lib/config.mjs`); `npm run pack:fetch` reads the same file.
+lives (`configDir()` in `@tfc/cli/config`); `npm run pack:fetch` reads the same file.
 
 Point the agent at the main checkout's `server-read.mjs` / `server-write.mjs` (absolute path) — then it works from any
 worktree. Config shapes below come from the tools' docs; the ones not marked «checked» were not run here (those harnesses

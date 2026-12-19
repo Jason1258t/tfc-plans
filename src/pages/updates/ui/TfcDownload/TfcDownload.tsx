@@ -4,7 +4,7 @@ import { Button, ButtonLink } from '@/shared/ui';
 import sectionStyles from '../../UpdatesSection.module.css';
 import styles from './TfcDownload.module.css';
 
-/** public/tfc/version.json — его пишет npm run tfc:dist */
+/** public/tfc/version.json — его пишет сборка tfc-cli */
 interface TfcVersion {
   /** Метка коммита (дата-хеш) */
   version: string;
@@ -42,7 +42,7 @@ const TERMINAL: Record<Os, string> = {
   linux: 'Откройте терминал.',
 };
 
-/** Куда ставит tfc install (cli/lib/install.mjs) */
+/** Куда ставит tfc install (@tfc/cli/install) */
 const PLACE: Record<Os, string> = {
   win: '%LOCALAPPDATA%\\Programs\\tfc',
   macos: '~/.local/bin',

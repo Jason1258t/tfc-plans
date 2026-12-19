@@ -37,20 +37,21 @@ in the bundle).
 ## Packages (npm workspaces)
 
 Table of packages — AGENTS.md. Source repositories are pinned as submodules while npm workspaces preserve the local
-package graph. The site and shared configuration remain in this repository.
+package graph; `@tfc/cli` and `@tfc/core` are external GitHub Release archives. The site and shared configuration
+remain in this repository.
 
 | Path       | Repository                                               |
 | ---------- | -------------------------------------------------------- |
 | `server/`  | [tfc-server](https://github.com/Jason1258t/tfc-server)   |
-| `cli/`     | [tfc-cli](https://github.com/Jason1258t/tfc-cli)         |
 | `scripts/` | [tfc-scripts](https://github.com/Jason1258t/tfc-scripts) |
 | `tools/`   | [tfc-addons](https://github.com/Jason1258t/tfc-addons)   |
 
-`@tfc/core` больше не подмодуль: состав ставит его из архива GitHub Release репозитория tfc-core
-(`package.json` → `node_modules/@tfc/core`, dev #895); SHA256 архива — в тексте релиза.
+`@tfc/core` and `@tfc/cli` are not submodules: consumers install their GitHub Release archives (`package.json` and
+`scripts/package.json` → `node_modules/@tfc/...`) with archive integrity recorded in `package-lock.json`.
 
-A package change is first merged in its repository; the composition pins the resulting commit. Integration checks
-expand gitlink changes into their source files; stand snapshots include those files and each repository's state.
+A package change is first merged in its repository; the composition pins submodule commits or release archives.
+Integration checks expand gitlink changes into their source files; stand snapshots include those files and each
+repository's state.
 Package CI substitutes its candidate into the composition using the shared `component.yml` workflow.
 Its temporary checkout may append exact new runtime dependencies with SHA-512 registry integrity, without changing
 existing artifacts or adding unlocked transitive dependencies. It still runs `npm ci`; composition CI always
@@ -84,17 +85,17 @@ docs/agents.md, dev-tracker) ссылаются на эту таблицу и н
 
 ### Таблица: репозиторий → источник → проверки → выпуск → среда выполнения
 
-| Проект                                              | Git-репозиторий                                                  | Источник (где правят и коммитят)                             | Проверки                                                                                                                         | Выпуск                                                                               | Среда выполнения                               |
-| --------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| **tfc-plans** (сайт)                                | [tfc-plans](https://github.com/Jason1258t/tfc-plans)             | корень репозитория (сайт + подмодули + workspaces)           | `npm run check -- --gate ci` (lint, prettier, tsc, boundaries, ui:boundaries, agent:docs, hooks:smoke, stand:smoke, media:smoke) | GitHub Release `site-<дата>` + `deploy:site`/`deploy:rules` только из чистого `main` | Firebase Hosting + Firestore (eur3)            |
-| **tfc-core** (`@tfc/core`)                          | [tfc-core](https://github.com/Jason1258t/tfc-core)               | отдельный репозиторий (без подмодуля в композиции, dev #895) | `npm ci`, `build`, `check` + artifact (Node ESM, NodeNext, Vite) в своём CI                                                      | GitHub Release `v<версия>` (tarball `npm pack`, SHA256 в релизе), без npm publish    | сайт (Vite) и Node (scripts, MCP, cli, server) |
-| **tfc-scripts** (`@tfc/scripts`)                    | [tfc-scripts](https://github.com/Jason1258t/tfc-scripts)         | `scripts/` в композиции, затем отдельный репо                | `tsc`, `lint`, `prettier`, `boundaries`, `mcp:boundaries`, `hooks:smoke`                                                         | npm, GitHub Release в своём репо                                                     | Node скрипты, MCP серверы, сборка pack server  |
-| **tfc-cli** (`@tfc/cli`)                            | [tfc-cli](https://github.com/Jason1258t/tfc-cli)                 | `cli/` в композиции, затем отдельный репо                    | `tsc`, `lint`, `prettier`, `tfc:dist` (允itelist импортов)                                                                       | npm + GitHub Release `<версия>`                                                      | `tfc` приложение (Windows/macOS/Linux)         |
-| **tfc-server** (`@tfc/pack-server`)                 | [tfc-server](https://github.com/Jason1258t/tfc-server)           | `server/pack-server/` в композиции, затем отдельный репо     | без npm (Node без зависимостей), `lint`, `prettier`                                                                              | копия папки на VPS (`deploy/install.sh`), GitHub Release                             | pack server на VPS (127.0.0.1:8788)            |
-| **tfc-addons** (`tools/`)                           | [tfc-addons](https://github.com/Jason1258t/tfc-addons)           | `tools/` (git submodule), каждая задача — своя ветка `feat/` | `./gradlew build` (матрица аддонов), `addon_check`, ресурсы/переводы                                                             | навык `addon-release`, GitHub Release `<мод>-<версия>`                               | аддоны в паке (jars на pack server)            |
-| **opencode-worker** (автономный воркер)             | [opencode-worker](https://github.com/Jason1258t/opencode-worker) | отдельный репозиторий, своя очередь и клон                   | контракты воркера, smoke, проверка распространения (distribution check)                                                          | GitHub Release, instal через `ocw` CLI                                               | `home-server`, очередь задач (не в tfc-plans)  |
-| **minecraft-stand** (ядро стенда)                   | [minecraft-stand](https://github.com/Jason1258t/minecraft-stand) | отдельный репозиторий, external pin в `@tfc/minecraft-stand` | `stand:smoke` (без Minecraft/SSH), SDK проверки                                                                                  | pinned GitHub Release (архив, SHA в lockfile)                                        | стенд `home-server` (workder SDK 0.13.0)       |
-| **Публичные npm-пакеты** (mc-resources и др., #827) | [Jason1258t/<имя>](https://github.com/Jason1258t/)               | отдельный репо каждый, `private:true` до релиза              | чистый клон, `npm ci`, полный CI, `npm pack --dry-run`, exports/files, лицензии/THIRD-PARTY NOTICE                               | npm publish + GitHub Release, только по «да» хоста                                   | библиотеки на стороне клиента/сервера          |
+| Проект                                              | Git-репозиторий                                                  | Источник (где правят и коммитят)                             | Проверки                                                                                                                         | Выпуск                                                                               | Среда выполнения                                   |
+| --------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| **tfc-plans** (сайт)                                | [tfc-plans](https://github.com/Jason1258t/tfc-plans)             | корень репозитория (сайт + подмодули + workspaces)           | `npm run check -- --gate ci` (lint, prettier, tsc, boundaries, ui:boundaries, agent:docs, hooks:smoke, stand:smoke, media:smoke) | GitHub Release `site-<дата>` + `deploy:site`/`deploy:rules` только из чистого `main` | Firebase Hosting + Firestore (eur3)                |
+| **tfc-core** (`@tfc/core`)                          | [tfc-core](https://github.com/Jason1258t/tfc-core)               | отдельный репозиторий (без подмодуля в композиции, dev #895) | `npm ci`, `build`, `check` + artifact (Node ESM, NodeNext, Vite) в своём CI                                                      | GitHub Release `v<версия>` (tarball `npm pack`, SHA256 в релизе), без npm publish    | сайт (Vite), Node (scripts, MCP, server) и tfc-cli |
+| **tfc-scripts** (`@tfc/scripts`)                    | [tfc-scripts](https://github.com/Jason1258t/tfc-scripts)         | `scripts/` в композиции, затем отдельный репо                | `tsc`, `lint`, `prettier`, `boundaries`, `mcp:boundaries`, `hooks:smoke`                                                         | npm, GitHub Release в своём репо                                                     | Node скрипты, MCP серверы, сборка pack server      |
+| **tfc-cli** (`@tfc/cli`)                            | [tfc-cli](https://github.com/Jason1258t/tfc-cli)                 | отдельный репозиторий (без подмодуля в композиции)           | `npm ci`, `build`, `check` (синтаксис, формат, пины, сборка, смоук, `npm pack`) в своём CI                                       | GitHub Release `<версия>` (архивы ОС, `tfc-cli-<версия>.tgz`, SHA256)                | `tfc` приложение (Windows/macOS/Linux)             |
+| **tfc-server** (`@tfc/pack-server`)                 | [tfc-server](https://github.com/Jason1258t/tfc-server)           | `server/pack-server/` в композиции, затем отдельный репо     | без npm (Node без зависимостей), `lint`, `prettier`                                                                              | копия папки на VPS (`deploy/install.sh`), GitHub Release                             | pack server на VPS (127.0.0.1:8788)                |
+| **tfc-addons** (`tools/`)                           | [tfc-addons](https://github.com/Jason1258t/tfc-addons)           | `tools/` (git submodule), каждая задача — своя ветка `feat/` | `./gradlew build` (матрица аддонов), `addon_check`, ресурсы/переводы                                                             | навык `addon-release`, GitHub Release `<мод>-<версия>`                               | аддоны в паке (jars на pack server)                |
+| **opencode-worker** (автономный воркер)             | [opencode-worker](https://github.com/Jason1258t/opencode-worker) | отдельный репозиторий, своя очередь и клон                   | контракты воркера, smoke, проверка распространения (distribution check)                                                          | GitHub Release, instal через `ocw` CLI                                               | `home-server`, очередь задач (не в tfc-plans)      |
+| **minecraft-stand** (ядро стенда)                   | [minecraft-stand](https://github.com/Jason1258t/minecraft-stand) | отдельный репозиторий, external pin в `@tfc/minecraft-stand` | `stand:smoke` (без Minecraft/SSH), SDK проверки                                                                                  | pinned GitHub Release (архив, SHA в lockfile)                                        | стенд `home-server` (workder SDK 0.13.0)           |
+| **Публичные npm-пакеты** (mc-resources и др., #827) | [Jason1258t/<имя>](https://github.com/Jason1258t/)               | отдельный репо каждый, `private:true` до релиза              | чистый клон, `npm ci`, полный CI, `npm pack --dry-run`, exports/files, лицензии/THIRD-PARTY NOTICE                               | npm publish + GitHub Release, только по «да» хоста                                   | библиотеки на стороне клиента/сервера              |
 
 ### Проверяемая готовность каждого типа проекта
 
@@ -104,9 +105,11 @@ docs/agents.md, dev-tracker) ссылаются на эту таблицу и н
 - **tfc-plans** — `main` чист и синхронизирован с `origin/main`; `npm ci` в корне прошёл; все статические и инфраструктурные
   проверки green; сборка сайта успешна; Deploy только из чистого `main` (hosting — при необходимости, не обязательно для
   каждой задачи).
-- **Самостоятельный пакет (tfc-core/tfc-scripts/tfc-cli/tfc-server)** — чистый клон своего репо на `main`; `npm ci` (где
-  применимо) и полный CI проходят; `hooks:smoke` 10/10; `git_state` успешно; коммит в своём `origin/main`; composición
-  тfc-plans pinned на этот коммит.
+- **Самостоятельный пакет (tfc-core/tfc-cli)** — чистый клон своего репо на `main`; `npm ci` (где применимо) и полный
+  CI проходят; коммит в своём `origin/main`; потребители pinned на GitHub Release этого выпуска (архив в
+  `package.json` / `scripts/package.json`).
+- **Подмодуль композиции (tfc-scripts/tfc-server)** — коммит в своём `origin/main`; `gitlink` в tfc-plans pinned на
+  этот коммит; `hooks:smoke` 10/10; `git_state` успешно.
 - **tfc-addons** — коммит на `origin/main` в репо tfc-addons; `tools` pointer в tfc-plans указывает на опубликованный
   коммит; `ship` принимает подмодуль без грязных/unpushed изменений.
 - **opencode-worker** — установлен на `home-server`; `stand_runtime` отвечает через мост отправителя; очередь свободна или
@@ -228,7 +231,6 @@ src/lib/          kubejsFix, datapack, kubejsScripts, materials, reference, meal
                   guideScope, powerGuideScope, geo, atlas, addons (карточки tools/*/addon.json)
 server/pack-server/  pack server: снимки, ключи, медиа сайта (вложения, отчёты), dev-трекер, очередь заданий;
                   периодические задания — server/maintenance/; на VPS — docs/pack-server.md
-cli/              `tfc` PC app; docs/tfc-app.md, cli/README.md
 tools/            аддоны сборки (сабмодуль tfc-addons) — docs/addons.md, tools/AGENTS.md; карточка tools/<mod>/addon.json
                   + jar + icons/ → public/addons/ и /addons/index.json (scripts/addons-index.mjs, pre dev/build)
 scripts/          парсеры по источнику: mods.mjs + mods/ (jars), serverconfig.mjs, kubejs.mjs, quests.mjs, world.mjs,
@@ -239,7 +241,7 @@ scripts/          парсеры по источнику: mods.mjs + mods/ (jars
                   (npm run stand:smoke, media:smoke, hooks:smoke)
   mcp/ (tfc-pack), mcp-dev/ (tfc-plans-dev) — MCP-серверы, docs/mcp.md; mcp-call.mjs — вызов из консоли
   ui/             boundaries.mjs (слои FSD), classes.mjs (аудит CSS-классов), shots.mjs + scenarios.json (снимки)
-  repo-boundaries.mjs, agent-docs-report.mjs, agents-sync.mjs, tfc-dist.mjs, predeploy-check.mjs, *-migrate.mjs
+  repo-boundaries.mjs, agent-docs-report.mjs, agents-sync.mjs, predeploy-check.mjs, *-migrate.mjs
 docs/plans/       планы прошлых задач (читаются по ссылке); docs/STATE.md — индекс состояния
 ````
 

@@ -136,8 +136,8 @@ Server instructions: `INSTRUCTIONS` in `tools.mjs`.
 - Other pack file changes (KubeJS scripts, lang, resources, whole files) → check the overlay on the whole pack
   first — `pack_devserver overlay=<dir>` (production dedicated server with full KubeJS, no game needed; on `home-server`
   — `stand_submit kind=server overlay=<dir>`; client-side resources, GUI or client crashes — `pack_client
-overlay=<dir> world=flat`) — then `npm run tfc -- admin propose <overlay dir> --note …` (agent key in the `tfc`
-  app settings — see `cli/lib/config.mjs`); the host approves via `tfc admin updates`.
+overlay=<dir> world=flat`) — then `tfc admin propose <overlay dir> --note …` (agent key in the `tfc`
+  app settings — see `@tfc/cli/config`); the host approves via `tfc admin updates`.
 - Site tasks/plans/guides/datapacks → its write tools (signed with `TFC_AGENT_NICK`, with `baseRevision`), not
   ad-hoc scripts. Site-content tools cost Firestore reads — don't loop them.
 - A needed tool is missing or answers wrongly, and you had to fall back to grep/unzip/a script → finish the current

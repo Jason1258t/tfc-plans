@@ -45,7 +45,7 @@ commit) — Russian.
   flag never replaces it automatically. The agent cannot verify in game or confirm on the host's behalf without
   the host explicitly reporting those versions checked; use `--dry-run` for a plan. See `docs/plans/datapacks-pack.md`.
 - Site KubeJS script: `kubejs_site_list` / `kubejs_site_get`.
-- Pack KubeJS/datapack files: `npm run tfc -- admin propose <overlay dir> --note …` (host pulls and approves).
+- Pack KubeJS/datapack files: `tfc admin propose <overlay dir> --note …` (host pulls and approves).
 - Pack config: `config_propose`.
 
 KubeJS pitfalls: it removes recipes from datapacks (including ours) but not script-added ones (checked in bytecode).
