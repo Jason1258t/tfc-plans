@@ -973,3 +973,62 @@ export async function predecessorsNotReady(full: DevTaskFull): Promise<Array<{ i
 
 /** Результат паузы/возобновления воркера: тело worker.status() — снимок состояния воркера */
 export type WorkerControlResult = Awaited<ReturnType<typeof devApi.workerPause>>;
+
+/** Исход daily report v1: пройден / провален / неизвестен. */
+export type DailyReportOutcome = 'passed' | 'failed' | 'unknown';
+
+/** Итог приёмки daily report v1: пройдена / провалена / в ожидании / неизвестен. */
+export type DailyReportAcceptance = 'passed' | 'failed' | 'pending' | 'unknown';
+
+/** Одна daily report v1 в списке — без сырых payload и без деталей по задачам. */
+export interface DailyReport {
+  /** Стабильный ID отчёта внутри Dev (ссылка /dev/daily-reports/:id). */
+  id: string;
+  /** Дата отчёта (YYYY-MM-DD по серверному часовому поясу). */
+  date: string;
+  /** Начало периода (Unix ms). */
+  periodStart: number;
+  /** Конец периода (Unix ms). */
+  periodEnd: number;
+  /** Часовой пояс периода (IANA, например Europe/Moscow). */
+  timeZone: string;
+  /** Количество задач в периоде. */
+  tasksCount: number;
+  /** Количество попыток в периоде. */
+  attemptsCount: number;
+  /** Исход: пройден / провален / неизвестен. */
+  outcome: DailyReportOutcome | null;
+  /** Приёмка: пройдена / провалена / в ожидании / неизвестен. */
+  acceptance: DailyReportAcceptance | null;
+  /** Частичные данные — не все источники отчитались. */
+  partial: boolean;
+  /** Пропущенные данные — источник не доступен. */
+  missingData: boolean;
+  /** Ссылки на задачи Dev, связанные с отчётом. */
+  devIds: number[];
+  /** Безопасные идентификаторы свидетельств (не сырые файлы/пути). */
+  evidenceIds: string[];
+  /** Момент создания записи. */
+  createdAt: number;
+}
+
+/** Детали выбранного дня — развёрнутый отчёт без сырых payload. */
+export interface DailyReportDetail extends Omit<DailyReport, 'devIds' | 'evidenceIds'> {
+  /** Задачи Dev с статусами в периоде. */
+  tasks: Array<{ id: number; title: string; status: string; area: string | null }>;
+  /** Попытки выполнения с outcomes. */
+  attempts: Array<{ id: string; taskId: number; outcome: string; createdAt: number }>;
+  /** Ссылки на проверяемые свидетельства (без сырых payload). */
+  evidence: Array<{ id: string; label: string; kind: string }>;
+  /** Человекочитаемое пояснение частичности/отсутствия данных. */
+  note?: string | null;
+}
+
+/** Закрытый маршрут daily report v1 (базовый клиент задачи #961, только сайт). */
+export const dailyReportApi = {
+  /** Список daily report v1, свежие сверху. */
+  list: () => call<{ reports: DailyReport[] }>('GET', 'daily-reports').then((r) => r.reports),
+  /** Детали выбранного дня. */
+  get: (id: string) =>
+    call<{ report: DailyReportDetail }>('GET', `daily-reports/${encodeURIComponent(id)}`).then((r) => r.report),
+};

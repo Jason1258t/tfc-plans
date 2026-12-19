@@ -1,7 +1,7 @@
 import { parseRef } from '@tfc/pack-server/dev-refs';
 import { MessageSquare, Plus, Search as SearchIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { firebaseEnabled, useSearchTrack } from '@/shared/api';
 import { cx, timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Search, Segmented, Select } from '@/shared/ui';
@@ -9,6 +9,7 @@ import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } f
 import { useDevTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
+import { DailyReportList } from '../ui/DailyReportList';
 import { WorkerQueuePanel } from '../ui/WorkerQueuePanel';
 import { WorkerOverviewSurface } from '../ui/WorkerNavigation';
 import { QueueAction } from '../ui/QueueAction';
@@ -47,6 +48,7 @@ const STATUS_CLASS: Record<DevStatus, string | undefined> = {
 export function DevPage() {
   const { tasks, error, refreshing, reload, put, drop } = useDevTasks();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const [view, setView] = useState<View>('open');
   const [kind, setKind] = useState('');
   const [area, setArea] = useState('');
@@ -58,11 +60,13 @@ export function DevPage() {
       ? 'log'
       : params.get('section') === 'stand'
         ? 'stand'
-        : params.get('section') === 'queue'
-          ? 'queue'
-          : params.get('section') === 'crash' || params.has('report')
-            ? 'crash'
-            : 'tasks';
+        : params.get('section') === 'daily-reports'
+          ? 'daily-reports'
+          : params.get('section') === 'queue'
+            ? 'queue'
+            : params.get('section') === 'crash' || params.has('report')
+              ? 'crash'
+              : 'tasks';
   const open = params.get('task');
   const setOpen = (id: number | 'new' | null) =>
     setParams(
@@ -204,10 +208,13 @@ export function DevPage() {
           { value: 'crash', label: 'Краш-репорты' },
           { value: 'log', label: 'Логи' },
           { value: 'stand', label: 'Отчёты стенда' },
+          { value: 'daily-reports', label: 'Ежедневные сводки' },
         ]}
       />
       {section === 'stand' ? (
         <DevStandReports focusId={params.get('report')} />
+      ) : section === 'daily-reports' ? (
+        <DailyReportList focusId={params.get('daily')} onOpen={(id) => void navigate(`/dev/daily-reports/${id}`)} />
       ) : section === 'queue' ? (
         <WorkerOverviewSurface>
           <WorkerQueuePanel tasks={tasks} onChanged={() => void reload()} onOpen={(id) => setOpen(id)} />
