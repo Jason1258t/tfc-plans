@@ -32,7 +32,7 @@ Dev-задача [#349](https://tfc-plans-fd2c.web.app/dev?task=349). Накла
 Выложено обновление **`u20261113-140903-42aa`** к снимку `20261110-112536-9afd`, ждёт проверки хостом. Отправлено так:
 
 ```bash
-npm run tfc -- admin propose pack-patches/sandstone-press --note "Песчаник TFC из песка: уплотнение Create с известковой водой" --yes
+tfc admin propose pack-patches/sandstone-press --note "Песчаник TFC из песка: уплотнение Create с известковой водой" --yes
 ```
 
 Хост забирает обновление (`tfc admin updates pull <id>`), перезапускает сервер и проверяет в JEI/EMI рецепт уплотнения

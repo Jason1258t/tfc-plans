@@ -127,7 +127,7 @@ Write to the schematic library, signed Codex. Without id — upload a local .nbt
 
 ## addon_version_put
 
-Create (baseRevision "new") or edit an addon version (**write to the shared database**, signed with the agent nick): changelog for players in Russian Markdown («что изменилось с прошлой версии»; prefix «Важно:» for what breaks or needs action), status draft|released|withdrawn (a beta is a version with a «-» tail, 2.7.0-beta.3: released = available to `<mod>@beta` subscribers only, never the latest; the release changelog summarises its betas), checked game|server|code|none, checkedNote, date YYYY-MM-DD, jar — local jar path (records file/sha256/size; upload the file itself with `npm run tfc -- admin addon upload <jar>`). Passed fields replace, others kept.
+Create (baseRevision "new") or edit an addon version (**write to the shared database**, signed with the agent nick): changelog for players in Russian Markdown («что изменилось с прошлой версии»; prefix «Важно:» for what breaks or needs action), status draft|released|withdrawn (a beta is a version with a «-» tail, 2.7.0-beta.3: released = available to `<mod>@beta` subscribers only, never the latest; the release changelog summarises its betas), checked game|server|code|none, checkedNote, date YYYY-MM-DD, jar — local jar path (records file/sha256/size; upload the file itself with `tfc admin addon upload <jar>`). Passed fields replace, others kept.
 
 ## pack_client
 
