@@ -59,6 +59,7 @@
     "mcp:boundaries": "node scripts/mcp-boundaries.mjs",
     "hooks:smoke": "node scripts/git-hooks-smoke.mjs",
     "check": "node scripts/quality-check.mjs",
+    "test:freellmapi-auth": "firebase emulators:exec --config firebase.auth-acceptance.json --project demo-tfc-screenshots --only auth,firestore 'node test/auth-acceptance/freellmapi.mjs'",
     "test:firestore-rules": "vitest run test/firestore-rules/",
     "prepare": "node scripts/git-hooks.mjs install",
     "stand:reports": "node scripts/stand-reports.mjs"
