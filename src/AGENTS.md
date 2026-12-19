@@ -45,6 +45,22 @@ styles, generated Markdown, third-party markup and shared utilities. Keep our co
 attributes or explicit public styles when several consumers share a pattern. Onboarding targets use tags/ARIA rather
 than hashed classes.
 
+## Errors in the UI (rule)
+
+Worker/status errors and model-availability errors show a **short cause in Russian + the next action**, never the raw
+API response. Reuse the formatter and component instead of rolling ad-hoc rendering:
+
+- `pages/dev/model/workerError.ts` — `formatWorkerError(raw, publishedAt)` classifies deterministically
+  (`timeout`, `unavailable` incl. 503 overload, `auth` 401/403, `quota` 429, `unknown`) from HTTP status and reliable
+  markers; preserves timestamp/correlation/attempt ID; returns `null` when there is no error (recovery clears it).
+- `shared/ui/WorkerError/WorkerErrorDetail.tsx` — renders the short message + next step and a «Подробности» icon only
+  when there are safe details; tooltip on hover/focus, tap/click opens a popover with the cleaned technical text.
+- Never echo unknown raw text; clean tokens, secrets, internal URLs/domains/params and stack traces everywhere,
+  including `title`/`aria`. Limit width/height and wrap long words so an error never stretches a row.
+
+Apply to the worker status card (`WorkerActivity/WorkerStatus.tsx`) and the «Доступность» cell of gateway model tables
+(`WorkerModels/ModelAvailabilityCell.tsx`, used by `ProviderPage` and `ModelCatalog`).
+
 ## Pitfalls already hit
 
 - The item library is **items**, not blocks, without tag members.

@@ -2,9 +2,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox, Table } from '@/shared/ui';
 import { cx } from '@/shared/lib';
 import { providerDetail, type ProviderDetail, fmtStabilityPct } from '../../model/providers';
+import { type WorkerModelStatus } from '../../model/api';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
 import { fmtSince } from '../../model/workerFormat';
 import { isProviderId, PROVIDER_LABEL } from '../../model/agents';
+import { ModelAvailabilityCell } from '../WorkerModels';
 import styles from './ProviderPage.module.css';
 
 /** Страница провайдера (/dev/providers/:provider) — ровно под одного провайдера:
@@ -147,22 +149,15 @@ export function ProviderPage() {
                           </Button>
                         </td>
                         <td className={styles.num}>{m.tier ?? '—'}</td>
-                        <td className={styles.statusCell}>
-                          <span className={m.enabled && m.status === 'available' ? styles.badgeOk : styles.badgeBad}>
-                            {m.status === 'available'
-                              ? 'Доступна'
-                              : m.status === 'unavailable'
-                                ? 'Недоступна'
-                                : m.status === 'unverified'
-                                  ? 'Не проверена'
-                                  : m.status === 'disabled'
-                                    ? 'Провайдер выключен'
-                                    : m.status === 'unsupported'
-                                      ? 'Нет в каталоге'
-                                      : '—'}
-                          </span>
-                          {m.reason && <span className={styles.reason}>{m.reason}</span>}
-                        </td>
+                        <ModelAvailabilityCell
+                          data={{
+                            status: m.status as WorkerModelStatus | null,
+                            reason: m.reason,
+                            enabled: m.enabled,
+                            checkedAt: m.checkedAt,
+                            durationMs: m.speedMsPerAttempt,
+                          }}
+                        />
                         <td className={styles.num}>{m.hasStats ? m.attempts : '—'}</td>
                         <td className={styles.num}>{m.hasStats ? m.completed : '—'}</td>
                         <td className={styles.num}>{m.hasStats ? m.failed : '—'}</td>

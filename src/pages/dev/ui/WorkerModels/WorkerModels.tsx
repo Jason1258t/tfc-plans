@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Modal } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import type { WorkerModel, WorkerSnapshot } from '@/pages/dev/model/api';
+import { formatWorkerError } from '@/shared/ui/WorkerError/workerError';
 import { fmtSince } from '@/pages/dev/model/workerFormat';
 import styles from './WorkerModels.module.css';
 
@@ -79,8 +80,12 @@ function catalogOwners(owners: unknown): Array<[string, number]> {
 function StatusDot({ model }: { model: WorkerModel }) {
   const { label, tone, reason } = statusInfo(model);
   const color = tone === 'ok' ? 'var(--success)' : tone === 'bad' ? 'var(--destructive)' : 'var(--text-3)';
+  // Подсказка не эхоит сырой текст: для технических причин берём короткое сообщение форматтера,
+  // иначе — только метку статуса без развёрнутой причины.
+  const formatted = reason ? formatWorkerError(reason) : null;
+  const title = formatted ? `${label} — ${formatted.message}` : label;
   return (
-    <span className={styles.modelIndicator} title={reason ? `${label}: ${reason}` : label}>
+    <span className={styles.modelIndicator} title={title}>
       <DotMatrix
         active
         pattern={tone === 'ok' ? 'pulse' : 'scan'}
