@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Clock, Loader2, AlertCircle } from 'lucide-react';
 import { Button, ErrorBox } from '@/shared/ui';
 import { timeAgo } from '@/shared/lib';
@@ -23,6 +23,7 @@ const ACCEPTANCE_LABEL: Record<DailyReportAcceptance, string> = {
 /** Детали выбранного дня daily report v1: период, счётчики, задачи, попытки, ссылки на свидетельства. */
 export function DailyReportDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [report, setReport] = useState<DailyReportDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,11 +50,10 @@ export function DailyReportDetail() {
     return (
       <main className={styles.root}>
         <Button
-          as={Link}
-          to="/dev?section=daily-reports"
           variant="ghost"
           size="sm"
           start={<ArrowLeft size={14} />}
+          onClick={() => void navigate('/dev?section=daily-reports')}
         >
           ← К сводкам
         </Button>
@@ -97,11 +97,10 @@ export function DailyReportDetail() {
   return (
     <main className={styles.root}>
       <Button
-        as={Link}
-        to="/dev?section=daily-reports"
         variant="ghost"
         size="sm"
         start={<ArrowLeft size={14} />}
+        onClick={() => void navigate('/dev?section=daily-reports')}
       >
         ← К сводкам
       </Button>
@@ -109,7 +108,8 @@ export function DailyReportDetail() {
       <h1>Ежедневная сводка · {report.date}</h1>
 
       <p className={styles.note}>
-        <Clock size={14} /> Период: {periodStart} — {periodEnd} · час. пояс {report.timeZone} · создано {timeAgo(report.createdAt)}
+        <Clock size={14} /> Период: {periodStart} — {periodEnd} · час. пояс {report.timeZone} · создано{' '}
+        {timeAgo(report.createdAt)}
       </p>
 
       <div className={styles.meta}>
