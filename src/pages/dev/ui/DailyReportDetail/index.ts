@@ -1,0 +1,1 @@
+export { DailyReportDetail } from './DailyReportDetail';

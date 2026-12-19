@@ -36,6 +36,9 @@ const AcceptanceLogin =
 const DevReportPage = lazy(() =>
   import('@/pages/dev/DevReportPage').then(({ DevReportPage }) => ({ default: DevReportPage })),
 );
+const DailyReportDetailPage = lazy(() =>
+  import('@/pages/dev/ui/DailyReportDetail').then(({ DailyReportDetail }) => ({ default: DailyReportDetail })),
+);
 
 /** Без параметров корень — главная; прежние ссылки на задачи и планы сохраняют весь query. */
 function RootPage() {
@@ -212,6 +215,16 @@ export default function App() {
                 <WorkerFrame>
                   <ExecutorsPage />
                 </WorkerFrame>
+              </KeyRequired>
+            }
+          />
+          <Route
+            path="/dev/daily-reports/:id"
+            element={
+              <KeyRequired section="Разработка">
+                <Suspense fallback={<p role="status">Загрузка сводки…</p>}>
+                  <DailyReportDetailPage />
+                </Suspense>
               </KeyRequired>
             }
           />

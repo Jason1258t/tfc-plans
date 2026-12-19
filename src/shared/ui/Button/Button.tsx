@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cx } from '@/shared/lib';
 import styles from './Button.module.css';
 import { BUTTON_VARIANT, type ButtonVariant } from '../buttonVariant';
@@ -10,10 +10,12 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: 'sm';
   /** Квадратная с одной иконкой */
   icon?: boolean;
+  /** Элемент/текст перед содержимым кнопки */
+  start?: ReactNode;
 }
 
 /** Кнопка сайта: бывший глобальный `.btn` с вариантами. Оформление — Button.module.css. */
-export function Button({ variant, size, icon, className, type = 'button', ...rest }: Props) {
+export function Button({ variant, size, icon, className, type = 'button', start, children, ...rest }: Props) {
   return (
     <button
       type={type}
@@ -25,6 +27,9 @@ export function Button({ variant, size, icon, className, type = 'button', ...res
         className,
       )}
       {...rest}
-    />
+    >
+      {start && <span className={styles.start}>{start}</span>}
+      {children}
+    </button>
   );
 }
