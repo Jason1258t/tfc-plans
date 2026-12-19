@@ -32,21 +32,24 @@ try {
   await assertFails(protectedRead());
   const { user } = await signInAnonymously(auth);
   await assertFails(protectedRead());
-  const storedClaims = { player: true, role: 'admin', keyName: 'synthetic-acceptance' };
-  const response = await fetch(
-    `http://${authHost}/identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:update`,
-    {
-      method: 'POST',
-      headers: { authorization: 'Bearer owner', 'content-type': 'application/json' },
-      body: JSON.stringify({ localId: user.uid, customAttributes: JSON.stringify(storedClaims) }),
-      signal: AbortSignal.timeout(5000),
-    },
-  );
-  assert.equal(response.status, 200);
-  const { claims } = await user.getIdTokenResult(true);
-  for (const [field, value] of Object.entries(storedClaims)) assert.equal(claims[field], value);
-  assert.deepEqual((await protectedRead()).data(), synthetic);
-  console.log('FreeLLMAPI local Auth/Firestore: signed out denied; guest denied; synthetic admin allowed');
+  for (const role of ['player', 'admin']) {
+    const storedClaims = { player: true, role, keyName: 'synthetic-acceptance' };
+    const response = await fetch(
+      `http://${authHost}/identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:update`,
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer owner', 'content-type': 'application/json' },
+        body: JSON.stringify({ localId: user.uid, customAttributes: JSON.stringify(storedClaims) }),
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+    assert.equal(response.status, 200);
+    const { claims } = await user.getIdTokenResult(true);
+    for (const [field, value] of Object.entries(storedClaims)) assert.equal(claims[field], value);
+    if (role === 'player') await assertFails(protectedRead());
+    else assert.deepEqual((await protectedRead()).data(), synthetic);
+  }
+  console.log('Локальные Auth/Firestore: без сессии и гостю отказано, синтетическому администратору разрешено');
 } finally {
   await deleteApp(app);
   await testEnv.cleanup();

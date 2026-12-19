@@ -1,11 +1,30 @@
-Run `npm run test:freellmapi-auth` with repository dependencies and a JDK (the
-Firebase CLI may download its emulator on first run). No Firebase login or real
-configuration is needed. The fixed demo project and both emulator endpoints are
-loopback-only. Do not reuse the ports for another emulator session.
+# Локальный вход для браузерной приёмки
 
-This uses the real Firebase Auth SDK with the Auth emulator, tests the repository's
-Firestore rules against the document read by the FreeLLMAPI admin panel, and uses
-one synthetic anonymous account. Signed-out and guest reads must fail, and the same
-account must succeed after its test admin claims are assigned and its token refreshed.
-The test does not render the React page, exercise production App Check, or open the
-synthetic admin URL.
+В изолированном Linux runner `CHROME_PATH=/absolute/path/to/chrome npm run test:freellmapi-auth` запускает Auth и Firestore Emulator,
+проверяет штатные Firestore rules, подготавливает синтетические аккаунты и открывает настоящее приложение
+на `http://127.0.0.1:5176/dev/freellmapi`. Нужны зависимости репозитория и JDK 21 или новее.
+Firebase CLI может скачать эмулятор при первом запуске. Реальные ключи и Firebase login не нужны.
+Порты 5176, 19099, 18080 и 14400 должны быть свободны.
+
+Режим `acceptance` разрешён только на dev-сервере и адресе `127.0.0.1`.
+Он игнорирует `.env`, использует фиксированный `demo-tfc-screenshots`, локальные Auth/Firestore,
+память вместо постоянного кэша, отключает App Check, анонимный автовход и Gemini.
+Pack API направлен на неслужащий production адрес `127.0.0.1:19999`; CSP запрещает его и любую внешнюю сеть.
+Недоступность эмуляторов приводит к ошибке входа, без перехода на production.
+
+Сценарий запускает Chromium с включённым sandbox в одноразовом профиле и перехватывает все запросы страницы:
+разрешены только origin приложения и двух эмуляторов. DNS внешних адресов отключён. Полная приёмка требует Linux с отдельным network namespace только с `lo`:
+CI скачивает эмулятор заранее, затем запускает весь сценарий в таком namespace от обычного пользователя.
+Сценарий отказывает вне такого окружения; локальная проверка DOM без него не закрывает #1004.
+Он проверяет закрытый экран без сессии и с гостевым аккаунтом, main/H1 игрока без защищённой ссылки,
+main/H1 администратора со ссылкой из Firestore, а затем закрытие экрана после выхода.
+Роли приходят из настоящих ID tokens Auth Emulator; состояние интерфейса не подменяется.
+PNG и `verdict.json` сохраняются во временный каталог, путь выводится после проверки.
+Профиль удаляется, dev-сервер и эмуляторы останавливаются.
+
+Для ручной приёмки выполнить `npm run dev:acceptance`: команда поднимает эмуляторы,
+подготавливает синтетические данные и аккаунты, затем запускает приложение. В панели «Локальная приёмка» доступны гостевой аккаунт,
+игрок и администратор. Это синтетические аккаунты `guest|player|admin@acceptance.invalid`
+с паролем `synthetic-acceptance-only`; использовать их разрешено только в этом demo-проекте.
+Профиль для ручной приёмки также должен быть одноразовым с запретом внешних соединений.
+Production App Check и реальная админка FreeLLMAPI этой проверкой не проверяются.

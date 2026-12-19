@@ -1,8 +1,9 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, Schema, type GenerativeModel } from 'firebase/ai';
+import { acceptance } from './acceptance';
 import { app } from './firebase';
 import { track } from './analytics';
 
-export const geminiEnabled = Boolean(app);
+export const geminiEnabled = Boolean(app) && !acceptance;
 
 /**
  * У каждой модели свой бесплатный лимит (у gemini-3.8-flash — 20 запросов в сутки), поэтому
@@ -34,7 +35,7 @@ TFC сильно меняет ванильную игру: металлурги�
 Если не уверен в точных цифрах или рецептах TFC — так и пиши, не выдумывай.`;
 
 function modelFor(name: string, extra: Partial<Parameters<typeof getGenerativeModel>[1]> = {}): GenerativeModel {
-  if (!app) throw new Error('Gemini доступен только при подключённом Firebase');
+  if (!app || acceptance) throw new Error('Gemini доступен только при подключённом Firebase');
   return getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), {
     model: name,
     systemInstruction: SYSTEM,

@@ -17,6 +17,10 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   temporary (`localStorage` `tfc-tm:datapacks-temp`, install toggle locked, ZIP download only; «Сохранить на сайте»
   after login); KubeJS scripts need the key.
 
+Dev-only browser acceptance uses local Auth/Firestore emulators and synthetic accounts through the real Firebase SDK.
+The fixed demo project, network boundary, commands and evidence are described in
+[test/auth-acceptance/README.md](../../test/auth-acceptance/README.md). Production login keeps the player-key flow.
+
 ## Wiki navigation
 
 - `/` is a visual directory of the site's main tools; player tasks live at `/tasks`, with legacy root query links

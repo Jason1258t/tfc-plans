@@ -56,3 +56,16 @@ jobs:
         # JAVA_HOME и PATH выставляет actions/setup-java сам; переопределять их здесь нельзя — у действия
         # нет output JAVA_HOME (есть path), пустое значение ломает поиск java в scripts/test-firestore-rules.mjs.
         run: node scripts/test-firestore-rules.mjs
+      - name: Настоящий dev-вход и закрытый экран в Chromium
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          npx firebase setup:emulators:firestore
+          sudo unshare --net sh -c 'ip link set lo up; exec sudo -u "#$1" -H env PATH="$2" CHROME_PATH=/usr/bin/google-chrome npm run test:freellmapi-auth' _ "$(id -u)" "$PATH"
+      - name: Снимки локальной приёмки
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: local-auth-acceptance
+          path: /tmp/tfc-auth-evidence-*
+          if-no-files-found: ignore
