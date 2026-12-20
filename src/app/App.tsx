@@ -18,7 +18,7 @@ import { ReferencePage } from '@/pages/reference';
 import { FreshnessPage, UpdatesPage } from '@/pages/updates';
 import { SchematicsPage } from '@/pages/schematics';
 import { StatsPage } from '@/pages/stats';
-import { DevPage, ExecutorsPage, WorkerFrame } from '@/pages/dev';
+import { DevPage, ExecutorsPage, ServicesPage, WorkerFrame } from '@/pages/dev';
 import { ModelCatalog } from '@/pages/dev/ui/ModelCatalog';
 import { ModelPage } from '@/pages/dev/ui/ModelPage';
 import { AgentRedirect } from '@/pages/dev/ui/AgentPage';
@@ -206,6 +206,16 @@ export default function App() {
               <KeyRequired section="Разработка">
                 <WorkerFrame>
                   <ExecutorsPage />
+                </WorkerFrame>
+              </KeyRequired>
+            }
+          />
+          <Route
+            path="/dev/services"
+            element={
+              <KeyRequired section="Разработка">
+                <WorkerFrame>
+                  <ServicesPage />
                 </WorkerFrame>
               </KeyRequired>
             }
