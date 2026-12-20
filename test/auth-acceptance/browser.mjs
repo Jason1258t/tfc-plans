@@ -5,69 +5,91 @@ import os from 'node:os';
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'vite';
 
-import './seed.mjs';
+// Значение исходного namespace передаёт доверенный launcher до unshare, без чтения root PID 1.
+assert.equal(process.platform, 'linux', 'Полная приёмка требует изолированный Linux runner');
+assert.notEqual(process.getuid(), 0, 'Chromium должен работать от обычного пользователя');
+const hostNamespace = process.env.TFC_ACCEPTANCE_HOST_NETNS;
+assert.match(hostNamespace ?? '', /^net:\[\d+\]$/, 'Launcher не передал исходный network namespace');
+const networkNamespace = await fs.readlink('/proc/self/ns/net');
+assert.notEqual(networkNamespace, hostNamespace, 'Network namespace не изолирован');
+const interfaces = JSON.parse(execFileSync('ip', ['-j', 'address'], { encoding: 'utf8' }));
+assert.ok(interfaces.length === 1 && interfaces[0].ifname === 'lo', 'Нужен network namespace только с loopback');
+for (const family of ['-4', '-6']) {
+  const routes = JSON.parse(execFileSync('ip', [family, '-j', 'route', 'show', 'table', 'all'], { encoding: 'utf8' }));
+  assert.ok(
+    routes.every((route) => route.dev === 'lo' && !route.gateway && route.dst !== 'default'),
+    'В изолированном namespace есть внешний маршрут',
+  );
+}
 const project = 'demo-tfc-screenshots';
 const chrome = process.env.CHROME_PATH;
 assert.ok(chrome && path.isAbsolute(chrome), 'CHROME_PATH должен указывать на Chromium с sandbox');
-const server = await createServer({ mode: 'acceptance' });
-await server.listen();
-const output = await fs.mkdtemp(path.join(os.tmpdir(), 'tfc-auth-evidence-'));
-const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'tfc-971-profile-'));
-assert.equal(process.platform, 'linux', 'Полная приёмка требует изолированный Linux runner');
-const interfaces = JSON.parse(execFileSync('ip', ['-j', 'address'], { encoding: 'utf8' }));
-assert.ok(interfaces.length === 1 && interfaces[0].ifname === 'lo', 'Нужен network namespace только с loopback');
-assert.notEqual(await fs.readlink('/proc/self/ns/net'), await fs.readlink('/proc/1/ns/net'));
-const child = spawn(
-  chrome,
-  [
-    '--headless=new',
-    '--remote-debugging-pipe',
-    '--no-first-run',
-    '--disable-background-networking',
-    '--no-proxy-server',
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-    '--user-data-dir=' + profile,
-    'about:blank',
-  ],
-  { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] },
-);
-let browserError = '';
-child.stderr.on('data', (data) => {
-  browserError = (browserError + data).slice(-4096);
-});
-child.stdio[4].setEncoding('utf8');
-let events = () => {};
-let buffer = '',
-  seq = 0;
-const pending = new Map();
-child.stdio[4].on('data', (t) => {
-  buffer += t;
-  for (let i; (i = buffer.indexOf('\0')) >= 0;) {
-    const msg = JSON.parse(buffer.slice(0, i));
-    buffer = buffer.slice(i + 1);
-    if (msg.method) void events(msg);
-    const cb = pending.get(msg.id);
-    if (cb) {
-      pending.delete(msg.id);
-      msg.error ? cb.reject(msg.error) : cb.resolve(msg.result);
-    }
-  }
-});
-function cdp(method, params, sessionId) {
-  const id = ++seq;
-  const promise = new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-  child.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
-  return Promise.race([
-    promise,
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error(method + ' timeout: ' + browserError)), 12_000).unref(),
-    ),
-  ]);
-}
-const denied = [];
-const requests = [];
-const allowed = new Set(['http://127.0.0.1:5176', 'http://127.0.0.1:19099', 'http://127.0.0.1:18080']);
+let server;
+let profile;
+let child;
 try {
+  await import('./seed.mjs');
+  server = await createServer({ mode: 'acceptance' });
+  await server.listen();
+  const output = await fs.mkdtemp(path.join(os.tmpdir(), 'tfc-auth-evidence-'));
+  profile = await fs.mkdtemp(path.join(os.tmpdir(), 'tfc-auth-profile-'));
+  child = spawn(
+    chrome,
+    [
+      '--headless=new',
+      '--remote-debugging-pipe',
+      '--no-first-run',
+      '--disable-background-networking',
+      '--no-proxy-server',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+      '--user-data-dir=' + profile,
+      'about:blank',
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] },
+  );
+  let browserError = '';
+  child.stderr.on('data', (data) => {
+    browserError = (browserError + data).slice(-4096);
+  });
+  child.stdio[4].setEncoding('utf8');
+  let events = () => {};
+  let buffer = '',
+    seq = 0;
+  const pending = new Map();
+  child.stdio[4].on('data', (t) => {
+    buffer += t;
+    for (let i; (i = buffer.indexOf('\0')) >= 0;) {
+      const msg = JSON.parse(buffer.slice(0, i));
+      buffer = buffer.slice(i + 1);
+      if (msg.method) void events(msg);
+      const cb = pending.get(msg.id);
+      if (cb) {
+        pending.delete(msg.id);
+        msg.error ? cb.reject(msg.error) : cb.resolve(msg.result);
+      }
+    }
+  });
+  const launchFailure = (message) => {
+    browserError = message;
+    for (const waiter of pending.values()) waiter.reject(new Error(message));
+    pending.clear();
+  };
+  child.once('error', () => launchFailure('Не удалось запустить Chromium'));
+  child.once('close', () => launchFailure('Chromium завершился: ' + browserError));
+  function cdp(method, params, sessionId) {
+    const id = ++seq;
+    const promise = new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+    child.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
+    return Promise.race([
+      promise,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error(method + ' timeout: ' + browserError)), 12_000).unref(),
+      ),
+    ]);
+  }
+  const denied = [];
+  const requests = [];
+  const allowed = new Set(['http://127.0.0.1:5176', 'http://127.0.0.1:19099', 'http://127.0.0.1:18080']);
   assert.ok((await cdp('Browser.getVersion')).product.includes('Chrome'));
   const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp('Target.attachToTarget', { targetId, flatten: true });
@@ -167,7 +189,9 @@ try {
   const report = {
     project,
     sandbox: true,
-    networkIsolation: 'Linux network namespace: только lo',
+    networkIsolation: 'Linux network namespace: только lo, без внешних маршрутов',
+    hostNamespace,
+    networkNamespace,
     profile: 'одноразовый, удалён после проверки',
     checks: [
       'без сессии: закрыто',
@@ -182,10 +206,10 @@ try {
   await fs.writeFile(path.join(output, 'verdict.json'), JSON.stringify(report, null, 2));
   console.log('Браузерная приёмка пройдена:', output);
 } finally {
-  if (child.exitCode === null && child.signalCode === null) {
+  if (child && child.exitCode === null && child.signalCode === null) {
     child.kill('SIGTERM');
     await new Promise((resolve) => child.once('close', resolve));
   }
-  await server.close();
-  await fs.rm(profile, { recursive: true, force: true });
+  await server?.close();
+  if (profile) await fs.rm(profile, { recursive: true, force: true });
 }

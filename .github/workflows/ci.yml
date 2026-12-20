@@ -93,7 +93,8 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
         run: |
           npx firebase setup:emulators:firestore
-          sudo unshare --net sh -c 'ip link set lo up; exec sudo -u "#$1" -H env PATH="$2" CHROME_PATH=/usr/bin/google-chrome npm run test:freellmapi-auth' _ "$(id -u)" "$PATH"
+          host_netns=$(readlink /proc/self/ns/net)
+          sudo unshare --net sh -c 'ip link set lo up; exec sudo -u "#$1" -H env PATH="$2" CHROME_PATH=/usr/bin/google-chrome TFC_ACCEPTANCE_HOST_NETNS="$3" npm run test:freellmapi-auth' _ "$(id -u)" "$PATH" "$host_netns"
       - name: Снимки локальной приёмки
         if: always()
         uses: actions/upload-artifact@v6
