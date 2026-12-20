@@ -1,3 +1,4 @@
+import { acceptance } from './acceptance';
 import { getToken } from 'firebase/app-check';
 import { onIdTokenChanged, signOut } from 'firebase/auth';
 import { create } from 'zustand';
@@ -11,10 +12,9 @@ import { appCheck, auth, authReady, firebaseEnabled } from './firebase';
  */
 
 /** Адрес сервера сборки; VITE_DEV_API — другой (свой сервер при разработке) */
-export const PACK_SERVER_URL = (import.meta.env.VITE_DEV_API?.trim() || 'https://tfc-pack.duckdns.org:28788').replace(
-  /\/+$/,
-  '',
-);
+export const PACK_SERVER_URL = (
+  acceptance ? 'http://127.0.0.1:19999' : import.meta.env.VITE_DEV_API?.trim() || 'https://tfc-pack.duckdns.org:28788'
+).replace(/\/+$/, '');
 
 export type AccessStatus = 'loading' | 'guest' | 'player';
 

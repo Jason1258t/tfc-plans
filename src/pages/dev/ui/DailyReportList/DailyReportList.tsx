@@ -99,8 +99,21 @@ export function DailyReportList({ focusId, onOpen }: Props) {
             >
               <div className={styles.date}>{r.date}</div>
               <div className={styles.period}>
-                <span>{new Date(r.periodStart).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>{' — '}
-                <span>{new Date(r.periodEnd).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+                <span>
+                  {new Date(r.periodStart).toLocaleDateString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  })}
+                </span>
+                {' — '}
+                <span>
+                  {new Date(r.periodEnd).toLocaleDateString('ru-RU', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  })}
+                </span>
                 <span className={styles.tz}>· {r.timeZone}</span>
               </div>
               <div className={styles.counts}>
@@ -113,22 +126,20 @@ export function DailyReportList({ focusId, onOpen }: Props) {
                   <span>{r.attemptsCount}</span>
                 </div>
               </div>
-              <div className={styles.outcome}>
-                {r.outcome ? OUTCOME_LABEL[r.outcome] : '—'}
-              </div>
-              <div className={styles.acceptance}>
-                {r.acceptance ? ACCEPTANCE_LABEL[r.acceptance] : '—'}
-              </div>
+              <div className={styles.outcome}>{r.outcome ? OUTCOME_LABEL[r.outcome] : '—'}</div>
+              <div className={styles.acceptance}>{r.acceptance ? ACCEPTANCE_LABEL[r.acceptance] : '—'}</div>
               {r.partial && <span className={styles.partial}>частичные данные</span>}
               {r.missingData && <span className={styles.missing}>пропущены данные</span>}
-              <div className={styles.devIds}>
-                {r.devIds.length > 0 ? r.devIds.map((d) => `#${d}`).join(', ') : '—'}
-              </div>
+              <div className={styles.devIds}>{r.devIds.length > 0 ? r.devIds.map((d) => `#${d}`).join(', ') : '—'}</div>
               <div className={styles.actions}>
-                <Button variant="ghost" size="sm" onClick={(e) => {
-                  e.stopPropagation();
-                  void onOpen(r.id);
-                }}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void onOpen(r.id);
+                  }}
+                >
                   <ChevronRight size={13} />
                 </Button>
               </div>
@@ -138,7 +149,8 @@ export function DailyReportList({ focusId, onOpen }: Props) {
       </ul>
       {focused && (
         <p className={styles.note}>
-          Выбрано: <strong>{focused.date}</strong> · исход: {focused.outcome ?? '—'} · приёмка: {focused.acceptance ?? '—'}
+          Выбрано: <strong>{focused.date}</strong> · исход: {focused.outcome ?? '—'} · приёмка:{' '}
+          {focused.acceptance ?? '—'}
         </p>
       )}
     </section>
