@@ -13,13 +13,21 @@ const outDir = process.argv[2];
 await mkdir(outDir, { mode: 0o700 });
 const routes = [
   { id: 'freellmapi-mobile', path: '/dev/freellmapi', page: 'dev/freellmapi/index.html', width: 390, height: 844 },
+  {
+    id: 'freellmapi-mobile-loading',
+    path: '/dev/freellmapi/loading',
+    page: 'dev/freellmapi/loading/index.html',
+    width: 390,
+    height: 844,
+  },
   { id: 'worker-dashboard', path: '/dev', page: 'dev/index.html', width: 1440, height: 900 },
 ];
 const replacements = new Map([
   [
     'useWorkerSnapshot.ts',
     `import { snapshot } from ${JSON.stringify(path.join(root, 'fixture-data.ts'))};
-    export const useWorkerSnapshot = () => ({snapshot,loaded:true,error:null});
+    const loading = location.pathname === '/dev/freellmapi/loading';
+    export const useWorkerSnapshot = () => ({snapshot:loading ? null : snapshot,loaded:!loading,error:null});
     export const workerStale = () => false;`,
   ],
   ['useFreellmapiAdminConfig.ts', 'export const useFreellmapiAdminConfig = () => null;'],
@@ -69,7 +77,7 @@ async function walk(dir = '') {
     const rel = path.posix.join(dir, entry.name);
     if (entry.isDirectory()) await walk(rel);
     else {
-      if (!entry.isFile() || !/^(?:assets\/[A-Za-z0-9._-]+|dev\/(?:freellmapi\/)?index\.html)$/.test(rel))
+      if (!entry.isFile() || !/^(?:assets\/[A-Za-z0-9._-]+|dev\/(?:freellmapi\/(?:loading\/)?)?index\.html)$/.test(rel))
         throw Error('Неожиданный файл в сборке.');
       const bytes = await readFile(path.join(outDir, rel));
       files.push({ path: rel, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
