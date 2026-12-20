@@ -2,9 +2,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox, Table } from '@/shared/ui';
 import { cx } from '@/shared/lib';
 import { providerDetail, type ProviderDetail, fmtStabilityPct } from '../../model/providers';
-import { type WorkerModelStatus } from '../../model/api';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
-import { fmtSince } from '../../model/workerFormat';
+import { fmtDuration, fmtSince } from '../../model/workerFormat';
 import { isProviderId, PROVIDER_LABEL } from '../../model/agents';
 import { ModelAvailabilityCell } from '../WorkerModels';
 import styles from './ProviderPage.module.css';
@@ -119,7 +118,8 @@ export function ProviderPage() {
             <h2>Модели</h2>
             <p className={styles.hint}>
               Доступность определяется снимком воркера (каталог провайдера + контрольный запрос). Тир — назначение в
-              каталоге, а не измеренная оценка качества.
+              каталоге, а не измеренная оценка качества. Длительность рабочей попытки не является временем контрольного
+              запроса.
             </p>
             {detail.models.length === 0 ? (
               <p className={styles.empty}>У провайдера нет моделей в снимке воркера.</p>
@@ -151,24 +151,23 @@ export function ProviderPage() {
                         <td className={styles.num}>{m.tier ?? '—'}</td>
                         <ModelAvailabilityCell
                           data={{
-                            status: m.status as WorkerModelStatus | null,
+                            status: m.status,
                             reason: m.reason,
                             enabled: m.enabled,
-                            checkedAt: m.checkedAt,
-                            durationMs: m.speedMsPerAttempt,
+                            ...m.probe,
                           }}
                         />
                         <td className={styles.num}>{m.hasStats ? m.attempts : '—'}</td>
                         <td className={styles.num}>{m.hasStats ? m.completed : '—'}</td>
                         <td className={styles.num}>{m.hasStats ? m.failed : '—'}</td>
-                        <td className={styles.num}>
-                          {m.speedMsPerAttempt != null ? `${Math.round(m.speedMsPerAttempt)} мс` : '—'}
-                        </td>
+                        <td className={styles.num}>{fmtDuration(m.speedMsPerAttempt) ?? '—'}</td>
                         <td className={styles.num}>{fmtStabilityPct(m.stability)}</td>
                         <td className={styles.num}>
                           {m.qualityTokensPerAttempt != null ? Math.round(m.qualityTokensPerAttempt) : '—'}
                         </td>
-                        <td className={styles.num}>{m.checkedAt != null ? fmtSince(m.checkedAt) + ' назад' : '—'}</td>
+                        <td className={styles.num}>
+                          {m.probe.checkedAt != null ? fmtSince(m.probe.checkedAt) + ' назад' : '—'}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

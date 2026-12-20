@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox } from '@/shared/ui';
-import { cx } from '@/shared/lib';
 import { devApi, type WorkerModelStat } from '@/pages/dev/model/api';
 import { modelDetail, type ModelDetail } from '@/pages/dev/model/models';
 import { useWorkerSnapshot } from '@/pages/dev/model/useWorkerSnapshot';
 import { fmtDuration, fmtSince } from '@/pages/dev/model/workerFormat';
+import { ModelAvailability } from '../WorkerModels';
 import styles from './ModelPage.module.css';
 
 function fmtMsPerAttempt(v: number | null): string {
@@ -144,27 +144,12 @@ export function ModelPage() {
           </div>
           <div className={styles.row}>
             <dt>Доступность</dt>
-            <dd className={cx(detail.status === 'available' ? styles.valueOk : styles.valueBad)}>
-              {detail.status === 'available'
-                ? 'Доступна'
-                : detail.status === 'unavailable'
-                  ? 'Недоступна'
-                  : detail.status === 'unverified'
-                    ? 'Не проверена'
-                    : detail.status === 'disabled'
-                      ? 'Провайдер выключен'
-                      : detail.status === 'unsupported'
-                        ? 'Нет в каталоге'
-                        : '—'}
-              {detail.reason ? ` · ${detail.reason}` : ''}
+            <dd>
+              <ModelAvailability
+                data={{ status: detail.status, enabled: detail.enabled, reason: detail.reason, ...detail.probe }}
+              />
             </dd>
           </div>
-          {detail.checkedAt != null && (
-            <div className={styles.row}>
-              <dt>Каталог проверен</dt>
-              <dd>{fmtSince(detail.checkedAt)} назад</dd>
-            </div>
-          )}
         </dl>
         <p className={styles.hint}>
           Накопленные показатели без разбивки по датам. Длительность попытки включает работу инструментов и ожидания.

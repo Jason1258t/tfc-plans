@@ -1,11 +1,11 @@
 import { type WorkerModelStatus } from '@/pages/dev/model/api';
 import { formatWorkerError } from '@/shared/ui/WorkerError/workerError';
 import { fmtSince } from '@/pages/dev/model/workerFormat';
-import { WorkerErrorDetail } from '@/shared/ui';
+import { WorkerErrorDetail, tooltipHandlers } from '@/shared/ui';
 import { cx } from '@/shared/lib';
 import styles from './ModelAvailabilityCell.module.css';
 
-/** Данные одной модели, suficientes для ячейки доступности. */
+/** Данные одной модели, достаточные для ячейки доступности. */
 export interface ModelAvailabilityData {
   status: WorkerModelStatus | null;
   reason: string | null;
@@ -17,6 +17,14 @@ export interface ModelAvailabilityData {
 /** Ячейка «Доступность» модели в таблице шлюзов: короткая причина без раздувания строки
  * и иконка «Подробности» с hover/focus/tap. Переиспользует общий форматтер ошибок. */
 export function ModelAvailabilityCell({ data }: { data: ModelAvailabilityData }) {
+  return (
+    <td className={styles.cell}>
+      <ModelAvailability data={data} />
+    </td>
+  );
+}
+
+export function ModelAvailability({ data }: { data: ModelAvailabilityData }) {
   const { status, reason, enabled, checkedAt, durationMs } = data;
   const error = formatWorkerError(reason ?? null);
 
@@ -38,7 +46,7 @@ export function ModelAvailabilityCell({ data }: { data: ModelAvailabilityData })
       label = 'Нет в каталоге';
       break;
     default:
-      label = enabled ? 'Доступна' : 'Отключена';
+      label = enabled ? 'Не проверена' : 'Отключена';
       break;
   }
 
@@ -51,20 +59,27 @@ export function ModelAvailabilityCell({ data }: { data: ModelAvailabilityData })
           ? 'bad'
           : 'unknown';
 
-  // Причина показываем только если это техническая ошибка (HTTP-статус или маркер категории),
-  // а не просто уточнение статуса. Иначе строка не раздувается лишним текстом.
-  const showReason = Boolean(error && (error.httpStatus != null || error.category !== 'unknown'));
-  const badgeText = showReason && error ? error.message : label;
+  const errorReason = Boolean(error && (error.httpStatus != null || error.category !== 'unknown'));
+  const checkAge = fmtSince(checkedAt);
+  const reasonDetails = error?.safeDetails;
+  const explainOnHover = !errorReason && reasonDetails ? tooltipHandlers(reasonDetails) : undefined;
 
   return (
-    <td className={styles.cell} data-tone={tone}>
-      <span className={cx(styles.badge, tone === 'ok' ? styles.badgeOk : tone === 'bad' ? styles.badgeBad : null)}>
-        {badgeText}
-      </span>
-      {showReason && error && <WorkerErrorDetail error={error} compact />}
-      {!showReason && reason && <span className={styles.reason}>{reason}</span>}
-      {checkedAt != null && <span className={styles.meta}>проверено {fmtSince(checkedAt)} назад</span>}
-      {durationMs != null && <span className={styles.meta}>{durationMs} мс</span>}
-    </td>
+    <div data-tone={tone}>
+      <div className={styles.content}>
+        <span className={cx(styles.badge, tone === 'ok' ? styles.badgeOk : tone === 'bad' ? styles.badgeBad : null)}>
+          {status === 'unavailable' && errorReason && error ? error.message : label}
+        </span>
+        {errorReason && error && <WorkerErrorDetail error={error} compact />}
+      </div>
+      {!errorReason && reasonDetails && (
+        <details className={styles.details}>
+          <summary {...explainOnHover}>Причина</summary>
+          <div className={styles.reason}>{reasonDetails}</div>
+        </details>
+      )}
+      {checkAge && <span className={styles.meta}>Проверено {checkAge} назад</span>}
+      {durationMs != null && checkAge && <span className={styles.meta}>Запрос: {Math.round(durationMs)} мс</span>}
+    </div>
   );
 }
