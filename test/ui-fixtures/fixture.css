@@ -1,0 +1,9 @@
+main[data-ocw-fixture] {
+  box-sizing: border-box;
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  padding: clamp(12px, 3vw, 36px);
+}
+.fixture-label {
+  margin: 0 0 12px;
+}
