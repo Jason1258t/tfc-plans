@@ -30,6 +30,9 @@ import { TasksPage } from '@/pages/tasks';
 import { HomePage } from '@/pages/home';
 import { legacyTasksTarget, mapReferenceTarget, recipesReferenceTarget, tagsReferenceTarget } from '@/shared/lib';
 
+const AcceptanceLogin =
+  import.meta.env.DEV && import.meta.env.MODE === 'acceptance' ? lazy(() => import('./AcceptanceLogin')) : null;
+
 const DevReportPage = lazy(() =>
   import('@/pages/dev/DevReportPage').then(({ DevReportPage }) => ({ default: DevReportPage })),
 );
@@ -89,6 +92,11 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      {AcceptanceLogin && (
+        <Suspense fallback={null}>
+          <AcceptanceLogin />
+        </Suspense>
+      )}
       <Header nick={nick} onChangeNick={() => setChangingNick(true)} />
       <VisitTracker />
       <ErrorBoundary>

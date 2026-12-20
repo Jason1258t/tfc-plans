@@ -60,9 +60,11 @@
     "mcp:boundaries": "node scripts/mcp-boundaries.mjs",
     "hooks:smoke": "node scripts/git-hooks-smoke.mjs",
     "check": "node scripts/quality-check.mjs",
+    "test:freellmapi-auth": "firebase emulators:exec --config firebase.auth-acceptance.json --project demo-tfc-screenshots --only auth,firestore 'node test/auth-acceptance/freellmapi.mjs && node test/auth-acceptance/browser.mjs'",
     "test:firestore-rules": "vitest run test/firestore-rules/",
     "prepare": "node scripts/git-hooks.mjs install",
-    "stand:reports": "node scripts/stand-reports.mjs"
+    "stand:reports": "node scripts/stand-reports.mjs",
+    "dev:acceptance": "firebase emulators:exec --config firebase.auth-acceptance.json --project demo-tfc-screenshots --only auth,firestore 'node test/auth-acceptance/freellmapi.mjs && node test/auth-acceptance/seed.mjs && vite --mode acceptance'"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
