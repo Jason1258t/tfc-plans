@@ -7,19 +7,21 @@ import './fixture.css';
 import { snapshot, subjectTime } from './fixture-data';
 
 const route = location.pathname.replace(/\/$/, '');
-if (location.search || location.hash || !['/dev/freellmapi', '/dev'].includes(route))
+if (location.search || location.hash || !['/dev/freellmapi', '/dev/freellmapi/loading', '/dev'].includes(route))
   throw new Error('Неизвестный маршрут локальной фикстуры');
-const gateway = route === '/dev/freellmapi';
+const gateway = route !== '/dev';
+const fixtureId =
+  route === '/dev/freellmapi/loading'
+    ? 'freellmapi-mobile-loading'
+    : gateway
+      ? 'freellmapi-mobile'
+      : 'worker-dashboard';
 Date.now = () => subjectTime;
 const root = document.getElementById('root');
 if (!root) throw new Error('Не найден корень фикстуры');
 createRoot(root).render(
   <MemoryRouter initialEntries={[route]}>
-    <main
-      aria-label="Синтетическая локальная фикстура"
-      data-ocw-fixture={gateway ? 'freellmapi-mobile' : 'worker-dashboard'}
-      inert
-    >
+    <main aria-label="Синтетическая локальная фикстура" data-ocw-fixture={fixtureId} inert>
       <p className="fixture-label">TFC Studio · синтетические данные</p>
       {gateway ? (
         <FreeLlmApiPage />

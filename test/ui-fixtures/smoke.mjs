@@ -12,13 +12,20 @@ await fs.mkdir(pngDir, { mode: 0o700 });
 const manifest = JSON.parse(await fs.readFile(path.join(bundle, 'fixture-manifest.json'), 'utf8'));
 const fixedRoutes = [
   { id: 'freellmapi-mobile', path: '/dev/freellmapi', page: 'dev/freellmapi/index.html', width: 390, height: 844 },
+  {
+    id: 'freellmapi-mobile-loading',
+    path: '/dev/freellmapi/loading',
+    page: 'dev/freellmapi/loading/index.html',
+    width: 390,
+    height: 844,
+  },
   { id: 'worker-dashboard', path: '/dev', page: 'dev/index.html', width: 1440, height: 900 },
 ];
 assert.equal(manifest.schema, 1);
 assert.deepEqual(manifest.routes, fixedRoutes);
 const files = new Map();
 for (const f of manifest.files) {
-  assert.match(f.path, /^(?:assets\/[A-Za-z0-9._-]+|dev\/(?:freellmapi\/)?index\.html)$/);
+  assert.match(f.path, /^(?:assets\/[A-Za-z0-9._-]+|dev\/(?:freellmapi\/(?:loading\/)?)?index\.html)$/);
   assert.ok(!files.has(f.path));
   const filename = path.join(bundle, f.path);
   assert.equal(await fs.realpath(filename), path.join(await fs.realpath(bundle), f.path));
@@ -99,17 +106,29 @@ try {
       mobile: false,
     });
     await call('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + r.path });
+    const loading = r.id === 'freellmapi-mobile-loading';
+    const expected = loading
+      ? 'Загружаю состояние шлюзов'
+      : r.id === 'freellmapi-mobile'
+        ? 'Состояние и квота'
+        : 'Состояние и управление';
     let v;
     for (let i = 0; i < 60; i++) {
       v =
         (await call('Runtime.evaluate', { expression: 'document.body.innerText', returnByValue: true })).result.value ??
         '';
-      if (v.includes('Состояние и квота') || v.includes('Состояние и управление')) break;
+      if (v.includes(expected)) break;
       await new Promise((r) => setTimeout(r, 80));
     }
     assert.ok(v.includes('синтетические данные'), v);
-    assert.ok(v.includes(r.id === 'freellmapi-mobile' ? 'Состояние и квота' : 'Состояние и управление'), v);
-    assert.ok(!v.includes('Панель администратора') && !v.includes('Загружаю'));
+    assert.ok(v.includes(expected), v);
+    assert.ok(!v.includes('Панель администратора'));
+    assert.equal(v.includes('Загружаю состояние шлюзов'), loading);
+    if (loading) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const { result } = await call('Runtime.evaluate', { expression: 'document.body.innerText', returnByValue: true });
+      assert.ok(result.value.includes(expected) && !result.value.includes('Состояние и квота'));
+    }
     const layout = (
       await call('Runtime.evaluate', {
         expression: '[innerWidth,innerHeight,document.documentElement.scrollWidth]',
