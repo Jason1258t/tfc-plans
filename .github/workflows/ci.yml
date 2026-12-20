@@ -60,7 +60,7 @@ jobs:
           done
           curl -sf http://localhost:5176/ui-fixtures/narrow-column.html > /dev/null
       - name: Проверка качества UI (геометрия, разметка, доступность)
-        run: npm run ui:check -- --only ui.fixtures --viewports desktop,v1280,mobile
+        run: node test/ui-quality-fixtures.mjs
       - name: Остановка дев-сервера
         if: always()
         run: pkill -f "vite --port 5176" || true

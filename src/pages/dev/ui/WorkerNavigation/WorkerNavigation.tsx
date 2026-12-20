@@ -20,16 +20,19 @@ export function WorkerNavigation() {
   };
   const { snapshot, loaded, error } = useWorkerSnapshot();
   const section =
-    pathname === '/dev/freellmapi' || pathname.startsWith('/dev/providers')
-      ? 'gateways'
-      : pathname.startsWith('/dev/models')
-        ? 'models'
-        : pathname.startsWith('/dev/executor')
-          ? 'executors'
-          : 'overview';
+    pathname === '/dev/services' || pathname.startsWith('/dev/services/')
+      ? 'services'
+      : pathname === '/dev/freellmapi' || pathname.startsWith('/dev/providers')
+        ? 'gateways'
+        : pathname.startsWith('/dev/models')
+          ? 'models'
+          : pathname.startsWith('/dev/executor')
+            ? 'executors'
+            : 'overview';
   const links = [
     ['overview', '/dev?section=queue', 'Обзор и очередь'],
     ['executors', '/dev/executors', 'Исполнители'],
+    ['services', '/dev/services', 'Службы и агенты'],
     ['models', '/dev/models', 'Модели'],
     ['gateways', '/dev/providers', 'Шлюзы'],
   ];
