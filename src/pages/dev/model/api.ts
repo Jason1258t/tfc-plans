@@ -1,3 +1,4 @@
+import type { PassiveStats } from './passiveStats';
 import type { WorkerSpeedProbeSnapshot } from './speedProbe';
 import { getToken } from 'firebase/app-check';
 import { appCheck, auth, authReady, PACK_SERVER_URL } from '@/shared/api';
@@ -585,6 +586,7 @@ export interface WorkerSnapshot {
   stats?: WorkerModelStat[];
   /** Контрольные замеры скорости, отдельно от рабочих попыток и оценок качества. */
   speedProbe?: WorkerSpeedProbeSnapshot;
+  passiveStats?: PassiveStats;
   /** Состояние слота FreeLLMAPI (второй слот воркера): модель, доступность, тир и квота. */
   freellmapi?: WorkerFreellmapi | null;
   /** Версия воркера (семвер из package.json воркера); null — версия неизвестна */

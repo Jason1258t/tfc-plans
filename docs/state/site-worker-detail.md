@@ -57,3 +57,13 @@ an inventory JSON projection. Keep it private. Validate a local inventory or rev
 `node gateway/freellmapi/provider-feed.mjs publish <field> <json-path>` (no network by default).
 Only after owner approval, an existing authorized Firestore operator can add `--apply`: only the chosen
 field is written with an update-time precondition; no URL/recovery settings are overwritten.
+
+### Passive stream measurements
+
+The model catalogue reads `passiveStats` v1 from the existing authorized worker snapshot.
+Rolling event-time windows (24h/7d/30d) have executor/model/project filters and retain role
+and OpenCode version. SDK/live observations are separate from probe history and model quality.
+Every latency shows known/eligible samples; p95 is unknown below 20 observations.
+A missing field in an older snapshot explains that passive data has not been published;
+an empty filtered window is distinct from an unavailable source. Staleness uses both the
+snapshot cut and the last measurement. Transport retries, gateway and unsupported TPS remain unknown.

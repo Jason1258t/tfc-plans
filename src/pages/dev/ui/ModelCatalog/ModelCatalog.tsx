@@ -6,6 +6,7 @@ import { modelLink } from '@/pages/dev/model/models';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
 import { fmtDuration, fmtSince } from '../../model/workerFormat';
 import styles from './ModelCatalog.module.css';
+import { ModelPassiveStats } from './ModelPassiveStats';
 import { ModelSpeedProbe } from './ModelSpeedProbe';
 import { ModelAvailabilityCell } from '../WorkerModels';
 
@@ -122,6 +123,7 @@ export function ModelCatalog() {
             <div className={styles.sub}>Доступность, накопленные результаты попыток и расход токенов</div>
           </div>
           <p className={styles.sub}>Загружаю модели…</p>
+          <ModelPassiveStats data={snapshot?.passiveStats} loading={!loaded} />
           <ModelSpeedProbe speedProbe={snapshot?.speedProbe} loading={!loaded} />
         </div>
       </section>
@@ -152,6 +154,7 @@ export function ModelCatalog() {
             <h1 className={styles.title}>Каталог моделей</h1>
           </div>
         </div>
+        <ModelPassiveStats data={snapshot.passiveStats} />
         <ModelSpeedProbe speedProbe={snapshot.speedProbe} />
         <EmptyState>Моделей не найдено.</EmptyState>
       </section>
@@ -213,6 +216,7 @@ export function ModelCatalog() {
       <p className={styles.sub}>
         За всё время сбора. Длительность включает инструменты и ожидания; объём ответа не является оценкой качества.
       </p>
+      <ModelPassiveStats data={snapshot.passiveStats} />
       <ModelSpeedProbe speedProbe={snapshot.speedProbe} />
       {!sorted.length && <EmptyState>У выбранного провайдера моделей нет. Выберите другой фильтр.</EmptyState>}
       <div className={styles.tableWrap}>
