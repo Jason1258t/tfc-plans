@@ -293,6 +293,11 @@ disabled until live model/tool acceptance (#939; host actions in #435). Setup li
 upstream installation and maintenance are documented in the
 [FreeLLMAPI install guide](https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/install/01-install.md).
 
+In the autonomous worker, the coordinator's `launch` validates queue admission and delegates the attempt launch to
+`Instance.start`. The instance reports `accepted`, `started`, `session`, `step` and `finished` events. Per-session
+events identify their own model and role; the coordinator owns the aggregate snapshot, tracker and release. See
+[the worker's Instance contract](https://github.com/Jason1258t/opencode-worker/blob/main/instance.mjs).
+
 The snapshot can publish `instances[]` with `id`, `name`, `role`, `provider`, `status`, `current` and `queueLen`.
 Instance configuration/management belongs to the independent OCW service, not to game endpoints. The tracker carries
 `executor`, `project` and `workerMayTake` through the site/MCP/worker adapters. Addressed work is claimed only by its
