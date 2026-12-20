@@ -36,7 +36,9 @@
   border-radius: 6px;
   background: var(--card);
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 
 .row:hover {
