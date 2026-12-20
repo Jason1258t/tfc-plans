@@ -298,8 +298,7 @@ export function ModelCatalog() {
                       status: r.status,
                       reason: r.reason,
                       enabled: r.enabled,
-                      checkedAt: r.source?.checkedAt ?? null,
-                      durationMs: r.speedMsPerAttempt,
+                      ...r.probe,
                     }}
                   />
                 </tr>

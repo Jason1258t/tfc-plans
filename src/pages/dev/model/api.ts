@@ -498,6 +498,8 @@ export interface ModelCatalogRow {
   enabled: boolean;
   status: WorkerModelStatus | null;
   reason: string | null;
+  /** Контрольная проверка конкретного маршрута модели, не статистика попыток. */
+  probe: ModelProbe;
   /** Средняя длительность попытки, включая инструменты и ожидание. */
   speedMsPerAttempt: number | null;
   /** Стабильность: доля успешных попыток 0..1 */
@@ -854,6 +856,25 @@ export const devApi = {
   ) => call<{ ids: number[]; changed: boolean }>('POST', `tasks/${id}/prepare`, { ...opts, by }),
 };
 
+export interface ModelProbe {
+  checkedAt: number | null;
+  durationMs: number | null;
+}
+
+/** Только результат выполненного контрольного запроса по маршруту. */
+export function workerModelProbe(model: WorkerModel): ModelProbe {
+  const hasResult = model.status === 'available' || model.status === 'unavailable';
+  const checkedAt = model.checkedAt;
+  if (!hasResult || checkedAt == null || !Number.isFinite(checkedAt) || checkedAt <= 0) {
+    return { checkedAt: null, durationMs: null };
+  }
+  const durationMs = model.durationMs;
+  return {
+    checkedAt,
+    durationMs: durationMs != null && Number.isFinite(durationMs) && durationMs >= 0 ? durationMs : null,
+  };
+}
+
 /** Разворачивает предложения модели по сервисам доступа, сохраняя автора отдельно. */
 export function workerCatalogModels(models: WorkerModel[]): WorkerModel[] {
   return models.flatMap((model) => {
@@ -867,6 +888,8 @@ export function workerCatalogModels(models: WorkerModel[]): WorkerModel[] {
         subprovider: model.subprovider || null,
         status: verified ? model.status : 'unverified',
         reason: verified ? model.reason : 'Контрольный запрос через этот сервис не опубликован',
+        checkedAt: verified ? model.checkedAt : null,
+        durationMs: verified ? model.durationMs : null,
       };
     });
   });
@@ -925,6 +948,7 @@ export async function modelCatalog(snapshot?: WorkerSnapshot | null): Promise<Mo
       enabled: m.enabled,
       status: m.status ?? null,
       reason: m.reason ?? null,
+      probe: workerModelProbe(m),
       speedMsPerAttempt: attempts > 0 && durationMs != null ? durationMs / attempts : null,
       stability: attempts > 0 ? completed / attempts : null,
       qualityTokensPerAttempt: attempts > 0 && tokensOut != null ? tokensOut / attempts : null,

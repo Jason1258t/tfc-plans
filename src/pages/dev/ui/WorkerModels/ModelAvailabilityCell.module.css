@@ -1,25 +1,25 @@
 .cell {
+  min-width: 128px;
+  vertical-align: middle;
+  font-size: 12px;
+}
+
+.content {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  flex-wrap: wrap;
+  gap: 4px 6px;
 }
 
 .badge {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  display: inline-block;
+  max-width: 100%;
   padding: 1px 7px;
   border-radius: 999px;
   border: 1px solid;
   font-size: 11px;
   font-weight: 600;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .badgeOk {
@@ -34,18 +34,22 @@
   background: var(--danger-soft);
 }
 
-.reason {
-  min-width: 0;
+.details,
+.meta {
+  display: block;
+  margin-top: 3px;
   font-size: 11px;
   color: var(--text-2);
-  overflow-wrap: anywhere;
-  word-break: break-word;
 }
 
-.meta {
-  min-width: 0;
-  font-size: 11px;
-  color: var(--text-3);
+.details summary {
+  cursor: pointer;
+  inline-size: fit-content;
+}
+
+.reason {
+  max-inline-size: 28ch;
+  max-block-size: 7em;
+  overflow: auto;
   overflow-wrap: anywhere;
-  word-break: break-word;
 }

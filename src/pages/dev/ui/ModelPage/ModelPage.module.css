@@ -75,16 +75,6 @@
   font-size: 13px;
 }
 
-.valueOk {
-  color: var(--success);
-  font-weight: 600;
-}
-
-.valueBad {
-  color: var(--danger);
-  font-weight: 600;
-}
-
 .metricsGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));

@@ -1,5 +1,5 @@
-import { workerCatalogModels, workerModelStat } from './api';
-import type { WorkerModel, WorkerModelStat, WorkerSnapshot, ModelRating } from './api';
+import { workerCatalogModels, workerModelProbe, workerModelStat } from './api';
+import type { WorkerModel, WorkerModelStat, WorkerSnapshot, ModelRating, ModelProbe, WorkerModelStatus } from './api';
 
 /** Подпровайдер модели по провайдеру (такая же логика, как в строках каталога). */
 export function subProviderOf(model: Pick<WorkerModel, 'subprovider'>): string | null {
@@ -20,9 +20,10 @@ export interface ModelDetail {
   subProvider: string | null;
   tier: string | null;
   enabled: boolean;
-  status: string | null;
+  status: WorkerModelStatus | null;
   reason: string | null;
   checkedAt: number | null;
+  probe: ModelProbe;
   /** Мс на одну попытку. */
   speedMsPerAttempt: number | null;
   /** Доля завершённых попыток 0..1. */
@@ -84,6 +85,7 @@ export function modelDetail(
     status: m.status ?? null,
     reason: m.reason ?? null,
     checkedAt: m.checkedAt ?? null,
+    probe: workerModelProbe(m),
     speedMsPerAttempt: attempts > 0 && durationMs > 0 ? durationMs / attempts : null,
     stability: attempts > 0 ? completed / attempts : null,
     qualityTokensPerAttempt: attempts > 0 && output > 0 ? output / attempts : null,

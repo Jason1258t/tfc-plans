@@ -13,7 +13,8 @@
 - `/dev/providers` is the worker gateway gallery with cards for NVIDIA API and FreeLLMAPI. NVIDIA API
   (`/dev/providers/nvidia`) has its own direct connection page. The FreeLLMAPI card opens its custom page; the older
   `/dev/providers/freellmapi` link still opens detailed model statistics. Shared attempt and token statistics use
-  only unambiguously attributed model measurements; missing data remains unknown, rather than zero.
+  only unambiguously attributed model measurements; missing data remains unknown, rather than zero. The availability
+  cell uses each route’s own control request timestamp and latency, not the snapshot age or average work attempt.
 - `/dev/models/:provider/:subprovider/:model` shows model availability, internal tier, cumulative attempts, tokens,
   duration and completion share, with catalogue/provider links. URL parts are encoded individually; `_` represents
   the absent subprovider. Published subprovider metadata is preserved; missing gateway attribution is not guessed. There is one compact
