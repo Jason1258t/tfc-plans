@@ -1,0 +1,224 @@
+{
+  "setup": {
+    "cookies": {
+      "tfc_nick": "ClaudeTest"
+    },
+    "localStorage": {
+      "tfc-onboarding": {
+        "seen": {},
+        "off": true
+      },
+      "tfc-tm:updates-seen": "9999999999999"
+    },
+    "mask": ["header [role=status]"]
+  },
+  "scenarios": [
+    {
+      "name": "daily-reports.admin",
+      "path": "/dev?section=daily-reports",
+      "waitFor": "main",
+      "viewports": ["desktop"],
+      "firebaseClaims": { "admin": true, "keyName": "shots-admin" },
+      "intercept": [
+        {
+          "urlPattern": "\\/dev\\/daily-reports$",
+          "status": 200,
+          "body": {
+            "reports": [
+              {
+                "id": "daily-worker-report:v1|Europe/Moscow|2026-12-18",
+                "date": "2026-12-18",
+                "periodStart": 1734499200000,
+                "periodEnd": 1734585599000,
+                "timeZone": "Europe/Moscow",
+                "tasksCount": 7,
+                "attemptsCount": 12,
+                "outcome": "passed",
+                "acceptance": "pending",
+                "partial": false,
+                "missingData": false,
+                "devIds": [959, 961, 962],
+                "evidenceIds": ["stand-job-20261218-123928-6cfd", "stand-job-20261218-112822-2947"],
+                "createdAt": 1734585600000
+              }
+            ]
+          }
+        },
+        {
+          "urlPattern": "\\/dev\\/daily-reports/",
+          "status": 200,
+          "body": {
+            "report": {
+              "id": "daily-worker-report:v1|Europe/Moscow|2026-12-18",
+              "date": "2026-12-18",
+              "periodStart": 1734499200000,
+              "periodEnd": 1734585599000,
+              "timeZone": "Europe/Moscow",
+              "tasksCount": 7,
+              "attemptsCount": 12,
+              "outcome": "passed",
+              "acceptance": "pending",
+              "partial": false,
+              "missingData": false,
+              "devIds": [959, 961, 962],
+              "evidenceIds": ["stand-job-20261218-123928-6cfd", "stand-job-20261218-112822-2947"],
+              "createdAt": 1734585600000,
+              "tasks": [
+                {
+                  "id": 959,
+                  "title": "OCW офис: контракт и сбор ежедневной сводки v1",
+                  "status": "done",
+                  "area": "site"
+                },
+                {
+                  "id": 961,
+                  "title": "OCW офис: закрытая идемпотентная доставка ежедневной сводки",
+                  "status": "done",
+                  "area": "site"
+                },
+                {
+                  "id": 962,
+                  "title": "OCW офис: ежедневные сводки в существующем портале отчётов",
+                  "status": "doing",
+                  "area": "site"
+                }
+              ],
+              "attempts": [
+                { "id": "att-001", "taskId": 962, "outcome": "failed", "createdAt": 1734585000000 },
+                { "id": "att-002", "taskId": 962, "outcome": "passed", "createdAt": 1734585300000 },
+                { "id": "att-003", "taskId": 959, "outcome": "passed", "createdAt": 1734584000000 }
+              ],
+              "evidence": [
+                {
+                  "id": "stand-job-20261218-123928-6cfd",
+                  "label": "Плата с двумя одинаковыми именами на шине L3",
+                  "kind": "stand-job"
+                },
+                { "id": "stand-job-20261218-112822-2947", "label": "Процессор L3: клок/питание", "kind": "stand-job" }
+              ],
+              "note": "Приёмка задачи #961 всё ещё в ожидании — не блокирует показ сводки."
+            }
+          }
+        },
+        { "urlPattern": "\\/dev\\/tasks(?!.*963)", "status": 200, "body": { "tasks": [] } }
+      ],
+      "note": "администратор: список сводок и детали дня (фикстура, без production Firestore)"
+    },
+    {
+      "name": "daily-reports.admin.detail",
+      "path": "/dev/daily-reports/daily-worker-report:v1%7CEurope%2FMoscow%7C2026-12-18",
+      "waitFor": "main",
+      "viewports": ["desktop"],
+      "firebaseClaims": { "admin": true, "keyName": "shots-admin" },
+      "intercept": [
+        {
+          "urlPattern": "\\/dev\\/daily-reports/",
+          "status": 200,
+          "body": {
+            "report": {
+              "id": "daily-worker-report:v1|Europe/Moscow|2026-12-18",
+              "date": "2026-12-18",
+              "periodStart": 1734499200000,
+              "periodEnd": 1734585599000,
+              "timeZone": "Europe/Moscow",
+              "tasksCount": 7,
+              "attemptsCount": 12,
+              "outcome": "passed",
+              "acceptance": "pending",
+              "partial": false,
+              "missingData": false,
+              "devIds": [959, 961, 962],
+              "evidenceIds": ["stand-job-20261218-123928-6cfd", "stand-job-20261218-112822-2947"],
+              "createdAt": 1734585600000,
+              "tasks": [
+                {
+                  "id": 959,
+                  "title": "OCW офис: контракт и сбор ежедневной сводки v1",
+                  "status": "done",
+                  "area": "site"
+                },
+                {
+                  "id": 961,
+                  "title": "OCW офис: закрытая идемпотентная доставка ежедневной сводки",
+                  "status": "done",
+                  "area": "site"
+                },
+                {
+                  "id": 962,
+                  "title": "OCW офис: ежедневные сводки в существующем портале отчётов",
+                  "status": "doing",
+                  "area": "site"
+                }
+              ],
+              "attempts": [
+                { "id": "att-001", "taskId": 962, "outcome": "failed", "createdAt": 1734585000000 },
+                { "id": "att-002", "taskId": 962, "outcome": "passed", "createdAt": 1734585300000 },
+                { "id": "att-003", "taskId": 959, "outcome": "passed", "createdAt": 1734584000000 }
+              ],
+              "evidence": [
+                {
+                  "id": "stand-job-20261218-123928-6cfd",
+                  "label": "Плата с двумя одинаковыми именами на шине L3",
+                  "kind": "stand-job"
+                },
+                { "id": "stand-job-20261218-112822-2947", "label": "Процессор L3: клок/питание", "kind": "stand-job" }
+              ],
+              "note": "Приёмка задачи #961 всё ещё в ожидании — не блокирует показ сводки."
+            }
+          }
+        },
+        { "urlPattern": "\\/dev\\/daily-reports$", "status": 200, "body": { "reports": [] } }
+      ],
+      "note": "администратор: закрытая страница деталей дня с отдельными счётчиками задач/попыток и приёмкой"
+    },
+    {
+      "name": "daily-reports.guest",
+      "path": "/dev?section=daily-reports",
+      "waitFor": "main",
+      "viewports": ["desktop"],
+      "firebaseClaims": {},
+      "intercept": [
+        {
+          "urlPattern": "\\/dev\\/daily-reports",
+          "status": 403,
+          "body": { "error": "гостевой вход: чтение сводок запрещено" }
+        }
+      ],
+      "note": "гость без ключа/роли: отказ чтения сводок"
+    },
+    {
+      "name": "daily-reports.foreign",
+      "path": "/dev?section=daily-reports",
+      "waitFor": "main",
+      "viewports": ["desktop"],
+      "firebaseClaims": { "player": true, "keyName": "shots-player" },
+      "intercept": [
+        {
+          "urlPattern": "\\/dev\\/daily-reports$",
+          "status": 200,
+          "body": {
+            "reports": [
+              {
+                "id": "daily-worker-report:v1|Europe/Moscow|2026-12-18",
+                "date": "2026-12-18",
+                "periodStart": 1734499200000,
+                "periodEnd": 1734585599000,
+                "timeZone": "Europe/Moscow",
+                "tasksCount": 7,
+                "attemptsCount": 12,
+                "outcome": "passed",
+                "acceptance": "pending",
+                "partial": false,
+                "missingData": false,
+                "devIds": [959, 961, 962],
+                "evidenceIds": [],
+                "createdAt": 1734585600000
+              }
+            ]
+          }
+        }
+      ],
+      "note": "чуждая роль (игрок, не администратор): чтение разрешено, запись недоступна (отказ на запись проверяется на уровне API)"
+    }
+  ]
+}

@@ -34,7 +34,7 @@ Dev-задача [#136](https://tfc-plans-fd2c.web.app/dev?task=136). Накла
 ## Установка и откат
 
 ```bash
-npm run tfc -- admin propose pack-patches/coe-vein-ids --note "Dev #136: исправлен формат названий 27 жил COE; прежние ID, генерация и бурение сохранены" --yes
+tfc admin propose pack-patches/coe-vein-ids --note "Dev #136: исправлен формат названий 27 жил COE; прежние ID, генерация и бурение сохранены" --yes
 ```
 
 Выложено обновление **`u20261029-091146-275f`** к снимку `20261029-084802-0246`.

@@ -31,11 +31,10 @@ exist only for code several pages really need: code for one page stays in `pages
   `X/X.module.css`); simple components without styles may stay flat files.
 - Import alias `@/…` = `src/…` (`vite.config.ts` + `tsconfig.app.json`). Inside one folder use relative `./x`; across
   folders `@/…`. CSS imports stay relative (`./X.module.css`).
-- **Code that both the site and Node (`scripts/`, MCP, `cli/`, `server/`) run lives in the external package
+- **Code that both the site and Node (`scripts/`, MCP, `server/`, and the standalone `tfc` app) run lives in the external package
   `@tfc/core`** (repo [tfc-core](https://github.com/Jason1258t/tfc-core), installed from its GitHub Release tarball —
   dev #895): `import { readNbt } from '@tfc/core/nbt'` from both `src/` and `.mjs`. Node must not import `src/` — Node
-  doesn't know `@/`, and the site is going to be its own package (dev task #138). Check with `grep -rn "src/" scripts
-cli server`.
+  doesn't know `@/`, and the site is going to be its own package (dev task #138). Check with `grep -rn "src/" scripts server`. (The standalone `tfc` app lives in its own repository.)
 - Harmful (avoid): `shared` importing upward, import cycles, the same code in several places. Everything else is a
   recommendation; exceptions are fine if they are noted in the code.
 
@@ -45,6 +44,22 @@ Page/component styles use CSS Modules (migration — skill `css-modules`). Globa
 styles, generated Markdown, third-party markup and shared utilities. Keep our component classes local; use semantic
 attributes or explicit public styles when several consumers share a pattern. Onboarding targets use tags/ARIA rather
 than hashed classes.
+
+## Errors in the UI (rule)
+
+Worker/status errors and model-availability errors show a **short cause in Russian + the next action**, never the raw
+API response. Reuse the formatter and component instead of rolling ad-hoc rendering:
+
+- `pages/dev/model/workerError.ts` — `formatWorkerError(raw, publishedAt)` classifies deterministically
+  (`timeout`, `unavailable` incl. 503 overload, `auth` 401/403, `quota` 429, `unknown`) from HTTP status and reliable
+  markers; preserves timestamp/correlation/attempt ID; returns `null` when there is no error (recovery clears it).
+- `shared/ui/WorkerError/WorkerErrorDetail.tsx` — renders the short message + next step and a «Подробности» icon only
+  when there are safe details; tooltip on hover/focus, tap/click opens a popover with the cleaned technical text.
+- Never echo unknown raw text; clean tokens, secrets, internal URLs/domains/params and stack traces everywhere,
+  including `title`/`aria`. Limit width/height and wrap long words so an error never stretches a row.
+
+Apply to the worker status card (`WorkerActivity/WorkerStatus.tsx`) and the «Доступность» cell of gateway model tables
+(`WorkerModels/ModelAvailabilityCell.tsx`, used by `ProviderPage` and `ModelCatalog`).
 
 ## Pitfalls already hit
 

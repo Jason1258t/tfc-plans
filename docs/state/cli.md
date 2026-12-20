@@ -1,6 +1,8 @@
-# State: the `tfc` app (`cli/`)
+# State: the `tfc` app (`tfc-cli`)
 
 Part of [STATE.md](../STATE.md). For people — install, player and host guides — [docs/tfc-app.md](../tfc-app.md).
+The code and releases live in the standalone [tfc-cli](https://github.com/Jason1258t/tfc-cli) repository; consumers
+install the pinned `@tfc/cli` 1.1.0 archive from its GitHub Release (`scripts/package.json`).
 
 ## `tfc` app
 
@@ -11,14 +13,14 @@ Part of [STATE.md](../STATE.md). For people — install, player and host guides 
   history, rollback; `rebuild`/`publish`/`jobs` — server-side build and site publish, dry-run by default, with log and
   summary), `whoami` (server-recognized key name/role and local config path; login and self-approval errors identify
   the key without printing its token).
-- **Versions:** `tfc --version` → `tfc 1.0.0 (сборка <N>, <release>-<commit>)` — version from `cli/package.json`
-  (`npm run tfc:bump -- patch|minor|major`, rule in docs/tfc-app.md «Версии tfc»), build number = `git rev-list --count`
-  of the program sources, commit label. `version.json` carries `release`/`build`; updates still compare commit time.
-  `tfc:dist` refuses a site build whose program changed but release didn't grow, or whose build number is not above
-  the published one (`--no-public` only warns); `--upgrade` refuses a downloaded file whose `--version` doesn't name
-  the expected label.
-- **Single file:** `npm run tfc:dist` → `dist-tfc/` and `public/tfc/` (zip for Windows x64, macOS arm64/x64, Linux
-  x64, ~33–41 MB; Node SEA, Node 24.13), download block on «Обновления»; daily update check via `/tfc/version.json`.
+- **Versions:** `tfc --version` → `tfc 1.0.0 (сборка <N>, <release>-<commit>)` — version from the standalone
+  `package.json` (`npm run bump -- patch|minor|major`, rule in docs/tfc-app.md «Версии tfc»), build number =
+  `git rev-list --count` of the program sources, commit label. `version.json` carries `release`/`build`; updates still
+  compare commit time. The standalone build (`scripts/tfc-dist.mjs`) warns when the published version is ahead; `--upgrade` refuses a
+  downloaded file whose `--version` doesn't name the expected label.
+- **Single file:** `npm run build` in tfc-cli → `dist-tfc/` (zip for Windows x64, macOS arm64/x64, Linux x64,
+  ~33–41 MB; Node SEA, Node 24.13), GitHub Release assets; the site serves published `/tfc/` files, download block
+  on «Обновления»; daily update check via `/tfc/version.json`.
 - **One `tfc pull`** — pack from the server + addons + flagged site datapacks/scripts + schematics; parts `mods` (with
   addons) `config kubejs resourcepacks datapacks world schematics addons`; with names — one named site item;
   `tfc undo` — undo the whole pull (one backup for pack and site); `tfc sync` / `sync --undo` — hidden aliases with a
@@ -27,7 +29,7 @@ Part of [STATE.md](../STATE.md). For people — install, player and host guides 
   server folder gets addons of its side, pack mods only via `tfc pull mods`; a client with a world also gets world
   datapacks. Sync deletes only its own files, player edits go to `*.tfc-new`, backups and `--undo`, old mod version by
   mod id.
-- **Fast pull:** downloads go to a shared cache (`cacheDir()` in `cli/lib/config.mjs`: `~/Library/Caches/tfc`,
+- **Fast pull:** downloads go to a shared cache (`cacheDir()` in `@tfc/cli/config`: `~/Library/Caches/tfc`,
   `%LOCALAPPDATA%\tfc\cache`, `~/.cache/tfc`; `TFC_CACHE_DIR`), 6 parallel requests; files ≤ 256 KB via
   `POST /blobs/pack` (gzip stream, ≤ 8 MB / 1000 files per request from the client); hash computed while streaming;
   copy to the instance with `COPYFILE_FICLONE`; cache pruned after apply (not in current snapshot and untouched
@@ -37,12 +39,12 @@ Part of [STATE.md](../STATE.md). For people — install, player and host guides 
   in the addon's `replaces` (rw-host-fix — `eratosthenes_portal_clamp.js`) are backed up, with a prompt or `--yes`.
   Empty `tools/` guard: the server answers 503 without cards and fills `tools/` on start; `tfc pull` treats 503/empty
   as a failure (latest from site static, pins neither applied nor dropped) and refuses if the site is empty too.
-- **`tfc addons`** (`cli/lib/addons.mjs`): `list` — one line per addon as `<id>@<latest released>` (+ what is
+- **`tfc addons`** (`@tfc/cli/addons`): `list` — one line per addon as `<id>@<latest released>` (+ what is
   installed/pinned here), `--host-only` — cards with `hostOnly: true` (host_tools, rw_host_fix; passed through
   `/site/addons` and `/addons/index.json`, `tfc pull` still installs by `side`); `tfc addons <id…>` — all versions as
   `<id>@<version>`; `install <id>@<version>…` = `tfc pull addons …`; `install --host-only` — all host addons;
   `tfc publish --no-host-addons` drops their jars (`isAddonJar`: id or jar name of any version) from the snapshot.
-- **`tfc report`** (`cli/lib/reports.mjs`): logs and crash reports to the site. Types: game-log (`logs/latest.log` +
+- **`tfc report`** (`@tfc/cli/reports`): logs and crash reports to the site. Types: game-log (`logs/latest.log` +
   `*.log.gz`), crash-report, debug-log, kubejs-log (`.log`/`.log.gz` in both `logs/kubejs/` and `kubejs/logs/`),
   jvm-crash (`hs_err_pid*`); with a profile server folder — server-log, server-crash, server-kubejs (profile host
   server directory). Interactive: type list with counts → Enter latest / N latest / names; note. Non-interactive:
@@ -69,7 +71,7 @@ Part of [STATE.md](../STATE.md). For people — install, player and host guides 
   `TLauncherAdditional.json` to `*.tfc-<time>`; it leaves an unfolded JSON of the same NeoForge alone and, when a
   `.tlauncher` folder exists and `versions/<parent>` is there, writes NeoForge + parent merged without `inheritsFrom`
   (order and arguments match TLauncher's file); without them — the short form, as the official launcher expects.
-- **`tfc init --launcher`** (`cli/lib/vanilla.mjs`): official Minecraft Launcher — NeoForge from the snapshot `loader`
+- **`tfc init --launcher`** (`@tfc/cli/vanilla`): official Minecraft Launcher — NeoForge from the snapshot `loader`
   via its installer (`--install-client <mcDir>`, maven sha256, cached; needs launcher_profiles.json — created
   temporarily if only the Store file exists), Java 21+ from `<mc>/runtime`, Store runtime, JAVA_HOME, PATH, also
   `.tlauncher`; game dir `<mc>/versions/TFC-RealWorld`, launcher profile `tfc-realworld` (Xmx from RAM or `--memory`)
@@ -101,7 +103,7 @@ sync_config` refusal in the log).
   `schematics/<file>`; Create `SchematicItem.loadSchematic`, `ServerSchematicLoader`). The host plays the world from
   his client, so the copies are in his folder. `tfc pull` (schematics part; default on server profiles too, where the
   `schematics/` root is skipped) replaces `uploaded/*/<library file name>` when the hash differs (`uploadedCopies` in
-  `cli/lib/pull.mjs`), backed up, not recorded in `pulled`. A cannon already printing caches the template until the
+  `@tfc/cli/pull`), backed up, not recorded in `pulled`. A cannon already printing caches the template until the
   schematic is taken out.
 - **`tfc schematics`** (`list/local/<query>/install/publish/update`): library ids, hashes, Firestore updateTime
   revisions, local and uploaded copies (also profile serverDir), explicit source preview, author separate from copy
@@ -126,7 +128,7 @@ sync_config` refusal in the log).
   [datapacks-pack.md](../plans/datapacks-pack.md).
 - `tfc --upgrade` — self-update (version.json → zip for own OS → sha256 → trial run → replace; on Windows the old exe
   is renamed `.old`).
-- **Auto-update** (`autoUpgrade` in `cli/lib/upgrade.mjs`): before any command, once per terminal session (parent pid;
+- **Auto-update** (`autoUpgrade` in `@tfc/cli/upgrade`): before any command, once per terminal session (parent pid;
   min 10 min between checks) or daily — if the site has a newer build, upgrade first, then re-run the same command
   with the new file (`TFC_UPGRADED=1`, `TFC_SESSION`); failure/offline → warning, old version runs;
   `TFC_NO_AUTO_UPDATE=1` opts out. CLI error/auto-upgrade completion uses natural process shutdown instead of forced

@@ -86,3 +86,9 @@
 .sm.icon {
   width: 28px;
 }
+
+.start {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 6px;
+}

@@ -72,7 +72,7 @@ public/icons-kubejs/
 # Серверные ресурспаки (чужие треки и т. п.) — только на хостинг, не в репозиторий
 public/packs/
 
-# tfc одним файлом (npm run tfc:dist) — только на хостинг
+# tfc одним файлом (npm run build в tfc-cli) — только на хостинг
 dist-tfc/
 public/tfc/
 __pycache__/

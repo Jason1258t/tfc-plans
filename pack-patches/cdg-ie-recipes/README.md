@@ -47,7 +47,7 @@ Dev-задача [#118](https://tfc-plans-fd2c.web.app/dev?task=118). Накла
 ## Установка и откат
 
 ```bash
-npm run tfc -- admin propose pack-patches/cdg-ie-recipes --note "Исправлены четыре рецепта совместимости CDG с IE: серебро, уран, дюропласт и гербицид" --yes
+tfc admin propose pack-patches/cdg-ie-recipes --note "Исправлены четыре рецепта совместимости CDG с IE: серебро, уран, дюропласт и гербицид" --yes
 ```
 
 Выложено обновление **`u20261028-203009-ce84`**, ожидает проверки и одобрения хостом.

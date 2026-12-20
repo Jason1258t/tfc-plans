@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
 const component = process.argv[2];
-if (!['server', 'cli', 'scripts', 'packages/core'].includes(component)) {
+if (!['server', 'scripts', 'packages/core'].includes(component)) {
   throw new Error('Для временного lockfile нужен известный путь компонента');
 }
 

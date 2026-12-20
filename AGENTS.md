@@ -11,7 +11,7 @@ schematics, datapacks, recipes, reference, world map, pack updates.
 - **State:** [docs/STATE.md](docs/STATE.md) is a short index — read it; open `docs/state/<topic>.md` only for the topic
   at hand. State files describe **how things are now** — no dates, no change log (that lives in the dev tracker).
 - More on demand: [docs/architecture.md](docs/architecture.md) (code map, data pipeline), [docs/mcp.md](docs/mcp.md) (MCP tools), [docs/addons.md](docs/addons.md) (addons), [docs/pack-server.md](docs/pack-server.md), [docs/tfc-app.md](docs/tfc-app.md), [docs/plans/](docs/plans/) (feature plans), README.md (human docs).
-- **Folder rules** (read before editing there): editing `src/` — `src/AGENTS.md`; likewise `scripts/AGENTS.md`, `scripts/mcp/AGENTS.md`, `cli/AGENTS.md`, `server/AGENTS.md`, `tools/AGENTS.md`.
+- **Folder rules** (read before editing there): editing `src/` — `src/AGENTS.md`; likewise `scripts/AGENTS.md`, `scripts/mcp/AGENTS.md`, `server/AGENTS.md`, `tools/AGENTS.md`.
 
 ## Packages
 
@@ -23,7 +23,7 @@ all other instructions reference it instead of duplicating it.
 `@tfc/minecraft-stand` is an external pinned release from [its own repo](https://github.com/Jason1258t/minecraft-stand),
 used by scripts; setup and support boundaries — [docs/state/stand.md](docs/state/stand.md).
 
-Dependencies flow site → pack-server and the external @tfc/core, scripts → core/cli/pack-server and the external stand, cli → core/pack-server. Another
+Dependencies flow site → pack-server and the external @tfc/core, scripts → core/cli/pack-server and the external stand; the standalone tfc-cli depends on core/pack-server. Another
 package's code — only as `@tfc/<package>/<module>`; `npm run boundaries` checks it. `npm install` / `npm ci` — only in
 the repo root, never inside a package; a new dependency goes into the `package.json` of the package that imports it.
 `exports` and exceptions — [docs/architecture.md](docs/architecture.md) «Packages».
@@ -91,7 +91,7 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
 
 Editing `src/` — read [src/AGENTS.md](src/AGENTS.md) first: layers `app → pages → widgets → features → entities →
 shared`, what goes where, public `index.ts`, alias `@/…`, CSS Modules. When in doubt, put the file next to its main user.
-Code that the site **and** Node (`scripts/`, MCP, `cli/`, `server/`) both run lives in the external package
+Code that the site **and** Node (`scripts/`, MCP, `server/`, and the standalone `tfc` app) both run lives in the external package
 `@tfc/core` ([tfc-core](https://github.com/Jason1258t/tfc-core), installed from its GitHub Release tarball — dev #895);
 Node never imports `src/`.
 
@@ -100,7 +100,7 @@ Node never imports `src/`.
 Step-by-step procedures in `.claude/skills/<name>/SKILL.md` (standard `SKILL.md` format; `.agents/skills` is a symlink
 to the same folder for Codex and other agents that look there): `dev-session`, `ship`, `deploy`, `release`, `addon-dev`,
 `addon-release`, `integration-plan`, `update-plan`, `recipe-dev`, `css-modules`, `design`, `audit-resolve`, `workspace-manager`,
-`stand-doctor`. If your harness doesn't load skills, open
+`stand-doctor`, `freellmapi-operator`. If your harness doesn't load skills, open
 the `SKILL.md` and follow it. Edit skills only in `.claude/skills/`.
 
 **Subagents** (definitions in `agents/`, one file per role, copied into the harness's agent folder by
@@ -126,7 +126,7 @@ MCP access alone does not choose or authorize a deployment target.
   shell: `node scripts/mcp-call.mjs <server> <tool> '<json>' [--timeout <s>]`, not a temporary JSON-RPC client —
   [docs/mcp.md](docs/mcp.md) «Calling from a shell».
 - Pack config changes → `config_propose`. Other pack files (KubeJS, lang, resources) → check with
-  `pack_devserver overlay=<dir>`, then `npm run tfc -- admin propose <overlay dir> --note …`; the host approves.
+  `pack_devserver overlay=<dir>`, then `tfc admin propose <overlay dir> --note …`; the host approves.
 - Site tasks/plans/guides/datapacks → its write tools with `baseRevision`, not ad-hoc scripts; they cost Firestore reads
   — don't loop them.
 - **If a needed tool is missing** or answers wrongly: finish by the workaround, then propose a separate session to add

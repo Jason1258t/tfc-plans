@@ -1,21 +1,22 @@
-# State: data builders, storage, pack server, `tfc` app
+# State: data builders, storage, pack server
 
 Part of [STATE.md](../STATE.md). Human docs: [pack-server.md](../pack-server.md), [tfc-app.md](../tfc-app.md).
 
 ## Repo split
 
-- The site composes packages with npm workspaces. Source ownership and pinned submodule paths —
+- The site composes packages with npm workspaces. Source ownership, pinned submodules and release archives —
   [Packages](../architecture.md#packages-npm-workspaces).
 - `@tfc/core` — an external package (GitHub Release tarball of [tfc-core](https://github.com/Jason1258t/tfc-core),
   dev #895): modules both the site and Node run (nbt, schematicFile + BlockFixes, datapackFiles, addonVersions,
-  projection, recipeFilter, recipeRefs, liquidFuel, hash, freshness, files.config); `scripts/`, MCP and `cli/` never
-  import `src/`. The pack server picks core modules from the installed package in its builders copy
+  projection, recipeFilter, recipeRefs, liquidFuel, hash, freshness, files.config); `scripts/`, MCP and the external
+  `@tfc/cli` never import `src/`. The pack server picks core modules from the installed package in its builders copy
   (`node_modules/@tfc/core/dist`); `tfc admin rebuild --pull` runs `git pull` + `npm ci` there when
   `package-lock.json` changed.
 - Worktrees: `worktree_add`/`worktree_preview` write the entry `wt-<name>` to the main `.claude/launch.json` (the app
   reads only that file); `ship`/`worktree_remove` prune entries of removed worktrees. `worktree_add` also links the
-  workspace packages `@tfc/core`, `@tfc/scripts`, `@tfc/cli`, `@tfc/pack-server` to the worktree's own folders —
-  otherwise the scripts of a worktree take `@tfc/core` from the main checkout and quietly check the wrong code.
+  workspace packages `@tfc/scripts` and `@tfc/pack-server` to the worktree's own folders — otherwise scripts of a worktree
+  take local package code from the main checkout and quietly check the wrong code; `@tfc/core` and `@tfc/cli` come
+  from their pinned release archives.
   `fetchData` also takes the KubeJS
   outputs, so `npm run dev` has `kubejs.json` with `datapacks` and `snapshot`; a local `npm run kubejs` parse survives
   only with `TFC_KEEP_MODS=1`. `vite.config.ts` aliases `@tfc/pack-server` to the worktree's `server/pack-server/lib`
@@ -28,14 +29,14 @@ Part of [STATE.md](../STATE.md). Human docs: [pack-server.md](../pack-server.md)
   inits an empty `tools/` and stops if there are no cards (an empty list would drop addons from the site). Pack server
   builders copy: all configured submodules are synchronized and initialized recursively before `npm ci`; old plain
   folders at their paths are removed from this managed copy first.
-- Workspaces `@tfc/scripts` (`scripts/`, incl. both MCP servers), `@tfc/cli`, `@tfc/pack-server` —
-  own `package.json` and dependencies (adm-zip, esbuild, postject, smol-toml → scripts); site = root package
-  (`react-router` declared there). Cross-package imports only as `@tfc/<package>/<module>`;
-  `scripts/repo-boundaries.mjs` (`npm run boundaries`, CI, `ship` gate) checks it. Exceptions `граница-ок`: pack-server
-  `worker.mjs` → scripts (the server is installed on the VPS by folder copy). `npm run lint` covers
-  `cli/` and `server/` too.
+- Workspaces `@tfc/scripts` (`scripts/`, incl. both MCP servers) and `@tfc/pack-server` — own `package.json` and
+  dependencies (adm-zip, esbuild, postject, smol-toml → scripts); site = root package (`react-router` declared there).
+  `@tfc/cli` and `@tfc/core` are external packages from pinned GitHub Release archives (`@tfc/cli` is declared in
+  `scripts/package.json`, `@tfc/core` in the root `package.json`); cross-package imports only as `@tfc/<package>/<module>`; `scripts/repo-boundaries.mjs`
+  (`npm run boundaries`, CI, `ship` gate) checks it. Exceptions `граница-ок`: pack-server `worker.mjs` → scripts
+  (the server is installed on the VPS by folder copy). `npm run lint` covers `server/` too.
 - Addon release scripts use `tfc render` through `tools/render-icons.sh`. The renderer is loaded from the installed
-  scripts checkout (`TFC_SCRIPTS_DIR`); `TFC_CLI` selects the CLI source entry when no current executable is installed.
+  scripts checkout (`TFC_SCRIPTS_DIR`); `TFC_CLI` selects an explicit CLI entry, otherwise the installed `tfc` in PATH.
 
 ## Data builders
 
@@ -57,7 +58,7 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
   timeout or a network error leaves the files as they were; a full pull without the timeout is
   `npm run pack:fetch -- --data`. `TFC_KEEP_MODS=1` = offline. Pack server address/key: env, `.env.local`, else the
   `tfc` app login (`%APPDATA%\tfc\config.json` on Windows, `~/.config/tfc/config.json` on macOS/Linux — `configDir()`
-  in `cli/lib/config.mjs`).
+  in `@tfc/cli/config`).
 - Guards: the library build stops if the jar dir is empty but the previous build had mods (`TFC_ALLOW_NO_MODS=1`
   bypass); `pack-release` writes nothing at 0 mods or a loss of more than half (`ALLOW_MODS_DROP=1`);
   `predeploy-check` blocks a site built without Firebase settings.
@@ -186,7 +187,7 @@ real folder is the host's check, #435.
   clients: server gates it behind `/site/addons?v=2`, `index.json` omits it (old no-key clients read it). Used by
   `debug-tools-mod`; `destroy_extras`/`destroy_bridge` dropped it — regular addons since Destroy Extras 0.8.1.
 - Staging: `tfc admin updates subscribe|unsubscribe|subscribed`, client-only state in `.tfc/state.json` (`staging`,
-  `stagingPaths`, `stagingDrop`), logic in `cli/lib/staging.mjs`. `tfc pull` plans against a virtual snapshot (current
+  `stagingPaths`, `stagingDrop`), logic in `@tfc/cli/staging`. `tfc pull` plans against a virtual snapshot (current
   - updates), so regular files keep updating and unsubscribing is just the next plain plan. Update wins over the pack
     and addons; old jars dropped by name, by mod id once on disk. `tfc publish` keeps server versions for staged paths.
 - `tfc admin propose`: `--jar`, `--datapack`, auto `remove` of old jars (`--keep-old`). Server: update field
@@ -252,7 +253,7 @@ on task delete. Site `/dev` uploads and shows them through the pack server (no F
 
 ## Multi-agent setup
 
-`AGENTS.md` (root + `src/`, `scripts/`, `scripts/mcp/`, `cli/`, `server/`, `tools/`) is the source
+`AGENTS.md` (root + `src/`, `scripts/`, `scripts/mcp/`, `server/`, `tools/`) is the source
 of truth; every `CLAUDE.md` is `@AGENTS.md` + Claude-only notes (root). Skills stay in `.claude/skills/`;
 `.agents/skills` is a symlink to the same folder for Codex and others. MCP signs writes with `TFC_AGENT_NICK`, else
 the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup — [docs/agents.md](../agents.md).

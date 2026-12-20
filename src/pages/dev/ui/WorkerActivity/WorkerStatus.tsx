@@ -4,6 +4,7 @@ import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Modal } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { devApi, currentUserRole } from '../../model/api';
+import { formatWorkerError } from '@/shared/ui/WorkerError/workerError';
 import {
   fmtGiB,
   RESOURCE_MODE,
@@ -13,6 +14,7 @@ import {
   workerExecutionStatus,
 } from '../../model/workerFormat';
 import { workerStale } from '../../model/useWorkerSnapshot';
+import { WorkerErrorDetail } from '@/shared/ui';
 import type { ActivityProps } from './WorkerActivity';
 import { QueueSync } from './QueueSync';
 import { WorkerSettings } from './WorkerSettings';
@@ -79,6 +81,9 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
     })();
   }, []);
 
+  const workerError = snapshot.error ? formatWorkerError(snapshot.error, snapshot.publishedAt) : null;
+  const syncError = snapshot.syncError ? formatWorkerError(snapshot.syncError, snapshot.publishedAt) : null;
+
   return (
     <section className={styles.status} aria-label="Состояние воркера">
       <div className={styles.head}>
@@ -139,8 +144,10 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
           </p>
         </>
       )}
-      {snapshot.error && <p className={styles.error}>Ошибка воркера: {snapshot.error}</p>}
-      {snapshot.syncError && <p className={styles.error}>Синхронизация: {snapshot.syncError}</p>}
+      {/* Ошибки показываем только по свежему снимку: при успешном снимке старые ошибки убираются,
+           а устаревшие данные не выдаются за текущий сбой. */}
+      {!stale && snapshot.error && workerError && <WorkerErrorDetail error={workerError} />}
+      {!stale && snapshot.syncError && syncError && <WorkerErrorDetail error={syncError} />}
       {actionError && <ErrorBox>{actionError}</ErrorBox>}
 
       <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />

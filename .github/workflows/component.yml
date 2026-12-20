@@ -30,7 +30,7 @@ jobs:
           COMPONENT_PATH: ${{ inputs.component-path }}
         run: |
           case "$COMPONENT_PATH" in
-            server|cli|scripts|packages/core) ;;
+            server|scripts|packages/core) ;;
             *) echo "Неизвестный пакет: $COMPONENT_PATH"; exit 1 ;;
           esac
           rm -rf "integration/$COMPONENT_PATH"

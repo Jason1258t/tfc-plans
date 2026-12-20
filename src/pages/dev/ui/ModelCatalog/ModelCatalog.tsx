@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox, Input, Select, TableWrap, Tag } from '@/shared/ui';
-import { type ModelCatalogRow, modelCatalog, type WorkerModelStatus } from '../../model/api';
+import { type ModelCatalogRow, modelCatalog } from '../../model/api';
 import { modelLink } from '@/pages/dev/model/models';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
 import { fmtDuration, fmtSince } from '../../model/workerFormat';
 import styles from './ModelCatalog.module.css';
+import { ModelSpeedProbe } from './ModelSpeedProbe';
+import { ModelAvailabilityCell } from '../WorkerModels';
 
 const PROVIDERS: { value: string; label: string }[] = [
   { value: '', label: 'Все провайдеры' },
@@ -33,34 +35,6 @@ function fmtRate(v: number | null): string {
 
 function fmtTier(tier: ModelCatalogRow['tier']): string {
   return tier;
-}
-
-function statusTone(status: WorkerModelStatus | null): 'ok' | 'bad' | 'unknown' {
-  switch (status) {
-    case 'available':
-      return 'ok';
-    case 'unavailable':
-      return 'bad';
-    default:
-      return 'unknown';
-  }
-}
-
-function statusLabel(status: WorkerModelStatus | null, reason: string | null): string {
-  switch (status) {
-    case 'available':
-      return 'Доступна';
-    case 'unavailable':
-      return 'Недоступна';
-    case 'unverified':
-      return 'Не проверена';
-    case 'disabled':
-      return 'Провайдер выключен';
-    case 'unsupported':
-      return 'Нет в каталоге';
-    default:
-      return reason ?? '—';
-  }
 }
 
 export function ModelCatalog() {
@@ -148,6 +122,7 @@ export function ModelCatalog() {
             <div className={styles.sub}>Доступность, накопленные результаты попыток и расход токенов</div>
           </div>
           <p className={styles.sub}>Загружаю модели…</p>
+          <ModelSpeedProbe speedProbe={snapshot?.speedProbe} loading={!loaded} />
         </div>
       </section>
     );
@@ -177,6 +152,7 @@ export function ModelCatalog() {
             <h1 className={styles.title}>Каталог моделей</h1>
           </div>
         </div>
+        <ModelSpeedProbe speedProbe={snapshot.speedProbe} />
         <EmptyState>Моделей не найдено.</EmptyState>
       </section>
     );
@@ -237,6 +213,7 @@ export function ModelCatalog() {
       <p className={styles.sub}>
         За всё время сбора. Длительность включает инструменты и ожидания; объём ответа не является оценкой качества.
       </p>
+      <ModelSpeedProbe speedProbe={snapshot.speedProbe} />
       {!sorted.length && <EmptyState>У выбранного провайдера моделей нет. Выберите другой фильтр.</EmptyState>}
       <div className={styles.tableWrap}>
         <table className={styles.table} aria-label="Каталог моделей">
@@ -294,8 +271,6 @@ export function ModelCatalog() {
           </thead>
           <tbody>
             {sorted.map((r) => {
-              const tone = statusTone(r.status);
-              const dotColor = tone === 'ok' ? 'var(--success)' : tone === 'bad' ? 'var(--danger)' : 'var(--text-3)';
               return (
                 <tr
                   key={`${r.provider}/${r.subProvider ?? ''}/${r.id}`}
@@ -314,11 +289,15 @@ export function ModelCatalog() {
                   <td className={styles.numeric}>{r.hasStats ? fmtMsPerAttempt(r.speedMsPerAttempt) : '—'}</td>
                   <td className={styles.numeric}>{r.hasStats ? fmtRate(r.stability) : '—'}</td>
                   <td className={styles.tierCell}>{fmtTier(r.tier)}</td>
-                  <td className={styles.availability}>
-                    <span className={styles.statusDot} style={{ backgroundColor: dotColor }} />
-                    {statusLabel(r.status, r.reason)}
-                    {r.reason && <span className={styles.reason}>{r.reason}</span>}
-                  </td>
+                  <ModelAvailabilityCell
+                    data={{
+                      status: r.status,
+                      reason: r.reason,
+                      enabled: r.enabled,
+                      checkedAt: r.source?.checkedAt ?? null,
+                      durationMs: r.speedMsPerAttempt,
+                    }}
+                  />
                 </tr>
               );
             })}

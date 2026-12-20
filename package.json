@@ -6,13 +6,9 @@
   "workspaces": [
     "packages/*",
     "scripts",
-    "cli",
     "server/pack-server",
     "server/ocw-server"
   ],
-  "bin": {
-    "tfc": "cli/tfc.mjs"
-  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -21,7 +17,7 @@
     "mods": "node scripts/mods.mjs",
     "items": "node scripts/mods.mjs",
     "freshness": "node scripts/freshness.mjs",
-    "lint": "oxlint src scripts packages cli server --max-warnings 41",
+    "lint": "oxlint src scripts packages server --max-warnings 41",
     "agent:docs": "node scripts/agent-docs-report.mjs",
     "agents:sync": "node scripts/agents-sync.mjs",
     "workspaces": "node scripts/workspaces.mjs",
@@ -54,11 +50,9 @@
     "stand-install": "node scripts/stand-install.mjs",
     "pack:publish": "node scripts/publish-data.mjs",
     "mcp": "node scripts/mcp-call.mjs",
-    "tfc": "node cli/tfc.mjs",
-    "tfc:dist": "node scripts/tfc-dist.mjs",
-    "tfc:bump": "npm version --no-git-tag-version --workspace cli",
     "ui:classes": "node scripts/ui/classes.mjs",
     "ui:shots": "node scripts/ui/shots.mjs",
+    "ui:check": "node scripts/ui/ui-check.mjs",
     "boundaries": "node scripts/repo-boundaries.mjs",
     "stand:smoke": "node scripts/stand-smoke.mjs",
     "media:smoke": "node scripts/media-smoke.mjs",

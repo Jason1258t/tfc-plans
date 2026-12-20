@@ -1,0 +1,1 @@
+export { WorkerErrorDetail } from './WorkerErrorDetail';
