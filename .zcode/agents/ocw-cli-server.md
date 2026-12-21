@@ -45,7 +45,7 @@ maxTurns: 70
    `release`), `npm run build`, выпуск GitHub Release; потребители ставят архив из выпуска.
 2. **Правка pack-сервера** — `server/AGENTS.md`, без зависимостей, `node --check` файлов, смоук по README. Установка —
    только через `deploy/install.sh` на VPS по подтверждению; локально проверяй логику юнит-прогоном/временным каталогом данных.
-3. **Правка MCP** — `scripts/mcp/AGENTS.md`: секции `tools/<section>.mjs`, описания инструментов по-английски, вывод —
+3. **Правка MCP** — `scripts/mcp/AGENTS.md`: секции `scripts/mcp/tools/<section>.mjs`, описания инструментов по-английски, вывод —
    по-русски, лимиты `page()`. После правки сервер надо перезапустить (иначе новый код не подхватится); проверка —
    scratchpad-скрипт, поднимающий `server.mjs` (initialize → tools/list → вызовы), `npx oxlint scripts/mcp`, prettier.
    Смена «обычного пути» агента — обновить `INSTRUCTIONS` и `docs/mcp*.md` в том же изменении.

@@ -9,14 +9,14 @@
 
 ### scripts/mcp/resources.mjs — чтение ресурсов из jar
 
-- **Что делает:** читает клиентские ресурсы сборки (блокстейты, модели, текстуры, переводы) по иерархии слоёвresourcepacks → KubeJS → папки аддонов tools/*/src/main/resources → jar модов → клиентские ресурсы Minecraft → NeoForge. Разрешает модель с цепочкой `parent` (сливает текстуры/элементы/display), разрешает ссылку текстуры `→ textures.<ключ>`, парсит блокстейты (variants/multipart) и загружает спрайты из атласов (`paletted_permutations`).
-- **Читает:** jar модов (через `scripts/mcp/jars.mjs`: `jarToc`, `readEntry`, `jarList`), папки ресурспаков `instance/resourcepacks/`, KubeJS `instance/kubejs/<слой>/assets`, папки аддонов `tools/<мод>/src/main/resources`, ресурсы Minecraft (`*-client-extra-aka-minecraft-resources.jar`), jar NeoForge platform. `data.mjs` — только константа `WORK` (корень основной копии / `TFC_PACK_ROOT`).
+- **Что делает:** читает клиентские ресурсы сборки (блокстейты, модели, текстуры, переводы) по иерархии слоёвresourcepacks → KubeJS → папки аддонов `$TFC_ADDONS_DIR/*/src/main/resources` → jar модов → клиентские ресурсы Minecraft → NeoForge. Разрешает модель с цепочкой `parent` (сливает текстуры/элементы/display), разрешает ссылку текстуры `→ textures.<ключ>`, парсит блокстейты (variants/multipart) и загружает спрайты из атласов (`paletted_permutations`).
+- **Читает:** jar модов (через `scripts/mcp/jars.mjs`: `jarToc`, `readEntry`, `jarList`), папки ресурспаков `instance/resourcepacks/`, KubeJS `instance/kubejs/<слой>/assets`, папки аддонов `TFC_ADDONS_DIR/<мод>/src/main/resources`, ресурсы Minecraft (`*-client-extra-aka-minecraft-resources.jar`), jar NeoForge platform. `data.mjs` — только константа `WORK` (корень основной копии / `TFC_PACK_ROOT`).
 - **Пишет:** ничего в файлы — чистый модуль чтения, экспортирует `resourceLayers()`, `modJarsLayer()`, `platformLayers()`, `atlasSprites()`, `findResource()`, `readJsonRes()`, `loadModel()`, `resolveTexture()`, `blockstatePath()`, `texturePath()`, `modelPath()`, `resLoc()`.
-- **Зависимости:** `jars.mjs` (кэш снапшота jar), `data.mjs` (WORK), `tools/kubejs.mjs` (константа KUBEJS). Не знает про сайт, MCP и KubeJS как про что-то особенное — KubeJS — просто ещё один слой.
+- **Зависимости:** `jars.mjs` (кэш снапшота jar), `data.mjs` (WORK), `scripts/mcp/tools/kubejs.mjs` (константа KUBEJS). Не знает про сайт, MCP и KubeJS как про что-то особенное — KubeJS — просто ещё один слой.
 
 ### scripts/mcp/render.mjs — загрузка текстур и рендер модели в PNG (~1050 строк)
 
-- **Что делает:** «движок» рендера модели в картинку без клиента: перенос `tools/ee-extras-mod/art/iso.py` на Node. Загрузка текстур (включая paletted TFC), парсинг OBJ (.obj/.mtl/.obj.ie, flip_v), проекция ортография, буфер глубины, затенение граней по нормали, `display.gui`, модели item/generated (слои), multipart, отдельные загрузчики. Один генератор для MCP `model_render`/`texture_get` и для иконок аддонов. Командный запуск: `node scripts/mcp/render.mjs <папка ресурсов> <id…> --out …`.
+- **Что делает:** «движок» рендера модели в картинку без клиента: перенос `TFC_ADDONS_DIR/ee-extras-mod/art/iso.py` на Node. Загрузка текстур (включая paletted TFC), парсинг OBJ (.obj/.mtl/.obj.ie, flip_v), проекция ортография, буфер глубины, затенение граней по нормали, `display.gui`, модели item/generated (слои), multipart, отдельные загрузчики. Один генератор для MCP `model_render`/`texture_get` и для иконок аддонов. Командный запуск: `node scripts/mcp/render.mjs <папка ресурсов> <id…> --out …`.
 - **Читает:** ресурсы через `resources.mjs` (`resourceLayers`, `loadModel`, `resolveTexture`, `texturePath`, `blockstatePath`, `pickVariant`, `statePropsOf`, `readJsonRes`), `jars.mjs` (`jarList`, `readEntry`), `fluids.mjs` (`fluidLook`), `geoModels.mjs` (`geoModel`, `isGeoId`), `entityModels.mjs` (в плане задачи; в коде используется через `models/index.mjs`), `data.mjs` (`mods`), `map-png.mjs` (`encodePng`, `decodePng`).
 - **Пишет:** PNG-изображения (в память / файл при CLI-запуске). В пакет `mc-item-icons` — текстуры граней, рендер иконок, реестр «рисует код» по модам.
 - **Зависимости на «рисует код»:** `scripts/mcp/models/index.mjs` (реестр GROUPS по модам: `codeItemModel`, `codeBlockModel`, `expandLoader`, `flatLoader`, `objCallback`, `registryLoaders`). Экспорты: `palettedTextures`, `loadTexture`, `DRAWN_LOADERS`, `guiModel`, `modelContext`, `ieObjDrawable`, `codeModel`, `codeBlock`, `objTriangles`, `renderModel`, `renderGenerated`, `flatLoaderSpecs`, `renderFlat`, `textureImage`, `renderId`.
@@ -46,7 +46,7 @@
 
 `scripts/mcp/resources.mjs` целиком — чтение ресурсов из набора jar/папок:
 
-- порядок слоёв (ресурспаки сборки → KubeJS → папки аддонов tools/*/src/main/resources → jar модов → клиентские ресурсы Minecraft → NeoForge), первый слой где файл есть побеждает;
+- порядок слоёв (ресурспаки сборки → KubeJS → папки аддонов `$TFC_ADDONS_DIR/*/src/main/resources` → jar модов → клиентские ресурсы Minecraft → NeoForge), первый слой где файл есть побеждает;
 - блокстейты, модели с наследованием `parent`, разрешение текстур (`#ключ` → `textures.<ключ>`, прямая ResourceLocation неразрешима);
 - спрайты атласов (`paletted_permutations`), paletted-текстуры TFC, загрузка PNG/OBJ (последнее через `render.mjs`, но ресурсы — тут);
 - API без знания про сайт, MCP и KubeJS: KubeJS assets — обычный источник в списке слоёв.
@@ -108,7 +108,7 @@
 
 - `PACK_CACHE = ~/.cache/tfc-plans/pack` (`TFC_PACK_CACHE`), `PACK_MODS = <PACK_CACHE>/mods` (`TFC_MODS_DIR`).
 - Класть `npm run pack:fetch` (с сервера сборки): папка версии как есть — `mods/`, `config/`, `kubejs/…`.
-- Читают MCP `tfc-pack` (jar-инструменты), `npm run mods`, `libs.sh` аддонов (`tools/*`). На сайт и `npm run dev` jar не нужны — данные модов собирает и выкладывает сервер сборки.
+- Читают MCP `tfc-pack` (jar-инструменты), `npm run mods`, `libs.sh` аддонов (`$TFC_ADDONS_DIR/*`). На сайт и `npm run dev` jar не нужны — данные модов собирает и выкладывает сервер сборки.
 - Не коммитится, не в репозитории, одна копия на все git worktree и машину.
 
 **PACK_MODS — остаётся:** путь к папке jar сборки (`process.env.TFC_MODS_DIR ?? path.join(PACK_CACHE, 'mods')`). Используется `mods.mjs` (`DEFAULT_MODS = PACK_MODS`) и `data.mjs` (`MODS = PACK_MODS`).

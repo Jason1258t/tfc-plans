@@ -16,7 +16,8 @@ a rendered block icon and its face textures are different assets. Preserve an ex
   Avoid glossy rendering, ornate trim, noise and illustrative detail. For powders, fuel and liquids keep their
   recognizable silhouettes; this preference does not turn every object into a box. Add restrained material cues
   so the result is not a uniform colour patch. Explicit new user direction takes precedence.
-- The approved example is `tools/create-aeronautics-extra-mod/art/preview-modules.png`: modules share the onboard
+- The approved example is `$TFC_ADDONS_DIR/create-aeronautics-extra-mod/art/preview-modules.png` (or
+  `art/preview-modules.png` in that addon folder): modules share the onboard
   computer's simple case and panels, with functional contacts or windings. Inspect it when choosing detail density;
   do not copy its brass palette onto unrelated addons.
 - Keep the generation original separate from the runtime PNG. A large source is for tool output and editing, not

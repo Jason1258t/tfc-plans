@@ -22,20 +22,21 @@ Part of [STATE.md](../STATE.md). Human docs: [pack-server.md](../pack-server.md)
   only with `TFC_KEEP_MODS=1`. `vite.config.ts` aliases `@tfc/pack-server` to the worktree's `server/pack-server/lib`
   (`tsconfig.app.json` — to its `.d.mts`), so edits there show in the preview; `server.fs.allow` adds the `node_modules`
   Node resolves (the main checkout's, only that folder), so Inter loads instead of a 403.
-- Addons are the repo [tfc-addons](https://github.com/Jason1258t/tfc-addons) (history of `tools/` kept via
-  `git subtree split`), checked out as the `tools/` submodule — every `tools/<mod>` path is unchanged. `tfc-plans-dev`:
-  `worktree_add` initializes configured submodules using the main checkout's object stores; `ship` checks their
-  published pointers and clean state, then updates them after merging. Cleanup releases them before removing a worktree. `addons-index` (prebuild)
-  inits an empty `tools/` and stops if there are no cards (an empty list would drop addons from the site). Pack server
-  builders copy: all configured submodules are synchronized and initialized recursively before `npm ci`; old plain
-  folders at their paths are removed from this managed copy first.
+- Addons are the repo [tfc-addons](https://github.com/Jason1258t/tfc-addons) (history of the former `tools/` submodule).
+  tfc-plans has no addon submodule: the pinned catalog `addons-catalog.json` (tag/archive/sha256) and snapshot
+  `src/data/addonsCatalog.json` are committed; `scripts/addons-index.mjs` verifies the snapshot against the pinned
+  catalog, downloads jars to `.cache/addons/<sha256>.jar`, copies icons/jars/index.json to `public/addons/`. Local
+  addon sources are optional: `TFC_ADDONS_DIR` (a clone/worktree of tfc-addons) or an explicit `addon=<path>`; without
+  them `addon_check` uses catalog icons/verified jar and reports skipped source checks. Pack server builders copy
+  configured submodules (`server`, `scripts`) recursively before `npm ci`; old plain folders at their paths are removed
+  from this managed copy first.
 - Workspaces `@tfc/scripts` (`scripts/`, incl. both MCP servers) and `@tfc/pack-server` — own `package.json` and
   dependencies (adm-zip, esbuild, postject, smol-toml → scripts); site = root package (`react-router` declared there).
   `@tfc/cli` and `@tfc/core` are external packages from pinned GitHub Release archives (`@tfc/cli` is declared in
   `scripts/package.json`, `@tfc/core` in the root `package.json`); cross-package imports only as `@tfc/<package>/<module>`; `scripts/repo-boundaries.mjs`
   (`npm run boundaries`, CI, `ship` gate) checks it. Exceptions `граница-ок`: pack-server `worker.mjs` → scripts
   (the server is installed on the VPS by folder copy). `npm run lint` covers `server/` too.
-- Addon release scripts use `tfc render` through `tools/render-icons.sh`. The renderer is loaded from the installed
+- Addon release scripts (`release.sh` в tfc-addons) use `tfc render` (icons/сборка в установленном tfc). The renderer is loaded from the installed
   scripts checkout (`TFC_SCRIPTS_DIR`); `TFC_CLI` selects an explicit CLI entry, otherwise the installed `tfc` in PATH.
 
 ## Data builders
@@ -49,9 +50,9 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
   `~/.cache/tfc-plans/pack`, `TFC_PACK_CACHE`; jar dir `TFC_MODS_DIR`), one copy per machine for all worktrees.
   `npm run pack:fetch` mirrors the current snapshot there (deletes files not in it; jars already in an old `mods/` of
   the repo are hard-linked instead of downloaded, so that folder is safe to delete). Readers: MCP (`MODS` = cache, its
-  `.cache/mcp`/`tools/`/`instance/` stay in the main checkout — `WORK` in `mcp/data.mjs`; with `TFC_MODS_DIR` set, as
-  on the pack server, they sit next to the jars as before), `npm run mods`, freshness fingerprints,
-  `tools/*/libs.sh|test-server.sh|build.sh`, `ee-extras` art.
+  `.cache/mcp`/`instance/` stay in the main checkout — `WORK` in `mcp/data.mjs`; with `TFC_MODS_DIR` set, as
+  on the pack server, they sit next to the jars as before; addon sources/classes are looked up in `TFC_ADDONS_DIR` or
+  the current directory), `npm run mods`, freshness fingerprints, `libs.sh|test-server.sh|build.sh` аддонов в tfc-addons, `ee-extras` art.
 - `npm run dev` never reads jars: `ensure-mods.mjs` copies missing `public/` from the main checkout, then syncs mod
   data from the pack server (`/data`), soft-failing to the old data; the whole download is capped at 60 s
   (`TFC_PACK_TIMEOUT_MS` — a slow or dead server must not hang a worktree) and staged in `public/.tfc-data-new`, so a
@@ -253,8 +254,7 @@ on task delete. Site `/dev` uploads and shows them through the pack server (no F
 
 ## Multi-agent setup
 
-`AGENTS.md` (root + `src/`, `scripts/`, `scripts/mcp/`, `server/`, `tools/`) is the source
-of truth; every `CLAUDE.md` is `@AGENTS.md` + Claude-only notes (root). Skills stay in `.claude/skills/`;
+`AGENTS.md` (root + `src/`, `scripts/`, `scripts/mcp/`, `server/`) и правила в репозитории tfc-addons — источник истины; every `CLAUDE.md` is `@AGENTS.md` + Claude-only notes (root). Skills stay in `.claude/skills/`;
 `.agents/skills` is a symlink to the same folder for Codex and others. MCP signs writes with `TFC_AGENT_NICK`, else
 the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup — [docs/agents.md](../agents.md).
 
@@ -264,7 +264,7 @@ the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup 
 - OpenCode: `opencode.json` in the repo root (`mcp.servers`, relative `node scripts/mcp/server-read.mjs` and
   `server-write.mjs`, nick `OpenCode`); only `opencode.json(c)` / `.opencode/opencode.json(c)` count, found from the
   session directory up to `/` (a gitignored `.opencode.local.json` is never read). Known limit: a relative command
-  resolves from the session directory, so a session started in a subfolder (`tools/…`) needs the global config with
+  resolves from the session directory, so a session started in another repo/subfolder needs the global config with
   absolute paths.
 - Codex, Gemini CLI, Cursor: not set up — accepted: each is configured when someone starts using it; the shapes
   are in [agents.md](../agents.md).

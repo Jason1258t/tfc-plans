@@ -1,6 +1,6 @@
 ---
 name: release
-description: Version and release rule for everything in this project — addons (tools/<mod>), the site, the tfc app, the pack server, packages split into their own repos (minecraft-stand…). How far to bump (by what the user gets, never by how much code changed), what a patch/minor/major is, where the changelog lives (GitHub Releases, addonVersions on the site — not in repo docs), and how to cut a release. Use for "выпусти", "какую версию поставить", "повышать minor или patch", "релиз", "changelog".
+description: Version and release rule for everything in this project — addons (`tfc-addons/<mod>`), the site, the tfc app, the pack server, packages split into their own repos (minecraft-stand…). How far to bump (by what the user gets, never by how much code changed), what a patch/minor/major is, where the changelog lives (GitHub Releases, addonVersions on the site — not in repo docs), and how to cut a release. Use for "выпусти", "какую версию поставить", "повышать minor или patch", "релиз", "changelog".
 ---
 
 # Versions and releases
@@ -73,13 +73,13 @@ One bump **per release**, not per commit. Work in between does not change the ve
 Never in `AGENTS.md`, skills, `docs/` or `docs/state/` — those describe the **current** state (AGENTS.md →
 «Documentation»). A version's story goes to exactly one place per thing:
 
-| What           | Changelog and release                                                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| addons         | site: `addonVersions` (page tab «Версии», patch notes) — skill `addon-release`; plus a GitHub Release in **tfc-addons** tagged `<mod>-<version>` |
-| `tfc` app      | GitHub Release in tfc-cli tagged `<version>`; players read the «Обновления» page                                                                 |
-| site           | GitHub Release in tfc-plans tagged `site-<date>` (`site-YYYY-MM-DD`) — the site has no visible version number                                    |
-| pack server    | GitHub Release in tfc-server tagged `pack-server-<version>` (`server/pack-server/package.json`)                                                  |
-| split packages | GitHub Release in **their own** repo tagged `<version>` (`0.5.0`), with a `CHANGELOG.md` in that repo                                            |
+| What           | Changelog and release                                                                                                                                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| addons         | site: `addonVersions` (page tab «Версии», patch notes) — skill `addon-release`; plus a GitHub Release in **tfc-addons** tagged `<mod>-<version>`, and a pinned catalog release `catalog-YYYY.MM.DD` (`addons-catalog.json`) |
+| `tfc` app      | GitHub Release in tfc-cli tagged `<version>`; players read the «Обновления» page                                                                                                                                            |
+| site           | GitHub Release in tfc-plans tagged `site-<date>` (`site-YYYY-MM-DD`) — the site has no visible version number                                                                                                               |
+| pack server    | GitHub Release in tfc-server tagged `pack-server-<version>` (`server/pack-server/package.json`)                                                                                                                             |
+| split packages | GitHub Release in **their own** repo tagged `<version>` (`0.5.0`), with a `CHANGELOG.md` in that repo                                                                                                                       |
 
 A release note is short and for people: **what the user gets** (3–7 bullets, Russian for players' things), **action
 needed** if any, **known gaps**. Technical detail stays in the dev tracker (`dev_finish` report, linked tasks).

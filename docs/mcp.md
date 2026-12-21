@@ -78,14 +78,14 @@ The server builds nothing itself: it reads what the site scripts built. Stale si
   `npm run pack:fetch`.
 - Candidate mods (not in the pack) — `<root>/.cache/mcp/candidates/*.jar`; refresh — `candidate_get` (path / Modrinth /
   link).
-- Minecraft + NeoForge code and sources (Mojang names) — `tools/<addon>/build/moddev/artifacts/neoforge-*.jar`,
-  `-sources.jar`; refresh — addon build (docs/addons.md).
+- Minecraft + NeoForge code and sources (Mojang names) — `TFC_ADDONS_DIR/<addon>/build/moddev/artifacts/neoforge-*.jar`,
+  `-sources.jar` (или запуск MCP из папки аддона); refresh — addon build (docs/addons.md).
 - Vanilla translations — `.cache/assets/minecraft-1.21.1/`; refresh — `npm run mods`.
 - Resource packs — `instance/resourcepacks/`; refresh — `npm run pack:fetch`.
 - Minecraft and NeoForge resources (models, textures) —
-  `tools/<addon>/build/moddev/artifacts/neoforge-*-client-extra-aka-minecraft-resources.jar`, `neoforge-*.jar`; refresh
+  `TFC_ADDONS_DIR/<addon>/build/moddev/artifacts/neoforge-*-client-extra-aka-minecraft-resources.jar`, `neoforge-*.jar`; refresh
   — addon build.
-- Addon resources and classes — `tools/<mod>/src/main/resources`, `build/classes/java/main`; refresh — addon edit,
+- Addon resources and classes — `TFC_ADDONS_DIR/<mod>/src/main/resources`, `build/classes/java/main` (или `addon=<папка>`); refresh — addon edit,
   `./gradlew build`.
 - Server and world configs — Firestore `config`; refresh — `npm run serverconfig`, `npm run world`.
 - Guides, tasks, datapacks (also as a recipe layer), schematics, site scripts — Firestore; refresh — site edits.
@@ -102,13 +102,15 @@ Paths can be set via env vars (for running on the pack server):
 - `TFC_PACK_ROOT` — main checkout root.
 - `TFC_PUBLIC_DIR` — `<root>/public`.
 - `TFC_PACK_CACHE` — `~/.cache/tfc-plans/pack`.
-- `TFC_MODS_DIR` — `$TFC_PACK_CACHE/mods`; when set, `.cache/mcp`, `instance/`, `tools/` are looked up next to it
+- `TFC_MODS_DIR` — `$TFC_PACK_CACHE/mods`; when set, `.cache/mcp`, `instance/` are looked up next to it
   (pack server).
+- `TFC_ADDONS_DIR` — clone/worktree of the separate tfc-addons repo: addon sources, classes and build caches for
+  `resources_check`/`model_render`/`addon_check`/platform jars (optional; an explicit addon folder works too).
 - `TFC_INSTANCE_DIR` — `<root>/instance`.
 - `TFC_KUBEJS_DIR` — `<root>/instance/kubejs`.
 - `TFC_VANILLA_DIR` — `<root>/.cache/assets/minecraft-1.21.1`.
 - ``TFC_PLATFORM_JAR` / `TFC_PLATFORM_SOURCES`` — newest `neoforge-X.jar` / `-sources.jar` in
-  `tools/*/build/moddev/artifacts`.
+  `TFC_ADDONS_DIR/*/build/moddev/artifacts` (or run from the addon folder).
 - `TFC_DECOMPILER` — newest Vineflower in the Gradle cache.
 - `TFC_AGENT_NICK` — launching agent (`Claude`, `Kimi`…; unknown — `Агент?`) — author/`updatedBy` of every write; set
   per agent, see [agents.md](agents.md).
@@ -131,7 +133,7 @@ Server instructions: `INSTRUCTIONS` in `tools.mjs`.
   skill `addon-dev`; releasing an addon to the site → skill `addon-release` (`addon_check`). An addon's devtest
   scene in the full client → `addon_stand addon=<path> scene=<name>`, then `addon_stand job=<id> task=<dev id>`;
   persistence across a restart, a saved world to log into → `addon_stand chain=<name>` from
-  `tools/<mod>/stand.json`.
+  `TFC_ADDONS_DIR/<mod>/stand.json` (в папке аддона tfc-addons).
 - Pack config changes → `config_propose`, not "edit the file".
 - Other pack file changes (KubeJS scripts, lang, resources, whole files) → check the overlay on the whole pack
   first — `pack_devserver overlay=<dir>` (production dedicated server with full KubeJS, no game needed; on `home-server`

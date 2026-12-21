@@ -146,9 +146,9 @@ Tools: `model_render`, `texture_get`, `resources_check`.
 
 The Minecraft client can't run from MCP (no display), so what it does with resources at load time is reimplemented
 here. Resources are resolved by layer as in game (first that has the file): pack resource packs → KubeJS assets →
-addon folders `tools/<mod>/src/main/resources` → mod jars → Minecraft and NeoForge. An addon edited in a git
-worktree — pass `addon=<path>`: its resources become the first layer instead of the same-named `tools/` folder; an
-older build of the same addon among pack jars doesn't substitute files.
+addon folders `TFC_ADDONS_DIR/<mod>/src/main/resources` → mod jars → Minecraft and NeoForge. An addon edited in a git
+worktree — pass `addon=<path>`: its resources become the first layer instead of the same-named folder from
+`TFC_ADDONS_DIR`; an older build of the same addon among pack jars doesn't substitute files.
 
 Drawn-by-code models — **registry `scripts/mcp/models/`**, one module per mod, ported from code, registered in
 `GROUPS` (`models/index.mjs`); the engine (`render.mjs`) knows no mod names. A handler that crashed or didn't
@@ -168,7 +168,7 @@ subfolder, `entity/`, `models/armor/`, `item/`, `block/`. Armour (template bones
 placed where the player parts are, over a translucent player silhouette for scale: `silhouette=auto|all|none`;
 `bones=` — only these bones.
 
-The same code is the **only icon generator** for addons (`tools/<mod>/icons/*.png` → site, addon release):
+The same code is the **only icon generator** for addons (`TFC_ADDONS_DIR/<mod>/icons/*.png` → site, addon release):
 `node scripts/mcp/render.mjs <addon folder> <id…> --out out/icons --size 256`. First argument — addon folder (or a
 folder with `assets/`), then ids; file — `<id path, "/" → "_">.png`; default `--kind icon`, also `--state`,
 `--view`, `--aa` (1 — no AA). Foreign `parent` and textures come from pack jars and Minecraft. Exit code 1 if
@@ -262,7 +262,7 @@ extra reads) and can lag a queued build. Promotion is a host operation after gam
 ### Create schematics
 
 Tools: `schematics_list`, `schematic_get`, `schematic_render`, `schematic_put`, `schematic_print_check`,
-`schematic_print_recheck` (`tools/schematics.mjs`, render — `schematic-render.mjs`).
+`schematic_print_recheck` (`scripts/mcp/tools/schematics.mjs`, render — `schematic-render.mjs`).
 
 List and sources go through the pack server (`GET /site/schematics`, `GET /site/files/:id`; 0 Firestore reads for
 MCP, the server's list lags up to 5 min). Sources are cached at `~/.cache/tfc-plans/schematics/<fileId>` (a file
@@ -338,7 +338,7 @@ Tools: `addon_devserver`, `pack_devserver`, `pack_client`, `stand_submit`, `stan
   `SCENE END PASS`.
 - Frozen jars: `addon_stand` builds once, checks compiled classes vs jar, freezes with SHA256 in
   `~/.cache/tfc-plans/addon-stand/<id>`; every chain step checks the same SHA256. Chains (`chain=<name>` from
-  `tools/<mod>/stand.json`): every step a queue job after the previous one passed (server with `save` → new
+  `TFC_ADDONS_DIR/<mod>/stand.json`): every step a queue job after the previous one passed (server with `save` → new
   server process on that world → client login or scene), per-step `evidence/<step>/`.
 - Retry: `addon_stand job=<chain job> retry=<step name>` repeats one terminal failed/cancelled step. It refuses
   running/unknown jobs, successful steps, missing saved parameters, changed frozen jars/overlay or unavailable

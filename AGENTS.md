@@ -11,7 +11,7 @@ schematics, datapacks, recipes, reference, world map, pack updates.
 - **State:** [docs/STATE.md](docs/STATE.md) is a short index — read it; open `docs/state/<topic>.md` only for the topic
   at hand. State files describe **how things are now** — no dates, no change log (that lives in the dev tracker).
 - More on demand: [docs/architecture.md](docs/architecture.md) (code map, data pipeline), [docs/mcp.md](docs/mcp.md) (MCP tools), [docs/addons.md](docs/addons.md) (addons), [docs/pack-server.md](docs/pack-server.md), [docs/tfc-app.md](docs/tfc-app.md), [docs/plans/](docs/plans/) (feature plans), README.md (human docs).
-- **Folder rules** (read before editing there): editing `src/` — `src/AGENTS.md`; likewise `scripts/AGENTS.md`, `scripts/mcp/AGENTS.md`, `server/AGENTS.md`, `tools/AGENTS.md`.
+- **Folder rules** (read before editing there): editing `src/` — `src/AGENTS.md`; likewise `scripts/AGENTS.md`, `scripts/mcp/AGENTS.md`, `server/AGENTS.md`. Addon sources are in the separate `tfc-addons` repo (its own `AGENTS.md`).
 
 ## Packages
 
@@ -48,8 +48,9 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
   `npm ci` runs in the root of the chosen repository. Unknown `project` is never silently redirected to `tfc-plans`
   (запрет fallback). Readiness is defined by the required delivery, not by mandatory hosting: a task whose delivery is
   a branch publication, a journal entry or an install does not require `deploy:site`.
-- **Addons are their own repo** — the `tools/` submodule; workflow and release order — `tools/AGENTS.md`. `ship` refuses a
-  `tools` pointer not on its `origin/main` and uncommitted work in `tools/`.
+- **Addons are their own repo** — [tfc-addons](https://github.com/Jason1258t/tfc-addons), not a submodule here. This repo
+  pins its catalog (`addons-catalog.json`, tag/sha256) and snapshot cards (`src/data/addonsCatalog.json`); local sources are
+  optional via `TFC_ADDONS_DIR` or an explicit addon folder. Workflow — skills `addon-dev`, `addon-release`.
 - **Lint and format before commit**: `npm run lint` (zero errors), `npx prettier --write <changed files>`; `ship` and CI
   (`.github/workflows/ci.yml`) refuse otherwise. Commit message `Раздел: что сделано`, one line; merge
   `Слияние feat/<short>: что сделано`. Co-author trailer — the one your harness uses.

@@ -35,9 +35,9 @@ install the pinned `@tfc/cli` 1.1.0 archive from its GitHub Release (`scripts/pa
   copy to the instance with `COPYFILE_FICLONE`; cache pruned after apply (not in current snapshot and untouched
   14 days). An old server falls back to small files one by one in parallel.
 - **Addons:** installed from site static (`/addons/index.json` — built by `scripts/addons-index.mjs` before dev/build
-  from `tools/*/addon.json` + jar sha256; no key needed) → `mods/`; old jar of the same mod (by id in jar) and files
+  from the pinned catalog snapshot `src/data/addonsCatalog.json` + verified jar sha256; no key needed) → `mods/`; old jar of the same mod (by id in jar) and files
   in the addon's `replaces` (rw-host-fix — `eratosthenes_portal_clamp.js`) are backed up, with a prompt or `--yes`.
-  Empty `tools/` guard: the server answers 503 without cards and fills `tools/` on start; `tfc pull` treats 503/empty
+  Missing/empty snapshot guard: the server answers 503 without cards; `tfc pull` treats 503/empty
   as a failure (latest from site static, pins neither applied nor dropped) and refuses if the site is empty too.
 - **`tfc addons`** (`@tfc/cli/addons`): `list` — one line per addon as `<id>@<latest released>` (+ what is
   installed/pinned here), `--host-only` — cards with `hostOnly: true` (host_tools, rw_host_fix; passed through

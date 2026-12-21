@@ -7,8 +7,9 @@ description: Analyse the pack for an integration («анализ интегра�
 
 The result is advice and a staged plan, not an installation: the agent never adds jars to the pack. Pack file changes
 go through the host (`config_propose`, `tfc admin propose`), new jars — the host's own update
-(docs/pack-server.md), own code — an addon in `tools/` (docs/addons.md) in a separate session. Nothing is checked in
-game — in-game steps are noted as unchecked only when load-bearing.
+(docs/pack-server.md), own code — an addon in the separate [tfc-addons](https://github.com/Jason1258t/tfc-addons) repo
+(`TFC_ADDONS_DIR`, docs/addons.md) in a separate session. Nothing is checked in game — in-game steps are noted as
+unchecked only when load-bearing.
 
 All pack facts from MCP `tfc-pack` (AGENTS.md), candidate facts from its jar. Everything the user sees — in Russian.
 
@@ -119,8 +120,8 @@ For each piece of the integration pick the cheapest route (the base routes — s
   `tfc admin propose`; site datapack — section «Датапаки»
 - ****Mixin addon**** — change a number or condition in someone's code; small addon like `ee-overheat`; breaks on target
   updates
-- ****Own addon**** — new block/mechanic, or a borrowed mechanic; `tools/<mod>` per skill `addon-dev`, separate session
-  per addon
+- ****Own addon**** — new block/mechanic, or a borrowed mechanic; `tfc-addons/<mod>` in the `TFC_ADDONS_DIR` checkout
+  per skill `addon-dev`, separate session per addon
 - ****Don't install**** — duplicates the pack, closed license blocks distribution, version mismatch; say what would
   change the answer
 

@@ -72,7 +72,7 @@ The fixed demo project, network boundary, commands and evidence are described in
   layout. ~99 % of recipes are covered; 202 special recipes (plate_cuisine, mineral_mix, ore excavation, special
   crafts) stay JSON; the 728 empty-type recipes are all removal stubs.
 - One recipe renderer for guides: `::craft` and `::addon-block` (addon articles, «Аддоны» tab) both use
-  `shared/pack-data/RecipeGrid`; the addon card recipe (`tools/<mod>/addon.json`) is turned into a shaped recipe
+  `shared/pack-data/RecipeGrid`; the addon card recipe (from the pinned catalog snapshot) is turned into a shaped recipe
   (`toRecipe`) and addon item pictures are passed as `icons`. Don't add separate recipe grids.
 - Map belongs to «Мир и ресурсы» (`/reference?tab=world&sub=map`). Full-page doc — `/doc/{id}` (old `/docs/{id}` and
   `/map?x=…` redirect).

@@ -271,7 +271,7 @@ function ModRow({ mod: m }: { mod: FreshMod }) {
           {m.status === 'missing'
             ? `Нет ни на Modrinth, ни на CurseForge (или файл собран вручную) · ${m.jar}`
             : m.status === 'own'
-              ? `Аддон сборки из tools/ · ${m.jar}`
+              ? `Аддон сборки из tfc-addons · ${m.jar}`
               : [
                   m.latest?.date && m.status !== 'ok' && `вышла ${fmtDate(m.latest.date)}`,
                   days > 0 && m.status !== 'ok' && `на ${days} дн. новее нашей`,
