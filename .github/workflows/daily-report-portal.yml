@@ -1,0 +1,56 @@
+name: Pack daily report portal acceptance
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/daily-report-portal.yml'
+      - 'test/auth-acceptance/**'
+      - 'src/pages/dev/**'
+      - 'src/shared/api/**'
+      - 'src/app/**'
+      - 'firebase.auth-acceptance.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-pack-portal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Jason1258t/tfc-server
+          ref: 7bd02c4547e2a7803ba6ad70fdd88da5fe447816
+          path: .portal-pack-source
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: Jason1258t/opencode-worker
+          ref: 0c6e87d4326502fda6f899adbb90c445746e2384
+          path: .portal-worker-source
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm ci --ignore-scripts --prefix test/auth-acceptance/firebase-admin-toolchain
+      - name: Real isolated daily report delivery and browser acceptance
+        run: |
+          npx firebase setup:emulators:firestore
+          host_netns=$(readlink /proc/self/ns/net)
+          sudo unshare --net sh -c 'ip link set lo up; exec sudo -u "#$1" -H env PATH="$2" CHROME_PATH=/usr/bin/google-chrome TFC_ACCEPTANCE_HOST_NETNS="$3" TFC_TEST_PACK_SOURCE="$4" TFC_TEST_OCW_SOURCE="$5" npx firebase emulators:exec --config firebase.auth-acceptance.json --project demo-tfc-screenshots --only auth,firestore "node test/auth-acceptance/browser.mjs --daily-reports"' _ "$(id -u)" "$PATH" "$host_netns" "$PWD/.portal-pack-source" "$PWD/.portal-worker-source"
+      - uses: actions/upload-artifact@v6
+        if: success()
+        with:
+          name: daily-report-portal-acceptance
+          path: /tmp/tfc-auth-evidence-*
+          if-no-files-found: error

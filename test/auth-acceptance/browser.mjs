@@ -2,34 +2,45 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createServer } from 'vite';
 
-// Значение исходного namespace передаёт доверенный launcher до unshare, без чтения root PID 1.
-assert.equal(process.platform, 'linux', 'Полная приёмка требует изолированный Linux runner');
-assert.notEqual(process.getuid(), 0, 'Chromium должен работать от обычного пользователя');
-const hostNamespace = process.env.TFC_ACCEPTANCE_HOST_NETNS;
-assert.match(hostNamespace ?? '', /^net:\[\d+\]$/, 'Launcher не передал исходный network namespace');
-const networkNamespace = await fs.readlink('/proc/self/ns/net');
-assert.notEqual(networkNamespace, hostNamespace, 'Network namespace не изолирован');
-const interfaces = JSON.parse(execFileSync('ip', ['-j', 'address'], { encoding: 'utf8' }));
-assert.ok(interfaces.length === 1 && interfaces[0].ifname === 'lo', 'Нужен network namespace только с loopback');
-for (const family of ['-4', '-6']) {
-  const routes = JSON.parse(execFileSync('ip', [family, '-j', 'route', 'show', 'table', 'all'], { encoding: 'utf8' }));
-  assert.ok(
-    routes.every((route) => route.dev === 'lo' && !route.gateway && route.dst !== 'default'),
-    'В изолированном namespace есть внешний маршрут',
-  );
-}
+import { assertLoopbackOnly } from './loopback-only.mjs';
+
+const { hostNamespace, networkNamespace } = await assertLoopbackOnly();
+const dailyReportsMode = process.argv[2] === '--daily-reports';
 const project = 'demo-tfc-screenshots';
 const chrome = process.env.CHROME_PATH;
 assert.ok(chrome && path.isAbsolute(chrome), 'CHROME_PATH должен указывать на Chromium с sandbox');
 let server;
 let profile;
 let child;
+let pack;
+let packOrigin;
 try {
   await import('./seed.mjs');
-  server = await createServer({ mode: 'acceptance' });
+  if (dailyReportsMode) {
+    const { startRealPack, PACK_ORIGIN } = await import('./daily-reports-pack.mjs');
+    pack = await startRealPack();
+    packOrigin = PACK_ORIGIN;
+  }
+  server = await createServer({
+    mode: 'acceptance',
+    plugins: pack
+      ? [
+          {
+            name: 'loopback-real-pack-acceptance',
+            configResolved(config) {
+              assert.equal(config.mode, 'acceptance');
+              const entry = 'Content-Security-Policy';
+              const policy = config.server.headers[entry];
+              assert.match(policy, /connect-src [^;]+;/);
+              config.server.headers[entry] = policy.replace(/(connect-src [^;]+);/, `$1 ${packOrigin};`);
+            },
+          },
+        ]
+      : [],
+  });
   await server.listen();
   const output = await fs.mkdtemp(path.join(os.tmpdir(), 'tfc-auth-evidence-'));
   profile = await fs.mkdtemp(path.join(os.tmpdir(), 'tfc-auth-profile-'));
@@ -90,6 +101,7 @@ try {
   const denied = [];
   const requests = [];
   const allowed = new Set(['http://127.0.0.1:5176', 'http://127.0.0.1:19099', 'http://127.0.0.1:18080']);
+  if (pack) allowed.add(packOrigin);
   assert.ok((await cdp('Browser.getVersion')).product.includes('Chrome'));
   const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp('Target.attachToTarget', { targetId, flatten: true });
@@ -105,12 +117,33 @@ try {
       await call('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
     } else await call('Fetch.continueRequest', { requestId });
   };
-  events = intercept;
-  await call('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  const portalResponses = [];
+  if (pack) {
+    // Pack traffic stays entirely on the normal Chromium HTTP path. OS netns prevents egress.
+    // CDP observes request/response metadata without intercepting either.
+    events = (message) => {
+      if (message.method === 'Network.requestWillBeSent') {
+        const { url } = message.params.request;
+        if (/^https?:/i.test(url)) {
+          requests.push(url);
+          if (!allowed.has(new URL(url).origin)) denied.push(url);
+        }
+      }
+      if (message.method === 'Network.responseReceived' && message.params.type === 'Fetch') {
+        const { url, status } = message.params.response;
+        if (url.startsWith(packOrigin + '/dev/daily-reports')) portalResponses.push({ url, status });
+      }
+    };
+  } else {
+    events = intercept;
+    await call('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  }
   await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1200, deviceScaleFactor: 1, mobile: false });
   await call('Network.enable');
   await call('Network.setCookie', { name: 'tfc_nick', value: 'ClaudeTest', url: 'http://127.0.0.1:5176' });
-  await call('Page.navigate', { url: 'http://127.0.0.1:5176/dev/freellmapi' });
+  const site = 'http://127.0.0.1:5176';
+  const listPath = '/dev?section=daily-reports';
+  await call('Page.navigate', { url: site + (pack ? listPath : '/dev/freellmapi') });
   async function evaluate(expression) {
     const value = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     assert.ok(!value.exceptionDetails, JSON.stringify(value.exceptionDetails));
@@ -143,49 +176,107 @@ try {
       project: app.options.projectId, appCheck: appCheck === null
     }))`);
   }
-  await waitFor(gate);
-  assert.equal(
-    await evaluate(`import('/src/shared/api/firebase.ts').then(({auth}) => auth.currentUser === null)`),
-    true,
-  );
-  assert.equal(await evaluate(link), false);
-  await capture('signed-out');
-  await login('guest');
-  await waitFor(gate);
-  await waitFor(
-    `!![...document.querySelectorAll('button')].find((button) => button.textContent.includes('Больше не показывать подсказки'))`,
-  );
-  await evaluate(
-    `[...document.querySelectorAll('button')].find((button) => button.textContent.includes('Больше не показывать подсказки')).click()`,
-  );
-  assert.equal(await evaluate(link), false);
-  await capture('guest');
-  const player = await login('player');
-  assert.equal(player.claims.player, true);
-  assert.equal(player.claims.role, 'player');
-  await waitFor(`!!document.querySelector('main h1')`);
-  assert.equal(await evaluate(link), false);
-  await capture('player');
-  const admin = await login('admin');
-  assert.equal(admin.project, project);
-  assert.equal(admin.appCheck, true);
-  assert.equal(admin.claims.player, true);
-  assert.equal(admin.claims.role, 'admin');
-  await waitFor(link);
-  await waitFor(`(() => {
-    const h1 = document.querySelector('main h1');
-    const bounds = h1?.getBoundingClientRect();
-    return bounds && bounds.top >= 0 && bounds.bottom < innerHeight && getComputedStyle(h1).visibility === 'visible'
-      && h1.contains(document.elementFromPoint(bounds.left + 5, bounds.top + 5));
-  })()`);
-  assert.equal(await evaluate(`document.querySelector('main h1').textContent`), 'FreeLLMAPI');
-  await capture('admin');
-  await evaluate(`document.querySelectorAll('aside[aria-label="Локальная приёмка"] button')[1].click()`);
-  await waitFor(gate);
-  assert.equal(await evaluate(link), false);
+  let portal;
+  if (!pack) {
+    await waitFor(gate);
+    assert.equal(
+      await evaluate(`import('/src/shared/api/firebase.ts').then(({auth}) => auth.currentUser === null)`),
+      true,
+    );
+    assert.equal(await evaluate(link), false);
+    await capture('signed-out');
+    await login('guest');
+    await waitFor(gate);
+    await waitFor(
+      `!![...document.querySelectorAll('button')].find((button) => button.textContent.includes('Больше не показывать подсказки'))`,
+    );
+    await evaluate(
+      `[...document.querySelectorAll('button')].find((button) => button.textContent.includes('Больше не показывать подсказки')).click()`,
+    );
+    assert.equal(await evaluate(link), false);
+    await capture('guest');
+    const player = await login('player');
+    assert.equal(player.claims.player, true);
+    assert.equal(player.claims.role, 'player');
+    await waitFor(`!!document.querySelector('main h1')`);
+    assert.equal(await evaluate(link), false);
+    await capture('player');
+    const admin = await login('admin');
+    assert.equal(admin.project, project);
+    assert.equal(admin.appCheck, true);
+    assert.equal(admin.claims.player, true);
+    assert.equal(admin.claims.role, 'admin');
+    await waitFor(link);
+    await waitFor(`(() => {
+      const h1 = document.querySelector('main h1');
+      const bounds = h1?.getBoundingClientRect();
+      return bounds && bounds.top >= 0 && bounds.bottom < innerHeight && getComputedStyle(h1).visibility === 'visible'
+        && h1.contains(document.elementFromPoint(bounds.left + 5, bounds.top + 5));
+    })()`);
+    assert.equal(await evaluate(`document.querySelector('main h1').textContent`), 'FreeLLMAPI');
+    await capture('admin');
+    await evaluate(`document.querySelectorAll('aside[aria-label="Локальная приёмка"] button')[1].click()`);
+    await waitFor(gate);
+    assert.equal(await evaluate(link), false);
+  } else {
+    const detailPath = '/dev/daily-reports/' + pack.receipt;
+    const dailyStatus = (suffix = '') =>
+      evaluate(`(async () => {
+      const { auth } = await import('/src/shared/api/firebase.ts');
+      const header = 'Bearer ' + await auth.currentUser.getIdToken();
+      const res = await fetch(${JSON.stringify(packOrigin + '/dev/daily-reports' + suffix)}, {
+        headers: { authorization: header, 'content-type': 'application/json' }
+      });
+      return { status: res.status, data: await res.json() };
+    })()`);
+    await waitFor(gate);
+    assert.equal(
+      await evaluate(`import('/src/shared/api/firebase.ts').then(({auth}) => auth.currentUser === null)`),
+      true,
+    );
+    await login('guest');
+    await waitFor(gate);
+    const guestStatuses = [(await dailyStatus()).status, (await dailyStatus('/' + pack.receipt)).status];
+    assert.deepEqual(guestStatuses, [403, 403]);
+    await capture('daily-guest');
+    await login('admin');
+    const exactRow = `[...document.querySelectorAll('main ul li')].filter(row => row.textContent.includes(${JSON.stringify(pack.date)}))`;
+    await waitFor(`${exactRow}.length === 1`);
+    assert.ok(portalResponses.some(({ url, status }) => url === packOrigin + '/dev/daily-reports' && status === 200));
+    const exact = await dailyStatus();
+    assert.equal(exact.status, 200);
+    assert.deepEqual(
+      exact.data.reports.map(({ id }) => id),
+      [pack.receipt],
+    );
+    assert.match(await evaluate(`${exactRow}[0].textContent`), new RegExp('#' + pack.devId));
+    await capture('daily-list');
+    await evaluate(`${exactRow}[0].click()`);
+    await waitFor(`location.pathname === ${JSON.stringify(detailPath)}`);
+    const heading = 'Ежедневная сводка · ' + pack.date;
+    await waitFor(`[...document.querySelectorAll('h1')].some(h => h.textContent === ${JSON.stringify(heading)})`);
+    assert.ok(portalResponses.some(({ url, status }) => url === packOrigin + detailPath && status === 200));
+    const detail = await dailyStatus('/' + pack.receipt);
+    assert.equal(detail.status, 200);
+    assert.equal(detail.data.report.id, pack.receipt);
+    assert.equal(detail.data.report.attempts.length, 1);
+    assert.equal(detail.data.report.attempts[0].taskId, pack.devId);
+    await capture('daily-detail');
+    assert.ok(requests.includes(packOrigin + '/dev/daily-reports'));
+    assert.ok(requests.includes(packOrigin + '/dev/daily-reports/' + pack.receipt));
+    portal = {
+      ...pack.evidence,
+      guestStatuses,
+      ordinaryBrowserReportCount: 1,
+      ordinaryBrowserReceipt: pack.receipt,
+      detailAttemptCount: 1,
+      browserHTTPPassivelyObserved: true,
+      productionFirebaseVerificationCovered: false,
+    };
+  }
   assert.deepEqual(denied, []);
   assert.ok(requests.some((url) => url.startsWith('http://127.0.0.1:19099/')));
-  assert.ok(requests.some((url) => url.startsWith('http://127.0.0.1:18080/')));
+  if (!pack) assert.ok(requests.some((url) => url.startsWith('http://127.0.0.1:18080/')));
   const report = {
     project,
     sandbox: true,
@@ -193,15 +284,23 @@ try {
     hostNamespace,
     networkNamespace,
     profile: 'одноразовый, удалён после проверки',
-    checks: [
-      'без сессии: закрыто',
-      'guest: закрыто',
-      'player: main/H1 без админки',
-      'admin: main/H1 и защищённая ссылка',
-      'выход: закрыто',
-    ],
+    checks: pack
+      ? [
+          'без сессии: закрыто',
+          'guest: UI закрыт, Pack отклонил список и детали',
+          'admin: список и детали одной сводки, одна попытка',
+          'publisher: только POST, повтор сохранил тот же ID',
+        ]
+      : [
+          'без сессии: закрыто',
+          'guest: закрыто',
+          'player: main/H1 без админки',
+          'admin: main/H1 и защищённая ссылка',
+          'выход: закрыто',
+        ],
     origins: [...new Set(requests.map((url) => new URL(url).origin))],
     denied,
+    ...(portal && { portal }),
   };
   await fs.writeFile(path.join(output, 'verdict.json'), JSON.stringify(report, null, 2));
   console.log('Браузерная приёмка пройдена:', output);
@@ -211,5 +310,6 @@ try {
     await new Promise((resolve) => child.once('close', resolve));
   }
   await server?.close();
+  await pack?.close();
   if (profile) await fs.rm(profile, { recursive: true, force: true });
 }
