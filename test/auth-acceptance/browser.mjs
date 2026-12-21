@@ -122,7 +122,9 @@ try {
   await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1200, deviceScaleFactor: 1, mobile: false });
   await call('Network.enable');
   await call('Network.setCookie', { name: 'tfc_nick', value: 'ClaudeTest', url: 'http://127.0.0.1:5176' });
-  await call('Page.navigate', { url: 'http://127.0.0.1:5176/dev/freellmapi' });
+  const site = 'http://127.0.0.1:5176';
+  const listPath = '/dev?section=daily-reports';
+  await call('Page.navigate', { url: site + (pack ? listPath : '/dev/freellmapi') });
   async function evaluate(expression) {
     const value = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     assert.ok(!value.exceptionDetails, JSON.stringify(value.exceptionDetails));
@@ -155,50 +157,49 @@ try {
       project: app.options.projectId, appCheck: appCheck === null
     }))`);
   }
-  await waitFor(gate);
-  assert.equal(
-    await evaluate(`import('/src/shared/api/firebase.ts').then(({auth}) => auth.currentUser === null)`),
-    true,
-  );
-  assert.equal(await evaluate(link), false);
-  await capture('signed-out');
-  await login('guest');
-  await waitFor(gate);
-  await waitFor(
-    `!![...document.querySelectorAll('button')].find((button) => button.textContent.includes('Больше не показывать подсказки'))`,
-  );
-  await evaluate(
-    `[...document.querySelectorAll('button')].find((button) => button.textContent.includes('Больше не показывать подсказки')).click()`,
-  );
-  assert.equal(await evaluate(link), false);
-  await capture('guest');
-  const player = await login('player');
-  assert.equal(player.claims.player, true);
-  assert.equal(player.claims.role, 'player');
-  await waitFor(`!!document.querySelector('main h1')`);
-  assert.equal(await evaluate(link), false);
-  await capture('player');
-  const admin = await login('admin');
-  assert.equal(admin.project, project);
-  assert.equal(admin.appCheck, true);
-  assert.equal(admin.claims.player, true);
-  assert.equal(admin.claims.role, 'admin');
-  await waitFor(link);
-  await waitFor(`(() => {
-    const h1 = document.querySelector('main h1');
-    const bounds = h1?.getBoundingClientRect();
-    return bounds && bounds.top >= 0 && bounds.bottom < innerHeight && getComputedStyle(h1).visibility === 'visible'
-      && h1.contains(document.elementFromPoint(bounds.left + 5, bounds.top + 5));
-  })()`);
-  assert.equal(await evaluate(`document.querySelector('main h1').textContent`), 'FreeLLMAPI');
-  await capture('admin');
-  await evaluate(`document.querySelectorAll('aside[aria-label="Локальная приёмка"] button')[1].click()`);
-  await waitFor(gate);
-  assert.equal(await evaluate(link), false);
   let portal;
-  if (pack) {
-    const site = 'http://127.0.0.1:5176';
-    const listPath = '/dev?section=daily-reports';
+  if (!pack) {
+    await waitFor(gate);
+    assert.equal(
+      await evaluate(`import('/src/shared/api/firebase.ts').then(({auth}) => auth.currentUser === null)`),
+      true,
+    );
+    assert.equal(await evaluate(link), false);
+    await capture('signed-out');
+    await login('guest');
+    await waitFor(gate);
+    await waitFor(
+      `!![...document.querySelectorAll('button')].find((button) => button.textContent.includes('Больше не показывать подсказки'))`,
+    );
+    await evaluate(
+      `[...document.querySelectorAll('button')].find((button) => button.textContent.includes('Больше не показывать подсказки')).click()`,
+    );
+    assert.equal(await evaluate(link), false);
+    await capture('guest');
+    const player = await login('player');
+    assert.equal(player.claims.player, true);
+    assert.equal(player.claims.role, 'player');
+    await waitFor(`!!document.querySelector('main h1')`);
+    assert.equal(await evaluate(link), false);
+    await capture('player');
+    const admin = await login('admin');
+    assert.equal(admin.project, project);
+    assert.equal(admin.appCheck, true);
+    assert.equal(admin.claims.player, true);
+    assert.equal(admin.claims.role, 'admin');
+    await waitFor(link);
+    await waitFor(`(() => {
+      const h1 = document.querySelector('main h1');
+      const bounds = h1?.getBoundingClientRect();
+      return bounds && bounds.top >= 0 && bounds.bottom < innerHeight && getComputedStyle(h1).visibility === 'visible'
+        && h1.contains(document.elementFromPoint(bounds.left + 5, bounds.top + 5));
+    })()`);
+    assert.equal(await evaluate(`document.querySelector('main h1').textContent`), 'FreeLLMAPI');
+    await capture('admin');
+    await evaluate(`document.querySelectorAll('aside[aria-label="Локальная приёмка"] button')[1].click()`);
+    await waitFor(gate);
+    assert.equal(await evaluate(link), false);
+  } else {
     const detailPath = '/dev/daily-reports/' + pack.receipt;
     const dailyStatus = (suffix = '') =>
       evaluate(`(async () => {
@@ -209,8 +210,11 @@ try {
       });
       return { status: res.status, data: await res.json() };
     })()`);
-    await call('Page.navigate', { url: site + listPath });
     await waitFor(gate);
+    assert.equal(
+      await evaluate(`import('/src/shared/api/firebase.ts').then(({auth}) => auth.currentUser === null)`),
+      true,
+    );
     await login('guest');
     await waitFor(gate);
     const guestStatuses = [(await dailyStatus()).status, (await dailyStatus('/' + pack.receipt)).status];
@@ -250,7 +254,7 @@ try {
   }
   assert.deepEqual(denied, []);
   assert.ok(requests.some((url) => url.startsWith('http://127.0.0.1:19099/')));
-  assert.ok(requests.some((url) => url.startsWith('http://127.0.0.1:18080/')));
+  if (!pack) assert.ok(requests.some((url) => url.startsWith('http://127.0.0.1:18080/')));
   const report = {
     project,
     sandbox: true,
@@ -258,13 +262,20 @@ try {
     hostNamespace,
     networkNamespace,
     profile: 'одноразовый, удалён после проверки',
-    checks: [
-      'без сессии: закрыто',
-      'guest: закрыто',
-      'player: main/H1 без админки',
-      'admin: main/H1 и защищённая ссылка',
-      'выход: закрыто',
-    ],
+    checks: pack
+      ? [
+          'без сессии: закрыто',
+          'guest: UI закрыт, Pack отклонил список и детали',
+          'admin: список и детали одной сводки, одна попытка',
+          'publisher: только POST, повтор сохранил тот же ID',
+        ]
+      : [
+          'без сессии: закрыто',
+          'guest: закрыто',
+          'player: main/H1 без админки',
+          'admin: main/H1 и защищённая ссылка',
+          'выход: закрыто',
+        ],
     origins: [...new Set(requests.map((url) => new URL(url).origin))],
     denied,
     ...(portal && { portal }),
