@@ -35,7 +35,7 @@ is `ship`, which delegates its step 3 here. Everything players see is Russian.
 | `firestore.rules`                                                                                                 | `npm run deploy:rules` — **first**, before the site                                                                                           |
 | Site code (`src/`, `public/` static, `firebase.json` headers)                                                     | `npm run deploy:site`                                                                                                                         |
 | Pack data builders (`scripts/mods/…`, `mods.mjs`, `kubejs.mjs`, `scripts/mcp/render.mjs`, `scripts/mcp/models/…`) | no site deploy: push, then the pack server — `tfc admin rebuild --pull` (check the summary), `tfc admin publish --live` (ask before `--live`) |
-| Docs, agent files, `tools/`, `server/` only                                                                       | no deploy                                                                                                                                     |
+| Docs, agent files, `server/` only                                                                                 | no deploy                                                                                                                                     |
 
 - **Never** `firebase deploy --only hosting`: predeploy blocks it because it would upload this machine’s stale `public/`
   pack data and roll the site back. `ALLOW_FULL_HOSTING_DEPLOY=1` only for a first deploy or an emergency, with the

@@ -262,7 +262,7 @@ extra reads) and can lag a queued build. Promotion is a host operation after gam
 ### Create schematics
 
 Tools: `schematics_list`, `schematic_get`, `schematic_render`, `schematic_put`, `schematic_print_check`,
-`schematic_print_recheck` (`tools/schematics.mjs`, render — `schematic-render.mjs`).
+`schematic_print_recheck` (`scripts/mcp/tools/schematics.mjs`, render — `schematic-render.mjs`).
 
 List and sources go through the pack server (`GET /site/schematics`, `GET /site/files/:id`; 0 Firestore reads for
 MCP, the server's list lags up to 5 min). Sources are cached at `~/.cache/tfc-plans/schematics/<fileId>` (a file

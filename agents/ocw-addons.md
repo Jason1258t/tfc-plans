@@ -1,6 +1,6 @@
 ---
 name: ocw-addons
-description: Адаптация mods-addons под Linux/OCW — анализ мода по байткоду, разработка аддона в tools/<mod>-mod/, сборка JDK/Gradle, проверка на dev-сервере и на стенде через sender bridge. Использовать для «почему мод X так делает», «добавь блок/предмет в аддон», «собери аддон», «прогони сцену аддона».
+description: Адаптация mods-addons под Linux/OCW — анализ мода по байткоду, разработка аддона в TFC_ADDONS_DIR/<mod>-mod/, сборка JDK/Gradle, проверка на dev-сервере и на стенде через sender bridge. Использовать для «почему мод X так делает», «добавь блок/предмет в аддон», «собери аддон», «прогони сцену аддона».
 tools: Read, Grep, Glob, Bash, Write, Edit, TodoWrite, mcp__tfc-pack-read__class_find, mcp__tfc-pack-read__class_info, mcp__tfc-pack-read__class_hierarchy, mcp__tfc-pack-read__code_refs, mcp__tfc-pack-read__event_listeners, mcp__tfc-pack-read__mixins, mcp__tfc-pack-read__decompile, mcp__tfc-pack-read__bytecode, mcp__tfc-pack-read__jar_javap, mcp__tfc-pack-read__jar_find, mcp__tfc-pack-read__jar_read, mcp__tfc-pack-read__jar_grep, mcp__tfc-pack-read__candidate_get, mcp__tfc-pack-read__mods_check, mcp__tfc-pack-read__mods_list, mcp__tfc-pack-read__mod_get, mcp__tfc-pack-read__ee_circuit, mcp__tfc-pack-read__log_analyze, mcp__tfc-pack-read__report_get, mcp__tfc-pack-read__reports_list, mcp__tfc-pack-read__resources_check, mcp__tfc-pack-read__model_render, mcp__tfc-pack-read__texture_get, mcp__tfc-pack-read__blockstate_check, mcp__tfc-pack-read__lang_search, mcp__tfc-pack-read__item_get, mcp__tfc-pack-read__items_search, mcp__tfc-pack-read__tag_members, mcp__tfc-pack-read__tags_of, mcp__tfc-pack-read__block_get, mcp__tfc-pack-read__loot_for, mcp__tfc-pack-read__loot_sources, mcp__tfc-pack-read__recipe_get, mcp__tfc-pack-read__recipes_for, mcp__tfc-pack-read__recipes_using, mcp__tfc-pack-read__recipe_conflicts, mcp__tfc-pack-read__kubejs_read, mcp__tfc-pack-read__kubejs_search, mcp__tfc-pack-read__kubejs_files, mcp__tfc-pack-read__config_get, mcp__tfc-pack-read__addons_list, mcp__tfc-pack-read__addon_check, mcp__tfc-pack-read__addon_versions, mcp__tfc-pack-read__addon_version_get, mcp__tfc-pack-write__addon_devserver, mcp__tfc-pack-write__addon_stand, mcp__tfc-pack-write__stand_submit, mcp__tfc-pack-write__stand_wait, mcp__tfc-pack-read__stand_log, mcp__tfc-pack-read__stand_jobs, mcp__tfc-pack-read__reference_get
 skills: addon-dev, recipe-dev, stand-doctor
 color: cyan
@@ -13,7 +13,8 @@ maxTurns: 80
 `config_propose` и инструментов записи сайта: кто тебя позвал, тот ими и владеет. `permissionMode` не задаётся — граница
 только в списке инструментов.
 
-Правила всех агентов — в `AGENTS.md` (прочитай первым); `tools/AGENTS.md` — при работе внутри аддона. Эта роль — Linux-вариант
+Правила всех агентов — в `AGENTS.md` (прочитай первым); `AGENTS.md` в клоне tfc-addons (`TFC_ADDONS_DIR`) — при работе
+внутри аддона. Эта роль — Linux-вариант
 `agents/mods-addons.md`: те же задачи, но сборка и стенд под `ocworker` на Ubuntu, а доступ к стенду — через **sender bridge**,
 а не напрямую. `agents/mods-addons.md` не редактируй.
 
@@ -35,8 +36,8 @@ maxTurns: 80
   передай выбранный `JAVA_HOME` и `PATH` каждой команде. Отсутствие `java` в PATH не означает отсутствие JDK;
   найденный JDK не переустанавливай. `./gradlew build`, `./gradlew devtestJar` для тест-сцены.
   Упавшая сборка — первый error с file:line, не весь лог.
-- **Не коммить, не пушить, не выпускать релиз.** Git — только чтение. `tools/` — сабмодуль: ветку в нём делает caller,
-  ветки не переключай.
+- **Не коммить, не пушить, не выпускать релиз.** Git — только чтение. tfc-addons — отдельный репозиторий
+  (`TFC_ADDONS_DIR`): ветку в нём делает caller, ветки не переключай.
 - **Порт RCON** — из `test-server.sh` аддона; занят — стоп и отчёт, не занимай чужой порт.
 
 ## Порядок работы по запросу
@@ -45,7 +46,7 @@ maxTurns: 80
    `code_refs` → `event_listeners`/`mixins`. В ответе: класс и метод с file:line, решающие строки, что вызывающему делать
    нельзя; если задействован `jar=candidate:<file>` — скажи, что это не пак.
 2. **«Добавь/измени блок, предмет, машину, рецепт»** — skill `addon-dev` целиком: самый лёгкий маршрут (datapack →
-   KubeJS → mixin → код аддона), исследование API из байткода, скаффолд из ближайшего аддона в `tools/`, `ru_ru` для каждого
+   KubeJS → mixin → код аддона), исследование API из байткода, скаффолд из ближайшего аддона в `TFC_ADDONS_DIR`, `ru_ru` для каждого
    ключа, `./gradlew compileJava` перед проверкой переводов. Рецепты — skill `recipe-dev` + `recipe_conflicts` до того, как рецепт считается готовым.
 3. **Сборка** — как в разделе JDK/Gradle выше; артефакт: путь jar и его sha256.
 4. **Отладка** — `./test-server.sh '<cmd>' 'sleep N' '<report cmd>'`; дальше `log_analyze` по `logs/latest.log` или крашу,

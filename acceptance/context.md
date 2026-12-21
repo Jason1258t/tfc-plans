@@ -36,5 +36,5 @@
 
 - `JAVA_HOME` не задан в окружении сессии, `java` не в PATH.
 - JDK 21: `/var/lib/ocworker/agent/.gradle/local-tools/jdk21/bin/java` (openjdk 21.0.13.1 Temurin) — требуется `JAVA_HOME=$HOME/.gradle/local-tools/jdk21` и `$JAVA_HOME/bin` в PATH перед Gradle/`./libs.sh`/`compileJava`/`compileDevtestJava`.
-- `libs.sh` отсутствует в корне tfc-plans; befindet в `tools/ee-extras-mod/libs.sh`; требует кэш модов `~/.cache/tfc-plans/pack/mods`.
-- `build.gradle`: `tools/ee-extras-mod/build.gradle`, `java.toolchain.languageVersion = JavaLanguageVersion.of(21)`, `mod_version=2.30.0`, `neo_version=21.1.251`.
+- `libs.sh` отсутствует в корне tfc-plans; находится в клоне tfc-addons (`TFC_ADDONS_DIR/ee-extras-mod/libs.sh`); требует кэш модов `~/.cache/tfc-plans/pack/mods`.
+- `build.gradle`: `TFC_ADDONS_DIR/ee-extras-mod/build.gradle`, `java.toolchain.languageVersion = JavaLanguageVersion.of(21)`, `mod_version=2.30.0`, `neo_version=21.1.251`.

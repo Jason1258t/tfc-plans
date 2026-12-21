@@ -1,24 +1,25 @@
 ---
 name: addon-dev
-description: Develop a pack addon (NeoForge mod under tools/) — decide addon vs KubeJS/datapack/mixin, research the target mod's API by bytecode via MCP, scaffold from the closest existing addon, write code and resources (ru_ru, models, loot, recipe), verify on the dev server with a devtest mod, then hand off to addon-release. Use for «сделай аддон», «новый блок в аддон», «добавь в аддон», «миксин для мода X», a new addon, a new block/mechanic in an existing one, or item textures for a pack addon.
+description: Develop a pack addon (NeoForge mod in the separate tfc-addons repo, `TFC_ADDONS_DIR`) — decide addon vs KubeJS/datapack/mixin, research the target mod's API by bytecode via MCP, scaffold from the closest existing addon, write code and resources (ru_ru, models, loot, recipe), verify on the dev server with a devtest mod, then hand off to addon-release. Use for «сделай аддон», «новый блок в аддон», «добавь в аддон», «миксин для мода X», a new addon, a new block/mechanic in an existing one, or item textures for a pack addon.
 ---
 
 # Addon development: task → route → API by bytecode → scaffold → resources → dev server → release
 
-Details live in [docs/addons.md](../../../docs/addons.md) (environment, versions from the pack, EE device / AC / cable / wire API, Sable ships, `addon.json` fields);
-`tools/AGENTS.md` has the short rules. This skill is the order of work. Releasing (card, icons, site page) — skill
-`addon-release`; merge/deploy/push — skill `ship`. Everything players see (lang, page, commits, report) — Russian.
+Details: [docs/addons.md](../../../docs/addons.md) (environment, versions, EE device / AC / cable / wire API, Sable ships,
+`addon.json`); `AGENTS.md` in [tfc-addons](https://github.com/Jason1258t/tfc-addons) (`TFC_ADDONS_DIR`). This skill is
+the order of work. Release — skill `addon-release`; ship — `ship`. Players see Russian.
 
 ## 1. Task and worktree
 
 - Dev task (`tfc-plans-dev` `dev_list query=…`, else `dev_create`, area `addon`), status `doing`, assignee — your
   agent name. Bigger features — a plan doc on the task (`dev_doc_put`), or skill `integration-plan` first
   when the idea is "borrow X from mod Y".
-- Own worktree and branch (`feat/<addon>-<short>`), never the main checkout. Another session may be editing the same
-  addon — check `git -C /Users/ivan/vscodeProjects/tfc-taskmanager branch` / `worktree list`; don't touch its folder.
-- `tools/` is the submodule of the [tfc-addons](https://github.com/Jason1258t/tfc-addons) repo (AGENTS.md
-  «Addons are their own repo»): `git -C tools switch -c feat/<addon>-<short> origin/main` before the first edit;
-  addon commits go there (`Аддон <mod>: что сделано`), the tfc-plans branch only gets the `tools` pointer.
+- Own worktree and branch in the tfc-addons checkout (`TFC_ADDONS_DIR`), never the main checkout and never inside
+  tfc-plans. Another session may be editing the same addon — check `git -C "$TFC_ADDONS_DIR" branch` /
+  `worktree list`; don't touch its folder.
+- Addon sources live in the separate [tfc-addons](https://github.com/Jason1258t/tfc-addons) repo (AGENTS.md
+  «Addons are their own repo»): `git -C "$TFC_ADDONS_DIR" switch -c feat/<addon>-<short> origin/main` before the first
+  edit; addon commits go there (`Аддон <mod>: что сделано`), tfc-plans only pins the released catalog snapshot.
 
 ## 2. Is it an addon at all?
 
@@ -69,9 +70,9 @@ and command, jar names in `release.sh`.
   `./gradlew compileJava compileDevtestJava` (devtest if present), then `./gradlew build` (first run downloads
   NeoForge ~400 MB; maven handshake errors — retry). On failure record the JDK, command and first error with file:line.
 - `test-server.sh`: read defaults from the scripts, never from memory:
-  `rg -n '^(RCON_PORT|SERVER_PORT|PORT)=' tools/*/test-server.sh`. Each script checks both ports through
-  `tools/check-test-ports.py` (Python 3 + `lsof`) before building or changing its run directory. Occupied — set
-  `RCON_PORT` / `SERVER_PORT`
+  `rg -n '^(RCON_PORT|SERVER_PORT|PORT)=' "$TFC_ADDONS_DIR"/*/test-server.sh`. Each script checks both ports through
+  `$TFC_ADDONS_DIR/check-test-ports.py` (Python 3 + `lsof`) before building or changing its run directory. Occupied —
+  set `RCON_PORT` / `SERVER_PORT`
   or wait; the check does not reserve ports. `builder-tools` / `miner-tools` also accept `PORT`
   (game default = `PORT + 100`). Only `destroy-bridge` / `destroy-extras` intentionally share defaults: each starts both
   addons together.
@@ -92,8 +93,9 @@ and command, jar names in `release.sh`.
 - `data/<mod>/loot_table/blocks/*.json`, `minecraft:mineable/<tool>` tag (+ TFC/needs-tool tags if relevant),
   recipe from pack items only — check ids and that the inputs are obtainable (`items_search`, `recipes_for`,
   `tag_members`; KubeJS removals are applied in their answers).
-- Check: `resources_check addon=<worktree>/tools/<mod>` — no errors; `model_render addon=<path> id=<block>` for each
-  `state=` variant/facing, not just the default.
+- Check: `resources_check addon=<path to addon folder>` (for example `$TFC_ADDONS_DIR/<mod>` or a tfc-addons
+  worktree folder) — no errors; `model_render addon=<path> id=<block>` for each `state=` variant/facing, not just the
+  default.
 
 ## 6. Verify without the game
 
@@ -103,12 +105,13 @@ and command, jar names in `release.sh`.
   source/load) and print measured numbers — energy/heat/stress/rpm per tick, against what the formula says. Test the
   edge cases: no dependency (`NO_<MOD>=1`), restart with `KEEP=1`, old world migration (`OLD_JAR=…`), every orientation.
   Make the check fail once on purpose to prove it catches something.
-- Client side in the full pack (models, GUI, JEI/EMI, renders): a devtest scene on `tools/stand-scene`
-  (docs/state/stand-scenes.md «Scenes (addon client checks)»; addon needs a `devtestJar` task), then
-  `addon_stand addon=<path to the mod in your worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It
+- Client side in the full pack (models, GUI, JEI/EMI, renders): a devtest scene in the addon's
+  `src/devtest/java/tfc/stand/scene/` (docs/state/stand-scenes.md «Scenes (addon client checks)»; addon needs a
+  `devtestJar` task), then
+  `addon_stand addon=<path to the mod in your tfc-addons worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It
   builds both jars with Gradle, checks them, freezes them with SHA256 and accepts only a clean `SCENE END PASS` with
   real frames; never zip devtest classes by hand. Negative controls and must-have frames go into
-  `tools/<mod>/stand.json` (`expectFail`, `shots`). Look at the frames yourself too: a PASS proves the checks, not
+  `<mod>/stand.json` (`expectFail`, `shots`). Look at the frames yourself too: a PASS proves the checks, not
   that the picture shows the right thing.
 - **Visual report for new assets (required):** capture every added block in a full-pack client scene. Show orientations,
   active states, or connections when they change what players see. For added items, include a labeled gallery of every
@@ -118,7 +121,7 @@ and command, jar names in `release.sh`.
   screenshots, attach labeled `model_render` output as interim evidence and record the missing client verification in
   the task. Resource checks and server logs cannot substitute for the visual report.
 - Saved data across a restart, or the client in a world the server built: declare a chain in
-  `tools/<mod>/stand.json` (`chains` — server step with `save: true` → server step with `world: <that step>` →
+  `$TFC_ADDONS_DIR/<mod>/stand.json` (`chains` — server step with `save: true` → server step with `world: <that step>` →
   client step with `world`; example `ee-extras-mod` `rectifier-restart`, docs/state/stand-scenes.md «Chains: server save
   → restart → client»), run
   `addon_stand addon=<path> chain=<name>` → `addon_stand job=<id> task=<dev id>`. Same frozen jars on every step (the
