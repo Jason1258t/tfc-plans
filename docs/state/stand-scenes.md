@@ -5,7 +5,7 @@ Part of [STATE.md](../STATE.md). For server/client launch, queue, frozen inputs 
 
 ## Scenes (addon client checks)
 
-`tools/stand-scene/src/tfc/stand/scene/Scene.java` is shared source compiled into an addon's `devtest` source set
+`tfc-addons/stand-scene/src/tfc/stand/scene/Scene.java` (в репозитории tfc-addons) is shared source compiled into an addon's `devtest` source set
 (`java.srcDir '../stand-scene/src'` in its `build.gradle`; `ee-extras-mod`, `destroy-extras-mod`). A check is written
 as steps: `server(name, c -> …)` (runs on the integrated server, `c.at(x, y, z)` is relative to the platform),
 `client`, `ticks`, `until(name, timeout, cond)`, `synced(name, from, to)` (waits until the client sees the server's
@@ -50,7 +50,7 @@ scene.env из scenes[].env stand.json и флаг --env CLI addon-stand ухо�
   «Unsupported class file major version 70» — set `JAVA_HOME`). The usual path is `addon_stand` (below), which builds,
   checks, freezes and judges. Declared scenes: `flywheel-wires` (ee-extras `FlywheelWireTest`), `destroy-extras`
   (destroy-extras `ClientTest`; its `test-client.sh` dev run runs it when no scene is requested).
-- **Builder Tools check stays separate.** `tools/builder-tools-mod/test-client.sh` is an addon dev test, not a pack
+- **Builder Tools check stays separate.** `builder-tools-mod/test-client.sh` (в tfc-addons) is an addon dev test, not a pack
   check: ModDevGradle `runClient` from sources with the `devtest` source set (not in the release jar), a few mods
   (addon `libs/`, optionally TFC + Patchouli), assertions in code (`BTCLIENT OK/FAIL`). The client stand answers a
   different question — does the released jar work in the full pack (250 jars, KubeJS, production launch).
@@ -86,7 +86,7 @@ building, checking, freezing, submitting and judging an addon check in the full 
   `verdict.json` as one `*.report.zip` to the work-log task, so the site opens it in the report viewer (chains too;
   their `evidence/<step>/world` folders make it a few MB, the limit is 50 MB).
 
-`tools/<mod>/stand.json` (optional, per addon; without it a scene still runs with defaults): `"scenes": { "<name>":
+`<addon>/stand.json` в tfc-addons (optional, per addon; without it a scene still runs with defaults): `"scenes": { "<name>":
 { note, timeout, env, classes, shots, expectFail, failOn, profiles } }` and `"chains": { "<name>": { note, env, classes, steps } }`.
 `profiles` — array of `{ id, nominal, voltage: { min, max } }` (board parameters instead of numbers in scene code):
 the scene is submitted as one queue job per profile with `STAND_BOARD_NOMINAL`, `STAND_BOARD_VOLT_MIN`,
@@ -127,6 +127,6 @@ profile (`verdict.json` `profiles[]`, evidence per profile).
   seen; client scene — the scene judge above. Output: one `verdict.json` (`steps[]` with checks, jobs, SHA) and
   `evidence/<step>/` (summary, `latest.log`, `client.log`, `rcon.txt`, `rcon.json`, `scenario.json`, PNGs,
   `screenshots/`, `world/`).
-- Example: `tools/ee-extras-mod/stand.json` `rectifier-restart` — build + measure + save → a new server process on
+- Example: `ee-extras-mod/stand.json` в tfc-addons, `rectifier-restart` — build + measure + save → a new server process on
   that world checks the blocks (`execute if block …` with `failOn: Test failed`) and the measurement → the client logs
   in.

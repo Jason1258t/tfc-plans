@@ -1,0 +1,2883 @@
+{
+  "schema": 1,
+  "tag": "catalog-2026.12.19",
+  "repository": "https://github.com/Jason1258t/tfc-addons",
+  "site": "https://tfc-plans-fd2c.web.app",
+  "addons": [
+    {
+      "id": "ee_extras",
+      "name": "EE Extras — электрика для Electro Energetics",
+      "version": "2.30.0",
+      "jar": "ee-extras-2.30.0.jar",
+      "sha256": "79cde8801864922a41c5f1af044edd3a86be4aea6f406dcf8d488ac47797620f",
+      "order": 10,
+      "side": "both",
+      "summary": "Блоки для Create Electro Energetics: выпрямители (переменный ток → ровный постоянный) и с 2.2 сетевые инверторы (постоянный → переменный в такт генераторам), лёгкие на 6 кВт и тяжёлые на 48 кВт, с 2.3 — компактный генератор (вал Create → постоянный ток до 1,5 кВт), двусторонний преобразователь EE ↔ FE для конденсаторов IE, рабочий двухпроводной кабель EE (в самом EE 1.1.2 катушка кабель не прокладывает), четырёхжильный кабель для трёхфазной сети, отвод фазы и кабельные изоляторы; с 2.1 — провода ЛЭП и сильноточной разводки (медная шина, силовой кабель, М, АС, А, бронзовый, ПС) и натяжной зажим; с 2.4 — электрический фонарь IE подключается к двухпроводному кабелю EE и собирается в линию; с 2.5 — преобразователи частоты (любой ток → заданные 1–40 Гц) и синхронизаторы (автоматическое включение генератора в сеть), до промышленного шкафа в два блока с радиаторами; с 2.6 — заготовка, маска и готовая плата L1 для травильной ванны Destroy Extras; с 2.7 — прожектор IE на двухжильном кабеле и кабельный преобразователь для машин; с 2.8 — редактор плат до трёх слоёв, материалы и компоненты электроники, солнечная панель 240 Вт / 48 В и термометр TFC 0–1600 °C → 0–15 В; с 2.9 — фотолитограф, металлизатор via и полный промышленный цикл плат L2/L3 совместно с травильной ванной Destroy Extras 0.4.0; с 2.10 — 30 компонентов для промышленного производства ComputerCraft и CCBR, магнитный носитель дискет и совместимость периферии CC с TFC; с 2.11 — ещё 5 компонентов: листы и заготовки клавиш ABS, плёнка PET, RGB-люминофор и теневая маска для промышленного производства пластиковых корпусов, дискет и цветных дисплеев. С 2.12 — питание компьютеров CC: Tweaked от двухжильного кабеля и зарядная станция для карманных ПК. С 2.13 — магнит и бумажный диффузор для динамика, электролит для аккумулятора и чернильный картридж для принтера. С 2.14 — штыревая антенна, миниатюрная цветная матрица и промышленные рецепты CC:C Bridge. С 2.15 — крышка двухжильного кабеля: любой прибор EE с двумя контактами подключается одним кабелем. С 2.16 — поверхностный провод блоков с ответвлениями (из Create: Power Grid), распределительная коробка и тонкий изолированный провод для подводки к приборам. С 2.17 — рабочие платы L1–L3 с клеммами EE, номиналами, защитой и утилизацией. С 2.18 крышка видна на приборе и закрывает обе клеммы, а кабель подходит к её вводу. С 2.19 — тонкие платы с вырезаемым контуром и контактами по разметке, подключение тонким проводом и палитра инструментов. С 2.20 — объёмные детали на платах, выбор детали в палитре и предпросмотр выводов. С 2.21 — модули питания плат от 300 В, одножильные провода, светодиод и монтаж плат на все грани. С 2.23 — электрические пресс, смеситель, активатор, дозатор жидкости и встраиваемый привод конвейера и шнекового желоба. С 2.24 — навесной рубильник с аварийным отключением по красному камню. До версии 2.0 назывался «EE Rectifiers» (ee_rectifier): поставленные выпрямители при обновлении остаются на месте. С 2.27 — редстоуновые провода сквозь блоки: 16 каналов 0–15 и прямое подключение приборов щитка. С 2.28 — электрическая порционная помпа: 1–1000 мБ по ПКМ или фронту редстоуна, с фильтром жидкости и трубами Create. С 2.29 — настройка скорости пресса, смесителя и активатора, обычные рубильник и аварийная кнопка на корпусе без проводных клемм.",
+      "needs": "Сервер и все игроки (новые блоки). NeoForge 21.1.234+ (требование TFC 4.2.9), Create 6.0.10, Electro Energetics 1.1.2+. Для новых материалов и рецептов ComputerCraft — Destroy 0.4.6 и Petrolpark 1.5.11. Шнековый привод поддерживает желоб Simulated из Create Aeronautics 1.3.2. Термометр появляется при установленном TFC. Старый ee-rectifier-*.jar убрать — tfc pull addons уберёт сам.",
+      "formerIds": ["ee_rectifier"],
+      "replaces": ["mods/ee-rectifier-1.1.0.jar", "mods/ee-rectifier-1.0.0.jar"],
+      "blocks": [
+        {
+          "id": "ee_extras:metering_pump",
+          "name": "Электрическая порционная помпа",
+          "image": "metering_pump.png",
+          "recipe": {
+            "pattern": ["AB", "CD"],
+            "key": {
+              "A": {
+                "item": "electroenergetics:electric_pump"
+              },
+              "B": {
+                "item": "ee_extras:fluid_dispenser",
+                "name": "Дозатор жидкости",
+                "image": "fluid_dispenser.png"
+              },
+              "C": {
+                "item": "create:fluid_pipe"
+              },
+              "D": {
+                "item": "electroenergetics:cut_off_switch"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:belt_motor",
+          "name": "Встраиваемый электрический привод",
+          "image": "belt_motor.png",
+          "recipe": {
+            "pattern": ["ABC"],
+            "key": {
+              "A": {
+                "item": "ee_extras:small_motor",
+                "image": "small_motor.png",
+                "name": "Малый электродвигатель"
+              },
+              "B": {
+                "item": "ee_extras:copper_busbar",
+                "image": "copper_busbar.png",
+                "name": "Медная шина"
+              },
+              "C": {
+                "item": "create:shaft"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:electric_press",
+          "name": "Электрический пресс",
+          "image": "electric_press.png",
+          "recipe": {
+            "pattern": ["ABC"],
+            "key": {
+              "A": {
+                "item": "create:mechanical_press"
+              },
+              "B": {
+                "item": "ee_extras:small_motor",
+                "image": "small_motor.png",
+                "name": "Малый электродвигатель"
+              },
+              "C": {
+                "item": "ee_extras:copper_busbar",
+                "image": "copper_busbar.png",
+                "name": "Медная шина"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:electric_mixer",
+          "name": "Электрический смеситель",
+          "image": "electric_mixer.png",
+          "recipe": {
+            "pattern": ["ABC"],
+            "key": {
+              "A": {
+                "item": "create:mechanical_mixer"
+              },
+              "B": {
+                "item": "ee_extras:small_motor",
+                "image": "small_motor.png",
+                "name": "Малый электродвигатель"
+              },
+              "C": {
+                "item": "ee_extras:copper_busbar",
+                "image": "copper_busbar.png",
+                "name": "Медная шина"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:electric_deployer",
+          "name": "Автономный активатор",
+          "image": "electric_deployer.png",
+          "recipe": {
+            "pattern": ["ABC"],
+            "key": {
+              "A": {
+                "item": "create:deployer"
+              },
+              "B": {
+                "item": "ee_extras:small_motor",
+                "image": "small_motor.png",
+                "name": "Малый электродвигатель"
+              },
+              "C": {
+                "item": "ee_extras:copper_busbar",
+                "image": "copper_busbar.png",
+                "name": "Медная шина"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:fluid_dispenser",
+          "name": "Дозатор жидкости",
+          "image": "fluid_dispenser.png",
+          "recipe": {
+            "pattern": ["ABC"],
+            "key": {
+              "A": {
+                "item": "create:spout"
+              },
+              "B": {
+                "item": "ee_extras:copper_busbar",
+                "image": "copper_busbar.png",
+                "name": "Медная шина"
+              },
+              "C": {
+                "item": "create:fluid_valve"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:panel_duplex_switch",
+          "name": "Двухполюсный рубильник для щитка",
+          "image": "panel_duplex_switch.png",
+          "recipe": {
+            "pattern": ["SS"],
+            "key": {
+              "S": {
+                "item": "electroenergetics:cut_off_switch"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:three_phase_rectifier",
+          "name": "Трёхфазный выпрямитель",
+          "image": "three_phase_rectifier.png",
+          "recipe": {
+            "pattern": ["CDC", "DPD", "DDD"],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "D": {
+                "item": "electroenergetics:diode"
+              },
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:single_phase_rectifier",
+          "name": "Однофазный выпрямитель",
+          "image": "single_phase_rectifier.png",
+          "recipe": {
+            "pattern": ["CDC", "DPD", " D "],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "D": {
+                "item": "electroenergetics:diode"
+              },
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:heavy_three_phase_rectifier",
+          "name": "Тяжёлые выпрямители (трёх- и однофазный)",
+          "image": "heavy_three_phase_rectifier.png",
+          "recipe": {
+            "pattern": ["CRC", "XSX", "RSR"],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "R": {
+                "item": "electroenergetics:radiator_panel"
+              },
+              "X": {
+                "item": "ee_extras:three_phase_rectifier",
+                "image": "three_phase_rectifier.png",
+                "name": "Трёхфазный выпрямитель"
+              },
+              "S": {
+                "item": "immersiveengineering:plate_steel",
+                "tag": "c:plates/steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:three_phase_inverter",
+          "name": "Трёхфазный инвертор",
+          "image": "three_phase_inverter.png",
+          "recipe": {
+            "pattern": ["CKC", "DPD", "LDL"],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "K": {
+                "item": "electroenergetics:capacitor"
+              },
+              "D": {
+                "item": "electroenergetics:diode"
+              },
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "L": {
+                "item": "electroenergetics:inductor"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:single_phase_inverter",
+          "name": "Однофазный инвертор",
+          "image": "single_phase_inverter.png",
+          "recipe": {
+            "pattern": ["CKC", "DPD", " L "],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "K": {
+                "item": "electroenergetics:capacitor"
+              },
+              "D": {
+                "item": "electroenergetics:diode"
+              },
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "L": {
+                "item": "electroenergetics:inductor"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:heavy_three_phase_inverter",
+          "name": "Тяжёлые инверторы (трёх- и однофазный)",
+          "image": "heavy_three_phase_inverter.png",
+          "recipe": {
+            "pattern": ["CRC", "XSX", "RSR"],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "R": {
+                "item": "electroenergetics:radiator_panel"
+              },
+              "X": {
+                "item": "ee_extras:three_phase_inverter",
+                "image": "three_phase_inverter.png",
+                "name": "Трёхфазный инвертор"
+              },
+              "S": {
+                "item": "immersiveengineering:plate_steel",
+                "tag": "c:plates/steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:three_phase_frequency_converter",
+          "name": "Трёхфазный преобразователь частоты",
+          "image": "three_phase_frequency_converter.png",
+          "recipe": {
+            "pattern": ["CKC", "RPV", " L "],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "K": {
+                "item": "electroenergetics:capacitor"
+              },
+              "R": {
+                "item": "ee_extras:three_phase_rectifier",
+                "image": "three_phase_rectifier.png",
+                "name": "Трёхфазный выпрямитель"
+              },
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "V": {
+                "item": "ee_extras:three_phase_inverter",
+                "image": "three_phase_inverter.png",
+                "name": "Трёхфазный инвертор"
+              },
+              "L": {
+                "item": "electroenergetics:inductor"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:single_phase_frequency_converter",
+          "name": "Однофазный преобразователь частоты",
+          "image": "single_phase_frequency_converter.png",
+          "recipe": {
+            "pattern": ["CKC", "RPV", " L "],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "K": {
+                "item": "electroenergetics:capacitor"
+              },
+              "R": {
+                "item": "ee_extras:single_phase_rectifier",
+                "image": "single_phase_rectifier.png",
+                "name": "Однофазный выпрямитель"
+              },
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "V": {
+                "item": "ee_extras:single_phase_inverter",
+                "image": "single_phase_inverter.png",
+                "name": "Однофазный инвертор"
+              },
+              "L": {
+                "item": "electroenergetics:inductor"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:heavy_three_phase_frequency_converter",
+          "name": "Тяжёлые преобразователи частоты (трёх- и однофазный)",
+          "image": "heavy_three_phase_frequency_converter.png",
+          "recipe": {
+            "pattern": ["CRC", "XSX", "RSR"],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "R": {
+                "item": "electroenergetics:radiator_panel"
+              },
+              "X": {
+                "item": "ee_extras:three_phase_frequency_converter",
+                "image": "three_phase_frequency_converter.png",
+                "name": "Трёхфазный преобразователь частоты"
+              },
+              "S": {
+                "item": "immersiveengineering:plate_steel",
+                "tag": "c:plates/steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:industrial_three_phase_frequency_converter",
+          "name": "Промышленный преобразователь частоты",
+          "image": "industrial_three_phase_frequency_converter.png",
+          "recipe": {
+            "pattern": ["CRC", "XSX", "RSR"],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "R": {
+                "item": "electroenergetics:radiator_panel"
+              },
+              "X": {
+                "item": "ee_extras:heavy_three_phase_frequency_converter",
+                "image": "heavy_three_phase_frequency_converter.png",
+                "name": "Тяжёлый трёхфазный преобразователь частоты"
+              },
+              "S": {
+                "item": "tfc:metal/block/steel",
+                "tag": "c:storage_blocks/steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:three_phase_synchronizer",
+          "name": "Трёхфазный синхронизатор",
+          "image": "three_phase_synchronizer.png",
+          "recipe": {
+            "pattern": ["CYC", "BPB", " B "],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "Y": {
+                "item": "electroenergetics:synchroscope"
+              },
+              "B": {
+                "item": "electroenergetics:miniature_circuit_breaker"
+              },
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:single_phase_synchronizer",
+          "name": "Однофазный синхронизатор",
+          "image": "single_phase_synchronizer.png",
+          "recipe": {
+            "pattern": ["CYC", "BPB", "   "],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "Y": {
+                "item": "electroenergetics:synchroscope"
+              },
+              "B": {
+                "item": "electroenergetics:miniature_circuit_breaker"
+              },
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:heavy_three_phase_synchronizer",
+          "name": "Тяжёлые синхронизаторы (трёх- и однофазный)",
+          "image": "heavy_three_phase_synchronizer.png",
+          "recipe": {
+            "pattern": ["CRC", "XSX", "RSR"],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "R": {
+                "item": "electroenergetics:radiator_panel"
+              },
+              "X": {
+                "item": "ee_extras:three_phase_synchronizer",
+                "image": "three_phase_synchronizer.png",
+                "name": "Трёхфазный синхронизатор"
+              },
+              "S": {
+                "item": "immersiveengineering:plate_steel",
+                "tag": "c:plates/steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:industrial_three_phase_synchronizer",
+          "name": "Промышленный синхронизатор",
+          "image": "industrial_three_phase_synchronizer.png",
+          "recipe": {
+            "pattern": ["CRC", "XBX", "RSR"],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "R": {
+                "item": "electroenergetics:radiator_panel"
+              },
+              "X": {
+                "item": "ee_extras:heavy_three_phase_synchronizer",
+                "image": "heavy_three_phase_synchronizer.png",
+                "name": "Тяжёлый трёхфазный синхронизатор"
+              },
+              "B": {
+                "item": "electroenergetics:sulfur_hexafluoride_breaker"
+              },
+              "S": {
+                "item": "tfc:metal/block/steel",
+                "tag": "c:storage_blocks/steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:compact_kinetic_generator",
+          "name": "Компактный генератор",
+          "image": "compact_kinetic_generator.png",
+          "recipe": {
+            "pattern": ["PCP", "MSM", "PAP"],
+            "key": {
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "C": {
+                "item": "electroenergetics:copper_wire_spool"
+              },
+              "M": {
+                "item": "electroenergetics:magnet"
+              },
+              "S": {
+                "item": "create:shaft"
+              },
+              "A": {
+                "item": "create:andesite_alloy"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:bidirectional_converter",
+          "name": "Двусторонний преобразователь",
+          "image": "bidirectional_converter.png",
+          "recipe": {
+            "pattern": ["VV ", "   ", "   "],
+            "key": {
+              "V": {
+                "item": "electroenergetics:converter"
+              }
+            }
+          }
+        },
+        {
+          "id": "electroenergetics:duplex_wire_spool",
+          "name": "Двухпроводной кабель (катушка EE)"
+        },
+        {
+          "id": "ee_extras:four_core_termination",
+          "name": "Четырёхжильный соединитель",
+          "image": "four_core_termination.png",
+          "recipe": {
+            "pattern": ["TT ", "   ", "   "],
+            "key": {
+              "T": {
+                "item": "electroenergetics:duplex_wire_termination"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:four_core_tap",
+          "name": "Отвод фазы",
+          "image": "four_core_tap.png",
+          "recipe": {
+            "pattern": ["TW ", "   ", "   "],
+            "key": {
+              "T": {
+                "item": "electroenergetics:duplex_wire_termination"
+              },
+              "W": {
+                "item": "electroenergetics:insulated_wire"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:acsr_spool",
+          "name": "Провода ЛЭП и сильноточной разводки",
+          "image": "acsr_spool.png"
+        },
+        {
+          "id": "ee_extras:tension_clamp",
+          "name": "Натяжной зажим",
+          "image": "tension_clamp.png",
+          "recipe": {
+            "pattern": ["SR ", "   ", "   "],
+            "key": {
+              "S": {
+                "item": "tfc:metal/sheet/wrought_iron",
+                "tag": "c:sheets/wrought_iron"
+              },
+              "R": {
+                "item": "tfc:metal/rod/wrought_iron",
+                "tag": "c:rods/wrought_iron"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:four_core_cable_spool",
+          "name": "Катушка четырёхжильного кабеля",
+          "image": "four_core_cable_spool.png",
+          "recipe": {
+            "pattern": ["WWW", "WSW", "WWW"],
+            "key": {
+              "W": {
+                "item": "electroenergetics:insulated_wire"
+              },
+              "S": {
+                "item": "electroenergetics:duplex_wire_spool"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:duplex_cable_insulator",
+          "name": "Изоляторы двух- и четырёхжильного кабеля",
+          "image": "four_core_cable_insulator.png",
+          "recipe": {
+            "pattern": ["C  ", "   ", "   "],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:duplex_cable_cap",
+          "name": "Крышка двухжильного кабеля",
+          "image": "duplex_cable_cap.png",
+          "recipe": {
+            "pattern": ["T  ", "   ", "   "],
+            "key": {
+              "T": {
+                "item": "electroenergetics:duplex_wire_termination"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:surface_wire",
+          "name": "Поверхностный провод",
+          "image": "surface_wire.png",
+          "recipe": {
+            "pattern": ["WW ", "   ", "   "],
+            "key": {
+              "W": {
+                "item": "electroenergetics:insulated_wire"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:junction_box",
+          "name": "Распределительная коробка",
+          "image": "junction_box.png",
+          "recipe": {
+            "pattern": ["PW ", "   ", "   "],
+            "key": {
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "W": {
+                "item": "electroenergetics:insulated_wire"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:thin_insulated_wire_spool",
+          "name": "Катушка тонкого изолированного провода",
+          "image": "thin_insulated_wire_spool.png",
+          "recipe": {
+            "pattern": [" W ", "WSW", " W "],
+            "key": {
+              "W": {
+                "item": "electroenergetics:insulated_wire"
+              },
+              "S": {
+                "item": "electroenergetics:empty_spool"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:electric_lantern",
+          "name": "Электрический фонарь (сеть EE)",
+          "image": "electric_lantern.png"
+        },
+        {
+          "id": "ee_extras:floodlight",
+          "name": "Прожектор IE на кабеле EE",
+          "image": "floodlight.png"
+        },
+        {
+          "id": "ee_extras:cable_converter",
+          "name": "Кабельный преобразователь",
+          "image": "cable_converter.png",
+          "recipe": {
+            "pattern": ["VT ", "   ", "   "],
+            "key": {
+              "V": {
+                "item": "electroenergetics:converter"
+              },
+              "T": {
+                "item": "electroenergetics:duplex_wire_termination"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:l1_board_blank",
+          "name": "Заготовка платы L1",
+          "image": "l1_board_blank.png"
+        },
+        {
+          "id": "ee_extras:l1_mask",
+          "name": "Маска платы L1",
+          "image": "l1_mask.png",
+          "recipe": {
+            "pattern": ["PB ", "   ", "   "],
+            "key": {
+              "P": {
+                "item": "minecraft:paper"
+              },
+              "B": {
+                "item": "minecraft:black_dye"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:l1_board",
+          "name": "Плата L1",
+          "image": "l1_board.png"
+        },
+        {
+          "id": "ee_extras:pcb_design_table",
+          "name": "Стол для проектирования плат",
+          "image": "pcb_design_table.png"
+        },
+        {
+          "id": "ee_extras:pcb_design",
+          "name": "Чертёж печатной платы",
+          "image": "pcb_design.png"
+        },
+        {
+          "id": "ee_extras:copper_foil",
+          "name": "Медная фольга",
+          "image": "copper_foil.png"
+        },
+        {
+          "id": "ee_extras:glass_fiber",
+          "name": "Стекловолокно",
+          "image": "glass_fiber.png"
+        },
+        {
+          "id": "ee_extras:glass_fabric",
+          "name": "Стеклоткань",
+          "image": "glass_fabric.png"
+        },
+        {
+          "id": "ee_extras:epoxy_laminate",
+          "name": "Эпоксидный ламинат",
+          "image": "epoxy_laminate.png"
+        },
+        {
+          "id": "ee_extras:l2_board_blank",
+          "name": "Заготовка двухслойной платы L2",
+          "image": "l2_board_blank.png"
+        },
+        {
+          "id": "ee_extras:l3_board_blank",
+          "name": "Заготовка трёхслойной платы L3",
+          "image": "l3_board_blank.png"
+        },
+        {
+          "id": "ee_extras:pcb_photolithographer",
+          "name": "Фотолитограф плат",
+          "image": "pcb_photolithographer.png",
+          "recipe": {
+            "pattern": ["STS", "TDT", "SSS"],
+            "key": {
+              "S": {
+                "item": "immersiveengineering:plate_steel",
+                "tag": "c:plates/steel"
+              },
+              "T": {
+                "item": "create:electron_tube"
+              },
+              "D": {
+                "item": "ee_extras:pcb_design",
+                "image": "pcb_design.png",
+                "name": "Чертёж печатной платы"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:pcb_via_metallizer",
+          "name": "Установка металлизации via",
+          "image": "pcb_via_metallizer.png",
+          "recipe": {
+            "pattern": ["STS", "TCT", "SSS"],
+            "key": {
+              "S": {
+                "item": "immersiveengineering:plate_steel",
+                "tag": "c:plates/steel"
+              },
+              "T": {
+                "item": "create:electron_tube"
+              },
+              "C": {
+                "item": "create:copper_casing"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:photoresist",
+          "name": "Фоторезист",
+          "image": "photoresist.png"
+        },
+        {
+          "id": "ee_extras:l2_prepared_blank",
+          "name": "Заготовка платы L2 с фоторезистом",
+          "image": "l2_prepared_blank.png"
+        },
+        {
+          "id": "ee_extras:l3_prepared_blank",
+          "name": "Заготовка платы L3 с фоторезистом",
+          "image": "l3_prepared_blank.png"
+        },
+        {
+          "id": "ee_extras:l2_etched_board",
+          "name": "Протравленная плата L2",
+          "image": "l2_etched_board.png"
+        },
+        {
+          "id": "ee_extras:l3_etched_board",
+          "name": "Протравленная плата L3",
+          "image": "l3_etched_board.png"
+        },
+        {
+          "id": "ee_extras:l2_board",
+          "name": "Плата L2",
+          "image": "l2_board.png"
+        },
+        {
+          "id": "ee_extras:l3_board",
+          "name": "Плата L3",
+          "image": "l3_board.png"
+        },
+        {
+          "id": "ee_extras:solder_wire",
+          "name": "Припойная проволока",
+          "image": "solder_wire.png"
+        },
+        {
+          "id": "ee_extras:rosin_flux",
+          "name": "Канифольный флюс",
+          "image": "rosin_flux.png"
+        },
+        {
+          "id": "ee_extras:resistor",
+          "name": "Резистор",
+          "image": "resistor.png"
+        },
+        {
+          "id": "ee_extras:capacitor",
+          "name": "Конденсатор",
+          "image": "capacitor.png"
+        },
+        {
+          "id": "ee_extras:inductor",
+          "name": "Катушка индуктивности",
+          "image": "inductor.png"
+        },
+        {
+          "id": "ee_extras:connector",
+          "name": "Разъём для платы",
+          "image": "connector.png"
+        },
+        {
+          "id": "ee_extras:silicon_diode",
+          "name": "Кремниевый диод",
+          "image": "silicon_diode.png"
+        },
+        {
+          "id": "ee_extras:transistor",
+          "name": "Транзистор",
+          "image": "transistor.png"
+        },
+        {
+          "id": "ee_extras:basic_ic",
+          "name": "Базовая микросхема",
+          "image": "basic_ic.png"
+        },
+        {
+          "id": "ee_extras:advanced_ic",
+          "name": "Продвинутая микросхема",
+          "image": "advanced_ic.png"
+        },
+        {
+          "id": "ee_extras:silicon_wafer",
+          "name": "Кремниевая пластина",
+          "image": "silicon_wafer.png"
+        },
+        {
+          "id": "ee_extras:solar_panel",
+          "name": "Солнечная панель EE",
+          "image": "solar_panel.png"
+        },
+        {
+          "id": "ee_extras:thermometer",
+          "name": "Термометр TFC",
+          "image": "thermometer.png"
+        },
+        {
+          "id": "ee_extras:control_board_l1",
+          "name": "Плата управления L1",
+          "image": "control_board_l1.png"
+        },
+        {
+          "id": "ee_extras:computer_motherboard",
+          "name": "Материнская плата компьютера",
+          "image": "computer_motherboard.png"
+        },
+        {
+          "id": "ee_extras:advanced_motherboard",
+          "name": "Продвинутая материнская плата",
+          "image": "advanced_motherboard.png"
+        },
+        {
+          "id": "ee_extras:turtle_controller",
+          "name": "Контроллер черепахи",
+          "image": "turtle_controller.png"
+        },
+        {
+          "id": "ee_extras:advanced_turtle_controller",
+          "name": "Продвинутый контроллер черепахи",
+          "image": "advanced_turtle_controller.png"
+        },
+        {
+          "id": "ee_extras:keyboard",
+          "name": "Клавиатура",
+          "image": "keyboard.png"
+        },
+        {
+          "id": "ee_extras:pocket_input",
+          "name": "Контактная матрица карманного компьютера",
+          "image": "pocket_input.png"
+        },
+        {
+          "id": "ee_extras:display_driver",
+          "name": "Драйвер дисплея",
+          "image": "display_driver.png"
+        },
+        {
+          "id": "ee_extras:advanced_display_driver",
+          "name": "Драйвер продвинутого дисплея",
+          "image": "advanced_display_driver.png"
+        },
+        {
+          "id": "ee_extras:display_crt",
+          "name": "Электронно-лучевой дисплей",
+          "image": "display_crt.png"
+        },
+        {
+          "id": "ee_extras:display_advanced",
+          "name": "Цветной дисплей",
+          "image": "display_advanced.png"
+        },
+        {
+          "id": "ee_extras:pocket_display",
+          "name": "Миниатюрный дисплей",
+          "image": "pocket_display.png"
+        },
+        {
+          "id": "ee_extras:network_port",
+          "name": "Сетевой порт",
+          "image": "network_port.png"
+        },
+        {
+          "id": "ee_extras:computer_case",
+          "name": "Корпус компьютера",
+          "image": "computer_case.png"
+        },
+        {
+          "id": "ee_extras:advanced_computer_case",
+          "name": "Корпус продвинутого компьютера",
+          "image": "advanced_computer_case.png"
+        },
+        {
+          "id": "ee_extras:pocket_case",
+          "name": "Корпус карманного компьютера",
+          "image": "pocket_case.png"
+        },
+        {
+          "id": "ee_extras:peripheral_case",
+          "name": "Корпус периферии",
+          "image": "peripheral_case.png"
+        },
+        {
+          "id": "ee_extras:small_motor",
+          "name": "Малый электродвигатель",
+          "image": "small_motor.png"
+        },
+        {
+          "id": "ee_extras:precision_actuator",
+          "name": "Прецизионный привод",
+          "image": "precision_actuator.png"
+        },
+        {
+          "id": "ee_extras:storage_bay",
+          "name": "Отсек хранения черепахи",
+          "image": "storage_bay.png"
+        },
+        {
+          "id": "ee_extras:robot_chassis",
+          "name": "Шасси робота",
+          "image": "robot_chassis.png"
+        },
+        {
+          "id": "ee_extras:disk_transport",
+          "name": "Механизм дисковода",
+          "image": "disk_transport.png"
+        },
+        {
+          "id": "ee_extras:print_mechanism",
+          "name": "Печатающий механизм",
+          "image": "print_mechanism.png"
+        },
+        {
+          "id": "ee_extras:network_transceiver",
+          "name": "Сетевой приёмопередатчик",
+          "image": "network_transceiver.png"
+        },
+        {
+          "id": "ee_extras:ender_transceiver",
+          "name": "Эндер-приёмопередатчик",
+          "image": "ender_transceiver.png"
+        },
+        {
+          "id": "ee_extras:speaker_driver",
+          "name": "Динамическая головка",
+          "image": "speaker_driver.png"
+        },
+        {
+          "id": "ee_extras:audio_amplifier",
+          "name": "Усилитель звука",
+          "image": "audio_amplifier.png"
+        },
+        {
+          "id": "ee_extras:power_supply",
+          "name": "Блок питания компьютера",
+          "image": "power_supply.png"
+        },
+        {
+          "id": "ee_extras:battery_module",
+          "name": "Аккумуляторный модуль",
+          "image": "battery_module.png"
+        },
+        {
+          "id": "ee_extras:magnetic_disk_medium",
+          "name": "Магнитный носитель дискеты",
+          "image": "magnetic_disk_medium.png"
+        },
+        {
+          "id": "ee_extras:abs_sheet",
+          "name": "Лист ABS-пластика",
+          "image": "abs_sheet.png"
+        },
+        {
+          "id": "ee_extras:abs_keyboard_blank",
+          "name": "Формованная заготовка клавиш ABS",
+          "image": "abs_keyboard_blank.png"
+        },
+        {
+          "id": "ee_extras:pet_film",
+          "name": "Плёнка PET",
+          "image": "pet_film.png"
+        },
+        {
+          "id": "ee_extras:rgb_phosphor",
+          "name": "RGB-люминофор",
+          "image": "rgb_phosphor.png"
+        },
+        {
+          "id": "ee_extras:shadow_mask",
+          "name": "Теневая маска цветного кинескопа",
+          "image": "shadow_mask.png"
+        },
+        {
+          "id": "ee_extras:permanent_magnet",
+          "name": "Стальной постоянный магнит",
+          "image": "permanent_magnet.png"
+        },
+        {
+          "id": "ee_extras:speaker_cone",
+          "name": "Бумажный диффузор",
+          "image": "speaker_cone.png"
+        },
+        {
+          "id": "ee_extras:battery_electrolyte",
+          "name": "Аккумуляторный электролит",
+          "image": "battery_electrolyte.png"
+        },
+        {
+          "id": "ee_extras:ink_cartridge",
+          "name": "Чернильный картридж",
+          "image": "ink_cartridge.png"
+        },
+        {
+          "id": "ee_extras:antenna",
+          "name": "Штыревая антенна",
+          "image": "antenna.png"
+        },
+        {
+          "id": "ee_extras:pocket_color_display",
+          "name": "Миниатюрная цветная матрица",
+          "image": "pocket_color_display.png"
+        },
+        {
+          "id": "ee_extras:computer_power_inlet",
+          "name": "Двухжильный ввод питания ПК",
+          "image": "computer_power_inlet.png",
+          "recipe": {
+            "pattern": ["SPI"],
+            "key": {
+              "S": {
+                "item": "electroenergetics:duplex_wire_termination"
+              },
+              "P": {
+                "item": "ee_extras:power_supply",
+                "image": "power_supply.png",
+                "name": "Блок питания"
+              },
+              "I": {
+                "item": "minecraft:iron_ingot"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:pcb_cc_port",
+          "name": "Порт платы CC: Tweaked",
+          "image": "pcb_cc_port.png",
+          "recipe": {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [
+              {
+                "item": "electroenergetics:duplex_wire_termination"
+              },
+              {
+                "item": "ee_extras:power_supply"
+              },
+              {
+                "item": "ee_extras:connector"
+              },
+              {
+                "item": "minecraft:iron_ingot"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ee_extras:pocket_charger",
+          "name": "Зарядная станция карманных компьютеров",
+          "image": "pocket_charger.png",
+          "recipe": {
+            "pattern": ["SP", "CM"],
+            "key": {
+              "S": {
+                "item": "electroenergetics:duplex_wire_termination"
+              },
+              "P": {
+                "item": "ee_extras:power_supply",
+                "image": "power_supply.png",
+                "name": "Блок питания"
+              },
+              "C": {
+                "item": "ee_extras:connector",
+                "image": "connector.png",
+                "name": "Разъём"
+              },
+              "M": {
+                "item": "minecraft:copper_ingot"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:pcb_supply",
+          "name": "Модуль понижения напряжения платы",
+          "image": "pcb_supply.png",
+          "recipe": {
+            "pattern": ["AB"],
+            "key": {
+              "A": {
+                "item": "ee_extras:power_supply",
+                "image": "power_supply.png",
+                "name": "Блок питания компьютера"
+              },
+              "B": {
+                "item": "electroenergetics:insulated_wire"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:pcb_supply_dc",
+          "name": "Модуль питания платы с выпрямителем",
+          "image": "pcb_supply_dc.png",
+          "recipe": {
+            "pattern": ["AB"],
+            "key": {
+              "A": {
+                "item": "ee_extras:silicon_diode",
+                "image": "silicon_diode.png",
+                "name": "Кремниевый диод"
+              },
+              "B": {
+                "item": "ee_extras:pcb_supply",
+                "image": "pcb_supply.png",
+                "name": "Модуль понижения напряжения платы"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:pcb_button_cap",
+          "name": "Накладка кнопки платы",
+          "image": "pcb_button_cap.png",
+          "recipe": {
+            "pattern": ["AB"],
+            "key": {
+              "A": {
+                "item": "minecraft:copper_ingot"
+              },
+              "B": {
+                "item": "minecraft:redstone"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:l3_timer",
+          "name": "Таймер L3",
+          "image": "pcb_l3_timer.png",
+          "recipe": {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [
+              {
+                "item": "ee_extras:copper_foil"
+              },
+              {
+                "item": "ee_extras:silicon_wafer"
+              },
+              {
+                "item": "minecraft:redstone"
+              },
+              {
+                "item": "ee_extras:l3_board_blank"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ee_extras:pcb_l3_button",
+          "name": "Адресуемая кнопка L3",
+          "image": "pcb_l3_button.png",
+          "recipe": {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [
+              {
+                "item": "ee_extras:copper_foil"
+              },
+              {
+                "item": "ee_extras:silicon_wafer"
+              },
+              {
+                "item": "minecraft:redstone"
+              },
+              {
+                "item": "ee_extras:l3_board_blank"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ee_extras:pcb_l3_knob",
+          "name": "Адресуемый ползунок L3",
+          "image": "pcb_l3_knob.png",
+          "recipe": {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [
+              {
+                "item": "ee_extras:copper_foil"
+              },
+              {
+                "item": "ee_extras:silicon_wafer"
+              },
+              {
+                "item": "minecraft:redstone"
+              },
+              {
+                "item": "ee_extras:l3_board_blank"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ee_extras:l3_display",
+          "name": "Дисплей L3",
+          "image": "l3_display.png",
+          "recipe": {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [
+              {
+                "item": "ee_extras:copper_foil"
+              },
+              {
+                "item": "ee_extras:silicon_wafer"
+              },
+              {
+                "item": "minecraft:redstone"
+              },
+              {
+                "item": "ee_extras:rgb_phosphor"
+              },
+              {
+                "item": "ee_extras:shadow_mask"
+              },
+              {
+                "item": "ee_extras:l3_board_blank"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ee_extras:pcb_l3_keyboard",
+          "name": "Клавиатура L3",
+          "image": "keyboard.png",
+          "recipe": {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [
+              {
+                "item": "ee_extras:copper_foil"
+              },
+              {
+                "item": "ee_extras:silicon_wafer"
+              },
+              {
+                "item": "minecraft:redstone"
+              },
+              {
+                "item": "ee_extras:l3_board_blank"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ee_extras:pcb_l3_temperature_sensor",
+          "name": "Адресуемый термодатчик L3",
+          "image": "pcb_l3_temperature_sensor.png",
+          "recipe": {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [
+              {
+                "item": "ee_extras:copper_foil"
+              },
+              {
+                "item": "ee_extras:silicon_wafer"
+              },
+              {
+                "item": "minecraft:redstone"
+              },
+              {
+                "item": "ee_extras:l3_board_blank"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ee_extras:pcb_l3_light_sensor",
+          "name": "Адресуемый датчик освещения L3",
+          "image": "pcb_l3_light_sensor.png",
+          "recipe": {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [
+              {
+                "item": "ee_extras:copper_foil"
+              },
+              {
+                "item": "ee_extras:silicon_wafer"
+              },
+              {
+                "item": "minecraft:redstone"
+              },
+              {
+                "item": "ee_extras:l3_board_blank"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ee_extras:pcb_l3_rotation_sensor",
+          "name": "Адресуемый датчик вращения L3",
+          "image": "pcb_l3_rotation_sensor.png",
+          "recipe": {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [
+              {
+                "item": "ee_extras:copper_foil"
+              },
+              {
+                "item": "ee_extras:silicon_wafer"
+              },
+              {
+                "item": "minecraft:redstone"
+              },
+              {
+                "item": "ee_extras:l3_board_blank"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ee_extras:pcb_l3_strip",
+          "name": "Адресуемая полоса L3",
+          "image": "pcb_l3_strip.png",
+          "recipe": {
+            "type": "minecraft:crafting_shapeless",
+            "ingredients": [
+              {
+                "item": "ee_extras:copper_foil"
+              },
+              {
+                "item": "ee_extras:silicon_wafer"
+              },
+              {
+                "item": "minecraft:redstone"
+              },
+              {
+                "item": "ee_extras:l3_board_blank"
+              }
+            ]
+          }
+        },
+        {
+          "id": "ee_extras:pcb_switch_cap",
+          "name": "Накладка переключателя платы",
+          "image": "pcb_switch_cap.png",
+          "recipe": {
+            "pattern": ["AB"],
+            "key": {
+              "A": {
+                "item": "minecraft:copper_ingot"
+              },
+              "B": {
+                "item": "ee_extras:connector",
+                "image": "connector.png",
+                "name": "Разъём для платы"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:pcb_led",
+          "name": "Миниатюрный светодиод",
+          "image": "pcb_led.png",
+          "recipe": {
+            "pattern": ["AB"],
+            "key": {
+              "A": {
+                "item": "ee_extras:silicon_diode",
+                "image": "silicon_diode.png",
+                "name": "Кремниевый диод"
+              },
+              "B": {
+                "item": "minecraft:red_stained_glass_pane"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:thin_single_wire_spool",
+          "name": "Тонкий изолированный одножильный провод",
+          "image": "thin_single_wire_spool.png",
+          "recipe": {
+            "pattern": ["AB"],
+            "key": {
+              "A": {
+                "item": "electroenergetics:empty_spool"
+              },
+              "B": {
+                "item": "electroenergetics:insulated_wire"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:decorative_single_wire_spool",
+          "name": "Декоративный одножильный провод",
+          "image": "decorative_single_wire_spool.png",
+          "recipe": {
+            "pattern": ["AB"],
+            "key": {
+              "A": {
+                "item": "electroenergetics:empty_spool"
+              },
+              "B": {
+                "item": "electroenergetics:copper_wire"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:pcb_circuit",
+          "name": "Схемная плата",
+          "image": "pcb_circuit.png"
+        },
+        {
+          "id": "ee_extras:burnt_board",
+          "name": "Сгоревшая печатная плата",
+          "image": "burnt_board.png"
+        },
+        {
+          "id": "ee_extras:signal_connector",
+          "name": "Редстоуновый коннектор EE",
+          "image": "signal_connector.png",
+          "recipe": {
+            "pattern": ["AB"],
+            "key": {
+              "A": {
+                "item": "immersiveengineering:connector_redstone"
+              },
+              "B": {
+                "item": "electroenergetics:connector"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:signal_spool",
+          "name": "Катушка редстоунового провода EE",
+          "image": "signal_spool.png",
+          "recipe": {
+            "pattern": ["AB"],
+            "key": {
+              "A": {
+                "item": "immersiveengineering:wirecoil_redstone"
+              },
+              "B": {
+                "item": "electroenergetics:empty_spool"
+              }
+            }
+          }
+        },
+        {
+          "id": "ee_extras:signal_wire",
+          "name": "Редстоуновый провод EE",
+          "image": "signal_wire.png"
+        }
+      ],
+      "source": "tfc-addons/ee-extras-mod",
+      "file": "/addons/ee-extras-2.30.0.jar",
+      "dir": "ee-extras-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "ee-extras-mod",
+        "icons": "addons/ee-extras-mod/icons",
+        "jar": {
+          "file": "ee-extras-2.30.0.jar",
+          "sha256": "79cde8801864922a41c5f1af044edd3a86be4aea6f406dcf8d488ac47797620f",
+          "size": 1458530,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/ee-extras-2.30.0.jar"
+        }
+      }
+    },
+    {
+      "id": "small_diesel",
+      "name": "Small Diesel — малые дизели для Create Diesel Generators",
+      "version": "1.0.3",
+      "jar": "small-diesel-1.0.3.jar",
+      "sha256": "a068108456c4d149c79e1689be676525f56693c6315e4d3dcfc7d172748277f8",
+      "order": 20,
+      "side": "both",
+      "summary": "Малый дизельный двигатель и малый дизельный генератор электричества. Обычный двигатель CDG — 6 144 SU на дизеле, и топливо он жжёт всегда одинаково, даже без нагрузки. Малые жгут топливо по нагрузке: сколько работы сделано, столько и сгорело. Топлива — те же, что у двигателей CDG (дизель, бензин, биодизель, этанол, растительное масло, в т. ч. каноловое и оливковое TFC), их обороты и теплота берутся из данных CDG. Оба блока можно заправлять канистрой Immersive Engineering.",
+      "needs": "Сервер и все игроки (новые блоки). NeoForge 21.1.219+, Create 6.0.10, Create Diesel Generators 1.3.8; генератор — только если стоит Electro Energetics 1.1.2+ (без него аддон работает, но генератора нет).",
+      "blocks": [
+        {
+          "id": "small_diesel:small_diesel_engine",
+          "name": "Малый дизельный двигатель",
+          "image": "small_diesel_engine.png",
+          "recipe": {
+            "pattern": ["PTP", "FES", "PPP"],
+            "key": {
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "T": {
+                "item": "create:fluid_tank"
+              },
+              "F": {
+                "item": "minecraft:flint_and_steel"
+              },
+              "E": {
+                "item": "createdieselgenerators:engine_piston"
+              },
+              "S": {
+                "item": "create:shaft"
+              }
+            }
+          }
+        },
+        {
+          "id": "small_diesel:small_diesel_generator",
+          "name": "Малый дизельный генератор",
+          "image": "small_diesel_generator.png",
+          "recipe": {
+            "pattern": ["CMC", "WEW", "PPP"],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "M": {
+                "item": "electroenergetics:magnet"
+              },
+              "W": {
+                "item": "electroenergetics:copper_wire_spool"
+              },
+              "E": {
+                "item": "small_diesel:small_diesel_engine",
+                "image": "small_diesel_engine.png",
+                "name": "Малый дизельный двигатель"
+              },
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              }
+            }
+          }
+        }
+      ],
+      "source": "tfc-addons/small-diesel-mod",
+      "file": "/addons/small-diesel-1.0.3.jar",
+      "dir": "small-diesel-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "small-diesel-mod",
+        "icons": "addons/small-diesel-mod/icons",
+        "jar": {
+          "file": "small-diesel-1.0.3.jar",
+          "sha256": "a068108456c4d149c79e1689be676525f56693c6315e4d3dcfc7d172748277f8",
+          "size": 43538,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/small-diesel-1.0.3.jar"
+        }
+      }
+    },
+    {
+      "id": "ee_overheat",
+      "name": "EE Heater Overheat — перегрев нагревателя",
+      "version": "1.0.0",
+      "jar": "ee-overheat-1.0.0.jar",
+      "sha256": "217869888f35c24d39356e4d6414abf370532aeab40b05ad55e2efe775d57aab",
+      "order": 30,
+      "side": "both",
+      "summary": "Электронагреватель Electro Energetics при полном нагреве (≥ 0,9, около 6,8 кВт) даёт чаше Create уровень «перегрев» (superheated): сталь, каолин и другие superheated-рецепты идут на нагревателе.",
+      "needs": "Сервер и все игроки. Electro Energetics 1.1+.",
+      "blocks": [],
+      "source": "tfc-addons/ee-overheat-mod",
+      "file": "/addons/ee-overheat-1.0.0.jar",
+      "dir": "ee-overheat-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "ee-overheat-mod",
+        "icons": null,
+        "jar": {
+          "file": "ee-overheat-1.0.0.jar",
+          "sha256": "217869888f35c24d39356e4d6414abf370532aeab40b05ad55e2efe775d57aab",
+          "size": 2699,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/ee-overheat-1.0.0.jar"
+        }
+      }
+    },
+    {
+      "id": "rw_host_fix",
+      "name": "TFC Real World: Host Fix — исправления «мира хоста»",
+      "version": "1.1.0",
+      "jar": "rw-host-fix-1.1.0.jar",
+      "sha256": "b8fc821b9aa58a02ddba6766473f02089bff8ca5cc2e87fdce13d3361d92096f",
+      "order": 40,
+      "side": "both",
+      "hostOnly": true,
+      "summary": "Исправляет ошибку TFC Real World 4.1.4 в «мире хоста»: когда хост проходил в ад, умирал или телепортировался в другое измерение, мод стирал размер карты и у сервера. Карта становилась меньше, Eratosthenes считал базу «за северным полюсом» и каждый тик переносил всех к краю карты (Z ≈ −20 100), а новые места генерировались океаном; помогал только перезаход хоста. Заодно заменяет скрипт KubeJS выхода из ада (eratosthenes_portal_clamp.js — его нужно удалить): тот был рассчитан на карту в 2,5 раза меньше, уводил игроков в Сахару и не давал выйти из ада даже командой. С 1.1.0 исправляет и падение сервера хоста через несколько секунд после входа в мир из-за Cold Sweat: клиент перестраивал общий с сервером реестр модификаторов температуры, пока сервер его читал.",
+      "needs": "Хост (в его программе работает сервер) — обязательно; сервер и остальные игроки — можно, у них ничего не меняется. TFC Real World 4.1.4, NeoForge 21.1.234+; Cold Sweat 2.4.x — если есть (без него эта правка просто не применяется). Вместе с ним удалить kubejs/server_scripts/event/eratosthenes_portal_clamp.js.",
+      "replaces": ["kubejs/server_scripts/event/eratosthenes_portal_clamp.js"],
+      "blocks": [],
+      "source": "tfc-addons/rw-host-fix-mod",
+      "file": "/addons/rw-host-fix-1.1.0.jar",
+      "dir": "rw-host-fix-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "rw-host-fix-mod",
+        "icons": null,
+        "jar": {
+          "file": "rw-host-fix-1.1.0.jar",
+          "sha256": "b8fc821b9aa58a02ddba6766473f02089bff8ca5cc2e87fdce13d3361d92096f",
+          "size": 7310,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/rw-host-fix-1.1.0.jar"
+        }
+      }
+    },
+    {
+      "id": "miner_tools",
+      "name": "Miner Tools — снаряжение шахтёра",
+      "version": "1.2.0",
+      "jar": "miner-tools-1.2.0.jar",
+      "sha256": "23a094500bccb1379df70bc4fbdf145eeb543c221747ce2d52d7c3f2fee4c876",
+      "order": 50,
+      "side": "both",
+      "summary": "Снаряжение шахтёра. Пояс шахтёра: пока он надет или лежит в инвентаре, вы не подбираете то, что в нём выбрано, — камешки, гравий, землю и т. п. Остальное (руда, уголь) подбирается как обычно. Улучшение «Подбор» у рюкзаков Sophisticated Backpacks выбранное тоже не забирает. Каска шахтёра (1.1.0): стальной шлем с аккумулятором и фонарём — заряжается в зарядной станции IE, светит вокруг вас и вдвое смягчает удары падающих блоков и обвалов.",
+      "needs": "Сервер и все игроки (новые предметы и окно). NeoForge 21.1.219+, GeckoLib (модель каски; в сборке есть). Curios — для слотов «пояс» и «голова» (без Curios пояс работает из инвентаря, каска — в слоте шлема). Свет фонаря — LambDynamicLights у игрока (в сборке есть); без него каска не светит.",
+      "blocks": [
+        {
+          "id": "miner_tools:miner_belt",
+          "name": "Пояс шахтёра",
+          "image": "miner_belt.png",
+          "recipe": {
+            "pattern": ["LNL", "   ", "   "],
+            "key": {
+              "L": {
+                "item": "minecraft:leather"
+              },
+              "N": {
+                "item": "tfc:jute_net"
+              }
+            }
+          }
+        },
+        {
+          "id": "miner_tools:miner_helmet",
+          "name": "Каска шахтёра",
+          "image": "miner_helmet.png",
+          "recipe": {
+            "pattern": ["PLP", "WHW", "RCR"],
+            "key": {
+              "P": {
+                "item": "immersiveengineering:plate_steel",
+                "tag": "c:plates/steel"
+              },
+              "L": {
+                "item": "immersiveengineering:electric_lantern"
+              },
+              "W": {
+                "item": "tfc:wool_cloth"
+              },
+              "H": {
+                "item": "tfc:metal/helmet/steel"
+              },
+              "R": {
+                "item": "immersiveengineering:wire_copper",
+                "tag": "c:wires/copper"
+              },
+              "C": {
+                "item": "immersiveengineering:capacitor_lv"
+              }
+            }
+          }
+        }
+      ],
+      "source": "tfc-addons/miner-tools-mod",
+      "file": "/addons/miner-tools-1.2.0.jar",
+      "dir": "miner-tools-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "miner-tools-mod",
+        "icons": "addons/miner-tools-mod/icons",
+        "jar": {
+          "file": "miner-tools-1.2.0.jar",
+          "sha256": "23a094500bccb1379df70bc4fbdf145eeb543c221747ce2d52d7c3f2fee4c876",
+          "size": 60938,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/miner-tools-1.2.0.jar"
+        }
+      }
+    },
+    {
+      "id": "stress_fix",
+      "name": "Create: Stress Fix — фантомная нагрузка после перезахода",
+      "version": "1.0.0",
+      "jar": "stress-fix-1.0.0.jar",
+      "sha256": "3c5e9ff9f68aee6f1f14b3d172f3b4bd1d197b5faa030b47909fbf82e4b60d13",
+      "order": 60,
+      "side": "both",
+      "summary": "Исправляет учёт сети вращения Create: после перезахода в мир сеть (например, с водяными колёсами) могла показывать нагрузку в миллионы SU, считаться перегруженной и вставать. Create при загрузке берёт итог сети, запомненный блоками при сохранении, и вычитает блоки по мере загрузки; если числа разошлись, остаток висит как «нагрузка в незагруженных чанках» и копится от перезахода к перезаходу. Аддон раз в секунду проверяет сети: если вся сеть загружена, такой остаток ни к чему не относится — он обнуляется, в лог сервера пишется, сколько убрано. Команда /stressfix (оператор) показывает сети с остатком, /stressfix recalc — пересчитывает вклады всех блоков.",
+      "needs": "Сервер и хост (логика только на сервере). Остальным игрокам не нужен, но и не мешает. NeoForge 21.1.219+, Create 6.0.10.",
+      "blocks": [],
+      "source": "tfc-addons/stress-fix-mod",
+      "file": "/addons/stress-fix-1.0.0.jar",
+      "dir": "stress-fix-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "stress-fix-mod",
+        "icons": null,
+        "jar": {
+          "file": "stress-fix-1.0.0.jar",
+          "sha256": "3c5e9ff9f68aee6f1f14b3d172f3b4bd1d197b5faa030b47909fbf82e4b60d13",
+          "size": 11722,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/stress-fix-1.0.0.jar"
+        }
+      }
+    },
+    {
+      "id": "ie_extras",
+      "name": "IE Extras — блоки к Immersive Engineering",
+      "version": "1.2.1",
+      "jar": "ie-extras-1.2.1.jar",
+      "sha256": "6caad8f30f6d35cb5731e5672d78fd308797c4eade45c78aa57e04826cdf511e",
+      "order": 70,
+      "side": "both",
+      "summary": "Блоки и функции к Immersive Engineering для TFC. Первый — аналоговый нагреватель: электрический (FE) нагреватель для тигля и других тепловых устройств TFC, температура которого задаётся силой сигнала красного камня — аналоговым рычагом Create или компаратором: 0–15 → 0–1600 °C, шаг около 107 °C. С 1.1.0 чаша Create (WoodenCog) греется от внешнего нагревателя IE (2000 °C, перегрев), нагревателя Electro Energetics и аналогового нагревателя. Защитные наушники IE можно соединить с очками инженера Create на верстаке. В кожевенном барабане Advanced TFC Tech 3.3 обозначен предметный вход и убран ложный отвод.",
+      "needs": "Сервер и все игроки (новый блок). NeoForge 21.1.234+, TerraFirmaCraft 4.2.9, Immersive Engineering 12.4.2; нагрев чаши — при Create 6.0.10 и WoodenCog 1.2.18.",
+      "blocks": [
+        {
+          "id": "ie_extras:analog_heater",
+          "name": "Аналоговый нагреватель",
+          "image": "analog_heater.png",
+          "recipe": {
+            "pattern": ["CTC", " H "],
+            "key": {
+              "C": {
+                "item": "minecraft:comparator"
+              },
+              "T": {
+                "item": "immersiveengineering:electron_tube"
+              },
+              "H": {
+                "item": "immersiveengineering:furnace_heater"
+              }
+            }
+          }
+        }
+      ],
+      "source": "tfc-addons/ie-extras-mod",
+      "file": "/addons/ie-extras-1.2.1.jar",
+      "dir": "ie-extras-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "ie-extras-mod",
+        "icons": "addons/ie-extras-mod/icons",
+        "jar": {
+          "file": "ie-extras-1.2.1.jar",
+          "sha256": "6caad8f30f6d35cb5731e5672d78fd308797c4eade45c78aa57e04826cdf511e",
+          "size": 38882,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/ie-extras-1.2.1.jar"
+        }
+      }
+    },
+    {
+      "id": "create_aeronautics_extra",
+      "name": "Create Aeronautics Extra — бортовые системы",
+      "version": "1.1.2",
+      "jar": "create-aeronautics-extra-1.1.2.jar",
+      "sha256": "11818f1d30e75a6e3a4ddc1e13a27822c930ad9c7b19ce65a9269bbbf335e9fa",
+      "order": 80,
+      "side": "both",
+      "summary": "Бортовая электрика и компактная топливная система для машин Create Aeronautics. Бортовой компьютер превращает вращение в ток и хранит заряд. Топливный насос подаёт горючее из бака Create или Better Fluids по гибким патрубкам к портативному, штатному дизельному или транспортному двигателю.",
+      "needs": "Сервер и все игроки. NeoForge 21.1.219+, Create 6.0.10, Electro Energetics 1.1.2+. Для штатных двигателей нужны соответствующие моды Aeronautics и Portable Engine Liquid Fuel либо Create: Diesel Generators. Рецепты насоса, рукава и транспортного двигателя используют сталь Immersive Engineering.",
+      "blocks": [
+        {
+          "id": "create_aeronautics_extra:onboard_computer",
+          "name": "Бортовой компьютер",
+          "image": "onboard_computer.png",
+          "recipe": {
+            "pattern": ["CEC", "PBP", " S "],
+            "key": {
+              "C": {
+                "item": "electroenergetics:connector"
+              },
+              "E": {
+                "item": "create:electron_tube"
+              },
+              "P": {
+                "item": "create:brass_sheet",
+                "tag": "c:plates/brass"
+              },
+              "B": {
+                "item": "create:brass_casing"
+              },
+              "S": {
+                "item": "create:shaft"
+              }
+            }
+          }
+        },
+        {
+          "id": "create_aeronautics_extra:generator_module",
+          "name": "Генераторный модуль",
+          "image": "generator_module.png",
+          "recipe": {
+            "pattern": ["MWM", "PAP"],
+            "key": {
+              "M": {
+                "item": "electroenergetics:magnet"
+              },
+              "W": {
+                "item": "electroenergetics:copper_wire_spool"
+              },
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "A": {
+                "item": "create:andesite_alloy"
+              }
+            }
+          }
+        },
+        {
+          "id": "create_aeronautics_extra:battery_module",
+          "name": "Аккумуляторный модуль",
+          "image": "battery_module.png",
+          "recipe": {
+            "pattern": ["A", "P"],
+            "key": {
+              "A": {
+                "item": "electroenergetics:accumulator"
+              },
+              "P": {
+                "item": "create:brass_sheet",
+                "tag": "c:plates/brass"
+              }
+            }
+          }
+        },
+        {
+          "id": "create_aeronautics_extra:transport_engine",
+          "name": "Транспортный дизельный двигатель",
+          "image": "transport_engine.png",
+          "recipe": {
+            "pattern": ["SPS", "PBP", " MF"],
+            "key": {
+              "S": {
+                "item": "immersiveengineering:plate_steel"
+              },
+              "P": {
+                "item": "createdieselgenerators:engine_piston"
+              },
+              "B": {
+                "item": "create:brass_casing"
+              },
+              "M": {
+                "item": "create:precision_mechanism"
+              },
+              "F": {
+                "item": "create:shaft"
+              }
+            }
+          }
+        },
+        {
+          "id": "create_aeronautics_extra:fuel_pump",
+          "name": "Компактный топливный насос",
+          "image": "fuel_pump.png",
+          "recipe": {
+            "pattern": [" B ", "SPS", " L "],
+            "key": {
+              "B": {
+                "item": "create:brass_sheet"
+              },
+              "S": {
+                "item": "immersiveengineering:plate_steel"
+              },
+              "P": {
+                "item": "create:mechanical_pump"
+              },
+              "L": {
+                "item": "minecraft:lever"
+              }
+            }
+          }
+        },
+        {
+          "id": "create_aeronautics_extra:fuel_port",
+          "name": "Топливный порт",
+          "image": "fuel_port.png",
+          "recipe": {
+            "pattern": [" B ", " F "],
+            "key": {
+              "B": {
+                "item": "create:brass_sheet"
+              },
+              "F": {
+                "item": "create:fluid_pipe"
+              }
+            },
+            "count": 2
+          }
+        },
+        {
+          "id": "create_aeronautics_extra:fuel_hose",
+          "name": "Гибкий топливный патрубок",
+          "image": "fuel_hose.png",
+          "recipe": {
+            "pattern": ["B B", " S "],
+            "key": {
+              "B": {
+                "item": "create:brass_sheet"
+              },
+              "S": {
+                "item": "immersiveengineering:plate_steel"
+              }
+            },
+            "count": 4
+          }
+        }
+      ],
+      "source": "tfc-addons/create-aeronautics-extra-mod",
+      "file": "/addons/create-aeronautics-extra-1.1.2.jar",
+      "dir": "create-aeronautics-extra-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "create-aeronautics-extra-mod",
+        "icons": "addons/create-aeronautics-extra-mod/icons",
+        "jar": {
+          "file": "create-aeronautics-extra-1.1.2.jar",
+          "sha256": "11818f1d30e75a6e3a4ddc1e13a27822c930ad9c7b19ce65a9269bbbf335e9fa",
+          "size": 101719,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/create-aeronautics-extra-1.1.2.jar"
+        }
+      }
+    },
+    {
+      "id": "host_tools",
+      "name": "Host Tools — /host, закрыть мир для сети, пинг цифрами",
+      "version": "1.0.1",
+      "jar": "host-tools-1.0.1.jar",
+      "sha256": "65ee7ed71146581a3353939e2dd1eb0e9b18c1b71451637f4c89ef7e1ff139b2",
+      "order": 90,
+      "side": "both",
+      "hostOnly": true,
+      "summary": "Удобства для «мира хоста» (одиночный мир, открытый для сети). /host открывает мир для сети сразу на порте 57016, /host <порт> — на своём, /host random перебирает случайные свободные порты, пока какой-то не откроется: прогресс в строке над хотбаром, в конце — порт (щелчок копирует). /host stop или кнопка «Закрыть для сети» в меню паузы закрывают мир для сети без перезахода: гости отключаются, хост продолжает играть. /ping показывает пинг всех игроков в миллисекундах (аддон сам замеряет его раз в 2 секунды), а в табе рядом с палочками появляются цифры. В окне «Открыть для сети» порт сразу 57016.",
+      "needs": "Хост — обязательно (команды /host и /ping работают на его встроенном сервере). Игрокам — по желанию: только чтобы видеть цифры пинга в табе; без мода они могут заходить и пользоваться /ping. На выделенном сервере /ping работает, /host — нет. NeoForge 21.1.219+, Minecraft 1.21.1.",
+      "blocks": [],
+      "source": "tfc-addons/host-tools-mod",
+      "file": "/addons/host-tools-1.0.1.jar",
+      "dir": "host-tools-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "host-tools-mod",
+        "icons": null,
+        "jar": {
+          "file": "host-tools-1.0.1.jar",
+          "sha256": "65ee7ed71146581a3353939e2dd1eb0e9b18c1b71451637f4c89ef7e1ff139b2",
+          "size": 33729,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/host-tools-1.0.1.jar"
+        }
+      }
+    },
+    {
+      "id": "pyrofuel",
+      "name": "TFC Pyrofuel — промышленное пиротопливо",
+      "version": "1.0.1",
+      "jar": "pyrofuel-1.0.1.jar",
+      "sha256": "145af05556f6b51cacd1c70d3cfd486cc5ab91f0fad67eb0574d451feb686e9c",
+      "order": 110,
+      "side": "both",
+      "summary": "Пирококсовые брикеты для перегрева горелки всполоха и жидкий пирогель для горелки Create Diesel Generators. Производственные линии на коксе, креозоте и дизеле; баки, насосы и трубы для непрерывной подачи жидкого топлива.",
+      "needs": "Сервер и все игроки. NeoForge 21.1.251+, Create 6.0.10, Create Diesel Generators 1.3.8, TerraFirmaCraft и Immersive Engineering.",
+      "blocks": [
+        {
+          "id": "pyrofuel:pyrocoke_mix",
+          "name": "Пирококсовая смесь",
+          "image": "pyrocoke_mix.png"
+        },
+        {
+          "id": "pyrofuel:soaked_pyromass",
+          "name": "Пропитанная пиромасса",
+          "image": "soaked_pyromass.png"
+        },
+        {
+          "id": "pyrofuel:raw_pyrocoke_briquette",
+          "name": "Сырой пирококсовый брикет",
+          "image": "raw_pyrocoke_briquette.png"
+        },
+        {
+          "id": "pyrofuel:pyrocoke_briquette",
+          "name": "Пирококсовый брикет",
+          "image": "pyrocoke_briquette.png"
+        },
+        {
+          "id": "pyrofuel:stabilizing_additive",
+          "name": "Стабилизирующая присадка",
+          "image": "stabilizing_additive.png"
+        },
+        {
+          "id": "pyrofuel:raw_pyrogel_bucket",
+          "name": "Ведро: сырой пирогель",
+          "image": "raw_pyrogel_bucket.png"
+        },
+        {
+          "id": "pyrofuel:pyrogel_bucket",
+          "name": "Ведро: пирогель",
+          "image": "pyrogel_bucket.png"
+        }
+      ],
+      "source": "tfc-addons/pyrofuel-mod",
+      "file": "/addons/pyrofuel-1.0.1.jar",
+      "dir": "pyrofuel-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "pyrofuel-mod",
+        "icons": "addons/pyrofuel-mod/icons",
+        "jar": {
+          "file": "pyrofuel-1.0.1.jar",
+          "sha256": "145af05556f6b51cacd1c70d3cfd486cc5ab91f0fad67eb0574d451feb686e9c",
+          "size": 31944,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/pyrofuel-1.0.1.jar"
+        }
+      }
+    },
+    {
+      "id": "builder_tools",
+      "name": "Builder Tools — инструменты строителя",
+      "version": "1.0.1",
+      "jar": "builder-tools-1.0.1.jar",
+      "sha256": "911fd82cc8bfc795802aa5287c9439edf3f1503e9f0d0bf464d51a4c0427d918",
+      "order": 120,
+      "side": "both",
+      "summary": "Пояс строителя пополняет закончившиеся блоки в обеих руках и при добыче подставляет подходящий инструмент из инвентаря. Работает в слоте Curios «Пояс»; Shift + ПКМ с поясом в руке включает или выключает его.",
+      "needs": "Сервер и все игроки. Minecraft 1.21.1, NeoForge 21.1.251+, Curios 9+. Рецепт использует кожу и джутовое волокно TFC.",
+      "blocks": [
+        {
+          "id": "builder_tools:builder_belt",
+          "name": "Пояс строителя",
+          "image": "builder_belt.png",
+          "recipe": {
+            "pattern": ["LLL", "LJL", "   "],
+            "key": {
+              "L": {
+                "item": "minecraft:leather"
+              },
+              "J": {
+                "item": "tfc:jute_fiber"
+              }
+            }
+          }
+        }
+      ],
+      "source": "tfc-addons/builder-tools-mod",
+      "file": "/addons/builder-tools-1.0.1.jar",
+      "dir": "builder-tools-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "builder-tools-mod",
+        "icons": "addons/builder-tools-mod/icons",
+        "jar": {
+          "file": "builder-tools-1.0.1.jar",
+          "sha256": "911fd82cc8bfc795802aa5287c9439edf3f1503e9f0d0bf464d51a4c0427d918",
+          "size": 17295,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/builder-tools-1.0.1.jar"
+        }
+      }
+    },
+    {
+      "id": "better_fluids",
+      "name": "Better Fluids",
+      "version": "1.5.4",
+      "jar": "better-fluids-1.5.4.jar",
+      "sha256": "af4f3a6503533c50571ee469e97994bbdb557e9524bc3c665ac6b05d1c844573",
+      "order": 130,
+      "side": "both",
+      "summary": "Железный резервуар произвольной формы на 14 вёдер за полную секцию. Полублоки, четвертные секции и скосы можно сделать на камнерезе. Жидкостный интерфейс позволяет набирать жидкость из баков Create и Better Fluids в ручные ёмкости. Белая и алюминиевая листовая обшивка (гладкая и с рамкой) — отделка корпусов баков: слиток на камнерезе даёт 4 блока.",
+      "needs": "Установить на сервер и клиент. Minecraft 1.21.1, NeoForge 21.1.219+, Create 6.0.10.",
+      "blocks": [
+        {
+          "id": "better_fluids:iron_tank",
+          "name": "Железный резервуар",
+          "image": "iron_tank.png",
+          "recipe": {
+            "pattern": ["III", "IGI", "III"],
+            "key": {
+              "I": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "G": {
+                "item": "minecraft:glass_pane",
+                "tag": "c:glass_panes"
+              }
+            }
+          }
+        },
+        {
+          "id": "better_fluids:iron_tank_plate",
+          "name": "Полублок железного резервуара",
+          "image": "iron_tank_plate.png"
+        },
+        {
+          "id": "better_fluids:iron_tank_quarter",
+          "name": "Четвертная секция железного резервуара",
+          "image": "iron_tank_quarter.png"
+        },
+        {
+          "id": "better_fluids:iron_tank_bevel",
+          "name": "Железная секция резервуара со скосами",
+          "image": "iron_tank_bevel.png"
+        },
+        {
+          "id": "better_fluids:fluid_tap",
+          "name": "Жидкостный интерфейс",
+          "image": "fluid_tap.png",
+          "recipe": {
+            "pattern": [" I ", "IPI", " I "],
+            "key": {
+              "I": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "P": {
+                "item": "create:fluid_pipe"
+              }
+            }
+          }
+        },
+        {
+          "id": "better_fluids:white_cladding",
+          "name": "Белая листовая обшивка",
+          "image": "white_cladding.png"
+        },
+        {
+          "id": "better_fluids:white_cladding_framed",
+          "name": "Белая обшивка с рамкой",
+          "image": "white_cladding_framed.png"
+        },
+        {
+          "id": "better_fluids:aluminum_cladding",
+          "name": "Алюминиевая листовая обшивка",
+          "image": "aluminum_cladding.png"
+        },
+        {
+          "id": "better_fluids:aluminum_cladding_framed",
+          "name": "Алюминиевая обшивка с рамкой",
+          "image": "aluminum_cladding_framed.png"
+        }
+      ],
+      "source": "tfc-addons/better-fluids-mod",
+      "file": "/addons/better-fluids-1.5.4.jar",
+      "dir": "better-fluids-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "better-fluids-mod",
+        "icons": "addons/better-fluids-mod/icons",
+        "jar": {
+          "file": "better-fluids-1.5.4.jar",
+          "sha256": "af4f3a6503533c50571ee469e97994bbdb557e9524bc3c665ac6b05d1c844573",
+          "size": 83429,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/better-fluids-1.5.4.jar"
+        }
+      }
+    },
+    {
+      "id": "perf_fix",
+      "name": "Perf Fix — меньше лагов сервера",
+      "version": "1.0.0",
+      "jar": "perf-fix-1.0.0.jar",
+      "sha256": "a05e996e911295658f6caed98674b8d0ee7e6e71949176b34c6558af0621d48e",
+      "order": 140,
+      "side": "both",
+      "summary": "Сборник исправлений производительности сервера по замерам spark. Общие карты JourneyMap пишут тайлы на диск в фоновом потоке, а не в главном. Раньше мод на каждый присланный кусок карты перечитывал целиком файл региона, и это давало 16% времени сервера и треть фризов. Исчезающий октопотеутис TFC больше не заставляет сервер грузить далёкий чанк ради своего блока света.",
+      "needs": "Сервер, а если мир запущен у хоста — хост. Игрокам не нужен, но и не мешает. NeoForge 21.1.244+. Исправления включаются, только если в сборке есть их мод: JourneyMap Shared Maps 1.1.3, TFC 4.2.9.",
+      "blocks": [],
+      "source": "tfc-addons/perf-fix-mod",
+      "file": "/addons/perf-fix-1.0.0.jar",
+      "dir": "perf-fix-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "perf-fix-mod",
+        "icons": null,
+        "jar": {
+          "file": "perf-fix-1.0.0.jar",
+          "sha256": "a05e996e911295658f6caed98674b8d0ee7e6e71949176b34c6558af0621d48e",
+          "size": 10263,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/perf-fix-1.0.0.jar"
+        }
+      }
+    },
+    {
+      "id": "schematic_fix",
+      "name": "Create: Schematic Fix — пушка не съедает блоки",
+      "version": "1.0.0",
+      "jar": "schematic-fix-1.0.0.jar",
+      "sha256": "b5f4049a756415f7efa6cdcbe513070e0b606735f896be6f457dba8d0235a94e",
+      "order": 150,
+      "side": "both",
+      "summary": "Исправляет схематичную пушку Create. Раньше при перезапуске печати она ломала уже стоящие блоки, если у них отличалось хоть одно свойство (например, мостки Create Deco сами меняют вид пола), и тратила на них предметы заново — старые блоки пропадали без дропа. А если на месте постройки была руда, пушка списывала предметы и порох, но блок не ставила. Теперь блок того же вида, что в схеме, пушка не трогает, а на клетки с рудой (список мода Fast Schematic Cannon) ничего не тратит и идёт дальше. Повёрнутый не так блок того же вида пушка больше не исправляет — сломайте его, и она поставит заново.",
+      "needs": "Сервер и хост (логика только на сервере). Остальным игрокам не нужен, но и не мешает. NeoForge 21.1.219+, Create 6.0.10.",
+      "blocks": [],
+      "source": "tfc-addons/schematic-fix-mod",
+      "file": "/addons/schematic-fix-1.0.0.jar",
+      "dir": "schematic-fix-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "schematic-fix-mod",
+        "icons": null,
+        "jar": {
+          "file": "schematic-fix-1.0.0.jar",
+          "sha256": "b5f4049a756415f7efa6cdcbe513070e0b606735f896be6f457dba8d0235a94e",
+          "size": 4233,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/schematic-fix-1.0.0.jar"
+        }
+      }
+    },
+    {
+      "id": "incinerator",
+      "name": "Incinerator — мусоросжигатель",
+      "version": "1.0.2",
+      "jar": "incinerator-1.0.2.jar",
+      "sha256": "6c338094e545bb3fdf1f5eeb56fda7d940fb34288315ea7f1869da2b5ef6b3c5",
+      "order": 160,
+      "side": "both",
+      "summary": "Мусоросжигатель — блок, который бесконечно уничтожает всё, что в него попадает: брошенные на него предметы, а также всё, что в него вставляют шлюзы, желоба и воронки (Create, Immersive Engineering, ванильные). От каждого сожжённого предмета с шансом 15 % остаётся гарь — зола, порошок древесного или коксового угля, поровну; её забирают шлюзом на выход или воронкой снизу. Редстоун-сигнал выключает выход гари (жечь блок продолжает).",
+      "needs": "Сервер и все игроки (новый блок). NeoForge 21.1.219+. Рецепт — при Create и Create: Connected; гарь — порошки TFC.",
+      "blocks": [
+        {
+          "id": "incinerator:incinerator",
+          "name": "Мусоросжигатель",
+          "image": "incinerator.png",
+          "recipe": {
+            "pattern": ["PFP", "ACA", "PNP"],
+            "key": {
+              "P": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "F": {
+                "item": "create:andesite_funnel"
+              },
+              "A": {
+                "item": "create:andesite_alloy"
+              },
+              "C": {
+                "item": "create_connected:fan_blasting_catalyst"
+              },
+              "N": {
+                "item": "minecraft:netherrack"
+              }
+            }
+          }
+        }
+      ],
+      "source": "tfc-addons/incinerator-mod",
+      "file": "/addons/incinerator-1.0.2.jar",
+      "dir": "incinerator-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "incinerator-mod",
+        "icons": "addons/incinerator-mod/icons",
+        "jar": {
+          "file": "incinerator-1.0.2.jar",
+          "sha256": "6c338094e545bb3fdf1f5eeb56fda7d940fb34288315ea7f1869da2b5ef6b3c5",
+          "size": 20675,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/incinerator-1.0.2.jar"
+        }
+      }
+    },
+    {
+      "id": "frontier",
+      "name": "Frontier — Фактория",
+      "version": "0.1.0",
+      "jar": "frontier-0.1.0.jar",
+      "order": 175,
+      "side": "both",
+      "summary": "Визуальная основа фактории и рынка: каркас, парусиновый навес, контроллер, торговая лавка и планировщик площади.",
+      "needs": "Сервер и все игроки. Это подготовительная версия ресурсов, экономика и расписание NPC ещё не включены.",
+      "blocks": [
+        {
+          "id": "frontier:factoria_frame",
+          "name": "Каркас фактории"
+        },
+        {
+          "id": "frontier:factoria_roof",
+          "name": "Навес фактории"
+        },
+        {
+          "id": "frontier:factoria_core",
+          "name": "Ядро фактории"
+        },
+        {
+          "id": "frontier:market_stall",
+          "name": "Торговая лавка"
+        }
+      ],
+      "source": "tfc-addons/frontier-mod",
+      "file": "/addons/frontier-0.1.0.jar",
+      "dir": "frontier-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "frontier-mod",
+        "icons": null,
+        "jar": {
+          "file": "frontier-0.1.0.jar",
+          "sha256": null,
+          "size": null,
+          "verified": false,
+          "url": null
+        }
+      }
+    },
+    {
+      "id": "destroy_bridge",
+      "name": "Destroy Bridge — ранний прототип",
+      "version": "0.2.0",
+      "jar": "destroy-bridge-0.2.0.jar",
+      "sha256": "10cca73ce745a1e485915b72dccb553468f066c13c1f3d0fe1945600e8d116e1",
+      "order": 800,
+      "side": "both",
+      "summary": "Техническая зависимость Destroy Extras: адаптеры TFC/Destroy, атомарные операции и настраиваемые режимы питания EE 240/300/600 В.",
+      "needs": "Сервер и все игроки вместе с Destroy Extras 0.5.0, Destroy 0.4.6-eligibbs, Petrolpark 1.5.11 и Electro Energetics 1.1.2+. Самостоятельных блоков и рецептов нет.",
+      "blocks": [],
+      "source": "tfc-addons/destroy-bridge-mod",
+      "file": "/addons/destroy-bridge-0.2.0.jar",
+      "dir": "destroy-bridge-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "destroy-bridge-mod",
+        "icons": null,
+        "jar": {
+          "file": "destroy-bridge-0.2.0.jar",
+          "sha256": "10cca73ce745a1e485915b72dccb553468f066c13c1f3d0fe1945600e8d116e1",
+          "size": 9288,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/destroy-bridge-0.2.0.jar"
+        }
+      }
+    },
+    {
+      "id": "destroy_extras",
+      "name": "Destroy Extras — химические машины",
+      "version": "0.13.1",
+      "jar": "destroy-extras-0.13.1.jar",
+      "sha256": "533b3412166dee85b8929949df1f57215c4fd4497b2986ea178a227fb2706f5b",
+      "order": 801,
+      "side": "both",
+      "summary": "Мембранный электролизёр, жидкостный интерфейс для распознавания травильного раствора, травление плат L1–L3 и химическая металлургия Destroy. Газовые баки, универсальные трубки, баллоны, вентили и узел заправки.",
+      "needs": "Сервер и все игроки; ставится обычным tfc pull. NeoForge 21.1.251+, Destroy 0.4.6-eligibbs, Petrolpark 1.5.11, Destroy Bridge 0.2.0, EE Extras 2.9.0+, Create 6.0.10, Electro Energetics 1.1.2+ и Immersive Engineering 12.4.2+. Survival-рецепты также используют TFC. Нержавеющие баки и баллоны используют Firmalife.",
+      "blocks": [
+        {
+          "id": "destroy_extras:membrane_electrolyzer",
+          "name": "Мембранная ячейка электролизёра",
+          "image": "membrane_electrolyzer.png",
+          "recipe": {
+            "pattern": ["GEG", "CTC", "GGG"],
+            "key": {
+              "G": {
+                "item": "immersiveengineering:graphite_electrode"
+              },
+              "E": {
+                "item": "electroenergetics:connector"
+              },
+              "C": {
+                "item": "create:copper_casing"
+              },
+              "T": {
+                "item": "create:electron_tube"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:membrane",
+          "name": "Мембрана электролизёра",
+          "image": "membrane.png"
+        },
+        {
+          "id": "destroy_extras:etching_bath",
+          "name": "Травильная ванна L1–L3",
+          "image": "etching_bath.png",
+          "recipe": {
+            "pattern": ["CCC", "TFT", "CCC"],
+            "key": {
+              "C": {
+                "item": "create:copper_sheet",
+                "tag": "c:plates/copper"
+              },
+              "T": {
+                "item": "create:fluid_tank"
+              },
+              "F": {
+                "item": "create:copper_casing"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:fluid_interface",
+          "name": "Жидкостный интерфейс",
+          "image": "fluid_interface.png",
+          "recipe": {
+            "pattern": ["TET", "PMP", "III"],
+            "key": {
+              "T": {
+                "item": "create:fluid_tank"
+              },
+              "E": {
+                "item": "create:electron_tube"
+              },
+              "P": {
+                "item": "create:fluid_pipe"
+              },
+              "M": {
+                "item": "create:precision_mechanism"
+              },
+              "I": {
+                "tag": "c:plates/iron",
+                "item": "tfc:metal/sheet/wrought_iron"
+              }
+            },
+            "type": "create:mechanical_crafting"
+          }
+        },
+        {
+          "id": "destroy_extras:metallurgical_processor",
+          "name": "Металлургический процессор",
+          "image": "metallurgical_processor.png",
+          "recipe": {
+            "pattern": ["SCS", "CEC", "SCS"],
+            "key": {
+              "S": {
+                "item": "tfc:metal/sheet/steel"
+              },
+              "C": {
+                "item": "create:copper_casing"
+              },
+              "E": {
+                "item": "create:electron_tube"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:roasted_tetrahedrite",
+          "name": "Обожжённый тетраэдрит",
+          "image": "roasted_tetrahedrite.png"
+        },
+        {
+          "id": "destroy_extras:roasted_sphalerite",
+          "name": "Обожжённый сфалерит",
+          "image": "roasted_sphalerite.png"
+        },
+        {
+          "id": "destroy_extras:gangue",
+          "name": "Промытая пустая порода",
+          "image": "gangue.png"
+        },
+        {
+          "id": "destroy_extras:iron_residue",
+          "name": "Железный остаток",
+          "image": "iron_residue.png"
+        },
+        {
+          "id": "destroy_extras:red_mud",
+          "name": "Красный шлам",
+          "image": "red_mud.png"
+        },
+        {
+          "id": "destroy_extras:aluminum_hydroxide",
+          "name": "Гидроксид алюминия",
+          "image": "aluminum_hydroxide.png"
+        },
+        {
+          "id": "destroy_extras:alumina",
+          "name": "Глинозём",
+          "image": "alumina.png"
+        },
+        {
+          "id": "destroy_extras:cement_copper",
+          "name": "Цементная медь",
+          "image": "cement_copper.png"
+        },
+        {
+          "id": "destroy_extras:nickel_sulfide",
+          "name": "Сульфидный концентрат никеля",
+          "image": "nickel_sulfide.png"
+        },
+        {
+          "id": "destroy_extras:electronic_scrap",
+          "name": "Электронный лом",
+          "image": "electronic_scrap.png"
+        },
+        {
+          "id": "destroy_extras:precious_residue",
+          "name": "Благородный анодный остаток",
+          "image": "precious_residue.png"
+        },
+        {
+          "id": "destroy_extras:stabilized_tailings",
+          "name": "Стабилизированные хвосты",
+          "image": "stabilized_tailings.png"
+        },
+        {
+          "id": "destroy_extras:gas_tank_controller_compact",
+          "name": "Компактный контроллер газового бака",
+          "image": "gas_tank_controller_compact.png",
+          "recipe": {
+            "pattern": [" S ", "PMP", " S "],
+            "key": {
+              "S": {
+                "item": "immersiveengineering:sheetmetal_steel"
+              },
+              "P": {
+                "item": "immersiveengineering:fluid_pipe"
+              },
+              "M": {
+                "item": "immersiveengineering:component_steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:gas_tank_controller_medium",
+          "name": "Средний контроллер газового бака",
+          "image": "gas_tank_controller_medium.png",
+          "recipe": {
+            "pattern": ["SSS", "PMP", " S "],
+            "key": {
+              "S": {
+                "item": "immersiveengineering:sheetmetal_steel"
+              },
+              "P": {
+                "item": "immersiveengineering:fluid_pipe"
+              },
+              "M": {
+                "item": "immersiveengineering:component_steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:gas_tank_controller_large",
+          "name": "Большой контроллер газового бака",
+          "image": "gas_tank_controller_large.png",
+          "recipe": {
+            "pattern": ["SSS", "PMP", "SSS"],
+            "key": {
+              "S": {
+                "item": "immersiveengineering:sheetmetal_steel"
+              },
+              "P": {
+                "item": "immersiveengineering:fluid_pipe"
+              },
+              "M": {
+                "item": "immersiveengineering:component_steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:gas_pipe",
+          "name": "Газовая трубка",
+          "image": "gas_pipe.png",
+          "recipe": {
+            "pattern": ["PPP", " C "],
+            "key": {
+              "P": {
+                "item": "immersiveengineering:fluid_pipe"
+              },
+              "C": {
+                "item": "minecraft:copper_ingot"
+              }
+            },
+            "count": 3
+          }
+        },
+        {
+          "id": "destroy_extras:gas_valve",
+          "name": "Газовый вентиль",
+          "image": "gas_valve.png",
+          "recipe": {
+            "pattern": [" L ", "PCP"],
+            "key": {
+              "L": {
+                "item": "minecraft:lever"
+              },
+              "P": {
+                "item": "destroy_extras:gas_pipe",
+                "image": "gas_pipe.png",
+                "name": "Газовая трубка"
+              },
+              "C": {
+                "item": "minecraft:copper_ingot"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:gas_filling_station",
+          "name": "Узел заправки газовых баллонов",
+          "image": "gas_filling_station.png",
+          "recipe": {
+            "pattern": ["SPS", "CMC", "SSS"],
+            "key": {
+              "S": {
+                "item": "immersiveengineering:sheetmetal_steel"
+              },
+              "P": {
+                "item": "immersiveengineering:fluid_pipe"
+              },
+              "C": {
+                "item": "minecraft:copper_ingot"
+              },
+              "M": {
+                "item": "immersiveengineering:component_steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:gas_cylinder_steel",
+          "name": "Стальной газовый баллон",
+          "image": "gas_cylinder_steel.png",
+          "recipe": {
+            "pattern": [" P ", "S S", "SSS"],
+            "key": {
+              "P": {
+                "item": "immersiveengineering:fluid_pipe"
+              },
+              "S": {
+                "item": "tfc:metal/sheet/steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:gas_cylinder_stainless_steel",
+          "name": "Нержавеющий газовый баллон",
+          "image": "gas_cylinder_stainless_steel.png",
+          "recipe": {
+            "pattern": [" P ", "S S", "SSS"],
+            "key": {
+              "P": {
+                "item": "immersiveengineering:fluid_pipe"
+              },
+              "S": {
+                "item": "firmalife:metal/sheet/stainless_steel"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:gas_cylinder_blue_steel",
+          "name": "Газовый баллон из синей стали",
+          "image": "gas_cylinder_blue_steel.png",
+          "recipe": {
+            "pattern": [" P ", "S S", "SSS"],
+            "key": {
+              "P": {
+                "item": "immersiveengineering:fluid_pipe"
+              },
+              "S": {
+                "item": "tfc:metal/double_sheet/blue_steel"
+              }
+            }
+          }
+        }
+      ],
+      "source": "tfc-addons/destroy-extras-mod",
+      "file": "/addons/destroy-extras-0.13.1.jar",
+      "dir": "destroy-extras-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "destroy-extras-mod",
+        "icons": "addons/destroy-extras-mod/icons",
+        "jar": {
+          "file": "destroy-extras-0.13.1.jar",
+          "sha256": "533b3412166dee85b8929949df1f57215c4fd4497b2986ea178a227fb2706f5b",
+          "size": 422929,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/destroy-extras-0.13.1.jar"
+        }
+      }
+    },
+    {
+      "id": "tp_trace",
+      "name": "TP Trace — диагностика телепортов",
+      "version": "1.0.0",
+      "jar": "tp-trace-1.0.0.jar",
+      "sha256": "a1a1c5f803de7be7292ca37e284a58dfd0e396b40fe64fd159e2e4e3dfcf270c",
+      "order": 900,
+      "side": "server",
+      "summary": "Диагностика, не для сборки: пишет в лог скачки позиции игроков и телепорты со стеком вызовов.",
+      "needs": "Только на сервер и только на время поиска причины телепортов.",
+      "unlisted": true,
+      "blocks": [],
+      "source": "tfc-addons/tp-trace-mod",
+      "file": "/addons/tp-trace-1.0.0.jar",
+      "dir": "tp-trace-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "tp-trace-mod",
+        "icons": null,
+        "jar": {
+          "file": "tp-trace-1.0.0.jar",
+          "sha256": "a1a1c5f803de7be7292ca37e284a58dfd0e396b40fe64fd159e2e4e3dfcf270c",
+          "size": 7924,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/tp-trace-1.0.0.jar"
+        }
+      }
+    },
+    {
+      "id": "debug_tools",
+      "name": "Debug Tools — отладочные команды",
+      "version": "1.0.0",
+      "jar": "debug-tools-1.0.0.jar",
+      "sha256": "e6cfe916a0a0186593d906fa39e6d871677d5507cff7078639f9effdb80e9869",
+      "order": 910,
+      "side": "both",
+      "manual": true,
+      "summary": "Команды /tfcdebug для проверки сборки: какие жилы есть в игре, где ближайшие (по сиду мира, без поиска вручную), сколько в них настоящей руды и сколько нужного блока вокруг.",
+      "needs": "Только хосту и только по имени: tfc addons install debug_tools. Нужны права оператора. NeoForge 21.1.234+, TerraFirmaCraft 4.2.9+. check и ore генерируют чанки — запускать в копии мира.",
+      "blocks": [],
+      "source": "tfc-addons/debug-tools-mod",
+      "file": "/addons/debug-tools-1.0.0.jar",
+      "dir": "debug-tools-mod",
+      "catalog": {
+        "tag": "catalog-2026.12.19",
+        "dir": "debug-tools-mod",
+        "icons": null,
+        "jar": {
+          "file": "debug-tools-1.0.0.jar",
+          "sha256": "e6cfe916a0a0186593d906fa39e6d871677d5507cff7078639f9effdb80e9869",
+          "size": 22100,
+          "verified": true,
+          "url": "https://tfc-plans-fd2c.web.app/addons/debug-tools-1.0.0.jar"
+        }
+      }
+    }
+  ]
+}

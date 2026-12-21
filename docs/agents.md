@@ -1,7 +1,7 @@
 # Running other coding agents on this repo
 
 Rules for every agent are in [AGENTS.md](../AGENTS.md) (root and per folder: `src/`, `scripts/`, `scripts/mcp/`,
-`server/`, `tools/`). Each `CLAUDE.md` is only `@AGENTS.md` plus Claude-only notes, so Claude Code and the rest read the same text.
+`server/`; tfc-addons has its own in its repo). Each `CLAUDE.md` is only `@AGENTS.md` plus Claude-only notes, so Claude Code and the rest read the same text.
 Edit rules in `AGENTS.md`, never duplicate them in tool-specific files.
 
 What each agent needs: (1) read `AGENTS.md`, (2) the skills, (3) the `tfc-pack` MCP server, (4) its own name for the
@@ -166,7 +166,7 @@ one of the names above (checked: a hand-made local file stayed invisible while `
 ```
 
 `~` in the key path is fine — our servers expand it themselves. A relative `command` resolves from the **session
-directory**, so start OpenCode at the repo or worktree root: from a subfolder (`tools/…`) the server script is not found.
+directory**, so start OpenCode at the repo or worktree root: from a subfolder the server script is not found.
 Outside the repo tree — the global config with absolute paths (CLI keeps the rest of the file):
 
 ```bash

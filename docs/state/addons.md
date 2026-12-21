@@ -6,15 +6,18 @@ tfc-addons; the step-by-step story of a change — the dev tracker. Nothing date
 
 ## Where things are
 
-- sources — repo [tfc-addons](https://github.com/Jason1258t/tfc-addons) — the `tools/` submodule here; one folder
-  `tools/<name>-mod/` per addon
-- card — `tools/<mod>/addon.json` (id, version, jar, sha256, `side`, `blocks` for the page) — field meanings in
-  [docs/addons.md](../addons.md#поля-addonjson)
-- jar — pack-server blob by sha256 (not in git); the current one is copied to `/addons/` on the site
+- sources — repo [tfc-addons](https://github.com/Jason1258t/tfc-addons), отдельный репозиторий (не подмодуль); один
+  каталог `<name>-mod/` на аддон; локально — `TFC_ADDONS_DIR` или явный путь `addon=<папка>`
+- catalog — `addons-catalog.json` в корне tfc-plans (тег `catalog-…`, архив и sha256/размер) → снимок карточек
+  `src/data/addonsCatalog.json` (`node scripts/addons-index.mjs --snapshot`), который читает сайт
+- card — `addon.json` в папке аддона (id, version, jar, sha256, `side`, `blocks` для страницы) — field meanings in
+  [docs/addons.md](../addons.md#поля-addonjson); на сайте — карточка из снимка (`source: tfc-addons/<папка>`)
+- jar — pack-server blob by sha256 (not in git); сайт кладёт текущий проверенный jar в `/addons/` (`verified: false` не
+  попадает в список)
 - version record — Firestore `addonVersions/{mod}@{ver}`: changelog for players, status draft/released/withdrawn,
   `checked` + note, jar {file, sha256, size}; players edit text fields on the «Версии» tab
 - page — `/addons/<mod>` — Firestore guide `addon-<mod>` (section `addon`, widget `::addon-block`), editable on the site
-- internals — each addon's own `tools/<mod>-mod/README.md` — how it works, what is verified, test commands
+- internals — `README.md` аддона в репозитории tfc-addons — how it works, what is verified, test commands
 - tools — MCP `addons_list`, `addon_check` (release check), `addon_versions`, `addon_version_get/put`, `addon_stand`
   (full-pack acceptance); `tfc addons`, `tfc pull addons`, `tfc admin addon upload`
 
@@ -33,7 +36,7 @@ snapshot without `--allow-beta`; `addon_check` refuses a beta in the card. Proce
 
 ## Addons
 
-Versions are those of the cards in `tools/`; the site shows the released ones. «Check» — the scripts that verify the
+Versions are those of the cards in the pinned catalog snapshot (`src/data/addonsCatalog.json`); the site shows the released ones. «Check» — the scripts that verify the
 addon without the game; flags in parentheses are environment variables its scripts take.
 
 - **`ee_extras` EE Extras** — electrics for Electro Energetics: rectifiers, converters, cables and power lines, boards
@@ -107,9 +110,9 @@ addon without the game; flags in parentheses are environment variables its scrip
 
 Each `test-server.sh` sets `RCON_PORT` and `SERVER_PORT`; `builder-tools` and `miner-tools` also accept `PORT` (RCON,
 game default = `PORT` + 100). Read defaults from the scripts:
-`rg -n '^(RCON_PORT|SERVER_PORT|PORT)=' tools/*/test-server.sh`.
+`rg -n '^(RCON_PORT|SERVER_PORT|PORT)=' "$TFC_ADDONS_DIR"/*/test-server.sh` (или в папке аддона).
 Only `destroy-bridge` / `destroy-extras` intentionally share defaults: both scripts start the pair together, so choose
-different ports to run them concurrently. Every script checks both ports through `tools/check-test-ports.py` before
+different ports to run them concurrently. Every script checks both ports through `check-test-ports.py` в корне tfc-addons before
 building or changing its run directory; it requires Python 3 and `lsof`. An occupied port stops the script; set
 `RCON_PORT` / `SERVER_PORT` for another instance. The check does not reserve ports until the server binds them.
 

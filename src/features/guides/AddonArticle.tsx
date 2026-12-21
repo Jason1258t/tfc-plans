@@ -18,12 +18,12 @@ import { GuideHistory } from './GuideHistory';
 import { CheckedBadge } from './GuidesSection';
 import styles from './Guides.module.css';
 
-/** Виджет статей аддонов — блок из карточки tools/<мод>/addon.json */
+/** Виджет статей аддонов — блок из карточки аддона каталога tfc-addons */
 const KIT: GuideKit = {
   scope: { values: BASE_VALUES, docs: BASE_DOCS },
   widgets: {
     'addon-block': {
-      doc: 'блок или предмет аддона из его карточки (tools/<мод>/addon.json): id=ee_extras:three_phase_rectifier — картинка, название, рецепт; описание пишите текстом после виджета',
+      doc: 'блок или предмет аддона из его карточки (снимок каталога tfc-addons): id=ee_extras:three_phase_rectifier — картинка, название, рецепт; описание пишите текстом после виджета',
       render: ({ params }) => {
         const id = String(params.id ?? '');
         for (const a of ADDONS) {

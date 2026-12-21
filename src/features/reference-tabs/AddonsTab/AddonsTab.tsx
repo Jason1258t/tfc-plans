@@ -65,7 +65,7 @@ function AddonList({ onGuides }: { onGuides: () => void }) {
         <p className="small">
           Маленькие моды, которые группа сделала сама под эту сборку. Каждый ставится в папку <code>mods</code> —{' '}
           <b>на сервер и всем игрокам</b>, если добавляет блоки (иначе клиент не войдёт на сервер). Исходники и сборка —
-          в репозитории сайта. Как сделать свой —{' '}
+          в репозитории tfc-addons. Как сделать свой —{' '}
           <button type="button" className={content.link} onClick={onGuides}>
             гайды
           </button>{' '}
@@ -99,7 +99,7 @@ export function AddonHead({ a, title }: { a: Addon; title: ReactNode }) {
         <h2 className={content.heading}>{title}</h2>
         <span className="faint small">
           {a.id} · версия {a.version} ·{' '}
-          <a href={REPO_TREE + a.source} target="_blank" rel="noreferrer">
+          <a href={REPO_TREE + a.source.replace(/^tfc-addons\//, '')} target="_blank" rel="noreferrer">
             исходники
           </a>
         </span>
@@ -170,7 +170,7 @@ function cardRecipe(a: Addon, b: AddonBlock): Recipe | null {
   return toRecipe({
     i: b.id,
     t: type,
-    s: `tools/${a.source.split('/').pop()}/addon.json`,
+    s: `${a.source}/addon.json`,
     j: {
       type,
       pattern: b.recipe.pattern,

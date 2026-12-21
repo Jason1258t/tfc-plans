@@ -1,10 +1,12 @@
 /**
- * Аддоны сборки — свои маленькие моды группы (исходники — tools/<мод>/ в репозитории, разработка — docs/addons.md).
- * Карточка аддона (версия, jar, кому ставить, блоки с рецептами) — tools/<мод>/addon.json рядом с исходниками, jar и
- * иконки — там же (jar — tools/<мод>/<jar>, иконки — tools/<мод>/icons/). Перед dev/build scripts/addons-index.mjs
- * кладёт их в public/addons/ и пишет /addons/index.json для программы tfc (`tfc pull addons`).
+ * Аддоны сборки — свои маленькие моды группы (исходники — каталог tfc-addons, разработка — docs/addons.md).
+ * Карточки (версия, jar, кому ставить, блоки с рецептами) — закреплённый снимок каталога tfc-addons
+ * (src/data/addonsCatalog.json, обновляется: node scripts/addons-index.mjs --snapshot). Перед dev/build
+ * scripts/addons-index.mjs сверяет снимок с закреплённым каталогом, кладёт jar и иконки в public/addons/ и пишет
+ * /addons/index.json для программы tfc (`tfc pull addons`).
  * Подробное описание — статья в Firestore guides (раздел addon, id addon-<мод>), правится на сайте как гайд.
  */
+import catalog from '../data/addonsCatalog.json';
 
 export interface AddonRecipeKey {
   item: string;
@@ -28,7 +30,7 @@ export interface AddonBlock {
   };
 }
 
-/** tools/<мод>/addon.json */
+/** Карточка addon.json из каталога tfc-addons */
 export interface AddonCard {
   id: string;
   name: string;
@@ -45,7 +47,7 @@ export interface AddonCard {
   replaces?: string[];
   /** Прежние id мода (переименование: ee_rectifier → ee_extras) — для ченджлогов в записях об обновлении */
   formerIds?: string[];
-  /** sha256 текущего jar: без jar в tools/ сборка сайта берёт его с сервера сборки или с сайта */
+  /** sha256 текущего jar: из карточки каталога; сборка сайта берёт jar из кеша, сервера сборки или каталога */
   sha256?: string;
   /** Нужен хосту (встроенный сервер в его игре) — фильтр `tfc addons list --host-only`; ставится по side, как все */
   hostOnly?: boolean;
@@ -57,16 +59,23 @@ export interface AddonCard {
 }
 
 export interface Addon extends AddonCard {
-  /** Папка исходников в репозитории: tools/<мод> */
+  /** Источник карточки в каталоге tfc-addons: tfc-addons/<папка> */
   source: string;
   /** Адрес jar на сайте */
   file: string;
 }
 
-const cards = import.meta.glob<AddonCard>('/tools/*/addon.json', { eager: true, import: 'default' });
+interface AddonsSnapshot {
+  schema: number;
+  tag: string;
+  repository: string;
+  site: string;
+  addons: Addon[];
+}
 
-export const ADDONS: Addon[] = Object.entries(cards)
-  .map(([p, c]) => ({ ...c, source: p.slice(1, p.lastIndexOf('/')), file: `/addons/${c.jar}` }))
+const snapshot = catalog as AddonsSnapshot;
+
+export const ADDONS: Addon[] = snapshot.addons
   .filter((a) => !a.unlisted)
   .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'ru'));
 
@@ -88,4 +97,4 @@ export const ADDONS_SUBS: { id: AddonsSub; label: string }[] = [
 ];
 
 export const ADDONS_DEV_DOC = 'https://github.com/Jason1258t/tfc-plans/blob/main/docs/addons.md';
-export const REPO_TREE = 'https://github.com/Jason1258t/tfc-plans/tree/main/';
+export const REPO_TREE = `${snapshot.repository}/tree/main/`;
