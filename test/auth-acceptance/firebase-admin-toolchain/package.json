@@ -1,0 +1,8 @@
+{
+  "name": "tfc-loopback-auth-test-toolchain",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "firebase-admin": "14.7.0"
+  }
+}
