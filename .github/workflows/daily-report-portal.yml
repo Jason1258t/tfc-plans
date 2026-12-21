@@ -47,7 +47,7 @@ jobs:
         run: |
           npx firebase setup:emulators:firestore
           host_netns=$(readlink /proc/self/ns/net)
-          sudo unshare --net sh -c 'ip link set lo up; exec sudo -u "#$1" -H env PATH="$2" CHROME_PATH=/usr/bin/google-chrome TFC_ACCEPTANCE_HOST_NETNS="$3" TFC_TEST_PACK_SOURCE="$4" TFC_TEST_OCW_SOURCE="$5" npx firebase emulators:exec --config firebase.auth-acceptance.json --project demo-tfc-screenshots --only auth,firestore "node test/auth-acceptance/browser.mjs --daily-reports"' _ "$(id -u)" "$PATH" "$host_netns" "$PWD/.portal-pack-source" "$PWD/.portal-worker-source"
+          sudo unshare --net sh -c 'ip link set lo up; exec sudo -u "#$1" -H env PATH="$2" CHROME_PATH=/usr/bin/google-chrome TFC_ACCEPTANCE_HOST_NETNS="$3" TFC_TEST_PACK_SOURCE="$4" TFC_TEST_OCW_SOURCE="$5" npx firebase emulators:exec --config firebase.auth-acceptance.json --project demo-tfc-screenshots --only auth,firestore "node test/auth-acceptance/freellmapi.mjs && node test/auth-acceptance/browser.mjs --daily-reports"' _ "$(id -u)" "$PATH" "$host_netns" "$PWD/.portal-pack-source" "$PWD/.portal-worker-source"
       - uses: actions/upload-artifact@v6
         if: success()
         with:
