@@ -117,8 +117,27 @@ try {
       await call('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
     } else await call('Fetch.continueRequest', { requestId });
   };
-  events = intercept;
-  await call('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  const portalResponses = [];
+  if (pack) {
+    // Pack traffic stays entirely on the normal Chromium HTTP path. OS netns prevents egress.
+    // CDP observes request/response metadata without intercepting either.
+    events = (message) => {
+      if (message.method === 'Network.requestWillBeSent') {
+        const { url } = message.params.request;
+        if (/^https?:/i.test(url)) {
+          requests.push(url);
+          if (!allowed.has(new URL(url).origin)) denied.push(url);
+        }
+      }
+      if (message.method === 'Network.responseReceived' && message.params.type === 'Fetch') {
+        const { url, status } = message.params.response;
+        if (url.startsWith(packOrigin + '/dev/daily-reports')) portalResponses.push({ url, status });
+      }
+    };
+  } else {
+    events = intercept;
+    await call('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  }
   await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1200, deviceScaleFactor: 1, mobile: false });
   await call('Network.enable');
   await call('Network.setCookie', { name: 'tfc_nick', value: 'ClaudeTest', url: 'http://127.0.0.1:5176' });
@@ -223,6 +242,7 @@ try {
     await login('admin');
     const exactRow = `[...document.querySelectorAll('main ul li')].filter(row => row.textContent.includes(${JSON.stringify(pack.date)}))`;
     await waitFor(`${exactRow}.length === 1`);
+    assert.ok(portalResponses.some(({ url, status }) => url === packOrigin + '/dev/daily-reports' && status === 200));
     const exact = await dailyStatus();
     assert.equal(exact.status, 200);
     assert.deepEqual(
@@ -235,6 +255,7 @@ try {
     await waitFor(`location.pathname === ${JSON.stringify(detailPath)}`);
     const heading = 'Ежедневная сводка · ' + pack.date;
     await waitFor(`[...document.querySelectorAll('h1')].some(h => h.textContent === ${JSON.stringify(heading)})`);
+    assert.ok(portalResponses.some(({ url, status }) => url === packOrigin + detailPath && status === 200));
     const detail = await dailyStatus('/' + pack.receipt);
     assert.equal(detail.status, 200);
     assert.equal(detail.data.report.id, pack.receipt);
@@ -249,6 +270,7 @@ try {
       ordinaryBrowserReportCount: 1,
       ordinaryBrowserReceipt: pack.receipt,
       detailAttemptCount: 1,
+      browserHTTPPassivelyObserved: true,
       productionFirebaseVerificationCovered: false,
     };
   }
