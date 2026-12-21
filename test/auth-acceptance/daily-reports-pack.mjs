@@ -72,13 +72,14 @@ export async function startRealPack() {
       [
         path.join(pack, 'pack-server/cli.mjs'),
         'daily-report-key',
+        'add',
         'Synthetic portal publisher',
         '--out',
         credPath,
         '--ttl-days',
         '1',
       ],
-      { env: childEnv, stdio: 'pipe' },
+      { env: childEnv, stdio: 'ignore' },
     );
     const credential = (await fs.readFile(credPath, 'utf8')).trim();
     assert.match(credential, /^tfc_daily_[a-f0-9]{12}_[A-Za-z0-9_-]{43}$/);
