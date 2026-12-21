@@ -169,3 +169,27 @@ Print library schematics with the Create schematicannon on the whole-pack stand 
 ## ee_circuit
 
 Run a Create: Electroenergetics circuit outside the game on the real mod classes (Inductor/Capacitor/DiodeProperties, SparseMatrix, Cholesky/LU solver; matrix and micro-tick order as Network.formMatrix + SimulationTicker; ungrounded network gets 1000 S on one node like dfsAndGround). Returns per-probe end/min/max/amplitude/mean/RMS/frequency over the measure window, L+C energy (growth check and decay without sources), optional time series. Elements, one per line or «;»: «[name:] TYPE a b value [key=val]». R ohm; L henry (i0=A, r=series ohm — the EE inductor block is r=0.1); C farad (v0=V, r=0.1 for the block); D anode cathode (needs the stand libraries); V emf a−b volts, Thevenin (r=1 default); E ideal voltage source a−b (LU solver); I amps from a through the source into b. Sources: sin=Hz phase=deg offset=…, hold=tick (value held for the whole tick like blocks) or micro (default, per micro-step). SI suffixes p n u m k M meg. Node «gnd» is grounded by default.
+
+## code
+
+Call with an empty body to list signatures or use `help()` inside JS. Example:
+
+```js
+const { items } = await tags_of({ id: 'minecraft:iron_ingot' });
+return items.filter((tag) => tag.startsWith('c:'));
+```
+
+A paged result has `items`, `total`, `offset`, and `next` (null at the end). JSON-capable functions can return text
+for missing data or alternate views. Images travel separately. Errors include the call and location when available.
+The transcript lists serial calls, duration, bytes and failures. The server logs the actor, time and dry run flag.
+No Node globals or imports. The role's own tools can still access local and remote data. Use direct tools for
+stand_command, ssh_command, sudo_command, guide_get.file and schematic_get.save.
+
+QuickJS gets 32 MiB, 5 s excluding dispatch, 32 calls, 1 MiB per reply, four images up to 8 MiB combined.
+The script defaults to 60 s (max 600), a call to 30 s. Terminating a local worker cannot retract a submitted
+job or undo a remote write. Check state before retrying. In code, pack_devserver and stand_submit enqueue only.
+Pass an explicit stand_wait timeout of at least 60 s below the script timeout.
+
+For action roles, pass `dryRun: true` **on code** to check argument names, required fields and top-level types
+without dispatch. This cannot verify current revisions or business rules. Live actions use the server signature
+and original handlers. Pass baseRevision where supported. Multiple writes are independent.

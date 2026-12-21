@@ -69,7 +69,7 @@ Both servers: one command `node <repo>/scripts/mcp/server-read.mjs` (or `server-
   explicitly) and otherwise sign `Агент?` — never a silent `Claude`. An unexpanded
   `${VAR:-default}` (Kimi Work passes `.mcp.json` literally) is expanded by the server. As dev-task assignee pass
   `"me"` — the server substitutes this name.
-- `TFC_CODE_ONLY=1` (read server) — serve only the `code` tool (Code Mode) instead of the whole fact list; off by
+- `TFC_CODE_ONLY=1` (per split server) — serve only the `code` tool (Code Mode) instead of the whole fact list; off by
   default. See [mcp.md](mcp.md).
 - Autonomous worker: `OCW_AGENT_NAME` from its runner takes precedence over `TFC_AGENT_NICK`, including an explicit
   `OpenCode` in the project's MCP configuration. The worker's `agentName` controls both tracker and tool signatures
