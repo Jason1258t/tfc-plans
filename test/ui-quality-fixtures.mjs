@@ -58,10 +58,13 @@ export function verifyAudit(report) {
       assert.ok(overflow && Number(overflow[1]) > 220, `${row.id}: неожиданные дефекты: ${row.problems}`);
     } else if (fixture === 'duplicate-ids') {
       assert.equal(row.ok, false, `${row.id}: повтор id не найден`);
-      assert.equal(row.problems, 'дубли id: duplicate');
+      assert.equal(row.problems, 'дубли id: duplicate; html-validate ошибок: 1 (no-dup-id)');
     } else if (fixture === 'unnamed-button') {
       assert.equal(row.ok, false, `${row.id}: безымянная кнопка не найдена`);
-      assert.equal(row.problems, 'кнопки без доступного имени: 1; axe нарушений: 1');
+      assert.equal(
+        row.problems,
+        'кнопки без доступного имени: 1; axe нарушений: 1; html-validate ошибок: 1 (text-content)',
+      );
     } else {
       assert.equal(row.ok, true, `${row.id}: положительная фикстура отклонена: ${row.problems}`);
       assert.equal(row.problems, '');
