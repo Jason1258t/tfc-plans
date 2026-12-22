@@ -34,6 +34,23 @@ last frame with its original timestamp and a warning. Read again after 60 second
 control freshness or revision. The Chromium fixture holds both statistics requests through the
 30 clicks, checks publication time and rejects cross-epoch data and unexpected routes.
 
+For the local transport integration run from the site root with Node 24, Git with merge-tree support,
+OpenSSL 3+ and the browser dependencies above. Set both browser paths explicitly when using a local
+browser cache because the runner starts with a temporary home directory.
+
+```sh
+bash test/dev/ocw-integration.sh /path/to/opencode-worker /path/to/tfc-server
+```
+
+The repositories must contain the commits pinned in the script. It archives the two merge trees into
+a private temporary directory, generates a one-day certificate and runs the API on loopback with
+builtin SQLite. The real worker Store, control server and DirectChannel use a fixture snapshot publisher
+and a seeded model measurement. No task runner is started. A loopback proxy accepts only the fixture
+browser token and panel routes and substitutes a temporary admin key. Two Chromium pages must see
+the measurement and match SQLite after each of 30 alternating clicks. The test counts authenticated
+gRPC operations and SSE connections, rejects external browser traffic and fails if the Pack trap is
+contacted. It does not exercise Firebase, production TLS termination or the installed daemon.
+
 The panel reads `/tasks` (TaskService v1) into a separate cache. Only unique numeric task IDs or explicit
 `_externalDevId` values can join numeric attempt records. Opaque native tasks appear separately. For equal queue timestamps the numeric task ID breaks ties, matching the TFC adapter. The ordinary
 development tracker keeps its own Pack client. Direct mode is read-only for task edits, queue ordering and

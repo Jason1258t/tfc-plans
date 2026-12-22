@@ -1,5 +1,5 @@
 // Проверяем настоящую карточку и транспорт на изолированном сервере без Firebase.
-import { build } from 'esbuild';
+import { buildPanel, command } from './ocw-browser-fixture.mjs';
 import { createServer } from 'node:http';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -116,50 +116,7 @@ try {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
-  const mocks = {
-    '@/shared/api': `export {subscribeEvents} from './src/shared/api/eventStream'; export const PACK_SERVER_URL='/forbidden',appCheck=null,authReady=Promise.resolve(),auth={currentUser:{getIdToken:async()=>'local',getIdTokenResult:async()=>({claims:{role:'admin'}})}}`,
-    'firebase/app-check': 'export const getToken=()=>{}',
-    '@/shared/lib': "export const timeAgo=()=>'',cx=(...s)=>s.filter(Boolean).join(' ')",
-    '@/shared/ui':
-      "export {Button} from './src/shared/ui/Button/Button'; export const ErrorBox='aside',Modal=()=>null,WorkerErrorDetail=()=>null",
-    '@/shared/ui/DotMatrix': 'export const DotMatrix=()=>null',
-    './QueueSync': 'export const QueueSync=()=>null',
-    './WorkerSettings': 'export const WorkerSettings=()=>null',
-  };
-  const result = await build({
-    stdin: {
-      resolveDir: process.cwd(),
-      loader: 'tsx',
-      contents: `
-import {createRoot} from 'react-dom/client';
-import {WorkerStatus} from './src/pages/dev/ui/WorkerActivity/WorkerStatus';
-import {useWorkerSnapshot} from './src/pages/dev/model/useWorkerSnapshot';
-function App(){const {snapshot:s}=useWorkerSnapshot();return s?<main data-stat={s.stats?.[0]?.model??'empty'} data-published={s.publishedAt} data-id={s.workerEpoch+'-'+s.stateVersion}><WorkerStatus snapshot={s} queue={null}/></main>:null}
-createRoot(document.querySelector('#root')).render(<App/>);`,
-    },
-    bundle: true,
-    write: false,
-    outfile: 'app.js',
-    jsx: 'automatic',
-    alias: { '@': process.cwd() + '/src' },
-    define: { 'import.meta.env.VITE_OCW_API_URL': JSON.stringify(origin), 'process.env.NODE_ENV': '"production"' },
-    plugins: [
-      {
-        name: 'local',
-        setup(b) {
-          b.onResolve({ filter: /.*/ }, ({ path }) =>
-            Object.hasOwn(mocks, path) ? { path, namespace: 'mock' } : undefined,
-          );
-          b.onLoad({ filter: /.*/, namespace: 'mock' }, ({ path }) => ({
-            contents: mocks[path],
-            resolveDir: process.cwd(),
-          }));
-        },
-      },
-    ],
-  });
-  css = result.outputFiles.find((f) => f.path.endsWith('.css')).text;
-  bundle = result.outputFiles.find((f) => f.path.endsWith('.js')).contents;
+  ({ css, bundle } = await buildPanel(origin));
   const context = await browser.newContext();
   context.setDefaultTimeout(4000);
   await context.route('**/*', (r) => (new URL(r.request().url()).origin === origin ? r.continue() : r.abort()));
@@ -187,30 +144,6 @@ createRoot(document.querySelector('#root')).render(<App/>);`,
   }
   await sync();
   assert.equal(streams.size, 2);
-  async function command(p) {
-    await p.bringToFront();
-    await p.evaluate(() => {
-      const button = document.querySelector('button[aria-pressed]');
-      const expected = button.ariaPressed === 'true' ? 'Возобновление подтверждено.' : 'Пауза подтверждена.';
-      button.addEventListener(
-        'click',
-        () => {
-          const start = performance.now();
-          window.elapsed = null;
-          function frame() {
-            const status = [...document.querySelectorAll('[role=status]')].find((e) => e.innerText === expected);
-            if (status?.innerText === expected && status.getClientRects().length)
-              window.elapsed = performance.now() - start;
-            else requestAnimationFrame(frame);
-          }
-          requestAnimationFrame(frame);
-        },
-        { once: true, capture: true },
-      );
-    });
-    await button(p).click();
-    return (await p.waitForFunction(() => window.elapsed)).jsonValue();
-  }
   const samples = [];
   for (let i = 0; i < 30; i++) {
     samples.push(await command(pages[i % 2]));
