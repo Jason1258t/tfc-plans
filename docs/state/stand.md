@@ -183,7 +183,7 @@ Frontend cron installation, stopping and a separate test copy:
 
 ### Queue folder `~/tfc-stand/queue` (`TFC_STAND_QUEUE`)
 
-The [queue script header](../../scripts/stand-queue.mjs) is the source for folder layout and dependency/world
+The [queue script header](https://github.com/Jason1258t/tfc-scripts/blob/main/stand-queue.mjs) is the source for folder layout and dependency/world
 handoff rules (`after`, `--world-job`); chain acceptance is described under
 [Chains](stand-scenes.md#chains-server-save--restart--client).
 
@@ -263,7 +263,7 @@ Step declarations, jar selection, world artifacts and per-step acceptance:
 ## Standalone package `@tfc/minecraft-stand`
 
 The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand);
-`@tfc/scripts` pins the public release archive by npm integrity — which release, see `scripts/package.json`.
+`@tfc/scripts` pins the public release archive by npm integrity — which release, see [tfc-scripts/package.json](https://github.com/Jason1258t/tfc-scripts/blob/main/package.json).
 Register distributions explicitly; contracts and installation are in its own docs.
 
 The installed SDK identity, service, queue and frontend profile paths are listed in

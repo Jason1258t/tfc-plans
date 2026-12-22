@@ -4,7 +4,7 @@ Read only the section for the tool you need. Tool selection and data sources: [M
 
 ## Measuring session overhead
 
-`node scripts/mcp-tools-size.mjs` measures compact JSON `tools/list` and initialize instructions over stdio
+`node scripts/run.mjs mcp-tools-size.mjs` measures compact JSON `tools/list` and initialize instructions over stdio
 without calling handlers. `npm run agent:docs -- --ci` checks both sizes; tools/list has an 80 KiB budget and
 instructions 4 KiB. Above-budget sizes use the same ratchet in `docs/agent-docs.baseline.json` as documents:
 `--update-baseline` records a reviewed reduction; increasing the ceiling needs an optimization task. Token

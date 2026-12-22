@@ -5,10 +5,10 @@ description: Reduce AGENTS.md, skill or MCP tools/list overhead without weakenin
 
 # Agent context budgets
 
-Start with `dev-session`; delivery uses `ship`. Work from the composition root, including for scripts submodule changes.
+Start with `dev-session`; delivery uses `ship`. Work from the site root for its own context files; canonical package rules are edited in their own repository.
 
 1. Read the optimization task and run `npm run agent:docs`; save the report outside the repo. For MCP, also run
-   `node scripts/mcp-tools-size.mjs` (real stdio, no handler calls). Budget and baseline semantics live in
+   `node scripts/run.mjs mcp-tools-size.mjs` (real stdio, no handler calls). Budget and baseline semantics live in
    [the measurement reference](../../../docs/mcp-tool-details.md#measuring-session-overhead).
 2. Before shared agent-file edits, inspect other worktrees' uncommitted changes and `git log main..<branch>` for
    those paths. Keep current requirements; do not copy stale text from an old worktree.

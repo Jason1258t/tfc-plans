@@ -1,4 +1,4 @@
-import { docHeadings, matchSection } from '@tfc/pack-server/dev-refs';
+import { docHeadings, matchSection } from '@tfc/core/dev-refs';
 import { useEffect, useRef, useState } from 'react';
 import { MarkdownField } from '@/components/MarkdownField';
 import { useNick } from '@/entities/user';

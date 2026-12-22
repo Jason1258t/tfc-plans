@@ -2,7 +2,7 @@
 
 Как новый рецепт должен «вписываться» в сборку. Справочник для скила `recipe-dev`
 (`.claude/skills/recipe-dev/SKILL.md`) — читать при выборе эры/мода, типа рецепта и ингредиентов. Полный список
-типов и полей каждого — [scripts/recipe-hints.json](../scripts/recipe-hints.json) (40 типов).
+типов и полей каждого — [scripts/recipe-hints.json](https://github.com/Jason1258t/tfc-scripts/blob/main/recipe-hints.json) (40 типов).
 
 ## Принцип
 

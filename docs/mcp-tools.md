@@ -167,7 +167,7 @@ placed where the player parts are, over a translucent player silhouette for scal
 `bones=` — only these bones.
 
 The same code is the **only icon generator** for addons (`TFC_ADDONS_DIR/<mod>/icons/*.png` → site, addon release):
-`node scripts/mcp/render.mjs <addon folder> <id…> --out out/icons --size 256`. First argument — addon folder (or a
+`node scripts/run.mjs mcp/render.mjs <addon folder> <id…> --out out/icons --size 256`. First argument — addon folder (or a
 folder with `assets/`), then ids; file — `<id path, "/" → "_">.png`; default `--kind icon`, also `--state`,
 `--view`, `--aa` (1 — no AA). Foreign `parent` and textures come from pack jars and Minecraft. Exit code 1 if
 something didn't render.
@@ -307,7 +307,7 @@ reads. Site page — «Разработка» (`/dev`). Connection — the `tfc`
   tools refuse unknown fields with a hint, on the server too.
 - Refs in task descriptions, checklist items, log entries and docs: `#175`, `#175.3`, `doc:12`, `doc:12#Раздел`,
   `note:881` (not inside code, URLs or markdown links). The server indexes them on write into the `links` table
-  (`server/pack-server/lib/dev-refs.mjs` — the only parser, the site imports it too). A ref to something missing
+  (`@tfc/core/dev-refs` — the only parser, shared with the server). A ref to something missing
   never fails a write and shows as broken. `item` links a log entry or doc to a checklist item; `dev_link` also
   relates a doc to more tasks (`docs.task_id` stays the main one).
 - `dev_check` edits checklist items by stable number, all or nothing, without changing the task `rev`;

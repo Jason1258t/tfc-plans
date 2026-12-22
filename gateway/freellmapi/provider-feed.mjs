@@ -110,7 +110,7 @@ async function main(args) {
     process.stdout.write(JSON.stringify(value) + '\n');
     return;
   }
-  const firestore = await import('../../scripts/firestore-rest.mjs');
+  const firestore = await import('@tfc/scripts/firestore-rest');
   await publishField(field, value, {
     docs: firestore.DOCS,
     getToken: firestore.token,

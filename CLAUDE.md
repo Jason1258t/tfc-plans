@@ -11,4 +11,4 @@ AGENTS.md above is the source of truth; edit rules there, not here. Only what ot
   (own port, no jars needed; after a plain `git worktree add` — `worktree_preview worktree=<short>`; `ship` and
   `worktree_remove` drop it). In the browser prefer `find` + `ref` or `javascript_tool`.
 - Broad searches → the `Explore` subagent. Scratch scripts — in the session scratchpad.
-- After editing `scripts/mcp/` — `/mcp` in terminal Claude Code or a new session in the app.
+- After releasing changes in tfc-scripts `mcp/` — `/mcp` in terminal Claude Code or a new session in the app.

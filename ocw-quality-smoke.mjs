@@ -20,7 +20,7 @@ import {
   bootstrapRubricCI,
   QUALITY_STATUS,
   GATE_VERDICT,
-} from './server/ocw-server/lib/quality.mjs';
+} from '@tfc/ocw-server/quality';
 import {
   computeR,
   computeS,
@@ -29,13 +29,13 @@ import {
   computeRatingSummary,
   RATING_STATUS,
   DEFAULT_POLICY_VERSION,
-} from './server/ocw-server/lib/ratings.mjs';
+} from '@tfc/ocw-server/ratings';
 import {
   eligibilityProfile,
   recommendModels,
   gateForRole,
   DEFAULT_ELIGIBILITY_POLICY_VERSION,
-} from './server/ocw-server/lib/eligibility.mjs';
+} from '@tfc/ocw-server/eligibility';
 
 let failures = 0;
 

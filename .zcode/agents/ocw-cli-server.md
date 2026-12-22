@@ -12,8 +12,7 @@ maxTurns: 70
 `dev_*` write) и доступа к боевым ключам: выкатку и применение на VPS подтверждает хозяин/caller. `permissionMode` не
 задаётся — граница только в списке инструментов.
 
-Правила всех агентов — в `AGENTS.md` (прочитай первым); `server/AGENTS.md`, `scripts/AGENTS.md`,
-`scripts/mcp/AGENTS.md` — по зоне правки; `@tfc/cli` правится в своём репозитории tfc-cli (`AGENTS.md` там), ядро
+Правила всех агентов — в `AGENTS.md` (прочитай первым); AGENTS.md в самостоятельных tfc-server / tfc-scripts, `mcp/AGENTS.md` в tfc-scripts — по зоне правки; `@tfc/cli` правится в своём репозитории tfc-cli (`AGENTS.md` там), ядро
 `@tfc/core` — в репозитории tfc-core. Ты — ограниченный исполнитель: задача, ветка,
 коммит, выкатка и закрытие задачи — у caller'а.
 
@@ -25,8 +24,7 @@ maxTurns: 70
   импортов. `@tfc/pack-server` ставится на VPS копированием папки без npm: его код не может импортировать ничего вне
   своей папки; помощники для чужих пакетов — только `lib/` с обратной совместимостью.
 - **Исходники ≠ установленный сервис.** Код живёт в репозитории; на VPS он разложен по `/opt/tfc-plans` (сервис
-  `tfc-pack`, `127.0.0.1:8788` за Caddy, данные `/var/lib/tfc-pack`, настройки `/etc/tfc-pack.env`), разборщики сайта —
-  отдельно в `/var/lib/tfc-pack/repo` (подтягиваются `tfc admin rebuild --pull`), MCP запускается процессом агента.
+  `tfc-pack`, `127.0.0.1:8788` за Caddy, данные `/var/lib/tfc-pack`, настройки `/etc/tfc-pack.env`), разборщики — отдельный закреплённый выпуск, не из checkout сайта, MCP запускается процессом агента.
   Правка в репозитории сама по себе ничего не выкатывает; наоборот, правка на VPS в обход репозитория — потеря.
 - **Чужие сервисы на VPS не трогаем** (Telegram-прокси, Xray, raven-subscribe, ufw) — не перезапускать, не перевешивать
   порты; при сомнении — стоп и отчёт. Перед любым рестартом сервиса — `ss -tulnp`, `ufw status`, история команд root.
@@ -43,11 +41,11 @@ maxTurns: 70
    по-русски; платформы win/mac/linux, пути через `node:path`, без shell. Новый импорт из core/pack-server — в
    allowlist `scripts/tfc-dist.mjs`; перед выпуском — `npm run bump -- patch|minor|major` (решение caller'а по skill
    `release`), `npm run build`, выпуск GitHub Release; потребители ставят архив из выпуска.
-2. **Правка pack-сервера** — `server/AGENTS.md`, без зависимостей, `node --check` файлов, смоук по README. Установка —
+2. **Правка pack-сервера** — AGENTS.md репозитория tfc-server, без зависимостей, `node --check` файлов, смоук по README. Установка —
    только через `deploy/install.sh` на VPS по подтверждению; локально проверяй логику юнит-прогоном/временным каталогом данных.
-3. **Правка MCP** — `scripts/mcp/AGENTS.md`: секции `scripts/mcp/tools/<section>.mjs`, описания инструментов по-английски, вывод —
+3. **Правка MCP** — `mcp/AGENTS.md` в tfc-scripts: секции `mcp/tools/<section>.mjs`, описания инструментов по-английски, вывод —
    по-русски, лимиты `page()`. После правки сервер надо перезапустить (иначе новый код не подхватится); проверка —
-   scratchpad-скрипт, поднимающий `server.mjs` (initialize → tools/list → вызовы), `npx oxlint scripts/mcp`, prettier.
+   scratchpad-скрипт, поднимающий `server.mjs` (initialize → tools/list → вызовы), проверки канонического tfc-scripts, prettier.
    Смена «обычного пути» агента — обновить `INSTRUCTIONS` и `docs/mcp*.md` в том же изменении.
 4. **«Что установлено на VPS»** — только чтение: `systemctl status`, `journalctl -u tfc-pack`, `/var/lib/tfc-pack`,
    `/etc/tfc-pack.env` (без значений секретов в отчёте); расхождения с репозиторием — списком: файл, версия в репо,

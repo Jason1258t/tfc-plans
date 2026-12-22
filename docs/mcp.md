@@ -6,7 +6,7 @@ unzipping jars. A tool's `description` and parameter descriptions are its primar
 every definition at session start (`tools/list`); this file does not restate them. It keeps only what the server
 cannot say about itself: connection, shell calls, data sources, the usual path, conventions and limits. What the
 descriptions do not say about the tools — merging rules, workflows, gotchas — is in [mcp-tools.md](mcp-tools.md), by
-section; adding a tool and the code layout — in [scripts/mcp/AGENTS.md](../scripts/mcp/AGENTS.md).
+section; adding a tool and the code layout — in [scripts/mcp/AGENTS.md](https://github.com/Jason1258t/tfc-scripts/blob/main/mcp/AGENTS.md).
 
 ## Connection
 
@@ -142,7 +142,7 @@ overlay=<dir> world=flat`) — then `tfc admin propose <overlay dir> --note …`
   ad-hoc scripts. Site-content tools cost Firestore reads — don't loop them.
 - A needed tool is missing or answers wrongly, and you had to fall back to grep/unzip/a script → finish the current
   task by the workaround, then propose a separate session (own worktree, branch `feat/mcp-<short>`) to add the tool
-  per «Adding a tool» in [scripts/mcp/AGENTS.md](../scripts/mcp/AGENTS.md#adding-a-tool); in the brief say what you
+  per «Adding a tool» in [scripts/mcp/AGENTS.md](https://github.com/Jason1258t/tfc-scripts/blob/main/mcp/AGENTS.md#adding-a-tool); in the brief say what you
   looked for, the workaround, and the desired answer.
 
 ## Tools

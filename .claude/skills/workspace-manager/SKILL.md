@@ -42,8 +42,8 @@ npm run workspaces -- --apply --allow-unmerged --remote   # невлитые в�
 Режим проверяет историю и остатки в **основном клоне**; безопасное исправляет с `--apply`:
 
 ```bash
-node scripts/workspaces.mjs --repair-main --json            # fetch и отчёт, файлы и HEAD не меняются
-node scripts/workspaces.mjs --repair-main --apply --json    # вылечить безопасное
+npm run workspaces -- --repair-main --json            # fetch и отчёт, файлы и HEAD не меняются
+npm run workspaces -- --repair-main --apply --json    # вылечить безопасное
 ```
 
 - Сначала обновляются refs `origin`: проверяются `ahead/behind`. Чистое отставание подтягивается только через

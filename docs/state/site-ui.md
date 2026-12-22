@@ -161,7 +161,7 @@ target isn't found in 2.5 s — the step is centred.
   visit timeline. Reads: one doc per day + visits of the period.
 - Retention: `visits.expireAt` = start + 90 days. No Firestore TTL policy (it needs the Blaze plan): a systemd timer on
   the pack server removes expired visits daily at 02:00 UTC (200 per batch, ≤ 2000 per run, `visitDays` kept —
-  [server/maintenance/README.md](../../server/maintenance/README.md)); `/stats` also purges ≤ 200 expired visits on open
+  [server/maintenance/README.md](https://github.com/Jason1258t/tfc-server/blob/main/maintenance/README.md)); `/stats` also purges ≤ 200 expired visits on open
   (`purgeExpired`; rules allow deleting any expired visit). `events` excluded from indexing (`firestore.indexes.json`). Rules: visit written
   only by its uid; day docs — only known keys (increments themselves are not enforced).
 

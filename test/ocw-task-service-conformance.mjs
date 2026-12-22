@@ -1,9 +1,9 @@
 // Проверки TaskService v1 (doc:135 §5): builtin/sqlite либо выделенный builtin/supabase.
 // Проверяет prepareDependencies + workerMayTake через TaskService v1 API (taskApi.handle напрямую).
 // Запуск: node test/ocw-task-service-conformance.mjs; Supabase — OCW_CONFORMANCE_STORAGE=supabase и OCW_TASKS_SUPABASE_*
-import { openTaskStoreSupabase } from '../server/ocw-server/lib/task-store-supabase.mjs';
-import { openTaskStore } from '../server/ocw-server/lib/task-store.mjs';
-import { createTaskApi } from '../server/ocw-server/lib/task-api.mjs';
+import { openTaskStoreSupabase } from '@tfc/ocw-server/task-store-supabase';
+import { openTaskStore } from '@tfc/ocw-server/task-store';
+import { createTaskApi } from '@tfc/ocw-server/task-api';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';

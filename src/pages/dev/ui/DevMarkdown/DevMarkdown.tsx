@@ -1,4 +1,4 @@
-import { parseRefs } from '@tfc/pack-server/dev-refs';
+import { parseRefs } from '@tfc/core/dev-refs';
 import type { ComponentProps, MouseEvent } from 'react';
 import { Markdown } from '@/components/Markdown';
 import { cx } from '@/shared/lib';

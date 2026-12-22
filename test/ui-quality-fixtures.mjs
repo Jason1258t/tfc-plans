@@ -79,7 +79,7 @@ function main() {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const audit = spawnSync(
     process.execPath,
-    ['scripts/ui/ui-check.mjs', '--only', 'ui.fixtures', '--viewports', viewports.join(',')],
+    ['scripts/run.mjs', 'ui/ui-check.mjs', '--only', 'ui.fixtures', '--viewports', viewports.join(',')],
     {
       cwd: root,
       env: { ...process.env, UI_CHECK_DEBUG: '' },

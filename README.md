@@ -35,8 +35,7 @@ React + Vite + Firebase (Firestore, Anonymous Auth, AI Logic / Gemini).
 ## Быстрый старт
 
 ```bash
-git submodule update --init --recursive
-npm install
+npm ci
 npm run dev
 ```
 
@@ -211,7 +210,7 @@ npm run kubejs                                            # пересобрат
 (40 самых частых и нужных типов), заливается так:
 
 ```bash
-node scripts/seed-recipe-hints.mjs
+node scripts/run.mjs seed-recipe-hints.mjs
 ```
 
 Скрипт не трогает подсказки, которые правили люди или агент (`--force` — перезаписать). Если подсказки для типа
@@ -296,7 +295,7 @@ jar с порядком источников. Скрипты KubeJS (`ServerEven
 
 Страница «Обновления» показывает ленту и датапаки сайта, которые затронуло обновление. Патчноут от модели
 пишется при первом открытии свежего обновления и сохраняется; его можно перегенерировать или поправить руками.
-`SKIP_PACK_RELEASE=1` — пропустить шаг, `node scripts/pack-release.mjs --dry-run` — посмотреть разницу.
+`SKIP_PACK_RELEASE=1` — пропустить шаг, `node scripts/run.mjs pack-release.mjs --dry-run` — посмотреть разницу.
 Записи датапаков помнят отпечаток исходного рецепта, и редактор датапака предупреждает, если мод его поменял.
 
 ## Карта мира

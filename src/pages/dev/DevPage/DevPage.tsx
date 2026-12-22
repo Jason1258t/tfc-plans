@@ -1,7 +1,7 @@
 import { ServiceDetails } from '../ui/ServiceQueue';
 import { OCW } from '../model/ocw';
 import { DevSessions } from '../ui/DevSessions';
-import { parseRef } from '@tfc/pack-server/dev-refs';
+import { parseRef } from '@tfc/core/dev-refs';
 import { MessageSquare, Plus, Search as SearchIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';

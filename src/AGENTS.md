@@ -31,10 +31,10 @@ exist only for code several pages really need: code for one page stays in `pages
   `X/X.module.css`); simple components without styles may stay flat files.
 - Import alias `@/…` = `src/…` (`vite.config.ts` + `tsconfig.app.json`). Inside one folder use relative `./x`; across
   folders `@/…`. CSS imports stay relative (`./X.module.css`).
-- **Code that both the site and Node (`scripts/`, MCP, `server/`, and the standalone `tfc` app) run lives in the external package
+- **Code that both the site and Node (tfc-scripts, MCP, tfc-server and the standalone `tfc` app) run lives in the external package
   `@tfc/core`** (repo [tfc-core](https://github.com/Jason1258t/tfc-core), installed from its GitHub Release tarball —
   dev #895): `import { readNbt } from '@tfc/core/nbt'` from both `src/` and `.mjs`. Node must not import `src/` — Node
-  doesn't know `@/`, and the site is going to be its own package (dev task #138). Check with `grep -rn "src/" scripts server`. (The standalone `tfc` app lives in its own repository.)
+  doesn't know `@/`, and the site is its own package. Each repository checks its package boundaries. (The standalone `tfc` app lives in its own repository.)
 - Harmful (avoid): `shared` importing upward, import cycles, the same code in several places. Everything else is a
   recommendation; exceptions are fine if they are noted in the code.
 

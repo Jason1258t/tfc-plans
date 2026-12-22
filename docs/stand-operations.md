@@ -77,7 +77,7 @@ command).
 
 The queue checkout tracks `origin/main`; an old clean main found diverged is preserved as an `archive/stand-before-…`
 branch while `main` moves to `origin/main`. Update without manual git surgery — host
-`node scripts/stand-runtime.mjs --update`, Mac `npm run stand-queue -- update-runtime [--no-wait]`, MCP
+`node scripts/run.mjs stand-runtime.mjs --update`, Mac `npm run stand-queue -- update-runtime [--no-wait]`, MCP
 `stand_runtime update=true`. The update checks `stand_jobs`/`current` itself: refuses an active job or print check and
 a dirty checkout or `index.lock`; stops the idle worker and holds the queue flock so cron cannot restart it
 mid-update; fetches `origin/main` and fast-forwards; runs `npm ci` when `package-lock.json` changed; verifies the
@@ -212,7 +212,7 @@ The TFC frontend, snapshot/CAS transfer and distribution registration keep host 
 require an external service need a separately selected networked worker; a failed isolation probe must never cause
 an automatic networked retry. Global firewall, Tailscale, Docker and other host services are unchanged.
 
-`node scripts/stand-netns.mjs worker --proof <file> -- <cmd>` checks interfaces, routes, external TCP, DNS and
+`node scripts/run.mjs stand-netns.mjs worker --proof <file> -- <cmd>` checks interfaces, routes, external TCP, DNS and
 loopback before starting `<cmd>` (failure → exit 86). The stable production proof is
 `~/tfc-stand/standalone-430/v061/proof/netns-proof.txt` plus its `.json` sidecar. The outside parent samples its live
 Java descendants every 500 ms, checks `/proc/<pid>/ns/net` differs from the host and matches the inside probe, and
