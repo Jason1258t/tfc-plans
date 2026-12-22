@@ -26,8 +26,7 @@ Finish/deploy — skill `ship`; this skill only hands it off. Players' tasks and
   `.claude/worktrees/<short>`, branch `<type>/<short>`. Work only inside it. Its answer names the dev-server port of
   the worktree (`npm run dev -- --port <port> --strictPort`; Claude Code app: `preview_start name=wt-<short>` — its
   `dev-alt` shows `main`, not the worktree). By hand: `git worktree add .claude/worktrees/<short> -b <type>/<short>
-main`, then `git submodule update --init --recursive` — `worktree_add` fills configured submodules itself; the site build does it
-  too and stops if it can't.
+main`, then `npm ci` in that worktree for pinned package archives. Never share a stale workspace dependency directory.
 
 ## 2. Work
 

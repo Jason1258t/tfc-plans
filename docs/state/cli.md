@@ -2,7 +2,7 @@
 
 Part of [STATE.md](../STATE.md). For people — install, player and host guides — [docs/tfc-app.md](../tfc-app.md).
 The code and releases live in the standalone [tfc-cli](https://github.com/Jason1258t/tfc-cli) repository; consumers
-install the pinned `@tfc/cli` 1.1.0 archive from its GitHub Release (`scripts/package.json`).
+install the exact pinned `@tfc/cli` archive from its GitHub Release (manifest in the separate tfc-scripts repository).
 
 ## `tfc` app
 

@@ -78,7 +78,7 @@ Never in `AGENTS.md`, skills, `docs/` or `docs/state/` — those describe the **
 | addons         | site: `addonVersions` (page tab «Версии», patch notes) — skill `addon-release`; plus a GitHub Release in **tfc-addons** tagged `<mod>-<version>`, and a pinned catalog release `catalog-YYYY.MM.DD` (`addons-catalog.json`) |
 | `tfc` app      | GitHub Release in tfc-cli tagged `<version>`; players read the «Обновления» page                                                                                                                                            |
 | site           | GitHub Release in tfc-plans tagged `site-<date>` (`site-YYYY-MM-DD`) — the site has no visible version number                                                                                                               |
-| pack server    | GitHub Release in tfc-server tagged `pack-server-<version>` (`server/pack-server/package.json`)                                                                                                                             |
+| pack server    | GitHub Release in tfc-server tagged `pack-server-<version>` (`pack-server/package.json` in tfc-server)                                                                                                                      |
 | split packages | GitHub Release in **their own** repo tagged `<version>` (`0.5.0`), with a `CHANGELOG.md` in that repo                                                                                                                       |
 
 A release note is short and for people: **what the user gets** (3–7 bullets, Russian for players' things), **action

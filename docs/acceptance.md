@@ -49,7 +49,7 @@ processor #762. Judge и версия проверок pin'ятся.
 ## Запуск
 
 ```
-node scripts/acceptance/runner.mjs scripts/acceptance/cases/<id>.json [--by <ник>]
+node scripts/run.mjs acceptance/runner.mjs scripts/acceptance/cases/<id>.json [--by <ник>]
 ```
 
 Вывод — JSON по схеме `scripts/acceptance/result.schema.json`,годный для benchmark processor #762.

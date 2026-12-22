@@ -9,7 +9,7 @@ tfc-addons; the step-by-step story of a change — the dev tracker. Nothing date
 - sources — repo [tfc-addons](https://github.com/Jason1258t/tfc-addons), отдельный репозиторий (не подмодуль); один
   каталог `<name>-mod/` на аддон; локально — `TFC_ADDONS_DIR` или явный путь `addon=<папка>`
 - catalog — `addons-catalog.json` в корне tfc-plans (тег `catalog-…`, архив и sha256/размер) → снимок карточек
-  `src/data/addonsCatalog.json` (`node scripts/addons-index.mjs --snapshot`), который читает сайт
+  `src/data/addonsCatalog.json` (`node scripts/run.mjs addons-index.mjs --snapshot`), который читает сайт
 - card — `addon.json` в папке аддона (id, version, jar, sha256, `side`, `blocks` для страницы) — field meanings in
   [docs/addons.md](../addons.md#поля-addonjson); на сайте — карточка из снимка (`source: tfc-addons/<папка>`)
 - jar — pack-server blob by sha256 (not in git); сайт кладёт текущий проверенный jar в `/addons/` (`verified: false` не

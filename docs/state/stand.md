@@ -162,8 +162,9 @@ Scene API, world preparation, enablement and saved-world checks:
 Agents queue stand runs instead of holding the stand from their session and polling its log: `stand_wait` answers
 «done» in one call.
 
-- **TFC frontend** — `scripts/stand-queue.mjs serve`, kept alive by cron through `flock`
-  (`scripts/stand-queue.sh`) in `~/tfc-stand/print-worker/repo`. With `TFC_STAND_PROFILE` it does not pull Git or
+- **TFC frontend** — `stand-queue.mjs serve` from its configured release, kept alive by the host launcher through `flock`.
+  Legacy checkout/cron path remains a separate runtime acceptance item (#904); see [stand operations](../stand-operations.md).
+  With `TFC_STAND_PROFILE` it does not pull Git or
   exit on upstream changes; execution goes to the installed `minecraft-stand.service` below. Agent jobs come before
   background print batches (`print-worker.mjs --once`, at most every 10 min); those also use the same SDK queue.
   A running print batch is not interrupted. The SDK serializes game processes and allocates separate ports/displays.
@@ -183,7 +184,7 @@ Frontend cron installation, stopping and a separate test copy:
 
 ### Queue folder `~/tfc-stand/queue` (`TFC_STAND_QUEUE`)
 
-The [queue script header](../../scripts/stand-queue.mjs) is the source for folder layout and dependency/world
+The [queue script header](https://github.com/Jason1258t/tfc-scripts/blob/main/stand-queue.mjs) is the source for folder layout and dependency/world
 handoff rules (`after`, `--world-job`); chain acceptance is described under
 [Chains](stand-scenes.md#chains-server-save--restart--client).
 
@@ -263,7 +264,7 @@ Step declarations, jar selection, world artifacts and per-step acceptance:
 ## Standalone package `@tfc/minecraft-stand`
 
 The source, releases and CI live in [minecraft-stand](https://github.com/Jason1258t/minecraft-stand);
-`@tfc/scripts` pins the public release archive by npm integrity — which release, see `scripts/package.json`.
+`@tfc/scripts` pins the public release archive by npm integrity — which release, see [tfc-scripts/package.json](https://github.com/Jason1258t/tfc-scripts/blob/main/package.json).
 Register distributions explicitly; contracts and installation are in its own docs.
 
 The installed SDK identity, service, queue and frontend profile paths are listed in

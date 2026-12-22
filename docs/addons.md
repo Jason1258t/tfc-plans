@@ -8,7 +8,7 @@
 
 Исходники аддонов — в отдельном репозитории [tfc-addons](https://github.com/Jason1258t/tfc-addons); в tfc-plans нет
 подмодуля `tools/`. Карточки для сайта — снимок закреплённого каталога: `addons-catalog.json` (тег, архив, sha256, размер)
-→ `src/data/addonsCatalog.json` (`node scripts/addons-index.mjs --snapshot`, сверяется перед dev/build).
+→ `src/data/addonsCatalog.json` (`node scripts/run.mjs addons-index.mjs --snapshot`, сверяется перед dev/build).
 
 Версии аддонов и их ченджлоги — на сайте (вкладка «Версии» каждого аддона) и в GitHub Releases репозитория
 tfc-addons. Текущее состояние аддона — `state/addons.md`; как он устроен внутри — `README.md` аддона в tfc-addons.

@@ -41,10 +41,9 @@ git -C $MAIN submodule update --init --recursive
 npm --prefix "$MAIN" ci --no-audit --no-fund
 ```
 
-For a first conversion of ordinary folders into submodules, use the MCP `ship` transaction: it preserves residual
-folders in `~/.cache/tfc-plans/submodule-migrations/` before initializing the new checkouts. It also preserves partial
-checkouts before a rollback. Backup paths are included in the result; recover local data selectively, without copying
-the old source tree over the new submodule.
+For a package migration that removes an initialized submodule, follow `repo-split`: preserve the old checkout and its
+Git metadata before switching the main directory, or use a clean separate clone of main. Never force deinit or overwrite
+old source paths. The current site uses released packages and has no initialized submodules in a fresh clone.
 
 If the main folder has someone else's uncommitted changes or isn't on `main` — **stop and ask the user**, don't touch
 them. On a merge conflict (another session merged first) — resolve in the worktree (`git merge main` there), re-check,
