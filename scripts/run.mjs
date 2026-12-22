@@ -5,6 +5,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { standRouteEnvironment } from './stand-route.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
@@ -33,7 +34,10 @@ export function scriptEntry(name) {
 }
 
 export function runScript(name, args) {
-  const child = spawn(process.execPath, [scriptEntry(name), ...args], { stdio: 'inherit' });
+  const child = spawn(process.execPath, [scriptEntry(name), ...args], {
+    stdio: 'inherit',
+    env: standRouteEnvironment(name, args),
+  });
   const handlers = new Map(['SIGINT', 'SIGTERM'].map((signal) => [signal, () => child.kill(signal)]));
   for (const [signal, handler] of handlers) process.on(signal, handler);
   child.once('error', (error) => {

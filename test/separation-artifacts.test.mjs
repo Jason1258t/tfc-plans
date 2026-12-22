@@ -95,6 +95,7 @@ test('launcher не запускает чужой install при отсутст�
     );
     writeFileSync(join(outside, 'probe.mjs'), "console.log('WRONG_INSTALL');\n");
     copyFileSync(join(root, 'scripts/run.mjs'), join(child, 'scripts/run.mjs'));
+    copyFileSync(join(root, 'scripts/stand-route.mjs'), join(child, 'scripts/stand-route.mjs'));
     writeFileSync(
       join(child, 'package-lock.json'),
       JSON.stringify({

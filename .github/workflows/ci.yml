@@ -18,7 +18,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Артефакты самостоятельных репозиториев и безопасные launcher
-        run: node --test test/separation-artifacts.test.mjs
+        run: node --test test/separation-artifacts.test.mjs test/stand-route-launcher.test.mjs
       - name: Контракт установленных OCW API и качества
         env:
           OCW_CONFORMANCE_STORAGE: sqlite

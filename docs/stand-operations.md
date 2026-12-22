@@ -68,6 +68,27 @@ and `TFC_QUEUE_DIR` (queue directory) identify the actual installed frontend. Fo
 `tfc-scripts` release in a separate directory, with its own dependencies, queue and data; use `serve --no-print --no-pull`
 and distinct stand ports. Never symlink dependencies to the live frontend.
 
+For the standard SSH sender, configure the optional `legacyQueue` object in the private SDK target JSON
+(`TFC_STAND_TARGET` or `~/.config/tfc/minecraft-stand-target.json`). It adds no credentials and leaves the SDK target
+fields intact:
+
+```json
+{
+  "legacyQueue": {
+    "repo": "/opt/example-release",
+    "env": "/home/operator/stand/env",
+    "script": "node_modules/@tfc/scripts/stand-queue.mjs"
+  }
+}
+```
+
+This is a route fragment, not a replacement for the existing SSH target. `repo` and `env` are absolute POSIX paths
+with no traversal or shell characters; `script` is the canonical relative queue entry (`stand-queue.mjs` or the installed
+package entry above). Explicit `TFC_QUEUE_REPO`, `TFC_QUEUE_ENV`, `TFC_QUEUE_SCRIPT` override the corresponding values.
+For a different explicit `TFC_CLIENT_HOST`, supply all three paths explicitly. The site launcher refuses malformed
+routes; if the optional field is absent, it leaves the existing environment unchanged. No overlay for unrelated commands,
+workspace audit or SDK bridge targets without a legacy route.
+
 The host cron/service must point at the pinned standalone frontend (`stand-queue.sh` / `stand-queue.mjs` in its release),
 not `tfc-plans/scripts/`. The old `~/tfc-stand/print-worker/repo/scripts/…` path is a legacy route until the operator
 verifies the effective installation and safely migrates it (#904). Do not stop a running game or print job; use the
