@@ -36,18 +36,18 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
 ## Workflow
 
 - Done = **verified, merged into `main`, deployed, pushed** — use the **`ship` skill**. Deploy only from clean `main`.
-- **One worktree per session** (agents run in parallel); the main folder stays on `main` — never edit or switch
+- **One isolated worktree per repo per session**; the main folder stays on `main` — never edit or switch
   branches there; without a worktree, read and answer only. Start with the **`dev-session` skill**: task in the dev
   tracker (`tfc-plans-dev` `dev_*`), isolated branch (`feat/`, `refactor/`, `fix/` + latin kebab-case), and
   `dev_finish` with a short Russian report at the end. Creation/cleanup commands live in that skill. A task already
   `doing` under another agent — ask the user, don't take it. Before editing shared agent files (`AGENTS.md`, skills,
   `docs/mcp.md`, `docs/mcp-tools.md`) check other worktrees for the same files (`git worktree list`,
   `git log main..<branch>`).
-- **One project per task** — each dev task carries a `project` field naming the repository it belongs to; Git tools
-  (`tfc-plans-dev`) address that project, not `tfc-plans` by default. One worktree per task **in the task's repository**,
-  `npm ci` runs in the root of the chosen repository. Unknown `project` is never silently redirected to `tfc-plans`
-  (запрет fallback). Readiness is defined by the required delivery, not by mandatory hosting: a task whose delivery is
-  a branch publication, a journal entry or an install does not require `deploy:site`.
+- **One canonical repo per component, not per task** — `project` is the primary Git/worker route; a task may span
+  explicitly named repos with separate worktrees/PRs and joint acceptance. Use explicit repo tools, no fallback to
+  `tfc-plans`; `npm ci` in each repo root. Autonomous routing stays unambiguous. See `dev-session` and `ship`.
+  Readiness means required delivery, not universal hosting; branch publication, journal entry or install needs no
+  `deploy:site`.
 - **Addons are their own repo** — [tfc-addons](https://github.com/Jason1258t/tfc-addons), not a submodule here. This repo
   pins its catalog (`addons-catalog.json`, tag/sha256) and snapshot cards (`src/data/addonsCatalog.json`); local sources are
   optional via `TFC_ADDONS_DIR` or an explicit addon folder. Workflow — skills `addon-dev`, `addon-release`.
