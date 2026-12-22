@@ -24,6 +24,16 @@ client, replacing authentication and unrelated widgets. Two pages alternate 30 c
 p95 uses the first animation frame with visible matching confirmation text, measured from click capture.
 Fault cases run separately. This measures local rendering with a simulated service.
 
+Only direct snapshots marked `statisticsProtocol=statistics-v1` use the separate authenticated
+`GET /dev/worker/statistics?workerEpoch=N`. Each visible tab shares one outstanding request across
+subscribers. A full frame replaces stats, passiveStats and qualityCases. Sequence numbers are local
+to a stream. Epoch or mode changes discard the frame and cancel the request. Unmarked snapshots
+keep their inline metrics. A 204 clears data and a 409 invalidates it. Other failures retain the
+last frame with its original timestamp and a warning. Read again after 60 seconds with data or
+10 seconds when empty or failed. The request times out after 15 seconds. Statistics never advance
+control freshness or revision. The Chromium fixture holds both statistics requests through the
+30 clicks, checks publication time and rejects cross-epoch data and unexpected routes.
+
 The panel reads `/tasks` (TaskService v1) into a separate cache. Only unique numeric task IDs or explicit
 `_externalDevId` values can join numeric attempt records. Opaque native tasks appear separately. For equal queue timestamps the numeric task ID breaks ties, matching the TFC adapter. The ordinary
 development tracker keeps its own Pack client. Direct mode is read-only for task edits, queue ordering and

@@ -549,6 +549,10 @@ export interface WorkerBackgroundActivity {
 
 export interface WorkerSnapshot {
   workerEpoch?: number;
+  statisticsProtocol?: string;
+  qualityCases?: unknown;
+  statisticsAt?: number | string;
+  statisticsFailed?: boolean;
   stateVersion?: number;
   manualPaused?: boolean;
   host?: string;
@@ -742,6 +746,18 @@ export class DevError extends Error {
 export const WORKER_BASE = OCW ?? BASE;
 export function workerCall<T>(method: string, path: string, body?: object) {
   return call<T>(method, path, body, WORKER_BASE);
+}
+export async function readStatistics(epoch: number, signal: AbortSignal) {
+  if (!OCW) throw new Error('Прямой API выключен');
+  const res = await fetch(OCW + '/dev/worker/statistics?workerEpoch=' + epoch, {
+    headers: await headers(),
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+  });
+  if (res.status === 204) return null;
+  if (res.status !== 200) throw new DevError('Статистика временно недоступна', res.status);
+  return res.json() as Promise<import('./workerStatistics').StatisticsFrame>;
 }
 export function listWorkerTasks() {
   return OCW

@@ -1,7 +1,15 @@
 import { subscribeEvents } from '@/shared/api';
 import { OCW, newerSnapshot, sendControl } from './ocw';
 import { useEffect, useState } from 'react';
-import { devApi, headers, workerCall, type QueueExecutorTransferReceipt, type WorkerSnapshot } from './api';
+import { statisticsReader } from './workerStatistics';
+import {
+  devApi,
+  readStatistics,
+  headers,
+  workerCall,
+  type QueueExecutorTransferReceipt,
+  type WorkerSnapshot,
+} from './api';
 import { overlayTransfer } from './queueExecutorTransfer';
 
 /** Общий поток снимков для панели и окон задач; кеш сохраняется между подписчиками. */
@@ -21,6 +29,17 @@ export const WORKER_STALE_MS = 90_000;
 
 let stopStream: (() => void) | undefined;
 let revision = 0;
+const statistics = statisticsReader(
+  (epoch, signal) => readStatistics(epoch, signal),
+  () => {
+    if (!cached.snapshot) return;
+    cached = { ...cached, snapshot: statistics.attach(cached.snapshot) };
+    listeners.forEach((listener) => listener(cached));
+  },
+);
+function syncStatistics(snapshot: WorkerSnapshot | null) {
+  if (OCW) statistics.update(snapshot, listeners.size > 0 && document.visibilityState === 'visible');
+}
 function publish(snapshot: WorkerSnapshot | null) {
   if (OCW && !newerSnapshot(cached.snapshot, snapshot)) return;
   revision++;
@@ -31,7 +50,8 @@ function publish(snapshot: WorkerSnapshot | null) {
       else snapshot = updated;
     }
   } else confirmations.clear();
-  cached = { snapshot, loaded: true, error: null };
+  syncStatistics(snapshot);
+  cached = { snapshot: OCW && snapshot ? statistics.attach(snapshot) : snapshot, loaded: true, error: null };
 
   listeners.forEach((listener) => listener(cached));
 }
@@ -126,6 +146,7 @@ export function confirmQueueExecutorTransfer(receipt: QueueExecutorTransferRecei
 
 const tick = () => document.visibilityState === 'visible' && void poll();
 const visible = () => {
+  syncStatistics(cached.snapshot);
   stream();
   tick();
 };
@@ -135,6 +156,7 @@ export function useWorkerSnapshot(): State {
   useEffect(() => {
     listeners.add(setState);
     if (listeners.size === 1) {
+      syncStatistics(cached.snapshot);
       void poll();
       stream();
       timer = setInterval(tick, OCW ? 60_000 : POLL_MS);
@@ -143,6 +165,7 @@ export function useWorkerSnapshot(): State {
     return () => {
       listeners.delete(setState);
       if (!listeners.size && timer) {
+        statistics.stop();
         stopStream?.();
         clearInterval(timer);
         timer = null;

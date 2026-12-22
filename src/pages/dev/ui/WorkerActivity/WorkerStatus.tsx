@@ -145,6 +145,14 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
               }`}
         </p>
       )}
+      {OCW && snapshot.statisticsProtocol === 'statistics-v1' && (
+        <p className={styles.meta}>
+          {snapshot.statisticsAt
+            ? 'Статистика на ' + new Date(snapshot.statisticsAt).toLocaleString('ru-RU')
+            : 'Статистика ещё не получена'}
+          {snapshot.statisticsFailed && ' · Не удалось обновить'}
+        </p>
+      )}
       {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
       {snapshot.update?.available && (
         <p className={styles.meta}>{snapshot.update.message || `Доступно обновление до ${snapshot.update.latest}`}</p>

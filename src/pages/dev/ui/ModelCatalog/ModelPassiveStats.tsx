@@ -41,9 +41,7 @@ export function ModelPassiveStats({ data, loading }: { data?: PassiveStats; load
     return (
       <section aria-label="Рабочие стримы">
         <h2>Рабочие стримы</h2>
-        <p>
-          Пассивные измерения ещё не опубликованы в снимке воркера. Обновите состояние после публикации нового снимка.
-        </p>
+        <p>Пассивные измерения пока недоступны.</p>
       </section>
     );
   const rows = data.rows.filter(
