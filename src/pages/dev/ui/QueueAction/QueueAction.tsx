@@ -1,9 +1,17 @@
 import { Bot, RefreshCw, Undo2 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useNick } from '@/entities/user';
 import { cx } from '@/shared/lib';
 import { confirmDialog, toast } from '@/shared/ui';
-import { label, STATUSES, devApi, predecessorsNotReady, type DevStatus, type DevTask } from '../../model/api';
+import {
+  controlGate,
+  label,
+  STATUSES,
+  devApi,
+  predecessorsNotReady,
+  type DevStatus,
+  type DevTask,
+} from '../../model/api';
 import styles from './QueueAction.module.css';
 
 type Act = 'queue' | 'release' | 'requeue';
@@ -55,6 +63,7 @@ export function QueueAction({
   const nick = useNick();
   const [busy, setBusy] = useState(false);
   const act = actFor(task.status);
+  const blocked = useSyncExternalStore(controlGate.subscribe, controlGate.blocked);
   if (!act || (task.workerMayTake === false && act !== 'release')) return null;
   const { icon: Icon, text, hint, done } = ACTS[act];
 
@@ -104,13 +113,13 @@ export function QueueAction({
     <button
       type="button"
       className={cx(styles.action, act === 'queue' && styles.queue, className)}
-      disabled={busy}
+      disabled={busy || (act === 'requeue' && !!blocked)}
       onClick={(e) => {
         e.stopPropagation();
         void run();
       }}
       aria-label={`${text}: задача #${task.id}`}
-      title={hint}
+      title={act === 'requeue' && blocked ? blocked : hint}
     >
       <Icon size={13} className={busy ? styles.spin : undefined} />
       <span className={styles.label}>{busy && 'Отправляю…'}</span>

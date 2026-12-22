@@ -53,6 +53,31 @@ the measurement and match SQLite after each of 30 alternating clicks. The test c
 gRPC operations and SSE connections, rejects external browser traffic and fails if the Pack trap is
 contacted. It does not exercise Firebase, production TLS termination or the installed daemon.
 
+### Switching control endpoints
+
+Pack returns HTTP 409 with `OCW_LEGACY_CLOSED` or `OCW_LEGACY_NOT_READY` on worker reads and
+commands while fenced. The panel discards the snapshot, invalidates outstanding requests and removes
+the controls. Only a fresh GET started after the refusal in that tab can restore them. A direct
+`OCW_DIRECT_CLOSED` refusal keeps telemetry visible but locks commands until reload. Direct GET
+alone does not advertise write permission. Ordinary conflicts do not lock the panel. BroadcastChannel
+shares refusals only between tabs using the same mode and origin. It never grants access.
+
+An already loaded old bundle cannot gain these checks until reload. A tab may still show controls
+until it learns of closure. Both servers and the strict worker must enforce their own restrictions.
+There is no shared lock across hosts. Close both inputs, drain in-flight calls and check refusals
+before opening exactly one. On rollback require a fresh authorized Pack publication. Do not retry
+a refused action or transfer it to another endpoint.
+
+With compatible repositories and the browser paths above, run these checks from the site root.
+The direct fixture requests strict worker control. The rollback fixture uses the supplied Pack source
+on loopback with temporary keys, SQLite and a simulated relay. It holds a stale GET across closure,
+tests a raw legacy POST and restores each tab independently after publication.
+
+```sh
+TEST_PANEL_CLOSED=1 bash test/dev/ocw-integration.sh /path/to/opencode-worker /path/to/tfc-server
+node test/dev/ocw-rollback.mjs /path/to/tfc-server
+```
+
 The panel reads `/tasks` (TaskService v1) into a separate cache. Only unique numeric task IDs or explicit
 `_externalDevId` values can join numeric attempt records. Opaque native tasks appear separately. For equal queue timestamps the numeric task ID breaks ties, matching the TFC adapter. The ordinary
 development tracker keeps its own Pack client. Direct mode is read-only for task edits, queue ordering and

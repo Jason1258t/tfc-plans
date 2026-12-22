@@ -16,5 +16,5 @@ archive_revision "${2:?Репозиторий API}" "${4:-HEAD}" api
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
   -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' -keyout "$dir/key.pem" -out "$dir/cert.pem" 2>/dev/null
 env -i PATH="$PATH" HOME="$dir" NODE_EXTRA_CA_CERTS="$dir/cert.pem" \
- PLAYWRIGHT_CORE="${PLAYWRIGHT_CORE:-}" CHROMIUM="${CHROMIUM:-}" \
+ TEST_PANEL_CLOSED="${TEST_PANEL_CLOSED:-0}" PLAYWRIGHT_CORE="${PLAYWRIGHT_CORE:-}" CHROMIUM="${CHROMIUM:-}" \
  node test/dev/ocw-integration.mjs "$dir"

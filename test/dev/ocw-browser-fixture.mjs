@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
-export async function buildPanel(origin) {
+export async function buildPanel(origin, direct = true) {
   const mocks = {
-    '@/shared/api': `export {subscribeEvents} from './src/shared/api/eventStream'; export const PACK_SERVER_URL='/forbidden',appCheck=null,authReady=Promise.resolve(),auth={currentUser:{getIdToken:async()=>'local',getIdTokenResult:async()=>({claims:{role:'admin'}})}}`,
+    '@/shared/api': `export {subscribeEvents} from './src/shared/api/eventStream'; export const PACK_SERVER_URL=${direct ? "'/forbidden'" : 'location.origin'},appCheck=null,authReady=Promise.resolve(),auth={currentUser:{getIdToken:async()=>'local',getIdTokenResult:async()=>({claims:{role:'admin'}})}}`,
     'firebase/app-check': 'export const getToken=()=>{}',
     '@/shared/lib': "export const timeAgo=()=>'',cx=(...s)=>s.filter(Boolean).join(' ')",
     '@/shared/ui':
@@ -18,7 +18,7 @@ export async function buildPanel(origin) {
 import {createRoot} from 'react-dom/client';
 import {WorkerStatus} from './src/pages/dev/ui/WorkerActivity/WorkerStatus';
 import {useWorkerSnapshot} from './src/pages/dev/model/useWorkerSnapshot';
-function App(){const {snapshot:s}=useWorkerSnapshot();return s?<main data-stat={s.stats?.[0]?.model??'empty'} data-published={s.publishedAt} data-id={s.workerEpoch+'-'+s.stateVersion}><WorkerStatus snapshot={s} queue={null}/></main>:null}
+function App(){const {snapshot:s,error}=useWorkerSnapshot();return s?<main data-stat={s.stats?.[0]?.model??'empty'} data-published={s.publishedAt} data-id={s.workerEpoch+'-'+s.stateVersion}><WorkerStatus snapshot={s} queue={null}/></main>:<aside>{error}</aside>}
 createRoot(document.querySelector('#root')).render(<App/>);`,
     },
     bundle: true,
@@ -26,7 +26,10 @@ createRoot(document.querySelector('#root')).render(<App/>);`,
     outfile: 'app.js',
     jsx: 'automatic',
     alias: { '@': process.cwd() + '/src' },
-    define: { 'import.meta.env.VITE_OCW_API_URL': JSON.stringify(origin), 'process.env.NODE_ENV': '"production"' },
+    define: {
+      'import.meta.env.VITE_OCW_API_URL': JSON.stringify(direct ? origin : ''),
+      'process.env.NODE_ENV': '"production"',
+    },
     plugins: [
       {
         name: 'local',

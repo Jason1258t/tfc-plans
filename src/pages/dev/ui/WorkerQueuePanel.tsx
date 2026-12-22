@@ -1,11 +1,11 @@
 import { OCW } from '../model/ocw';
 import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, GripVertical, X } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useNick } from '@/entities/user';
 import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Tag } from '@/shared/ui';
 import { DotClock, DotMatrix } from '@/shared/ui/DotMatrix';
-import { AREAS, devApi, KINDS, label, type DevTask } from '../model/api';
+import { AREAS, controlGate, devApi, KINDS, label, type DevTask } from '../model/api';
 import { useExecutorAdmin } from '../model/useExecutorAdmin';
 import { QueueExecutorTransfer } from './QueueExecutorTransfer';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
@@ -41,7 +41,9 @@ const useTitles = (tasks: DevTask[]) => {
  */
 export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
   const nick = useNick();
-  const transferAdmin = useExecutorAdmin() && !OCW;
+  const blocked = useSyncExternalStore(controlGate.subscribe, controlGate.blocked);
+  const readOnly = !!OCW || !!blocked;
+  const transferAdmin = useExecutorAdmin() && !readOnly;
   const { snapshot, loaded, error: snapshotError } = useWorkerSnapshot();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +85,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           : null;
 
   const run = async (fn: () => Promise<unknown>) => {
-    if (OCW || saving.current) return;
+    if (readOnly || saving.current) return;
     saving.current = true;
     clearDrag();
     setBusy(true);
@@ -195,14 +197,15 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
         Общая очередь <span>{tasks ? queue.length : '…'}</span>
       </h2>
       <p className={styles.hint}>
-        {OCW ? (
-          'Очередь TaskService доступна для чтения.'
-        ) : (
-          <>
-            Воркер берёт задачи сверху вниз. Перетаскивайте за ручку или используйте стрелки: ↑/↓ — на шаг, вторая пара
-            — сразу в начало или конец очереди. «Снять с очереди» возвращает задачу в «Надо».
-          </>
-        )}
+        {blocked ??
+          (OCW ? (
+            'Очередь TaskService доступна для чтения.'
+          ) : (
+            <>
+              Воркер берёт задачи сверху вниз. Перетаскивайте за ручку или используйте стрелки: ↑/↓ — на шаг, вторая
+              пара — сразу в начало или конец очереди. «Снять с очереди» возвращает задачу в «Надо».
+            </>
+          ))}
       </p>
       <p className={styles.notice} role="status">
         {busy && <DotMatrix active pattern="scan" size={16} />}
@@ -260,8 +263,8 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
               <div className={styles.orderControls}>
                 <button
                   className={styles.handle}
-                  draggable={!OCW && !busy}
-                  disabled={!!OCW || busy}
+                  draggable={!readOnly && !busy}
+                  disabled={readOnly || busy}
                   aria-label={`Перетащить задачу #${t.id}`}
                   title="Перетащить задачу"
                   onDragStart={(e) => {
@@ -282,14 +285,14 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
                 <span className={styles.arrows}>
                   <button
                     aria-label={`Передвинуть выше задачу #${t.id}`}
-                    disabled={!!OCW || busy || i === 0}
+                    disabled={readOnly || busy || i === 0}
                     onClick={() => move(i, -1)}
                   >
                     <ArrowUp size={14} />
                   </button>
                   <button
                     aria-label={`Передвинуть ниже задачу #${t.id}`}
-                    disabled={!!OCW || busy || i === queue.length - 1}
+                    disabled={readOnly || busy || i === queue.length - 1}
                     onClick={() => move(i, 1)}
                   >
                     <ArrowDown size={14} />
@@ -299,7 +302,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
                   <button
                     aria-label={`Переместить задачу #${t.id} в начало очереди`}
                     title="В начало очереди"
-                    disabled={!!OCW || busy || i === 0}
+                    disabled={readOnly || busy || i === 0}
                     onClick={() => jump(i, 'start')}
                   >
                     <ArrowUpToLine size={14} />
@@ -307,7 +310,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
                   <button
                     aria-label={`Переместить задачу #${t.id} в конец очереди`}
                     title="В конец очереди"
-                    disabled={!!OCW || busy || i === queue.length - 1}
+                    disabled={readOnly || busy || i === queue.length - 1}
                     onClick={() => jump(i, 'end')}
                   >
                     <ArrowDownToLine size={14} />
@@ -346,7 +349,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
                 className={styles.release}
                 size="sm"
                 variant="ghost"
-                disabled={!!OCW || busy}
+                disabled={readOnly || busy}
                 onClick={() => release(t)}
                 aria-label={`Снять с очереди задачу #${t.id}`}
               >
@@ -363,7 +366,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
             tasks={tasks}
             title={title}
             onOpen={onOpen}
-            onRequeue={OCW ? undefined : requeueTask}
+            onRequeue={readOnly ? undefined : requeueTask}
           />
         </div>
       )}

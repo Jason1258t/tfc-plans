@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { statisticsReader } from './workerStatistics';
 import {
   devApi,
+  controlGate,
   readStatistics,
   headers,
   workerCall,
@@ -29,6 +30,15 @@ export const WORKER_STALE_MS = 90_000;
 
 let stopStream: (() => void) | undefined;
 let revision = 0;
+if (!OCW)
+  controlGate.subscribe(() => {
+    const error = controlGate.blocked();
+    if (!error) return;
+    revision++;
+    confirmations.clear();
+    cached = { snapshot: null, loaded: true, error };
+    listeners.forEach((listener) => listener(cached));
+  });
 const statistics = statisticsReader(
   (epoch, signal) => readStatistics(epoch, signal),
   () => {
@@ -61,6 +71,10 @@ async function poll() {
   pending = devApi.workerSnapshot();
   try {
     const next = await pending;
+    if (!OCW && start === revision && controlGate.blocked()) {
+      if (!next || !Number.isFinite(next.publishedAt) || workerStale(next)) return;
+      controlGate.acceptSnapshot();
+    }
     if (OCW || start === revision) publish(next);
   } catch (e) {
     if (start === revision) {
@@ -88,22 +102,22 @@ function stream() {
 
 const controls = new Set<string>();
 export async function controlWorker(snapshot: WorkerSnapshot, pause: boolean, executorId = '') {
-  if (!OCW) {
-    if (executorId) return devApi.executorControl(executorId, pause ? 'pause' : 'resume');
-    const { worker } = await (pause ? devApi.workerPause() : devApi.workerResume());
-    if (worker && typeof worker.publishedAt === 'number' && worker.publishedAt >= (cached.snapshot?.publishedAt ?? 0))
-      publish(worker);
-    else void refreshWorkerSnapshot();
-    return { executorId, paused: worker?.paused };
-  }
   if (controls.has(executorId)) throw new Error('Команда уже выполняется.');
-  if (
-    cached.snapshot &&
-    (cached.snapshot.workerEpoch !== snapshot.workerEpoch || cached.snapshot.stateVersion !== snapshot.stateVersion)
-  )
-    throw new Error('Состояние уже изменилось. Проверьте показания.');
   controls.add(executorId);
   try {
+    if (!OCW) {
+      if (executorId) return await devApi.executorControl(executorId, pause ? 'pause' : 'resume');
+      const { worker } = await (pause ? devApi.workerPause() : devApi.workerResume());
+      if (worker && typeof worker.publishedAt === 'number' && worker.publishedAt >= (cached.snapshot?.publishedAt ?? 0))
+        publish(worker);
+      else void refreshWorkerSnapshot();
+      return { executorId, paused: worker?.paused };
+    }
+    if (
+      cached.snapshot &&
+      (cached.snapshot.workerEpoch !== snapshot.workerEpoch || cached.snapshot.stateVersion !== snapshot.stateVersion)
+    )
+      throw new Error('Состояние уже изменилось. Проверьте показания.');
     const result = await sendControl(workerCall, snapshot, pause, executorId).catch((error) => {
       void refreshWorkerSnapshot();
       throw error;

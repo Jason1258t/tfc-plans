@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { buildPanel, command } from './ocw-browser-fixture.mjs';
+const closed = process.env.TEST_PANEL_CLOSED === '1';
 const dir = process.argv[2];
 assert.match(dir, /^\/tmp\/ocw-panel\.[a-zA-Z0-9]+$/);
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
@@ -37,6 +38,7 @@ store.recordModelStats({ model: 'fixture', outcome: 'completed', durationMs: 345
 const opened = Promise.withResolvers();
 const channel = new DirectChannel({ url: 'wss://' + host + ':' + (await free()) + '/ocw/events', token });
 const worker = {
+  config: { strictDirectPanel: true },
   store,
   model: {},
   async publishSnapshot() {
@@ -68,6 +70,7 @@ const port = await free();
 const child = spawn(process.execPath, ['server.mjs'], {
   cwd: dir + '/api/ocw-server',
   env: {
+    OCW_PANEL_WRITES: closed ? 'closed' : 'open',
     OCW_PORT: port,
     OCW_HOST: host,
     OCW_DATA_DIR: data,
@@ -176,22 +179,41 @@ try {
   await sync();
   await Promise.all(pages.map((p) => p.locator('main[data-stat="fixture"]').waitFor({ timeout: 14000 })));
   await Promise.all(pages.map((page) => page.getByText(/^Статистика на /).waitFor()));
-  const samples = [];
-  for (let i = 0; i < 30; i++) {
-    samples.push(await command(pages[i % 2]));
-    assert.equal(store.paused(), i % 2 === 0);
-    await sync();
+  if (closed) {
+    await pages[0].locator('button[aria-pressed]').click();
+    for (const page of pages) {
+      await page.getByText(/Прямое управление отключено/).waitFor();
+      await page.locator('button[aria-pressed]:disabled').waitFor();
+    }
+    assert.deepEqual(
+      calls.filter(([p]) => p.startsWith('POST')),
+      [['POST /dev/worker/pause', 409]],
+    );
+    assert.equal(store.paused(), false);
+    assert.ok(!methods.some((m) => /Pause|Resume/.test(m)));
+    assert.deepEqual(violations, []);
+    console.log('Прямой вход закрыт: две вкладки, один отказ, без gRPC-команд и Pack — OK');
+  } else {
+    const samples = [];
+    for (let i = 0; i < 30; i++) {
+      samples.push(await command(pages[i % 2]));
+      assert.equal(store.paused(), i % 2 === 0);
+      await sync();
+    }
+    const sorted = [...samples].sort((a, b) => a - b);
+    console.log(browser.version(), { p50: sorted[14], p95: sorted[28], samples });
+    assert.equal(calls.filter(([p, status]) => p.startsWith('POST') && status === 200).length, 30);
+    assert.equal(calls.filter(([p, status]) => p.endsWith('/events') && status === 200).length, 2);
+    assert.equal(calls.filter(([p, status]) => p.includes('/statistics?') && status === 200).length, 2);
+    assert.deepEqual(violations, []);
+    console.log(
+      'gRPC',
+      Object.fromEntries([...new Set(methods)].map((m) => [m, methods.filter((x) => x === m).length])),
+    );
+    for (const m of ['PauseExecutor', 'ResumeExecutor'])
+      assert.equal(methods.filter((path) => path.endsWith('/' + m)).length, 15);
+    console.log('Две вкладки, WSS, статистика, gRPC mTLS, без Pack: OK');
   }
-  const sorted = [...samples].sort((a, b) => a - b);
-  console.log(browser.version(), { p50: sorted[14], p95: sorted[28], samples });
-  assert.equal(calls.filter(([p, status]) => p.startsWith('POST') && status === 200).length, 30);
-  assert.equal(calls.filter(([p, status]) => p.endsWith('/events') && status === 200).length, 2);
-  assert.equal(calls.filter(([p, status]) => p.includes('/statistics?') && status === 200).length, 2);
-  assert.deepEqual(violations, []);
-  console.log('gRPC', Object.fromEntries([...new Set(methods)].map((m) => [m, methods.filter((x) => x === m).length])));
-  for (const m of ['PauseExecutor', 'ResumeExecutor'])
-    assert.equal(methods.filter((path) => path.endsWith('/' + m)).length, 15);
-  console.log('Две вкладки, WSS, статистика, gRPC mTLS, без Pack: OK');
 } catch (e) {
   console.error('HTTP', calls.slice(-8), 'gRPC', methods.slice(-4), 'нарушения', violations);
   if (browser)
