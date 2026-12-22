@@ -1,4 +1,6 @@
-import { OCW } from '../model/ocw';
+import { useServiceQueue } from '../model/useServiceQueue';
+import { ServiceQueue } from './ServiceQueue';
+import { OCW, type ServiceTask } from '../model/ocw';
 import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, GripVertical, X } from 'lucide-react';
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useNick } from '@/entities/user';
@@ -17,6 +19,8 @@ import { WorkerNavigation } from './WorkerNavigation';
 import styles from './WorkerQueuePanel.module.css';
 
 interface Props {
+  native: ServiceTask[];
+  onService: (id: string) => void;
   /** Задачи трекера; null — ещё не загружены (очередь сайта неизвестна) */
   tasks: DevTask[] | null;
   /** Что-то изменилось (пересортировка, снятие) — перечитать список задач */
@@ -39,7 +43,8 @@ const useTitles = (tasks: DevTask[]) => {
  * индикатор синхронизации очередей (свои ждущие записи воркер показывает по кнопке и только при рассинхроне),
  * недавние попытки, ресурсы и пауза.
  */
-export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
+export function WorkerQueuePanel({ tasks, onChanged, onOpen, native, onService }: Props) {
+  const service = useServiceQueue();
   const nick = useNick();
   const blocked = useSyncExternalStore(controlGate.subscribe, controlGate.blocked);
   const readOnly = !!OCW || !!blocked;
@@ -136,76 +141,36 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
     <section aria-label="Общее управление воркером" className={styles.workerCard}>
       <h2 className={styles.heading}>Управление всем воркером</h2>
       <p className={styles.hint}>Эти операции действуют на весь воркер, а не на одного исполнителя.</p>
-      <WorkerStatus snapshot={snapshot} title={title} onOpen={onOpen} queue={tasks ? queue.map((t) => t.id) : null} />
+      <WorkerStatus
+        snapshot={snapshot}
+        title={title}
+        onOpen={onOpen}
+        queue={OCW ? (service.data?.numbers ?? null) : tasks ? queue.map((t) => t.id) : null}
+      />
     </section>
   );
 
-  return (
-    <div className={styles.studio}>
-      <WorkerNavigation />
-      <header className={styles.studioHead}>
-        <div>
-          <h2>Обзор работы</h2>
-          <p>Текущие задачи, ожидание и последние результаты</p>
-        </div>
-        <div className={styles.headActions}>
-          <DotClock />
-        </div>
-      </header>
-
-      <dl className={styles.summary} aria-label="Сводка работы воркера">
-        <div>
-          <dt>В работе</dt>
-          <dd>{activeCount ?? '—'}</dd>
-        </div>
-        <div>
-          <dt>В очереди</dt>
-          <dd>{tasks ? queue.length : '—'}</dd>
-        </div>
-        <div>
-          <dt>Ожидают условий запуска</dt>
-          <dd>{snapshot ? (snapshot.waiting?.filter((item) => item.status === 'blocked').length ?? '—') : '—'}</dd>
-        </div>
-      </dl>
-      {snapshot && primary ? (
-        <ExecutorWorkspace
-          key={primary.id}
-          instance={primary}
-          snapshot={snapshot}
-          tasks={tasks}
-          error={snapshotError}
-          onQueueChanged={onChanged}
-          onOpen={onOpen}
-          activityAside={workerCard}
-        />
-      ) : snapshot ? (
-        <>
-          <p className={styles.hint}>
-            Основной исполнитель не указан в снимке. Текущую задачу нельзя привязать к нему.
-          </p>
-          {workerCard}
-        </>
-      ) : null}
-      {snapshotError && !primary && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
-      {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
-      {!snapshot && !loaded && (
-        <p className={styles.hint} role="status">
-          <DotMatrix active pattern="pulse" size={16} /> Загружаю состояние воркера…
-        </p>
-      )}
+  const queueView = OCW ? (
+    <ServiceQueue
+      service={service}
+      native={native}
+      tasks={tasks}
+      snapshot={snapshot}
+      onService={onService}
+      onOpen={onOpen}
+    />
+  ) : (
+    <>
       <h2 className={styles.heading}>
         Общая очередь <span>{tasks ? queue.length : '…'}</span>
       </h2>
       <p className={styles.hint}>
-        {blocked ??
-          (OCW ? (
-            'Очередь TaskService доступна для чтения.'
-          ) : (
-            <>
-              Воркер берёт задачи сверху вниз. Перетаскивайте за ручку или используйте стрелки: ↑/↓ — на шаг, вторая
-              пара — сразу в начало или конец очереди. «Снять с очереди» возвращает задачу в «Надо».
-            </>
-          ))}
+        {blocked ?? (
+          <>
+            Воркер берёт задачи сверху вниз. Перетаскивайте за ручку или используйте стрелки: ↑/↓ — на шаг, вторая пара
+            — сразу в начало или конец очереди. «Снять с очереди» возвращает задачу в «Надо».
+          </>
+        )}
       </p>
       <p className={styles.notice} role="status">
         {busy && <DotMatrix active pattern="scan" size={16} />}
@@ -359,6 +324,62 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
           ))}
         </ul>
       )}
+    </>
+  );
+  return (
+    <div className={styles.studio}>
+      <WorkerNavigation />
+      <header className={styles.studioHead}>
+        <div>
+          <h2>Обзор работы</h2>
+          <p>Текущие задачи, ожидание и последние результаты</p>
+        </div>
+        <div className={styles.headActions}>
+          <DotClock />
+        </div>
+      </header>
+
+      <dl className={styles.summary} aria-label="Сводка работы воркера">
+        <div>
+          <dt>В работе</dt>
+          <dd>{activeCount ?? '—'}</dd>
+        </div>
+        <div>
+          <dt>В очереди</dt>
+          <dd>{OCW ? (service.data?.rows.length ?? '—') : tasks ? queue.length : '—'}</dd>
+        </div>
+        <div>
+          <dt>Ожидают условий запуска</dt>
+          <dd>{snapshot ? (snapshot.waiting?.filter((item) => item.status === 'blocked').length ?? '—') : '—'}</dd>
+        </div>
+      </dl>
+      {snapshot && primary ? (
+        <ExecutorWorkspace
+          key={primary.id}
+          instance={primary}
+          snapshot={snapshot}
+          tasks={tasks}
+          error={snapshotError}
+          onQueueChanged={onChanged}
+          onOpen={onOpen}
+          activityAside={workerCard}
+        />
+      ) : snapshot ? (
+        <>
+          <p className={styles.hint}>
+            Основной исполнитель не указан в снимке. Текущую задачу нельзя привязать к нему.
+          </p>
+          {workerCard}
+        </>
+      ) : null}
+      {snapshotError && !primary && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
+      {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
+      {!snapshot && !loaded && (
+        <p className={styles.hint} role="status">
+          <DotMatrix active pattern="pulse" size={16} /> Загружаю состояние воркера…
+        </p>
+      )}
+      {queueView}
       {snapshot && (
         <div className={styles.workerBottom} aria-label="Общая история воркера">
           <WorkerHistory

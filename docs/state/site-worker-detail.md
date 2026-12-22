@@ -78,10 +78,25 @@ TEST_PANEL_CLOSED=1 bash test/dev/ocw-integration.sh /path/to/opencode-worker /p
 node test/dev/ocw-rollback.mjs /path/to/tfc-server
 ```
 
-The panel reads `/tasks` (TaskService v1) into a separate cache. Only unique numeric task IDs or explicit
-`_externalDevId` values can join numeric attempt records. Opaque native tasks appear separately. For equal queue timestamps the numeric task ID breaks ties, matching the TFC adapter. The ordinary
-development tracker keeps its own Pack client. Direct mode is read-only for task edits, queue ordering and
-assignment. CLI update is disabled there (tracked as #1055).
+### TaskService queue and assignments
+
+In direct mode the panel reads `GET /tasks?state=queued&sort=queued_at` on OCW, preserving the
+adapter's order and the full count including opaque references. Project and assignment filters
+preserve original positions. Only unique numeric IDs or explicit `_externalDevId` values can join
+sessions. A queue containing unlinked references cannot be compared to the worker's numeric list.
+The TaskService executor and the worker slot are distinct. A slot requires a fresh snapshot and
+one matching waiting row for the same task and queue generation.
+
+The separate `GET /tasks` cache supplies titles and session links. Detail and journal use
+`GET /tasks/:encodedRef` with the full reference. The direct worker section ignores Pack document
+and journal parameters. A source error does not trigger a retry against Pack. The ordinary Dev
+section retains its own Pack client.
+
+Firebase panel identity grants TaskService reads only. General adapter capabilities and the Firebase
+admin claim are not authorization for task writes. Queue editing, transfer, retry and CLI updates
+are unavailable here (tracked as #1055). Never supply an OCW machine key to the browser. The local
+transport fixture seeds isolated tasks and uses a separate read-only site key behind its proxy for
+TaskService reads. It checks filtering, keyboard access and detail refresh at two viewport widths.
 
 ## Detail pages
 
