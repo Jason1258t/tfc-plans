@@ -5,6 +5,7 @@ import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { createServer } from 'vite';
 
+import { commandTimeout, documentReady } from './startup.mjs';
 import { assertLoopbackOnly } from './loopback-only.mjs';
 
 const { hostNamespace, networkNamespace } = await assertLoopbackOnly();
@@ -63,6 +64,7 @@ try {
     browserError = (browserError + data).slice(-4096);
   });
   child.stdio[4].setEncoding('utf8');
+  const page = documentReady();
   let events = () => {};
   let buffer = '',
     seq = 0;
@@ -72,6 +74,7 @@ try {
     for (let i; (i = buffer.indexOf('\0')) >= 0;) {
       const msg = JSON.parse(buffer.slice(0, i));
       buffer = buffer.slice(i + 1);
+      page.observe(msg);
       if (msg.method) void events(msg);
       const cb = pending.get(msg.id);
       if (cb) {
@@ -87,16 +90,19 @@ try {
   };
   child.once('error', () => launchFailure('Не удалось запустить Chromium'));
   child.once('close', () => launchFailure('Chromium завершился: ' + browserError));
-  function cdp(method, params, sessionId) {
+  async function cdp(method, params, sessionId) {
     const id = ++seq;
     const promise = new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
-    child.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
-    return Promise.race([
-      promise,
-      new Promise((_, reject) =>
-        setTimeout(() => reject(new Error(method + ' timeout: ' + browserError)), 12_000).unref(),
-      ),
-    ]);
+    const timer = setTimeout(() => {
+      pending.get(id)?.reject(new Error(method + ' timeout: ' + browserError));
+    }, commandTimeout(method)).unref();
+    try {
+      child.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
+      return await promise;
+    } finally {
+      clearTimeout(timer);
+      pending.delete(id);
+    }
   }
   const denied = [];
   const requests = [];
@@ -143,7 +149,7 @@ try {
   await call('Network.setCookie', { name: 'tfc_nick', value: 'ClaudeTest', url: 'http://127.0.0.1:5176' });
   const site = 'http://127.0.0.1:5176';
   const listPath = '/dev?section=daily-reports';
-  await call('Page.navigate', { url: site + (pack ? listPath : '/dev/freellmapi') });
+  await page.navigate(call, site + (pack ? listPath : '/dev/freellmapi'));
   async function evaluate(expression) {
     const value = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     assert.ok(!value.exceptionDetails, JSON.stringify(value.exceptionDetails));
@@ -154,7 +160,12 @@ try {
       if (await evaluate(expression)) return;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    throw new Error('Состояние не наступило: ' + expression + '\n' + (await evaluate('document.body.innerText')));
+    throw new Error(
+      'Состояние не наступило: ' +
+        expression +
+        '\n' +
+        (await evaluate('document.body?.innerText ?? "Нет тела документа"')),
+    );
   }
   const gate = `document.body.innerText.includes('Разработка — только для игроков')`;
   const link = `!!document.querySelector('a[href="https://127.0.0.1:19999/synthetic-admin"]')`;
