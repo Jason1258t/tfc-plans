@@ -75,6 +75,15 @@ describe('Прямой клиент OCW', () => {
       ),
     ).resolves.toMatchObject({ paused: true, manualPaused: false });
   });
+  it('сохраняет состояния и поколение очереди из адаптера трекера', () => {
+    const tasks = ['review', 'dropped', 'finished', 'in-progress'].map(
+      (state, i) =>
+        ({ state, id: 'tfc:pack/pack:' + (i + 1), _externalDevId: i + 1, queueGeneration: 141 }) as ServiceTask,
+    );
+    const projected = projectTasks({ apiVersion: 'task-service/v1', tasks });
+    expect(projected.tasks.map((t) => t.status)).toEqual(['review', 'dropped', 'done', 'doing']);
+    expect(projected.tasks[0].queueGeneration).toBe(141);
+  });
   it('не приписывает непрозрачный ID чужой сессии', () => {
     const data = {
       apiVersion: 'task-service/v1',

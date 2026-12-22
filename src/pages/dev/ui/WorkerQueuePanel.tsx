@@ -64,7 +64,11 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen }: Props) {
       (tasks ?? [])
         .filter((t) => t.status === 'queued')
         // Как на сервере (order=queue): без штампа — в конец, иначе панели разойдутся с очередью
-        .sort((a, b) => (a.queuedAt ?? Number.MAX_SAFE_INTEGER) - (b.queuedAt ?? Number.MAX_SAFE_INTEGER)),
+        .sort(
+          (a, b) =>
+            (a.queuedAt ?? Number.MAX_SAFE_INTEGER) - (b.queuedAt ?? Number.MAX_SAFE_INTEGER) ||
+            (OCW ? a.id - b.id : 0),
+        ),
     [tasks],
   );
 

@@ -1,4 +1,4 @@
-import type { DevTask, WorkerSnapshot } from './api';
+import type { DevTask, DevStatus, WorkerSnapshot } from './api';
 
 export function ocwOrigin(value?: string) {
   if (!value) return null;
@@ -88,6 +88,15 @@ export type ServiceTask = Omit<DevTask, 'id' | 'status' | 'notes' | 'docs'> & {
   _externalDevId?: number;
   _queueGeneration?: number;
 };
+const serviceStates = new Map<string, DevStatus>([
+  ['queued', 'queued'],
+  ['claimed', 'doing'],
+  ['in-progress', 'doing'],
+  ['done', 'done'],
+  ['finished', 'done'],
+  ['review', 'review'],
+  ['dropped', 'dropped'],
+]);
 export function projectTasks(data: { apiVersion: string; tasks: ServiceTask[] }) {
   if (data.apiVersion !== 'task-service/v1' || !Array.isArray(data.tasks)) throw new Error('Ожидается TaskService v1.');
   const ids = new Set<number>();
@@ -106,14 +115,7 @@ export function projectTasks(data: { apiVersion: string; tasks: ServiceTask[] })
       id,
       assignee: t.executor ?? null,
       queueGeneration: t.queueGeneration ?? t._queueGeneration ?? null,
-      status:
-        t.state === 'queued'
-          ? 'queued'
-          : ['claimed', 'in-progress'].includes(t.state)
-            ? 'doing'
-            : ['done', 'finished'].includes(t.state)
-              ? 'done'
-              : 'todo',
+      status: serviceStates.get(t.state) ?? 'todo',
     });
   }
   return { tasks, native };

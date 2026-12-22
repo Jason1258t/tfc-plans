@@ -10,7 +10,7 @@ Pause/resume sends a command ID and expected state version. The UI reconciles un
 same command ID. Only a matching applied result updates the shared state. Older snapshots cannot revert it.
 
 The panel reads `/tasks` (TaskService v1) into a separate cache. Only unique numeric task IDs or explicit
-`_externalDevId` values can join numeric attempt records. Opaque native tasks appear separately. The ordinary
+`_externalDevId` values can join numeric attempt records. Opaque native tasks appear separately. For equal queue timestamps the numeric task ID breaks ties, matching the TFC adapter. The ordinary
 development tracker keeps its own Pack client. Direct mode is read-only for task edits, queue ordering and
 assignment. CLI update is disabled there (tracked as #1055).
 
