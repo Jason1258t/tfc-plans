@@ -45,6 +45,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
   const activity = workerBackgroundActivity(snapshot);
   const activityDetail = activity ? workerActivityDetail(activity) : '';
   const maintenance = snapshot.maintenance;
+  const [confirmed, setConfirmed] = useState<{ epoch?: number; paused: boolean }>();
   const [confirmation, setConfirmation] = useState('');
   useEffect(() => {
     if (!confirmation || busy) return;
@@ -58,6 +59,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
     setActionError(null);
     try {
       const result = await controlWorker(snapshot, pause);
+      setConfirmed({ epoch: snapshot.workerEpoch, paused: pause });
       setConfirmation(
         OCW
           ? pause
@@ -168,7 +170,10 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
            а устаревшие данные не выдаются за текущий сбой. */}
       {!stale && snapshot.error && workerError && <WorkerErrorDetail error={workerError} />}
       {!stale && snapshot.syncError && syncError && <WorkerErrorDetail error={syncError} />}
-      {confirmation && <p role="status">{confirmation}</p>}
+      {confirmation &&
+        (!OCW || busy || (confirmed?.epoch === snapshot.workerEpoch && confirmed?.paused === manualPaused)) && (
+          <p role="status">{confirmation}</p>
+        )}
       {actionError && <ErrorBox>{actionError}</ErrorBox>}
 
       <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />

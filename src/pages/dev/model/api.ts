@@ -763,7 +763,11 @@ async function call<T>(method: string, path: string, body?: object, base = BASE,
     if (OCW && base === OCW) throw new DevError('Нет ответа OCW. Проверьте подключение.', 0);
     throw new DevError(`Сервер задач разработки не отвечает (${(e as Error).message})`, 0);
   }
-  const out = await res.json().catch(() => ({}));
+  const out = await res.json().catch(() => {
+    if (OCW && base === OCW && res.ok && (path.startsWith('worker/commands/') || /\/(pause|resume)$/.test(path)))
+      throw new DevError('Ответ OCW получен не полностью.', 0);
+    return {};
+  });
   if (!res.ok && OCW && base === OCW)
     throw new DevError(
       res.status === 409

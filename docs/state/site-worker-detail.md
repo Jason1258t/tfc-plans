@@ -6,13 +6,23 @@
 Pack transport. In direct mode Firebase ID and App Check headers go to OCW for the worker snapshot, sessions,
 statistics and commands. The visible panel subscribes to `/dev/worker/events` separately from the task transcript.
 A periodic GET and reconnect use the same origin. Errors never switch the reader or command target to Pack.
-Pause/resume sends a command ID and expected state version. The UI reconciles uncertain delivery by reading the
+Direct pause/resume requires a positive safe integer `workerEpoch` in snapshots. Send `expectedWorkerEpoch`
+and `expectedStateVersion` with the command ID. The applied receipt must match `result.workerEpoch`.
+Deploy the worker and compatible API before enabling the panel. A transport may retry a POST, so the
+server must deduplicate command IDs and reject stale epochs even at equal versions. The UI reconciles uncertain delivery by reading the
 same command ID. Only a matching applied result updates the shared state. Older snapshots cannot revert it.
 Direct SSE requests reject redirects. After reconnect the panel reads the snapshot again and compares
 epoch, state version and publication time across both transports. A pending command locks its target
 within the tab. Transient receipt lookup failures retry the same GET without repeating the POST.
 Run `npx --no-install vitest run test/dev/ocw-panel.test.ts test/dev/ocw-stream.test.ts` with local
 dependencies for the simulated API and reconnect checks (no live credentials).
+
+Run `node test/dev/ocw-browser.mjs` from the repository root with esbuild, Playwright Core and Chromium
+available. Set `PLAYWRIGHT_CORE` to an absolute index.mjs path and `CHROMIUM` to the browser executable
+when outside default locations. The loopback fixture mounts WorkerStatus with the real store and HTTP/SSE
+client, replacing authentication and unrelated widgets. Two pages alternate 30 clicks. The nearest-rank
+p95 uses the first animation frame with visible matching confirmation text, measured from click capture.
+Fault cases run separately. This measures local rendering with a simulated service.
 
 The panel reads `/tasks` (TaskService v1) into a separate cache. Only unique numeric task IDs or explicit
 `_externalDevId` values can join numeric attempt records. Opaque native tasks appear separately. For equal queue timestamps the numeric task ID breaks ties, matching the TFC adapter. The ordinary

@@ -52,7 +52,7 @@ it('сверяет GET и события, подтверждает паузу и
       commandId,
       state: 'applied',
       stateVersion: expectedStateVersion + 1,
-      result: { executorId: '', paused: path === 'worker/pause' },
+      result: { workerEpoch: 1, executorId: '', paused: path === 'worker/pause' },
     }));
     const first = controlWorker(current(), true);
     await expect(controlWorker(current(), true)).rejects.toThrow('уже выполняется');

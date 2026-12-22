@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ocwOrigin, projectTasks, newerSnapshot, sendControl, type ServiceTask } from '../../src/pages/dev/model/ocw';
 import type { WorkerSnapshot } from '../../src/pages/dev/model/api';
-const snapshot = (stateVersion: number, publishedAt = 1) => ({ stateVersion, publishedAt }) as WorkerSnapshot;
+const snapshot = (stateVersion: number, publishedAt = 1) =>
+  ({ stateVersion, publishedAt, workerEpoch: 1 }) as WorkerSnapshot;
 describe('Прямой клиент OCW', () => {
   it('не включает Pack при ошибке адреса', () => {
     expect(ocwOrigin()).toBeNull();
@@ -18,18 +19,32 @@ describe('Прямой клиент OCW', () => {
     expect(newerSnapshot(snapshot(7), null)).toBe(false);
     expect(newerSnapshot(snapshot(7), snapshot(8))).toBe(true);
   });
+  it('без безопасной положительной эпохи снимок и отправка запрещены', async () => {
+    const request = vi.fn();
+    for (const workerEpoch of [undefined, 0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      const invalid = { ...snapshot(7), workerEpoch };
+      expect(newerSnapshot(null, invalid)).toBe(false);
+      await expect(sendControl(request, invalid, true)).rejects.toThrow('эпохой');
+    }
+    expect(request).not.toHaveBeenCalled();
+  });
   it('сверяет команду по ID без повторной отправки после потери ответа', async () => {
     let id = '';
     const request = vi.fn(async (method: string, path: string, body?: object) => {
       if (method === 'POST') {
         expect(path).toBe('worker/executors/main/pause');
-        expect(body).toMatchObject({ expectedStateVersion: 7 });
+        expect(body).toMatchObject({ expectedStateVersion: 7, expectedWorkerEpoch: 1 });
         id = (body as { commandId: string }).commandId;
         throw new Error('timeout');
       }
       expect(path).toBe('worker/commands/' + id);
       if (request.mock.calls.length === 2) throw Object.assign(new Error(), { status: 503 });
-      return { commandId: id, state: 'applied', stateVersion: 8, result: { executorId: 'main', paused: true } };
+      return {
+        commandId: id,
+        state: 'applied',
+        stateVersion: 8,
+        result: { workerEpoch: 1, executorId: 'main', paused: true },
+      };
     });
     await expect(sendControl(request, snapshot(7), true, 'main')).resolves.toMatchObject({
       paused: true,
@@ -41,9 +56,11 @@ describe('Прямой клиент OCW', () => {
     for (const patch of [
       { commandId: 'wrong' },
       { stateVersion: 3 },
-      { result: { executorId: '', paused: true, stateVersion: 9 } },
+      { result: { workerEpoch: 2, executorId: '', paused: true } },
+      { result: { executorId: '', paused: true } },
+      { result: { workerEpoch: 1, executorId: '', paused: true, stateVersion: 9 } },
       { state: 'failed' },
-      { result: { executorId: 'main', paused: true } },
+      { result: { workerEpoch: 1, executorId: 'main', paused: true } },
     ]) {
       await expect(
         sendControl(
@@ -51,7 +68,7 @@ describe('Прямой клиент OCW', () => {
             commandId: (body as { commandId: string }).commandId,
             state: 'applied',
             stateVersion: 8,
-            result: { executorId: '', paused: true },
+            result: { workerEpoch: 1, executorId: '', paused: true },
             ...patch,
           }),
           snapshot(7),
@@ -69,7 +86,7 @@ describe('Прямой клиент OCW', () => {
             commandId: (body as { commandId: string }).commandId,
             state: 'applied',
             stateVersion: 8,
-            result: { executorId: '', paused: true, manualPaused: false },
+            result: { workerEpoch: 1, executorId: '', paused: true, manualPaused: false },
           };
         },
         snapshot(7),

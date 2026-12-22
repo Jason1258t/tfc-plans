@@ -23,7 +23,8 @@ export function newerSnapshot(current: WorkerSnapshot | null, incoming: WorkerSn
     incoming !== null &&
     (!Number.isFinite(incoming?.publishedAt) ||
       !Number.isSafeInteger(incoming?.stateVersion) ||
-      (incoming.workerEpoch !== undefined && !Number.isSafeInteger(incoming.workerEpoch)))
+      !Number.isSafeInteger(incoming.workerEpoch) ||
+      incoming.workerEpoch! < 1)
   )
     return false;
   if (!current) return true;
@@ -39,7 +40,7 @@ interface Receipt {
   commandId: string;
   state: string;
   stateVersion?: number;
-  result?: { paused: boolean; manualPaused?: boolean; executorId: string; stateVersion?: number };
+  result?: { workerEpoch?: number; paused: boolean; manualPaused?: boolean; executorId: string; stateVersion?: number };
 }
 
 export async function sendControl(
@@ -48,6 +49,9 @@ export async function sendControl(
   pause: boolean,
   executorId = '',
 ) {
+  const expectedWorkerEpoch = snapshot.workerEpoch;
+  if (!Number.isSafeInteger(expectedWorkerEpoch) || expectedWorkerEpoch! < 1)
+    throw new Error('Дождитесь снимка с эпохой воркера.');
   const expectedStateVersion = snapshot.stateVersion;
   if (!Number.isSafeInteger(expectedStateVersion) || expectedStateVersion! < 1)
     throw new Error('Дождитесь снимка с версией состояния.');
@@ -55,7 +59,7 @@ export async function sendControl(
   const target = executorId ? 'executors/' + encodeURIComponent(executorId) + '/' : '';
   const path = 'worker/' + target + (pause ? 'pause' : 'resume');
   const uncertain = 'Нет подтверждения от воркера. Проверьте состояние перед повтором.';
-  let receipt = await request('POST', path, { commandId, expectedStateVersion }).catch((error) => {
+  let receipt = await request('POST', path, { commandId, expectedStateVersion, expectedWorkerEpoch }).catch((error) => {
     if (error.status && error.status < 500) throw error;
     return null;
   });
@@ -68,6 +72,7 @@ export async function sendControl(
         const version = receipt.stateVersion ?? r?.stateVersion;
         if (
           !r ||
+          r.workerEpoch !== expectedWorkerEpoch ||
           (r.stateVersion !== undefined && r.stateVersion !== version) ||
           r.executorId !== executorId ||
           typeof r.paused !== 'boolean' ||
