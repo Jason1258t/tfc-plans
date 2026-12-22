@@ -1,3 +1,4 @@
+import { ServiceDetails } from '../ui/ServiceQueue';
 import { OCW } from '../model/ocw';
 import { DevSessions } from '../ui/DevSessions';
 import { parseRef } from '@tfc/pack-server/dev-refs';
@@ -92,7 +93,19 @@ function Development({ direct }: { direct: boolean }) {
       p.set('ref', ref);
       return p;
     });
-  const ref = params.get('ref');
+  const ref = direct ? null : params.get('ref');
+  const serviceRef = direct ? params.get('taskRef') : null;
+  const openService = (id: string | null) =>
+    setParams(
+      (p) => {
+        p.delete('task');
+        if (id) p.set('taskRef', id);
+        else p.delete('taskRef');
+        return p;
+      },
+      { replace: id === null },
+    );
+  const selected = direct ? tasks?.find((t) => t.id === Number(open)) : undefined;
   const [refError, setRefError] = useState<string | null>(null);
   useEffect(() => {
     if (!ref) return;
@@ -142,7 +155,7 @@ function Development({ direct }: { direct: boolean }) {
       go(() => undefined);
     }
   }, [ref, setParams]);
-  const docId = Number(params.get('doc')) || null;
+  const docId = direct ? null : Number(params.get('doc')) || null;
 
   // Область — свободный ярлык: в подсказках частые области и те, что уже встречаются в задачах
   const customAreas = useMemo(
@@ -227,21 +240,14 @@ function Development({ direct }: { direct: boolean }) {
         <DailyReportList focusId={params.get('daily')} onOpen={(id) => void navigate(`/dev/daily-reports/${id}`)} />
       ) : section === 'queue' ? (
         <WorkerOverviewSurface>
-          {direct && native.length > 0 && (
-            <section>
-              <h2>Задачи TaskService без номера сессии</h2>
-              {native.map((t) => (
-                <details key={t.id}>
-                  <summary>
-                    {t.title} · {t.state === 'queued' ? 'В очереди' : '№ ' + t.id}
-                  </summary>
-                  <p>{t.body}</p>
-                </details>
-              ))}
-            </section>
-          )}
           {direct && error && <ErrorBox>{error}</ErrorBox>}
-          <WorkerQueuePanel tasks={tasks} onChanged={() => void reload()} onOpen={(id) => setOpen(id)} />
+          <WorkerQueuePanel
+            native={native}
+            onService={openService}
+            tasks={tasks}
+            onChanged={() => void reload()}
+            onOpen={(id) => setOpen(id)}
+          />
         </WorkerOverviewSurface>
       ) : section !== 'tasks' ? (
         <DevReports
@@ -345,14 +351,15 @@ function Development({ direct }: { direct: boolean }) {
           )}
         </>
       )}
-      {open && direct && Number.isSafeInteger(Number(open)) && (
-        <Modal
-          key={open}
-          title={tasks?.find((t) => t.id === Number(open))?.title ?? 'Задача №' + open}
-          onClose={() => setOpen(null)}
-        >
-          <p>{tasks?.find((t) => t.id === Number(open))?.body}</p>
-          <DevSessions taskId={Number(open)} task={tasks?.find((t) => t.id === Number(open))} />
+      {serviceRef && (
+        <Modal key={serviceRef} title="Задача TaskService" onClose={() => openService(null)}>
+          <ServiceDetails id={serviceRef} />
+        </Modal>
+      )}
+      {open && !serviceRef && direct && Number.isSafeInteger(Number(open)) && Number(open) > 0 && (
+        <Modal key={open} title={selected?.title ?? 'Задача №' + open} onClose={() => setOpen(null)}>
+          {selected?.serviceRef && <ServiceDetails key={selected.serviceRef} id={selected.serviceRef} />}
+          <DevSessions taskId={Number(open)} task={selected} />
         </Modal>
       )}
       {open && !direct && (

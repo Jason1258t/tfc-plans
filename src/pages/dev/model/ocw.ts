@@ -98,7 +98,10 @@ export async function sendControl(
 export type ServiceTask = Omit<DevTask, 'id' | 'status' | 'notes' | 'docs'> & {
   id: string;
   state: string;
-  executor?: string;
+  project?: string | null;
+  executor?: string | null;
+  claimHolder?: string | null;
+  dependsOn?: string[];
   _externalDevId?: number;
   _queueGeneration?: number;
 };
@@ -111,14 +114,38 @@ const serviceStates = new Map<string, DevStatus>([
   ['review', 'review'],
   ['dropped', 'dropped'],
 ]);
+export function serviceNumber(t: ServiceTask) {
+  const id = t._externalDevId ?? (/^[1-9]\d*$/.test(t.id) ? Number(t.id) : NaN);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+export function validServiceFields(task: ServiceTask) {
+  return (
+    typeof task?.title === 'string' &&
+    typeof task.state === 'string' &&
+    Number.isSafeInteger(task.rev) &&
+    task.rev > 0 &&
+    [task.executor, task.project, task.body, task.claimHolder].every(
+      (value) => value == null || typeof value === 'string',
+    ) &&
+    (task.dependsOn == null || (Array.isArray(task.dependsOn) && task.dependsOn.every((id) => typeof id === 'string')))
+  );
+}
+export function servicePath(id: string) {
+  if (!id || id === '.' || id === '..' || id === 'capabilities') throw new Error('Недопустимый идентификатор задачи.');
+  return 'tasks/' + encodeURIComponent(id);
+}
 export function projectTasks(data: { apiVersion: string; tasks: ServiceTask[] }) {
   if (data.apiVersion !== 'task-service/v1' || !Array.isArray(data.tasks)) throw new Error('Ожидается TaskService v1.');
   const ids = new Set<number>();
+  const refs = new Set<string>();
   const native: ServiceTask[] = [];
   const tasks: DevTask[] = [];
   for (const t of data.tasks) {
-    const id = t._externalDevId ?? (/^[1-9]\d*$/.test(t.id) ? Number(t.id) : NaN);
-    if (!Number.isSafeInteger(id) || id < 1) {
+    if (!t || typeof t.id !== 'string' || !t.id || refs.has(t.id))
+      throw new Error('Ожидаются уникальные идентификаторы TaskService.');
+    refs.add(t.id);
+    const id = serviceNumber(t);
+    if (id === null) {
       native.push(t);
       continue;
     }
@@ -127,6 +154,7 @@ export function projectTasks(data: { apiVersion: string; tasks: ServiceTask[] })
     tasks.push({
       ...t,
       id,
+      serviceRef: t.id,
       assignee: t.executor ?? null,
       queueGeneration: t.queueGeneration ?? t._queueGeneration ?? null,
       status: serviceStates.get(t.state) ?? 'todo',

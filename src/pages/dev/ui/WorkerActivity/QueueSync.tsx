@@ -1,3 +1,4 @@
+import { OCW } from '../../model/ocw';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/shared/ui';
@@ -27,7 +28,14 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
   const stale = workerStale(snapshot);
   const waiting = snapshot.waiting ?? [];
   const synced = queuesMatch(snapshot, queue);
-  const unknown = queue === null ? 'Очередь сайта не загружена' : stale ? 'Очередь воркера недоступна' : null;
+  const unknown =
+    queue === null
+      ? OCW
+        ? 'Сверка очереди недоступна без полного списка номеров задач'
+        : 'Очередь сайта не загружена'
+      : stale
+        ? 'Очередь воркера недоступна'
+        : null;
   const state = unknown ? 'unknown' : synced ? 'synced' : 'outdated';
   const shown = state === 'outdated';
   return (

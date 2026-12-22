@@ -1,11 +1,11 @@
 import { build } from 'esbuild';
-export async function buildPanel(origin, direct = true) {
+export async function buildPanel(origin, direct = true, withQueue = false) {
   const mocks = {
     '@/shared/api': `export {subscribeEvents} from './src/shared/api/eventStream'; export const PACK_SERVER_URL=${direct ? "'/forbidden'" : 'location.origin'},appCheck=null,authReady=Promise.resolve(),auth={currentUser:{getIdToken:async()=>'local',getIdTokenResult:async()=>({claims:{role:'admin'}})}}`,
     'firebase/app-check': 'export const getToken=()=>{}',
     '@/shared/lib': "export const timeAgo=()=>'',cx=(...s)=>s.filter(Boolean).join(' ')",
     '@/shared/ui':
-      "export {Button} from './src/shared/ui/Button/Button'; export const ErrorBox='aside',Modal=()=>null,WorkerErrorDetail=()=>null",
+      "export {Select} from './src/shared/ui/Select'; export {Button} from './src/shared/ui/Button/Button'; export const ErrorBox='aside',Modal=()=>null,WorkerErrorDetail=()=>null",
     '@/shared/ui/DotMatrix': 'export const DotMatrix=()=>null',
     './QueueSync': 'export const QueueSync=()=>null',
     './WorkerSettings': 'export const WorkerSettings=()=>null',
@@ -15,11 +15,19 @@ export async function buildPanel(origin, direct = true) {
       resolveDir: process.cwd(),
       loader: 'tsx',
       contents: `
+import {useState} from 'react';
+import {ServiceQueue,ServiceDetails} from './src/pages/dev/ui/ServiceQueue';
+import {useServiceQueue} from './src/pages/dev/model/useServiceQueue';
+import './src/app/theme/tokens.css';
+function Queue(){
+ const service=useServiceQueue(),[id,setId]=useState(null);
+ return <><ServiceQueue service={service} native={[]} tasks={[]} snapshot={null} onOpen={()=>{throw Error('Неверная сессия')}} onService={setId}/>{id&&<ServiceDetails key={id} id={id}/>}</>
+}
 import {createRoot} from 'react-dom/client';
 import {WorkerStatus} from './src/pages/dev/ui/WorkerActivity/WorkerStatus';
 import {useWorkerSnapshot} from './src/pages/dev/model/useWorkerSnapshot';
 function App(){const {snapshot:s,error}=useWorkerSnapshot();return s?<main data-stat={s.stats?.[0]?.model??'empty'} data-published={s.publishedAt} data-id={s.workerEpoch+'-'+s.stateVersion}><WorkerStatus snapshot={s} queue={null}/></main>:<aside>{error}</aside>}
-createRoot(document.querySelector('#root')).render(<App/>);`,
+createRoot(document.querySelector('#root')).render(<><App/>${withQueue ? '<Queue/>' : ''}</>);`,
     },
     bundle: true,
     write: false,

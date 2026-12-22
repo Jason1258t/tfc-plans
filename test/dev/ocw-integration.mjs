@@ -17,6 +17,30 @@ const { DirectChannel } = await import(dir + '/worker/direct-channel.mjs');
 const data = dir + '/data';
 mkdirSync(data);
 const admin = (await openAuth(data).add('browser', 'admin', 'fixture')).key;
+const site = (await openAuth(data).add('queue-reader', 'site', 'fixture')).key;
+const { openTaskStore } = await import(dir + '/api/ocw-server/lib/task-store.mjs');
+const tasks = openTaskStore(data);
+const ref = 'tfc:demo/project:7';
+tasks.insertTask({
+  id: ref,
+  title: 'Проверить назначение',
+  author: 'test',
+  state: 'queued',
+  project: 'demo',
+  executor: 'example',
+  queuedAt: 123,
+  body: 'Текст задачи из TaskService',
+});
+tasks.insertTask({
+  id: 'local-other',
+  title: 'Без исполнителя',
+  author: 'test',
+  state: 'queued',
+  project: 'other',
+  queuedAt: 124,
+});
+tasks.insertTask({ id: 'outside', title: 'Вне очереди', author: 'test', state: 'open' });
+tasks.close();
 const token = randomUUID(),
   browserToken = randomUUID();
 const cert = dir + '/cert.pem',
@@ -103,13 +127,16 @@ const ui = createServer((req, res) => {
   }
   if (req.url === '/favicon.ico') return res.writeHead(204).end();
   const path = req.method + ' ' + req.url;
+  const taskRead =
+    path === 'GET /tasks?state=queued&sort=queued_at' || path === 'GET /tasks/' + encodeURIComponent(ref);
   if (
     req.headers['x-fixture'] !== browserToken ||
     req.headers.authorization !== 'Bearer local' ||
     req.headers.host !== ui.address().address + ':' + ui.address().port ||
-    !/^GET \/dev\/worker(?:\/events|\/statistics\?workerEpoch=\d+|\/commands\/[\w-]+)?$|^POST \/dev\/worker\/(pause|resume)$/.test(
-      path,
-    )
+    (!taskRead &&
+      !/^GET \/dev\/worker(?:\/events|\/statistics\?workerEpoch=\d+|\/commands\/[\w-]+)?$|^POST \/dev\/worker\/(pause|resume)$/.test(
+        path,
+      ))
   ) {
     violations.push(path);
     return res.writeHead(403).end();
@@ -120,7 +147,7 @@ const ui = createServer((req, res) => {
       port,
       path: req.url,
       method: req.method,
-      headers: { authorization: 'Bearer ' + admin, 'content-type': 'application/json' },
+      headers: { authorization: 'Bearer ' + (taskRead ? site : admin), 'content-type': 'application/json' },
     },
     (response) => {
       calls.push([path, response.statusCode]);
@@ -136,6 +163,13 @@ const ui = createServer((req, res) => {
 try {
   const startup = AbortSignal.timeout(12000);
   await once(child.stdout, 'data', { signal: startup });
+  // Вне браузера проверяем запрет записи ключом только для чтения. Тело не содержит изменений.
+  const denied = await fetch('http://' + host + ':' + port + '/tasks/outside', {
+    method: 'PATCH',
+    headers: { authorization: 'Bearer ' + site, 'content-type': 'application/json' },
+    body: '{}',
+  });
+  assert.equal(denied.status, 403);
   const done = channel.stream('', () => {}, abort.signal);
   await Promise.race([
     opened.promise,
@@ -146,7 +180,7 @@ try {
   ]);
   assert.equal(channel.statisticsProtocol, 'statistics-v1');
   const origin = 'http://' + host + ':' + (await listen(ui));
-  panel = await buildPanel(origin);
+  panel = await buildPanel(origin, true, true);
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, headless: true });
   const context = await browser.newContext({ extraHTTPHeaders: { 'x-fixture': browserToken } });
   context.setDefaultTimeout(5000);
@@ -179,6 +213,41 @@ try {
   await sync();
   await Promise.all(pages.map((p) => p.locator('main[data-stat="fixture"]').waitFor({ timeout: 14000 })));
   await Promise.all(pages.map((page) => page.getByText(/^Статистика на /).waitFor()));
+  for (const [i, page] of pages.entries()) {
+    await page.setViewportSize({ width: i ? 390 : 1280, height: 840 });
+    const queue = page.getByRole('region', { name: 'Очередь TaskService' });
+    await queue.getByText('Показано 2 из 2.', { exact: false }).waitFor();
+    assert.deepEqual(await queue.getByRole('listitem').locator('button').allTextContents(), [
+      'Проверить назначение',
+      'Без исполнителя',
+    ]);
+    const route = origin + '/tasks?state=queued&sort=queued_at';
+    const refresh = queue.getByRole('button', { name: 'Обновить очередь' });
+    await page.route(route, (r) => r.fulfill({ status: 503, json: { error: 'Временный отказ' } }));
+    await refresh.click();
+    await queue.getByText(/Не удалось прочитать очередь/).waitFor();
+    assert.equal(await queue.getByText(/Очередь пуста/).count(), 0);
+    assert.ok(await page.locator('button[aria-pressed]').isEnabled());
+    await page.unroute(route);
+    await refresh.click();
+    await queue.getByText('Показано 2 из 2.', { exact: false }).waitFor();
+    await queue.getByRole('combobox', { name: 'Назначение' }).selectOption('-');
+    assert.equal(await queue.getByRole('listitem').getAttribute('value'), '2');
+    await queue.getByRole('combobox', { name: 'Проект' }).selectOption('demo');
+    await queue.getByText(/Нет задач с выбранными фильтрами/).waitFor();
+    await queue.getByRole('combobox', { name: 'Назначение' }).selectOption({ label: 'example' });
+    assert.equal(await queue.getByRole('listitem').count(), 1);
+    await queue.getByRole('button', { name: 'Проверить назначение' }).press('Enter');
+    await page.getByText('Текст задачи из TaskService').waitFor();
+    assert.ok(await queue.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    await page.getByRole('button', { name: 'Обновить задачу' }).click();
+    await page.getByText('Текст задачи из TaskService').waitFor();
+  }
+  assert.equal(
+    calls.filter(([path, status]) => path === 'GET /tasks/' + encodeURIComponent(ref) && status === 200).length,
+    4,
+  );
+  console.log('TaskService: порядок, фильтры, полный ID и обновление с правом чтения — OK');
   if (closed) {
     await pages[0].locator('button[aria-pressed]').click();
     for (const page of pages) {

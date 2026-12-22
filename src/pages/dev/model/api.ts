@@ -1,5 +1,5 @@
 import { createControlGate } from './controlGate';
-import { OCW, projectTasks, type ServiceTask } from './ocw';
+import { OCW, projectTasks, servicePath, validServiceFields, type ServiceTask } from './ocw';
 import type { PassiveStats } from './passiveStats';
 import type { WorkerSpeedProbeSnapshot } from './speedProbe';
 import { getToken } from 'firebase/app-check';
@@ -38,6 +38,7 @@ export interface CheckOps {
 }
 
 export interface DevTask {
+  serviceRef?: string;
   id: number;
   title: string;
   body: string;
@@ -769,9 +770,44 @@ export async function readStatistics(epoch: number, signal: AbortSignal) {
   if (res.status !== 200) throw new DevError('Статистика временно недоступна', res.status);
   return res.json() as Promise<import('./workerStatistics').StatisticsFrame>;
 }
+export type ServiceDetail = ServiceTask & { apiVersion: string; notes?: { text: string; author?: string }[] };
+export async function serviceDetail(id: string) {
+  if (!OCW) throw new Error('Прямой API выключен.');
+  const data = await call<ServiceDetail>('GET', servicePath(id), undefined, OCW, true);
+  if (
+    data?.apiVersion !== 'task-service/v1' ||
+    data.id !== id ||
+    !validServiceFields(data) ||
+    (data.notes != null &&
+      (!Array.isArray(data.notes) ||
+        data.notes.some(
+          (note) => typeof note?.text !== 'string' || (note.author != null && typeof note.author !== 'string'),
+        )))
+  )
+    throw new Error('Ответ TaskService не соответствует запрошенной задаче.');
+  return data;
+}
+export async function serviceQueue() {
+  if (!OCW) throw new Error('Прямой API выключен.');
+  const data = await call<{ apiVersion: string; tasks: ServiceTask[] }>(
+    'GET',
+    'tasks?state=queued&sort=queued_at',
+    undefined,
+    OCW,
+    true,
+  );
+  const projected = projectTasks(data);
+  if (data.tasks.some((t) => t.state !== 'queued' || !validServiceFields(t)))
+    throw new Error('TaskService вернул некорректную очередь.');
+  return { rows: data.tasks, numbers: projected.native.length ? null : projected.tasks.map((t) => t.id) };
+}
 export function listWorkerTasks() {
   return OCW
-    ? call<{ apiVersion: string; tasks: ServiceTask[] }>('GET', 'tasks', undefined, OCW, true).then(projectTasks)
+    ? call<{ apiVersion: string; tasks: ServiceTask[] }>('GET', 'tasks', undefined, OCW, true).then((data) => {
+        const projected = projectTasks(data);
+        if (!data.tasks.every(validServiceFields)) throw new Error('TaskService вернул некорректный список задач.');
+        return projected;
+      })
     : devApi.list().then((tasks) => ({ tasks, native: [] as ServiceTask[] }));
 }
 async function call<T>(method: string, path: string, body?: object, base = BASE, service = false): Promise<T> {
@@ -796,7 +832,7 @@ async function call<T>(method: string, path: string, body?: object, base = BASE,
     check();
     res = await fetch(`${base}/${service ? '' : 'dev/'}${path}`, {
       redirect: (OCW && base === OCW) || guarded ? 'error' : 'follow',
-      cache: guarded ? 'no-store' : undefined,
+      cache: guarded || service ? 'no-store' : undefined,
       method,
       signal: AbortSignal.timeout(20_000),
       headers: authHeaders,

@@ -1,0 +1,68 @@
+.queue,
+.detail {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.queue h2,
+.detail h3,
+.queue p,
+.detail p {
+  margin: 0;
+}
+.queue h2 {
+  font-size: 16px;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+.filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.filters select {
+  width: 100%;
+  min-width: 0;
+}
+.list {
+  margin: 0;
+  padding-inline-start: 2.5rem;
+}
+.list li {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.list p,
+.hint {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.title {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  font: inherit;
+  text-align: start;
+  padding: 4px 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.title:hover,
+.title:focus-visible {
+  text-decoration: underline;
+}
+.body {
+  white-space: pre-wrap;
+}
