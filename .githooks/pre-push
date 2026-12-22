@@ -1,2 +1,2 @@
 #!/bin/sh
-exec node "$(dirname "$0")/../scripts/git-hooks.mjs" pre-push "$@"
+exec node "$(git rev-parse --show-toplevel)/scripts/git-hooks.mjs" pre-push "$@"

@@ -63,22 +63,43 @@ cache with `--delete`. Host files: `~/.cache/tfc-plans/client-stand` (`TFC_CLIEN
 
 ## Frontend installation and test copies
 
-`TFC_QUEUE_REPO` (host code dir) and `TFC_QUEUE_DIR` (queue dir relative to `~`) allow a test copy of the worker:
-rsync `scripts/` to another dir, symlink `node_modules` to the print-worker clone, `serve --no-print --no-pull` with
-`TFC_STAND_QUEUE` and the print-worker env; move the copy's default stand ports off 25616/25617 or the live print
-check takes them («bind failed: Address already in use»).
+`TFC_QUEUE_REPO` (frontend code directory), `TFC_QUEUE_SCRIPT` (entrypoint), `TFC_QUEUE_ENV` (protected host env)
+and `TFC_QUEUE_DIR` (queue directory) identify the actual installed frontend. For an isolated test install the pinned
+`tfc-scripts` release in a separate directory, with its own dependencies, queue and data; use `serve --no-print --no-pull`
+and distinct stand ports. Never symlink dependencies to the live frontend.
 
-**Install / stop** (on the host): cron line
-`* * * * * $HOME/tfc-stand/print-worker/repo/scripts/stand-queue.sh >> $HOME/tfc-stand/queue/serve.log 2>&1`;
-stop = remove the line and `pkill -f 'stand-queue[.]mjs serve'` (the brackets keep `pkill` from matching its own ssh
-command).
+For the standard SSH sender, configure the optional `legacyQueue` object in the private SDK target JSON
+(`TFC_STAND_TARGET` or `~/.config/tfc/minecraft-stand-target.json`). It adds no credentials and leaves the SDK target
+fields intact:
+
+```json
+{
+  "legacyQueue": {
+    "repo": "/opt/example-release",
+    "env": "/home/operator/stand/env",
+    "script": "node_modules/@tfc/scripts/stand-queue.mjs"
+  }
+}
+```
+
+This is a route fragment, not a replacement for the existing SSH target. `repo` and `env` are absolute POSIX paths
+with no traversal or shell characters; `script` is the canonical relative queue entry (`stand-queue.mjs` or the installed
+package entry above). Explicit `TFC_QUEUE_REPO`, `TFC_QUEUE_ENV`, `TFC_QUEUE_SCRIPT` override the corresponding values.
+For a different explicit `TFC_CLIENT_HOST`, supply all three paths explicitly. The site launcher refuses malformed
+routes; if the optional field is absent, it leaves the existing environment unchanged. No overlay for unrelated commands,
+workspace audit or SDK bridge targets without a legacy route.
+
+The host cron/service must point at the pinned standalone frontend (`stand-queue.sh` / `stand-queue.mjs` in its release),
+not `tfc-plans/scripts/`. The old `~/tfc-stand/print-worker/repo/scripts/…` path is a legacy route until the operator
+verifies the effective installation and safely migrates it (#904). Do not stop a running game or print job; use the
+maintainer procedure below and retain rollback of the exact old frontend configuration. Avoid broad process matching.
 
 ## Frontend update and recovery
 
-The queue checkout tracks `origin/main`; an old clean main found diverged is preserved as an `archive/stand-before-…`
+For a legacy Git-based queue checkout that tracks `origin/main`, an old clean main found diverged is preserved as an `archive/stand-before-…`
 branch while `main` moves to `origin/main`. Update without manual git surgery — host
-`node scripts/stand-runtime.mjs --update`, Mac `npm run stand-queue -- update-runtime [--no-wait]`, MCP
-`stand_runtime update=true`. The update checks `stand_jobs`/`current` itself: refuses an active job or print check and
+`node scripts/run.mjs stand-runtime.mjs --update`, Mac `npm run stand-queue -- update-runtime [--no-wait]`, MCP
+`stand_runtime update=true`. This legacy updater is not the independent release installer. The update checks `stand_jobs`/`current` itself: refuses an active job or print check and
 a dirty checkout or `index.lock`; stops the idle worker and holds the queue flock so cron cannot restart it
 mid-update; fetches `origin/main` and fast-forwards; runs `npm ci` when `package-lock.json` changed; verifies the
 checkout and waits for the new `worker.head`. Never `reset --hard` on unreviewed changes. `--recover` handles an old
@@ -212,7 +233,7 @@ The TFC frontend, snapshot/CAS transfer and distribution registration keep host 
 require an external service need a separately selected networked worker; a failed isolation probe must never cause
 an automatic networked retry. Global firewall, Tailscale, Docker and other host services are unchanged.
 
-`node scripts/stand-netns.mjs worker --proof <file> -- <cmd>` checks interfaces, routes, external TCP, DNS and
+`node scripts/run.mjs stand-netns.mjs worker --proof <file> -- <cmd>` checks interfaces, routes, external TCP, DNS and
 loopback before starting `<cmd>` (failure → exit 86). The stable production proof is
 `~/tfc-stand/standalone-430/v061/proof/netns-proof.txt` plus its `.json` sidecar. The outside parent samples its live
 Java descendants every 500 ms, checks `/proc/<pid>/ns/net` differs from the host and matches the inside probe, and

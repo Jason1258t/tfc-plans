@@ -19,8 +19,6 @@ export default defineConfig(({ mode, command }) => {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
         // @tfc/core — внешний пакет (архив релиза tfc-core, dev #895): разрешается через node_modules
-        // Как exports пакета; без псевдонима файл брался бы через node_modules, то есть из основной папки
-        '@tfc/pack-server': fileURLToPath(new URL('./server/pack-server/lib', import.meta.url)),
       },
     },
     server: {

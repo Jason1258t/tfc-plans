@@ -45,7 +45,7 @@ never into a doc.
 - MCP `tfc-pack`: connection, data sources, the usual path, limits — [mcp.md](mcp.md) (12 KB); tool notes by section
   — [mcp-tools.md](mcp-tools.md) (26 KB — read by section); formats of single tools —
   [mcp-tool-details.md](mcp-tool-details.md) (27 KB — read by section); code layout, adding a tool —
-  `scripts/mcp/AGENTS.md`.
+  `tfc-scripts:mcp/AGENTS.md`.
 - MCP `tfc-plans-dev`: worktrees, ship, the dev tracker, attachments — [mcp-dev.md](mcp-dev.md) (3 KB)
 - addons: a device for Electro Energetics, Sable ships, `addon.json` fields — [addons.md](addons.md) (27 KB)
 - running another harness here, per-harness setup — [agents.md](agents.md) (13 KB)

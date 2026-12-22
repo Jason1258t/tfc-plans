@@ -6,7 +6,7 @@ description: Add or change a recipe so it canonically fits the pack — realisti
 # Recipe development: item → canon → route → type → plausible inputs → conflict check → verify
 
 Canon rules (eras, materials, plausibility, «не вписывается») — [docs/recipe-canon.md](../../../docs/recipe-canon.md).
-The field reference for all 40 recipe types is [scripts/recipe-hints.json](../../../scripts/recipe-hints.json) (shown on
+The field reference for all 40 recipe types is [scripts/recipe-hints.json](https://github.com/Jason1258t/tfc-scripts/blob/main/recipe-hints.json) (shown on
 the site as the recipe-editor hint panel). MCP answers already include KubeJS and site-datapack layers. This skill is the
 order of work. Releasing an addon — `addon-release`; merge/deploy/push — `ship`. Everything players see (lang, report,
 commit) — Russian.
@@ -55,7 +55,7 @@ recipes with ids in that namespace.
 ## 5. Recipe type
 
 - From the item's nature — the era table in docs/recipe-canon.md. The exact fields for that type — its hint in
-  [scripts/recipe-hints.json](../../../scripts/recipe-hints.json) (40 types: vanilla, TFC, Create, IE, Firmalife,
+  [scripts/recipe-hints.json](https://github.com/Jason1258t/tfc-scripts/blob/main/recipe-hints.json) (40 types: vanilla, TFC, Create, IE, Firmalife,
   Diesel Generators).
 - Template: `recipe_get id=<similar item's recipe>` — copy its structure and material palette (same mod/material).
 

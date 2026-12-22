@@ -59,7 +59,7 @@ worktree (AGENTS.md). Game facts — from jars via MCP; nothing is checked in ga
 - Before `addon_check`, publish the catalog release from the tfc-addons checkout and refresh the pin in the tfc-plans
   worktree: `node scripts/catalog-release.mjs --tag catalog-YYYY.MM.DD --out dist` → GitHub Release
   `catalog-YYYY.MM.DD` with `dist/addons-catalog.tar.gz` and `dist/SHA256SUMS` (skill `release`). Update
-  `addons-catalog.json` (tag, archive URL, size, sha256) and run `node scripts/addons-index.mjs --snapshot`; the
+  `addons-catalog.json` (tag, archive URL, size, sha256) and run `node scripts/run.mjs addons-index.mjs --snapshot`; the
   snapshot `src/data/addonsCatalog.json` is what `addon_check` reads.
 - MCP `addon_check id=<mod> root=<tfc-plans worktree> source=<path to addon folder>` — must show no **Ошибки** (it
   also checks the card sha256 against the jar and the version record: changelog written, jar uploaded, status).
@@ -98,7 +98,7 @@ To let the host and testers try an unfinished step without giving it to everyone
   Then publish the catalog tag/release from tfc-addons (`node scripts/catalog-release.mjs --tag catalog-YYYY.MM.DD
 --out dist`, `gh release create catalog-YYYY.MM.DD dist/addons-catalog.tar.gz dist/SHA256SUMS --title …`). In the
   tfc-plans worktree update `addons-catalog.json` (tag, archive URL, size, sha256), run
-  `node scripts/addons-index.mjs --snapshot`, verify, and commit (`Аддоны: <мод> <версия> — …`). Then the `ship`
+  `node scripts/run.mjs addons-index.mjs --snapshot`, verify, and commit (`Аддоны: <мод> <версия> — …`). Then the `ship`
   skill: merge → `npm run deploy:site` from `main` (prebuild copies verified jars and icons) → push.
   `addon_check` afterwards reports «на сайте <версия> — задеплоено».
 - Report: the host installs it with `tfc pull addons` (or the jar from `/addons/<mod>`) on the server and players;

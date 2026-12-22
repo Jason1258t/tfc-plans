@@ -17,7 +17,7 @@ attachments from the task record and explicitly reports lookup failures.
   failure; stale branches must merge main before shipping.
 
 Tools: `git_state`, `worktree_add`, `worktree_preview`, `commit`, `ship`, `worktree_remove`, `hooks_smoke`. What their
-descriptions don't say: `worktree_add` also initializes the configured submodules and writes the Claude app preview entry into the main checkout's
+descriptions don't say: `worktree_add` writes the Claude app preview entry into the main checkout's
 `.claude/launch.json` (port from 5190; `worktree_preview` — for an existing worktree; entries of removed worktrees
 are pruned); `commit` stages everything (`git add -A`) and refuses on `main`; `ship` merges `--no-ff` into `main`,
 pushes `origin/main`, removes the worktree and the branch; `worktree_remove` deletes the branch only if merged;

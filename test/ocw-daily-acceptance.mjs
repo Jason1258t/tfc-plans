@@ -10,7 +10,7 @@
  *    partial/missingData);
  *  - часы — фиктивные (TFC_FAKE_NOW), граница дня Europe/Moscow.
  *
- *   node scripts/ocw-daily-acceptance.mjs [--now <ms>] [--out <папка>] [--no-browser]
+ *   node test/ocw-daily-acceptance.mjs [--now <ms>] [--out <папка>] [--no-browser]
  *
  * Выводит итоговый отчёт о пройденных/проваленных проверках и evidence-артефакты.
  */
@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..');
-// корень npm-репозитория (worktree-level), в нём node_modules и подмодуль scripts/
+// корень npm-репозитория (worktree-level), в нём установленные архивы
 const ROOT = REPO;
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -639,7 +639,7 @@ async function runBrowserPart() {
     return;
   }
   try {
-    const { launchChrome, navigatePage, waitFor } = await import(join(REPO, 'scripts', 'ui', 'shots.mjs'));
+    const { launchChrome, navigatePage, waitFor } = await import('@tfc/scripts/ui/shots');
 
     let devServer;
     try {
