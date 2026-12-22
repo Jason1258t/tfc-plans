@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { subscribeEvents, type ServerEvent } from '@/shared/api';
 import { mergeSessionEvents } from './sessionEvents';
-import { BASE, devApi, headers, type SessionEvent, type SessionLive, type SessionSnapshot } from './api';
+import { WORKER_BASE, devApi, headers, type SessionEvent, type SessionLive, type SessionSnapshot } from './api';
 
 /**
- * Сообщения сессии воркера по задаче (dev #491): живой транскрипт попытки — трансляция сервера сборки
+ * Сообщения сессии воркера по задаче (dev #491): живой транскрипт попытки — трансляция сессии
  * (GET /dev/session?task=…), чтение fetch-стримом с обычным заголовком Authorization. Воркер шлёт хвост, только
  * пока задачу смотрят; трансляция не входит в опрос снимка. Завершённые сессии — devApi.sessions/session.
  */
@@ -60,7 +60,7 @@ export function useWorkerSession(taskId: number) {
 
   useEffect(
     () =>
-      subscribeEvents(`${BASE}/dev/session?task=${taskId}&v=2`, {
+      subscribeEvents(`${WORKER_BASE}/dev/session?task=${taskId}&v=2`, {
         headers,
         onEvent,
         onError: (e) => setError(e.message),

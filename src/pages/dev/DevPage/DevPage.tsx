@@ -1,12 +1,14 @@
+import { OCW } from '../model/ocw';
+import { DevSessions } from '../ui/DevSessions';
 import { parseRef } from '@tfc/pack-server/dev-refs';
 import { MessageSquare, Plus, Search as SearchIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { firebaseEnabled, useSearchTrack } from '@/shared/api';
 import { cx, timeAgo } from '@/shared/lib';
-import { Button, ErrorBox, Search, Segmented, Select } from '@/shared/ui';
+import { Modal, Button, ErrorBox, Search, Segmented, Select } from '@/shared/ui';
 import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
-import { useDevTasks } from '../model/useDevTasks';
+import { useDevTasks, useWorkerTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
 import { DailyReportList } from '../ui/DailyReportList';
@@ -46,7 +48,13 @@ const STATUS_CLASS: Record<DevStatus, string | undefined> = {
 };
 
 export function DevPage() {
-  const { tasks, error, refreshing, reload, put, drop } = useDevTasks();
+  const [params] = useSearchParams();
+  const direct = !!OCW && params.get('section') === 'queue';
+  return <Development key={String(direct)} direct={direct} />;
+}
+function Development({ direct }: { direct: boolean }) {
+  const useTasks = direct ? useWorkerTasks : useDevTasks;
+  const { native, tasks, error, refreshing, reload, put, drop } = useTasks();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [view, setView] = useState<View>('open');
@@ -191,9 +199,11 @@ export function DevPage() {
         <h1>Разработка</h1>
         <span className={styles.hint}>задачи сайта, MCP, аддонов и сервера · журнал работ агентов</span>
         <span className="grow" />
-        <Button variant="primary" onClick={() => setOpen('new')}>
-          <Plus size={15} /> Новая задача
-        </Button>
+        {!direct && (
+          <Button variant="primary" onClick={() => setOpen('new')}>
+            <Plus size={15} /> Новая задача
+          </Button>
+        )}
       </div>
 
       <Segmented
@@ -217,6 +227,20 @@ export function DevPage() {
         <DailyReportList focusId={params.get('daily')} onOpen={(id) => void navigate(`/dev/daily-reports/${id}`)} />
       ) : section === 'queue' ? (
         <WorkerOverviewSurface>
+          {direct && native.length > 0 && (
+            <section>
+              <h2>Задачи TaskService без номера сессии</h2>
+              {native.map((t) => (
+                <details key={t.id}>
+                  <summary>
+                    {t.title} · {t.state === 'queued' ? 'В очереди' : '№ ' + t.id}
+                  </summary>
+                  <p>{t.body}</p>
+                </details>
+              ))}
+            </section>
+          )}
+          {direct && error && <ErrorBox>{error}</ErrorBox>}
           <WorkerQueuePanel tasks={tasks} onChanged={() => void reload()} onOpen={(id) => setOpen(id)} />
         </WorkerOverviewSurface>
       ) : section !== 'tasks' ? (
@@ -321,7 +345,17 @@ export function DevPage() {
           )}
         </>
       )}
-      {open && (
+      {open && direct && Number.isSafeInteger(Number(open)) && (
+        <Modal
+          key={open}
+          title={tasks?.find((t) => t.id === Number(open))?.title ?? 'Задача №' + open}
+          onClose={() => setOpen(null)}
+        >
+          <p>{tasks?.find((t) => t.id === Number(open))?.body}</p>
+          <DevSessions taskId={Number(open)} task={tasks?.find((t) => t.id === Number(open))} />
+        </Modal>
+      )}
+      {open && !direct && (
         <DevTaskDialog
           key={open}
           id={open === 'new' ? null : Number(open)}

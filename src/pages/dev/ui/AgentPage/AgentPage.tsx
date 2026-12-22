@@ -1,8 +1,9 @@
+import { workerTaskUrl } from '../../model/ocw';
 import { cx } from '@/shared/lib';
-import { useEffect, useState } from 'react';
+
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui';
-import { devApi, type DevTask } from '../../model/api';
+import { useWorkerTasks } from '../../model/useDevTasks';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
 import { agentViews, PROVIDER_LABEL } from '../../model/agents';
 import { fmtDateTime, fmtDuration, fmtSince, presentWorkerHistory } from '../../model/workerFormat';
@@ -14,23 +15,7 @@ export function AgentPage() {
   const providerKey = (provider ?? '') as 'nvidia' | 'freellmapi';
   const navigate = useNavigate();
   const { snapshot, loaded, error: snapshotError } = useWorkerSnapshot();
-  const [tasks, setTasks] = useState<DevTask[] | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    devApi
-      .list()
-      .then((list) => {
-        if (!cancelled) setTasks(list);
-      })
-      .catch(() => {
-        /* названия задач не критичны */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
+  const { tasks } = useWorkerTasks();
   const views = snapshot ? agentViews(snapshot) : [];
   const view = views.find((v) => v.provider === providerKey);
   const label = PROVIDER_LABEL[providerKey] ?? providerKey;
@@ -139,7 +124,7 @@ export function AgentPage() {
           <h2>Текущая задача</h2>
           <button
             className={styles.taskLink}
-            onClick={() => navigate(`/dev?task=${agent.devId}`)}
+            onClick={() => navigate(workerTaskUrl(agent.devId))}
             aria-label={`Открыть задачу #${agent.devId}`}
           >
             #{agent.devId} {titleOf(agent.devId) ? `· ${titleOf(agent.devId)}` : ''}
@@ -228,7 +213,7 @@ export function AgentPage() {
                 <li key={`${h.queueId}#${h.number}`} className={styles.historyItem}>
                   <button
                     className={styles.historyLink}
-                    onClick={() => navigate(`/dev?task=${h.devId}`)}
+                    onClick={() => navigate(workerTaskUrl(h.devId))}
                     aria-label={`Открыть задачу #${h.devId}`}
                   >
                     #{h.devId}

@@ -1,11 +1,12 @@
+import { OCW, workerTaskUrl } from '../../model/ocw';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox, Modal } from '@/shared/ui';
 import { useExecutor } from '../../model/useExecutor';
 import { executorScope } from '../../model/executorScope';
 import { useExecutorAdmin } from '../../model/useExecutorAdmin';
-import { devApi, type DevTask, type WorkerInstance, type WorkerSnapshot } from '../../model/api';
-import { refreshWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
+import { type DevTask, type WorkerInstance, type WorkerSnapshot } from '../../model/api';
+import { controlWorker, refreshWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
 import { fmtDateTime, fmtDuration, fmtSince, presentWorkerHistory } from '../../model/workerFormat';
 import { WorkerAttemptReport } from '../WorkerSession';
 import { WorkerActivity } from '../WorkerActivity';
@@ -56,7 +57,7 @@ export function ExecutorPage() {
       snapshot={snapshot}
       tasks={tasks}
       error={error}
-      onOpen={(id) => navigate(`/dev?task=${id}`)}
+      onOpen={(id) => navigate(workerTaskUrl(id))}
       onQueueChanged={() => void reload()}
       showBack
     />
@@ -84,7 +85,7 @@ export function ExecutorWorkspace({
 }) {
   const navigate = useNavigate();
   const [transferNotice, setTransferNotice] = useState('');
-  const transferAdmin = useExecutorAdmin();
+  const transferAdmin = useExecutorAdmin() && !OCW;
   const scope = executorScope(snapshot, instance);
   const stale = workerStale(snapshot);
   const { current, taskId, queueId } = scope;
@@ -393,13 +394,13 @@ function ExecutorControls({
     setMessage(null);
     try {
       const requested = !instance.paused;
-      const result = await devApi.executorControl(instance.id, requested ? 'pause' : 'resume');
+      const result = await controlWorker(snapshot, requested, instance.id);
       if (result.executorId !== instance.id || result.paused !== requested) {
         throw new Error('Сервер не подтвердил действие для этого исполнителя.');
       }
-      setAck({ ...result, previousPublishedAt: snapshot.publishedAt });
+      if (!OCW) setAck({ ...result, paused: requested, previousPublishedAt: snapshot.publishedAt });
       setMessage(result.paused ? 'Пауза этого исполнителя подтверждена.' : 'Работа этого исполнителя возобновлена.');
-      await refreshWorkerSnapshot();
+      if (!OCW) await refreshWorkerSnapshot();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Не удалось изменить состояние исполнителя.');
     } finally {

@@ -1,11 +1,11 @@
 import { ErrorBox } from '@/shared/ui';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
-import { useDevTasks } from '../../model/useDevTasks';
+import { useWorkerTasks } from '../../model/useDevTasks';
 import { AgentList } from '../AgentList';
 
 export function ExecutorsPage() {
   const { snapshot, loaded } = useWorkerSnapshot();
-  const { tasks, error } = useDevTasks();
+  const { tasks, error } = useWorkerTasks();
   return (
     <section aria-label="Все исполнители">
       {error && <ErrorBox>Не удалось загрузить названия задач: {error}</ErrorBox>}

@@ -1,5 +1,21 @@
 # State: Worker detail pages
 
+## Panel transport
+
+`VITE_OCW_API_URL` selects the OCW origin at build time (HTTPS or HTTP loopback). Unset selects the legacy
+Pack transport. In direct mode Firebase ID and App Check headers go to OCW for the worker snapshot, sessions,
+statistics and commands. The visible panel subscribes to `/dev/worker/events` separately from the task transcript.
+A periodic GET and reconnect use the same origin. Errors never switch the reader or command target to Pack.
+Pause/resume sends a command ID and expected state version. The UI reconciles uncertain delivery by reading the
+same command ID. Only a matching applied result updates the shared state. Older snapshots cannot revert it.
+
+The panel reads `/tasks` (TaskService v1) into a separate cache. Only unique numeric task IDs or explicit
+`_externalDevId` values can join numeric attempt records. Opaque native tasks appear separately. The ordinary
+development tracker keeps its own Pack client. Direct mode is read-only for task edits, queue ordering and
+assignment. CLI update is disabled there (tracked as #1055).
+
+## Detail pages
+
 - Executor cards (`ui/AgentList`) appear in the overview and `/dev/executors`, separate from the task list. They
   show role, state, task link, published queue length and problems as visible text. Stale snapshots cannot report
   readiness. Registered executors link to `/dev/executor/:id`; legacy provider slots link to their provider page.
