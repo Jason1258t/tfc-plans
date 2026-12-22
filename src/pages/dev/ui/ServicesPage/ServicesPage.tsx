@@ -207,7 +207,7 @@ function ServiceCard({ view }: { view: ServiceView }) {
           </ul>
         </section>
       ) : (
-        <p className={styles.hint}>`Агент не привязан — служба работает без агента.`</p>
+        <p className={styles.hint}>Агент не привязан — служба работает без агента.</p>
       )}
 
       {view.lastRun && (
@@ -240,7 +240,7 @@ function ServiceCard({ view }: { view: ServiceView }) {
         </section>
       )}
 
-      {view.problems.length && (
+      {view.problems.length > 0 && (
         <section className={styles.problems}>
           <h3>Проблемы</h3>
           <ul className={styles.problemList}>

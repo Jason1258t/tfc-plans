@@ -168,3 +168,10 @@ Every latency shows known/eligible samples; p95 is unknown below 20 observations
 A missing field in an older snapshot explains that passive data has not been published;
 an empty filtered window is distinct from an unavailable source. Staleness uses both the
 snapshot cut and the last measurement. Transport retries, gateway and unsupported TPS remain unknown.
+
+## Services registry
+
+`/dev/services` lists executor instances and provider slots explicitly declared by the published worker snapshot.
+A missing provider is omitted; an empty registry stays empty. An active attempt marks an agent as running;
+a slot declared without an active attempt is shown as configuration, including disabled slots.
+The view does not discover host processes.
