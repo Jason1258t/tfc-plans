@@ -62,6 +62,9 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
 
 - **Game facts (mod mechanics, KubeJS filters, map projection) — from jars via MCP, never from memory**; say what was
   checked in code and what wasn't. You can't run the game: no routine «в игре не проверялось» unless it matters.
+- **Player-run in-game checks belong in the ordinary `/tasks` tracker**, not `dev_*` or host checklist #435.
+  Search `tasks_list` first, then `task_create` in «Игровые тесты» with player-facing steps and success criteria.
+  Engineering/automated acceptance and host-only installation/deployment keep their dev cards; split mixed work and link the two.
 - **Report to the user** (not a frontend dev): what changed for players, what was checked and how, what wasn't; no
   internal names unless needed for an action.
 - Addon work — skill `addon-dev` (it has the required visual report and the per-harness image tools); one session = one
