@@ -1,3 +1,4 @@
+import { OCW } from './ocw';
 import { useCallback, useEffect, useState } from 'react';
 import { subscribeEvents, type ServerEvent } from '@/shared/api';
 import { mergeSessionEvents } from './sessionEvents';
@@ -61,6 +62,7 @@ export function useWorkerSession(taskId: number) {
   useEffect(
     () =>
       subscribeEvents(`${WORKER_BASE}/dev/session?task=${taskId}&v=2`, {
+        redirect: OCW ? 'error' : 'follow',
         headers,
         onEvent,
         onError: (e) => setError(e.message),

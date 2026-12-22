@@ -28,18 +28,20 @@ describe('Прямой клиент OCW', () => {
         throw new Error('timeout');
       }
       expect(path).toBe('worker/commands/' + id);
+      if (request.mock.calls.length === 2) throw Object.assign(new Error(), { status: 503 });
       return { commandId: id, state: 'applied', stateVersion: 8, result: { executorId: 'main', paused: true } };
     });
     await expect(sendControl(request, snapshot(7), true, 'main')).resolves.toMatchObject({
       paused: true,
       stateVersion: 8,
     });
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(3);
   });
   it('проверяет адресата, ID и версию', async () => {
     for (const patch of [
       { commandId: 'wrong' },
       { stateVersion: 3 },
+      { result: { executorId: '', paused: true, stateVersion: 9 } },
       { state: 'failed' },
       { result: { executorId: 'main', paused: true } },
     ]) {

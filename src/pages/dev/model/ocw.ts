@@ -19,6 +19,13 @@ export function ocwOrigin(value?: string) {
 export const OCW = ocwOrigin(import.meta.env.VITE_OCW_API_URL);
 
 export function newerSnapshot(current: WorkerSnapshot | null, incoming: WorkerSnapshot | null) {
+  if (
+    incoming !== null &&
+    (!Number.isFinite(incoming?.publishedAt) ||
+      !Number.isSafeInteger(incoming?.stateVersion) ||
+      (incoming.workerEpoch !== undefined && !Number.isSafeInteger(incoming.workerEpoch)))
+  )
+    return false;
   if (!current) return true;
   if (!incoming) return false;
   if ((current.workerEpoch ?? -1) !== (incoming.workerEpoch ?? -1))
@@ -61,6 +68,7 @@ export async function sendControl(
         const version = receipt.stateVersion ?? r?.stateVersion;
         if (
           !r ||
+          (r.stateVersion !== undefined && r.stateVersion !== version) ||
           r.executorId !== executorId ||
           typeof r.paused !== 'boolean' ||
           (executorId ? r.paused : (r.manualPaused ?? r.paused)) !== pause ||
@@ -75,8 +83,9 @@ export async function sendControl(
     }
     if (Date.now() > until) throw new Error(uncertain);
     await new Promise((resolve) => setTimeout(resolve, 400));
-    receipt = await request('GET', 'worker/commands/' + commandId).catch(() => {
-      throw new Error(uncertain);
+    receipt = await request('GET', 'worker/commands/' + commandId).catch((error) => {
+      if (error.status && error.status < 500 && error.status !== 404) throw new Error(uncertain);
+      return null;
     });
   }
 }

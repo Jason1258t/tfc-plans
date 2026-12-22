@@ -8,6 +8,11 @@ statistics and commands. The visible panel subscribes to `/dev/worker/events` se
 A periodic GET and reconnect use the same origin. Errors never switch the reader or command target to Pack.
 Pause/resume sends a command ID and expected state version. The UI reconciles uncertain delivery by reading the
 same command ID. Only a matching applied result updates the shared state. Older snapshots cannot revert it.
+Direct SSE requests reject redirects. After reconnect the panel reads the snapshot again and compares
+epoch, state version and publication time across both transports. A pending command locks its target
+within the tab. Transient receipt lookup failures retry the same GET without repeating the POST.
+Run `npx --no-install vitest run test/dev/ocw-panel.test.ts test/dev/ocw-stream.test.ts` with local
+dependencies for the simulated API and reconnect checks (no live credentials).
 
 The panel reads `/tasks` (TaskService v1) into a separate cache. Only unique numeric task IDs or explicit
 `_externalDevId` values can join numeric attempt records. Opaque native tasks appear separately. For equal queue timestamps the numeric task ID breaks ties, matching the TFC adapter. The ordinary

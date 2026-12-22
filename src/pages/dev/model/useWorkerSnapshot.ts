@@ -41,7 +41,7 @@ async function poll() {
   pending = devApi.workerSnapshot();
   try {
     const next = await pending;
-    if (start === revision) publish(next);
+    if (OCW || start === revision) publish(next);
   } catch (e) {
     if (start === revision) {
       cached = { ...cached, loaded: true, error: (e as Error).message };
@@ -56,6 +56,8 @@ function stream() {
   stopStream?.();
   if (!OCW || document.visibilityState !== 'visible') return;
   stopStream = subscribeEvents(OCW + '/dev/worker/events', {
+    redirect: 'error',
+    onReconnect: () => void refreshWorkerSnapshot(),
     headers,
     onEvent: ({ event, data }) => {
       if (event === 'snapshot') publish(JSON.parse(data).worker);
@@ -64,6 +66,7 @@ function stream() {
   });
 }
 
+const controls = new Set<string>();
 export async function controlWorker(snapshot: WorkerSnapshot, pause: boolean, executorId = '') {
   if (!OCW) {
     if (executorId) return devApi.executorControl(executorId, pause ? 'pause' : 'resume');
@@ -73,25 +76,36 @@ export async function controlWorker(snapshot: WorkerSnapshot, pause: boolean, ex
     else void refreshWorkerSnapshot();
     return { executorId, paused: worker?.paused };
   }
-  const result = await sendControl(workerCall, snapshot, pause, executorId).catch((error) => {
-    void refreshWorkerSnapshot();
-    throw error;
-  });
-  const current = cached.snapshot ?? snapshot;
-  if (current.workerEpoch !== snapshot.workerEpoch || (current.stateVersion ?? -1) > result.stateVersion)
-    throw new Error('Воркер уже изменил состояние. Проверьте актуальные показания.');
-  if ((current.stateVersion ?? -1) < result.stateVersion) {
-    publish({
-      ...current,
-      stateVersion: result.stateVersion,
-      ...(executorId
-        ? {
-            instances: current.instances?.map((i) => (i.id === executorId ? { ...i, paused: result.paused } : i)),
-          }
-        : { paused: result.paused, manualPaused: result.manualPaused }),
+  if (controls.has(executorId)) throw new Error('Команда уже выполняется.');
+  if (
+    cached.snapshot &&
+    (cached.snapshot.workerEpoch !== snapshot.workerEpoch || cached.snapshot.stateVersion !== snapshot.stateVersion)
+  )
+    throw new Error('Состояние уже изменилось. Проверьте показания.');
+  controls.add(executorId);
+  try {
+    const result = await sendControl(workerCall, snapshot, pause, executorId).catch((error) => {
+      void refreshWorkerSnapshot();
+      throw error;
     });
+    const current = cached.snapshot ?? snapshot;
+    if (current.workerEpoch !== snapshot.workerEpoch || (current.stateVersion ?? -1) > result.stateVersion)
+      throw new Error('Воркер уже изменил состояние. Проверьте актуальные показания.');
+    if ((current.stateVersion ?? -1) < result.stateVersion) {
+      publish({
+        ...current,
+        stateVersion: result.stateVersion,
+        ...(executorId
+          ? {
+              instances: current.instances?.map((i) => (i.id === executorId ? { ...i, paused: result.paused } : i)),
+            }
+          : { paused: result.paused, manualPaused: result.manualPaused }),
+      });
+    }
+    return result;
+  } finally {
+    controls.delete(executorId);
   }
-  return result;
 }
 
 /** Немедленно перечитать общий снимок после действия пользователя. */
