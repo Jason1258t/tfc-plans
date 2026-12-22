@@ -1,3 +1,4 @@
+import type { WorkspaceSnapshot } from './workspaceAudit';
 import { createControlGate } from './controlGate';
 import { OCW, projectTasks, servicePath, validServiceFields, type ServiceTask } from './ocw';
 import type { PassiveStats } from './passiveStats';
@@ -550,6 +551,7 @@ export interface WorkerBackgroundActivity {
 }
 
 export interface WorkerSnapshot {
+  workspace?: WorkspaceSnapshot;
   workerEpoch?: number;
   statisticsProtocol?: string;
   qualityCases?: unknown;
