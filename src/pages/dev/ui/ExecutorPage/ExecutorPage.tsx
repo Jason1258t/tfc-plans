@@ -1,11 +1,11 @@
 import { OCW, workerTaskUrl } from '../../model/ocw';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox, Modal } from '@/shared/ui';
 import { useExecutor } from '../../model/useExecutor';
 import { executorScope } from '../../model/executorScope';
 import { useExecutorAdmin } from '../../model/useExecutorAdmin';
-import { type DevTask, type WorkerInstance, type WorkerSnapshot } from '../../model/api';
+import { controlGate, type DevTask, type WorkerInstance, type WorkerSnapshot } from '../../model/api';
 import { controlWorker, refreshWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
 import { fmtDateTime, fmtDuration, fmtSince, presentWorkerHistory } from '../../model/workerFormat';
 import { WorkerAttemptReport } from '../WorkerSession';
@@ -361,7 +361,9 @@ function ExecutorControls({
   const [message, setMessage] = useState<string | null>(null);
   const [ack, setAck] = useState<{ executorId: string; paused: boolean; previousPublishedAt: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const blocked = useSyncExternalStore(controlGate.subscribe, controlGate.blocked);
   const canControl =
+    !blocked &&
     admin &&
     typeof instance.paused === 'boolean' &&
     instance.status !== 'offline' &&
@@ -414,6 +416,8 @@ function ExecutorControls({
       <h2>Управление исполнителем</h2>
       {!admin ? (
         <p className={styles.hint}>Действия доступны администратору.</p>
+      ) : blocked ? (
+        <p role="status">{blocked}</p>
       ) : !canControl ? (
         <p className={styles.hint}>
           Адресное управление недоступно: нет свежего подтверждения возможностей этого исполнителя.
@@ -427,7 +431,7 @@ function ExecutorControls({
               : 'Поставить этого исполнителя на паузу'}
         </Button>
       )}
-      {message && (
+      {!blocked && message && (
         <p role="status">
           {message}
           {pendingSnapshot ? ' Жду обновлённый снимок.' : ''}

@@ -1,11 +1,11 @@
 import { controlWorker } from '../../model/useWorkerSnapshot';
 import { OCW } from '../../model/ocw';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pause, Play, Settings } from 'lucide-react';
 import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Modal } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
-import { devApi, currentUserRole } from '../../model/api';
+import { devApi, currentUserRole, controlGate } from '../../model/api';
 import { formatWorkerError } from '@/shared/ui/WorkerError/workerError';
 import {
   fmtGiB,
@@ -34,6 +34,7 @@ const MAINTENANCE_LABEL: Record<string, string> = {
 
 /** Прежняя карточка состояния воркера, вынесенная из основной колонки. */
 export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
+  const blocked = useSyncExternalStore(controlGate.subscribe, controlGate.blocked);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -45,6 +46,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
   const activity = workerBackgroundActivity(snapshot);
   const activityDetail = activity ? workerActivityDetail(activity) : '';
   const maintenance = snapshot.maintenance;
+  const [confirmed, setConfirmed] = useState<{ epoch?: number; paused: boolean }>();
   const [confirmation, setConfirmation] = useState('');
   useEffect(() => {
     if (!confirmation || busy) return;
@@ -58,6 +60,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
     setActionError(null);
     try {
       const result = await controlWorker(snapshot, pause);
+      setConfirmed({ epoch: snapshot.workerEpoch, paused: pause });
       setConfirmation(
         OCW
           ? pause
@@ -143,6 +146,14 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
               }`}
         </p>
       )}
+      {OCW && snapshot.statisticsProtocol === 'statistics-v1' && (
+        <p className={styles.meta}>
+          {snapshot.statisticsAt
+            ? 'Статистика на ' + new Date(snapshot.statisticsAt).toLocaleString('ru-RU')
+            : 'Статистика ещё не получена'}
+          {snapshot.statisticsFailed && ' · Не удалось обновить'}
+        </p>
+      )}
       {snapshot.version && <p className={styles.meta}>Версия: {snapshot.version}</p>}
       {snapshot.update?.available && (
         <p className={styles.meta}>{snapshot.update.message || `Доступно обновление до ${snapshot.update.latest}`}</p>
@@ -168,8 +179,12 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
            а устаревшие данные не выдаются за текущий сбой. */}
       {!stale && snapshot.error && workerError && <WorkerErrorDetail error={workerError} />}
       {!stale && snapshot.syncError && syncError && <WorkerErrorDetail error={syncError} />}
-      {confirmation && <p role="status">{confirmation}</p>}
-      {actionError && <ErrorBox>{actionError}</ErrorBox>}
+      {!blocked &&
+        confirmation &&
+        (!OCW || busy || (confirmed?.epoch === snapshot.workerEpoch && confirmed?.paused === manualPaused)) && (
+          <p role="status">{confirmation}</p>
+        )}
+      {(blocked || actionError) && <ErrorBox>{blocked || actionError}</ErrorBox>}
 
       <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
 
@@ -177,7 +192,12 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         <Button
           size="sm"
           variant="ghost"
-          disabled={busy || stale || (!!OCW && (!Number.isSafeInteger(snapshot.stateVersion) || adminRole !== 'admin'))}
+          disabled={
+            !!blocked ||
+            busy ||
+            stale ||
+            (!!OCW && (!Number.isSafeInteger(snapshot.stateVersion) || adminRole !== 'admin'))
+          }
           aria-pressed={manualPaused === true}
           onClick={manualPaused ? onResume : onPause}
           onPointerDown={(event) => event.stopPropagation()}
@@ -217,7 +237,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
                   <Button
                     size="sm"
                     variant="ghost"
-                    disabled={busy}
+                    disabled={!!blocked || busy}
                     aria-pressed={maintenance?.status === 'maintenance'}
                     onClick={() => void setMaintenance(maintenance?.status === 'maintenance' ? null : 'maintenance')}
                   >
@@ -226,7 +246,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
                   <Button
                     size="sm"
                     variant="ghost"
-                    disabled={busy}
+                    disabled={!!blocked || busy}
                     aria-pressed={maintenance?.status === 'update'}
                     onClick={() => void setMaintenance(maintenance?.status === 'update' ? null : 'update')}
                   >

@@ -1,3 +1,4 @@
+import { createControlGate } from './controlGate';
 import { OCW, projectTasks, type ServiceTask } from './ocw';
 import type { PassiveStats } from './passiveStats';
 import type { WorkerSpeedProbeSnapshot } from './speedProbe';
@@ -549,6 +550,10 @@ export interface WorkerBackgroundActivity {
 
 export interface WorkerSnapshot {
   workerEpoch?: number;
+  statisticsProtocol?: string;
+  qualityCases?: unknown;
+  statisticsAt?: number | string;
+  statisticsFailed?: boolean;
   stateVersion?: number;
   manualPaused?: boolean;
   host?: string;
@@ -740,8 +745,29 @@ export class DevError extends Error {
 }
 
 export const WORKER_BASE = OCW ?? BASE;
+function controlChannel() {
+  if (typeof window === 'undefined' || !window.BroadcastChannel) return;
+  try {
+    return new BroadcastChannel('tfc-worker-control:' + (OCW ? 'direct:' : 'legacy:') + WORKER_BASE);
+  } catch {
+    return undefined;
+  }
+}
+export const controlGate = createControlGate(!!OCW, controlChannel());
 export function workerCall<T>(method: string, path: string, body?: object) {
   return call<T>(method, path, body, WORKER_BASE);
+}
+export async function readStatistics(epoch: number, signal: AbortSignal) {
+  if (!OCW) throw new Error('Прямой API выключен');
+  const res = await fetch(OCW + '/dev/worker/statistics?workerEpoch=' + epoch, {
+    headers: await headers(),
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+  });
+  if (res.status === 204) return null;
+  if (res.status !== 200) throw new DevError('Статистика временно недоступна', res.status);
+  return res.json() as Promise<import('./workerStatistics').StatisticsFrame>;
 }
 export function listWorkerTasks() {
   return OCW
@@ -749,21 +775,51 @@ export function listWorkerTasks() {
     : devApi.list().then((tasks) => ({ tasks, native: [] as ServiceTask[] }));
 }
 async function call<T>(method: string, path: string, body?: object, base = BASE, service = false): Promise<T> {
+  const guarded =
+    base === WORKER_BASE &&
+    (!OCW || method !== 'GET') &&
+    (path === 'worker' ||
+      path.startsWith('worker/') ||
+      path === 'session/log' ||
+      path === 'queue' ||
+      /^tasks\/\d+\/requeue$/.test(path));
+  const start = controlGate.generation();
+  const write = method !== 'GET';
+  const check = () => {
+    if (!guarded) return;
+    const reason = controlGate.rejection(start, write);
+    if (reason) throw new DevError(reason, 409);
+  };
   let res: Response;
   try {
+    const authHeaders = await headers();
+    check();
     res = await fetch(`${base}/${service ? '' : 'dev/'}${path}`, {
-      redirect: OCW && base === OCW ? 'error' : 'follow',
+      redirect: (OCW && base === OCW) || guarded ? 'error' : 'follow',
+      cache: guarded ? 'no-store' : undefined,
       method,
       signal: AbortSignal.timeout(20_000),
-      headers: await headers(),
+      headers: authHeaders,
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch (e) {
     if (e instanceof DevError) throw e;
+    check();
     if (OCW && base === OCW) throw new DevError('Нет ответа OCW. Проверьте подключение.', 0);
     throw new DevError(`Сервер задач разработки не отвечает (${(e as Error).message})`, 0);
   }
-  const out = await res.json().catch(() => ({}));
+  const out = await res.json().catch(() => {
+    if (OCW && base === OCW && res.ok && (path.startsWith('worker/commands/') || /\/(pause|resume)$/.test(path)))
+      throw new DevError('Ответ OCW получен не полностью.', 0);
+    return {};
+  });
+  if (guarded) {
+    if (res.status === 409) {
+      const reason = controlGate.reject(out?.code);
+      if (reason) throw new DevError(reason, 409);
+    }
+    check();
+  }
   if (!res.ok && OCW && base === OCW)
     throw new DevError(
       res.status === 409

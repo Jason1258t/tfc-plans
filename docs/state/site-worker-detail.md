@@ -6,8 +6,77 @@
 Pack transport. In direct mode Firebase ID and App Check headers go to OCW for the worker snapshot, sessions,
 statistics and commands. The visible panel subscribes to `/dev/worker/events` separately from the task transcript.
 A periodic GET and reconnect use the same origin. Errors never switch the reader or command target to Pack.
-Pause/resume sends a command ID and expected state version. The UI reconciles uncertain delivery by reading the
+Direct pause/resume requires a positive safe integer `workerEpoch` in snapshots. Send `expectedWorkerEpoch`
+and `expectedStateVersion` with the command ID. The applied receipt must match `result.workerEpoch`.
+Deploy the worker and compatible API before enabling the panel. A transport may retry a POST, so the
+server must deduplicate command IDs and reject stale epochs even at equal versions. The UI reconciles uncertain delivery by reading the
 same command ID. Only a matching applied result updates the shared state. Older snapshots cannot revert it.
+Direct SSE requests reject redirects. After reconnect the panel reads the snapshot again and compares
+epoch, state version and publication time across both transports. A pending command locks its target
+within the tab. Transient receipt lookup failures retry the same GET without repeating the POST.
+Run `npx --no-install vitest run test/dev/ocw-panel.test.ts test/dev/ocw-stream.test.ts` with local
+dependencies for the simulated API and reconnect checks (no live credentials).
+
+Run `node test/dev/ocw-browser.mjs` from the repository root with esbuild, Playwright Core and Chromium
+available. Set `PLAYWRIGHT_CORE` to an absolute index.mjs path and `CHROMIUM` to the browser executable
+when outside default locations. The loopback fixture mounts WorkerStatus with the real store and HTTP/SSE
+client, replacing authentication and unrelated widgets. Two pages alternate 30 clicks. The nearest-rank
+p95 uses the first animation frame with visible matching confirmation text, measured from click capture.
+Fault cases run separately. This measures local rendering with a simulated service.
+
+Only direct snapshots marked `statisticsProtocol=statistics-v1` use the separate authenticated
+`GET /dev/worker/statistics?workerEpoch=N`. Each visible tab shares one outstanding request across
+subscribers. A full frame replaces stats, passiveStats and qualityCases. Sequence numbers are local
+to a stream. Epoch or mode changes discard the frame and cancel the request. Unmarked snapshots
+keep their inline metrics. A 204 clears data and a 409 invalidates it. Other failures retain the
+last frame with its original timestamp and a warning. Read again after 60 seconds with data or
+10 seconds when empty or failed. The request times out after 15 seconds. Statistics never advance
+control freshness or revision. The Chromium fixture holds both statistics requests through the
+30 clicks, checks publication time and rejects cross-epoch data and unexpected routes.
+
+For the local transport integration run from the site root with Node 24, Git,
+OpenSSL 3+ and the browser dependencies above. Set both browser paths explicitly when using a local
+browser cache because the runner starts with a temporary home directory.
+
+```sh
+bash test/dev/ocw-integration.sh /path/to/opencode-worker /path/to/tfc-server
+```
+
+The runner uses each repository's HEAD by default. To reproduce a run, append the worker commit SHA
+as argument 3 and the API commit SHA as argument 4. Use HEAD for either unpinned side.
+It prints both resolved full commit IDs and archives those commits without uncommitted changes into
+a private temporary directory, generates a one-day certificate and runs the API on loopback with
+builtin SQLite. The real worker Store, control server and DirectChannel use a fixture snapshot publisher
+and a seeded model measurement. No task runner is started. A loopback proxy accepts only the fixture
+browser token and panel routes and substitutes a temporary admin key. Two Chromium pages must see
+the measurement and match SQLite after each of 30 alternating clicks. The test counts authenticated
+gRPC operations and SSE connections, rejects external browser traffic and fails if the Pack trap is
+contacted. It does not exercise Firebase, production TLS termination or the installed daemon.
+
+### Switching control endpoints
+
+Pack returns HTTP 409 with `OCW_LEGACY_CLOSED` or `OCW_LEGACY_NOT_READY` on worker reads and
+commands while fenced. The panel discards the snapshot, invalidates outstanding requests and removes
+the controls. Only a fresh GET started after the refusal in that tab can restore them. A direct
+`OCW_DIRECT_CLOSED` refusal keeps telemetry visible but locks commands until reload. Direct GET
+alone does not advertise write permission. Ordinary conflicts do not lock the panel. BroadcastChannel
+shares refusals only between tabs using the same mode and origin. It never grants access.
+
+An already loaded old bundle cannot gain these checks until reload. A tab may still show controls
+until it learns of closure. Both servers and the strict worker must enforce their own restrictions.
+There is no shared lock across hosts. Close both inputs, drain in-flight calls and check refusals
+before opening exactly one. On rollback require a fresh authorized Pack publication. Do not retry
+a refused action or transfer it to another endpoint.
+
+With compatible repositories and the browser paths above, run these checks from the site root.
+The direct fixture requests strict worker control. The rollback fixture uses the supplied Pack source
+on loopback with temporary keys, SQLite and a simulated relay. It holds a stale GET across closure,
+tests a raw legacy POST and restores each tab independently after publication.
+
+```sh
+TEST_PANEL_CLOSED=1 bash test/dev/ocw-integration.sh /path/to/opencode-worker /path/to/tfc-server
+node test/dev/ocw-rollback.mjs /path/to/tfc-server
+```
 
 The panel reads `/tasks` (TaskService v1) into a separate cache. Only unique numeric task IDs or explicit
 `_externalDevId` values can join numeric attempt records. Opaque native tasks appear separately. For equal queue timestamps the numeric task ID breaks ties, matching the TFC adapter. The ordinary
