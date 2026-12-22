@@ -13,6 +13,7 @@ import {
   serviceFreshness,
 } from '../../model/services';
 import styles from './ServicesPage.module.css';
+import { WorkspaceAuditPanel } from '../WorkspaceAuditPanel';
 
 const STATE_OPTIONS: Array<{ value: ServiceView['state']; label: string }> = [
   { value: 'working', label: 'Работает' },
@@ -135,6 +136,7 @@ export function ServicesPage() {
           ))}
         </div>
       )}
+      <WorkspaceAuditPanel snapshot={snapshot} />
     </section>
   );
 }
