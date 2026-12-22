@@ -34,7 +34,7 @@ last frame with its original timestamp and a warning. Read again after 60 second
 control freshness or revision. The Chromium fixture holds both statistics requests through the
 30 clicks, checks publication time and rejects cross-epoch data and unexpected routes.
 
-For the local transport integration run from the site root with Node 24, Git with merge-tree support,
+For the local transport integration run from the site root with Node 24, Git,
 OpenSSL 3+ and the browser dependencies above. Set both browser paths explicitly when using a local
 browser cache because the runner starts with a temporary home directory.
 
@@ -42,7 +42,9 @@ browser cache because the runner starts with a temporary home directory.
 bash test/dev/ocw-integration.sh /path/to/opencode-worker /path/to/tfc-server
 ```
 
-The repositories must contain the commits pinned in the script. It archives the two merge trees into
+The runner uses each repository's HEAD by default. To reproduce a run, append the worker commit SHA
+as argument 3 and the API commit SHA as argument 4. Use HEAD for either unpinned side.
+It prints both resolved full commit IDs and archives those commits without uncommitted changes into
 a private temporary directory, generates a one-day certificate and runs the API on loopback with
 builtin SQLite. The real worker Store, control server and DirectChannel use a fixture snapshot publisher
 and a seeded model measurement. No task runner is started. A loopback proxy accepts only the fixture
