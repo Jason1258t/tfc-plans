@@ -28,6 +28,7 @@ const replacements = new Map([
     `import { snapshot } from ${JSON.stringify(path.join(root, 'fixture-data.ts'))};
     const loading = location.pathname === '/dev/freellmapi/loading';
     export const useWorkerSnapshot = () => ({snapshot:loading ? null : snapshot,loaded:!loading,error:null});
+    export const controlWorker = async () => { throw new Error('Фикстура не изменяет данные'); };
     export const workerStale = () => false;`,
   ],
   ['useFreellmapiAdminConfig.ts', 'export const useFreellmapiAdminConfig = () => null;'],

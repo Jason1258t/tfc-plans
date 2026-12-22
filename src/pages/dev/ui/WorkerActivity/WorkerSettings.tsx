@@ -1,3 +1,4 @@
+import { OCW } from '../../model/ocw';
 import { useState } from 'react';
 import { Cpu, Layers, MemoryStick, RefreshCw } from 'lucide-react';
 import { Button, ErrorBox, Input } from '@/shared/ui';
@@ -157,7 +158,13 @@ export function WorkerSettings({ snapshot }: Props) {
           <div className={styles.row}>
             <dt>Обновить сейчас</dt>
             <dd>
-              <Button size="sm" variant="primary" disabled={busy} onClick={() => void onUpdate()}>
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={busy || !!OCW}
+                title={OCW ? 'Обновление через OCW недоступно' : undefined}
+                onClick={() => void onUpdate()}
+              >
                 {busy ? 'Ставим…' : 'Обновить сейчас'}
               </Button>
             </dd>

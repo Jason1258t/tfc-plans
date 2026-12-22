@@ -1,3 +1,4 @@
+import { OCW, projectTasks, type ServiceTask } from './ocw';
 import type { PassiveStats } from './passiveStats';
 import type { WorkerSpeedProbeSnapshot } from './speedProbe';
 import { getToken } from 'firebase/app-check';
@@ -547,6 +548,9 @@ export interface WorkerBackgroundActivity {
 }
 
 export interface WorkerSnapshot {
+  workerEpoch?: number;
+  stateVersion?: number;
+  manualPaused?: boolean;
   host?: string;
   model?: string | null;
   modelReady?: boolean;
@@ -735,10 +739,20 @@ export class DevError extends Error {
   }
 }
 
-async function call<T>(method: string, path: string, body?: object): Promise<T> {
+export const WORKER_BASE = OCW ?? BASE;
+export function workerCall<T>(method: string, path: string, body?: object) {
+  return call<T>(method, path, body, WORKER_BASE);
+}
+export function listWorkerTasks() {
+  return OCW
+    ? call<{ apiVersion: string; tasks: ServiceTask[] }>('GET', 'tasks', undefined, OCW, true).then(projectTasks)
+    : devApi.list().then((tasks) => ({ tasks, native: [] as ServiceTask[] }));
+}
+async function call<T>(method: string, path: string, body?: object, base = BASE, service = false): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${BASE}/dev/${path}`, {
+    res = await fetch(`${base}/${service ? '' : 'dev/'}${path}`, {
+      redirect: OCW && base === OCW ? 'error' : 'follow',
       method,
       signal: AbortSignal.timeout(20_000),
       headers: await headers(),
@@ -746,9 +760,19 @@ async function call<T>(method: string, path: string, body?: object): Promise<T> 
     });
   } catch (e) {
     if (e instanceof DevError) throw e;
+    if (OCW && base === OCW) throw new DevError('Нет ответа OCW. Проверьте подключение.', 0);
     throw new DevError(`Сервер задач разработки не отвечает (${(e as Error).message})`, 0);
   }
   const out = await res.json().catch(() => ({}));
+  if (!res.ok && OCW && base === OCW)
+    throw new DevError(
+      res.status === 409
+        ? 'Состояние изменилось. Обновите снимок.'
+        : res.status === 403 || res.status === 401
+          ? 'Нет доступа к OCW. Проверьте вход и права.'
+          : 'Ошибка OCW. Проверьте подключение.',
+      res.status,
+    );
   if (!res.ok) throw new DevError(out.error ?? `${res.status} ${res.statusText}`, res.status, out.closureGaps);
   return out as T;
 }
@@ -792,50 +816,55 @@ export const devApi = {
   /** Вернуть задачу в очередь воркера после сбоя (из любого состояния, кроме уже в очереди) */
   requeue: (id: number, by: string) => call<DevTaskFull>('POST', `tasks/${id}/requeue`, { by }),
   /** Живой снимок воркера; null — воркер ещё не публиковал состояние */
-  workerSnapshot: () => call<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => r.worker),
+  workerSnapshot: () => workerCall<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => r.worker),
   /** Адресное назначение одной ожидающей записи, без изменения порядка очереди. */
   transferExecutor: (queueId: string, body: QueueExecutorTransferRequest) =>
-    call<QueueExecutorTransferReceipt>('PUT', `worker/queue/${encodeURIComponent(queueId)}/executor`, body),
+    workerCall<QueueExecutorTransferReceipt>('PUT', `worker/queue/${encodeURIComponent(queueId)}/executor`, body),
   /** Управление конкретным ID: сервер подтверждает адресата и состояние, тело запроса не нужно. */
   executorControl: (id: string, operation: 'pause' | 'resume') =>
-    call<{ executorId: string; paused: boolean }>('POST', `worker/executors/${encodeURIComponent(id)}/${operation}`),
+    workerCall<{ executorId: string; paused: boolean }>(
+      'POST',
+      `worker/executors/${encodeURIComponent(id)}/${operation}`,
+    ),
   /**
    * Поставить весь воркер на паузу: новые задачи не берутся, текущая доигрывает.
    * Ответ — тело worker.status() воркера (снимок состояния после паузы).
    */
-  workerPause: () => call<{ worker: WorkerSnapshot | null }>('POST', 'worker/pause'),
+  workerPause: () => workerCall<{ worker: WorkerSnapshot | null }>('POST', 'worker/pause'),
   /**
    * Возобновить воркер после паузы: снова берёт задачи из очереди.
    * Ответ — тело worker.status() воркера (снимок состояния после возобновления).
    */
-  workerResume: () => call<{ worker: WorkerSnapshot | null }>('POST', 'worker/resume'),
+  workerResume: () => workerCall<{ worker: WorkerSnapshot | null }>('POST', 'worker/resume'),
   /**
    * Поставить или снять статус техработ (админ): 'maintenance' — тех работы, 'update' — обновление,
    * null — снять статус. Виден на сайте даже когда воркер не на связи.
    */
   workerMaintenance: (body: { status: string | null; note?: string | null }) =>
-    call<{ worker: WorkerSnapshot | null }>('PUT', 'worker/maintenance', body),
+    workerCall<{ worker: WorkerSnapshot | null }>('PUT', 'worker/maintenance', body),
   /**
    * Поставить задание обновления Open Code CLI в очередь воркера вручную — работает и при выключенном
    * автообновлении (force). Версия из body.version; пусто — целевая из конфигурации воркера.
    */
   workerOpencodeUpdate: (body: { version?: string | null; force?: boolean }) =>
-    call<WorkerOpencodeUpdateResult>('POST', 'worker/opencode-update', body),
+    workerCall<WorkerOpencodeUpdateResult>('POST', 'worker/opencode-update', body),
   /** Статистика по моделям, собранная обёрткой воркера. */
-  workerStats: () => call<WorkerModelStat[]>('GET', 'stats'),
+  workerStats: () => workerCall<{ stats: WorkerModelStat[] }>('GET', 'stats').then(({ stats }) => stats),
   /** Модели и таблица доступности из снимка воркера (GET /dev/worker). */
   modelsList: () =>
-    call<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => ({
+    workerCall<{ worker: WorkerSnapshot | null }>('GET', 'worker').then((r) => ({
       models: r.worker?.models ?? [],
       availability: r.worker?.availability ?? null,
     })),
   /** Завершённые сессии воркера по задаче — итоги попыток на сервере сборки, свежие сверху */
-  sessions: (id: number) => call<{ sessions: SessionMeta[] }>('GET', `sessions/${id}`).then((r) => r.sessions),
+  sessions: (id: number) => workerCall<{ sessions: SessionMeta[] }>('GET', `sessions/${id}`).then((r) => r.sessions),
   session: (id: number, attempt: string) =>
-    call<{ session: SessionInfo }>('GET', `sessions/${id}/${encodeURIComponent(attempt)}?v=2`).then((r) => r.session),
+    workerCall<{ session: SessionInfo }>('GET', `sessions/${id}/${encodeURIComponent(attempt)}?v=2`).then(
+      (r) => r.session,
+    ),
   /** Попросить у воркера журнал попытки (последние 256 КиБ); ответ придёт в трансляцию задачи */
   requestLog: (id: number) =>
-    call<{ request: SessionLogRequest }>('POST', 'session/log', { task: id }).then((r) => r.request),
+    workerCall<{ request: SessionLogRequest }>('POST', 'session/log', { task: id }).then((r) => r.request),
   doc: (id: number) => call<{ doc: DevDoc }>('GET', `docs/${id}`).then((r) => r.doc),
   createDoc: (task: number, title: string, by: string) =>
     call<{ doc: DevDoc }>('POST', 'docs', { task, title, content: '', by }).then((r) => r.doc),

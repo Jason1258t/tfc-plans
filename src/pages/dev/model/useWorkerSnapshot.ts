@@ -1,8 +1,10 @@
+import { subscribeEvents } from '@/shared/api';
+import { OCW, newerSnapshot, sendControl } from './ocw';
 import { useEffect, useState } from 'react';
-import { devApi, type QueueExecutorTransferReceipt, type WorkerSnapshot } from './api';
+import { devApi, headers, workerCall, type QueueExecutorTransferReceipt, type WorkerSnapshot } from './api';
 import { overlayTransfer } from './queueExecutorTransfer';
 
-/** Один опрос снимка для панели и окон задач; кеш сохраняется между подписчиками. */
+/** Общий поток снимков для панели и окон задач; кеш сохраняется между подписчиками. */
 interface State {
   snapshot: WorkerSnapshot | null;
   loaded: boolean;
@@ -17,25 +19,79 @@ const POLL_MS = 10_000;
 /** Нет свежего снимка дольше трёх тактов публикации — связи с воркером нет. */
 export const WORKER_STALE_MS = 90_000;
 
+let stopStream: (() => void) | undefined;
+let revision = 0;
+function publish(snapshot: WorkerSnapshot | null) {
+  if (OCW && !newerSnapshot(cached.snapshot, snapshot)) return;
+  revision++;
+  if (snapshot) {
+    for (const [id, receipt] of confirmations) {
+      const updated = overlayTransfer(snapshot, receipt);
+      if (updated === snapshot) confirmations.delete(id);
+      else snapshot = updated;
+    }
+  } else confirmations.clear();
+  cached = { snapshot, loaded: true, error: null };
+
+  listeners.forEach((listener) => listener(cached));
+}
 async function poll() {
   if (pending) return;
+  const start = revision;
   pending = devApi.workerSnapshot();
   try {
-    let snapshot = await pending;
-    if (snapshot) {
-      for (const [id, receipt] of confirmations) {
-        const updated = overlayTransfer(snapshot, receipt);
-        if (updated === snapshot) confirmations.delete(id);
-        else snapshot = updated;
-      }
-    } else confirmations.clear();
-    cached = { snapshot, loaded: true, error: null };
+    const next = await pending;
+    if (start === revision) publish(next);
   } catch (e) {
-    cached = { ...cached, loaded: true, error: (e as Error).message };
+    if (start === revision) {
+      cached = { ...cached, loaded: true, error: (e as Error).message };
+      listeners.forEach((listener) => listener(cached));
+    }
   } finally {
     pending = null;
   }
-  listeners.forEach((listener) => listener(cached));
+}
+
+function stream() {
+  stopStream?.();
+  if (!OCW || document.visibilityState !== 'visible') return;
+  stopStream = subscribeEvents(OCW + '/dev/worker/events', {
+    headers,
+    onEvent: ({ event, data }) => {
+      if (event === 'snapshot') publish(JSON.parse(data).worker);
+    },
+    onError: () => void poll(),
+  });
+}
+
+export async function controlWorker(snapshot: WorkerSnapshot, pause: boolean, executorId = '') {
+  if (!OCW) {
+    if (executorId) return devApi.executorControl(executorId, pause ? 'pause' : 'resume');
+    const { worker } = await (pause ? devApi.workerPause() : devApi.workerResume());
+    if (worker && typeof worker.publishedAt === 'number' && worker.publishedAt >= (cached.snapshot?.publishedAt ?? 0))
+      publish(worker);
+    else void refreshWorkerSnapshot();
+    return { executorId, paused: worker?.paused };
+  }
+  const result = await sendControl(workerCall, snapshot, pause, executorId).catch((error) => {
+    void refreshWorkerSnapshot();
+    throw error;
+  });
+  const current = cached.snapshot ?? snapshot;
+  if (current.workerEpoch !== snapshot.workerEpoch || (current.stateVersion ?? -1) > result.stateVersion)
+    throw new Error('Воркер уже изменил состояние. Проверьте актуальные показания.');
+  if ((current.stateVersion ?? -1) < result.stateVersion) {
+    publish({
+      ...current,
+      stateVersion: result.stateVersion,
+      ...(executorId
+        ? {
+            instances: current.instances?.map((i) => (i.id === executorId ? { ...i, paused: result.paused } : i)),
+          }
+        : { paused: result.paused, manualPaused: result.manualPaused }),
+    });
+  }
+  return result;
 }
 
 /** Немедленно перечитать общий снимок после действия пользователя. */
@@ -55,6 +111,10 @@ export function confirmQueueExecutorTransfer(receipt: QueueExecutorTransferRecei
 }
 
 const tick = () => document.visibilityState === 'visible' && void poll();
+const visible = () => {
+  stream();
+  tick();
+};
 
 export function useWorkerSnapshot(): State {
   const [state, setState] = useState(cached);
@@ -62,15 +122,17 @@ export function useWorkerSnapshot(): State {
     listeners.add(setState);
     if (listeners.size === 1) {
       void poll();
-      timer = setInterval(tick, POLL_MS);
-      document.addEventListener('visibilitychange', tick);
+      stream();
+      timer = setInterval(tick, OCW ? 60_000 : POLL_MS);
+      document.addEventListener('visibilitychange', visible);
     }
     return () => {
       listeners.delete(setState);
       if (!listeners.size && timer) {
+        stopStream?.();
         clearInterval(timer);
         timer = null;
-        document.removeEventListener('visibilitychange', tick);
+        document.removeEventListener('visibilitychange', visible);
       }
     };
   }, []);

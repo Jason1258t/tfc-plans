@@ -1,3 +1,5 @@
+import { controlWorker } from '../../model/useWorkerSnapshot';
+import { OCW } from '../../model/ocw';
 import { useEffect, useState } from 'react';
 import { Pause, Play, Settings } from 'lucide-react';
 import { timeAgo } from '@/shared/lib';
@@ -43,20 +45,38 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
   const activity = workerBackgroundActivity(snapshot);
   const activityDetail = activity ? workerActivityDetail(activity) : '';
   const maintenance = snapshot.maintenance;
-  const runControl = async (action: () => Promise<unknown>) => {
+  const [confirmation, setConfirmation] = useState('');
+  useEffect(() => {
+    if (!confirmation || busy) return;
+    const timer = setTimeout(() => setConfirmation(''), 5000);
+    return () => clearTimeout(timer);
+  }, [confirmation, busy]);
+  const manualPaused = OCW ? (snapshot.manualPaused ?? snapshot.paused) : snapshot.paused;
+  const runControl = async (pause: boolean) => {
+    setConfirmation('Отправляю команду воркеру…');
     setBusy(true);
     setActionError(null);
     try {
-      await action();
+      const result = await controlWorker(snapshot, pause);
+      setConfirmation(
+        OCW
+          ? pause
+            ? 'Пауза подтверждена.'
+            : result.paused
+              ? 'Ручная пауза снята. Другие ограничения остаются.'
+              : 'Возобновление подтверждено.'
+          : '',
+      );
     } catch (e) {
+      setConfirmation('');
       setActionError(e instanceof Error ? e.message : 'Не удалось изменить паузу воркера');
       setTimeout(() => setActionError(null), 5000);
     } finally {
       setBusy(false);
     }
   };
-  const onPause = () => void runControl(() => devApi.workerPause());
-  const onResume = () => void runControl(() => devApi.workerResume());
+  const onPause = () => void runControl(true);
+  const onResume = () => void runControl(false);
 
   /** Установить или снять технический статус воркера (админ). */
   const setMaintenance = async (status: string | null) => {
@@ -148,6 +168,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
            а устаревшие данные не выдаются за текущий сбой. */}
       {!stale && snapshot.error && workerError && <WorkerErrorDetail error={workerError} />}
       {!stale && snapshot.syncError && syncError && <WorkerErrorDetail error={syncError} />}
+      {confirmation && <p role="status">{confirmation}</p>}
       {actionError && <ErrorBox>{actionError}</ErrorBox>}
 
       <QueueSync snapshot={snapshot} queue={queue} title={title} onOpen={onOpen} />
@@ -156,13 +177,13 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
         <Button
           size="sm"
           variant="ghost"
-          disabled={busy || stale}
-          aria-pressed={snapshot.paused === true}
-          onClick={snapshot.paused ? onResume : onPause}
+          disabled={busy || stale || (!!OCW && (!Number.isSafeInteger(snapshot.stateVersion) || adminRole !== 'admin'))}
+          aria-pressed={manualPaused === true}
+          onClick={manualPaused ? onResume : onPause}
           onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}
         >
-          {snapshot.paused ? (
+          {manualPaused ? (
             <>
               <Play size={14} /> Возобновить
             </>

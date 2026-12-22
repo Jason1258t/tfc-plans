@@ -1,3 +1,4 @@
+import { workerTaskUrl } from '../../model/ocw';
 import { Link } from 'react-router-dom';
 import type { DevTask, WorkerSnapshot } from '../../model/api';
 import { instanceViews, type InstanceView } from '../../model/agents';
@@ -39,7 +40,7 @@ export function AgentList({ snapshot, tasks }: AgentListProps) {
               {view.role === 'test' ? 'Тестовый' : 'Основной'} · {view.provider}
             </p>
             {view.current ? (
-              <Link className={styles.task} to={`/dev?task=${view.current.devId}`}>
+              <Link className={styles.task} to={workerTaskUrl(view.current.devId)}>
                 #{view.current.devId} {tasks?.find((task) => task.id === view.current?.devId)?.title ?? ''}
               </Link>
             ) : (

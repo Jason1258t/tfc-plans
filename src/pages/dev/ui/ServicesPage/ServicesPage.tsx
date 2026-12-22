@@ -1,9 +1,10 @@
+import { workerTaskUrl } from '../../model/ocw';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox, Search, Select } from '@/shared/ui';
 import { timeAgo } from '@/shared/lib';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
-import { useDevTasks } from '../../model/useDevTasks';
+import { useWorkerTasks } from '../../model/useDevTasks';
 import {
   buildServiceViews,
   type ServiceView,
@@ -25,7 +26,7 @@ const STATE_OPTIONS: Array<{ value: ServiceView['state']; label: string }> = [
 export function ServicesPage() {
   const [params] = useSearchParams();
   const { snapshot, loaded, error } = useWorkerSnapshot();
-  const { tasks, error: tasksError } = useDevTasks();
+  const { tasks, error: tasksError } = useWorkerTasks();
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [stateFilter, setStateFilter] = useState<ServiceView['state'] | ''>(
     (params.get('state') ?? '') as ServiceView['state'] | '',
@@ -217,7 +218,7 @@ function ServiceCard({ view }: { view: ServiceView }) {
               <dt>Задача</dt>
               <dd>
                 {view.lastRun.devId ? (
-                  <Link to={`/dev?task=${view.lastRun.devId}`}>
+                  <Link to={workerTaskUrl(view.lastRun.devId)}>
                     #{view.lastRun.devId} {view.lastRun.title ?? ''}
                   </Link>
                 ) : (
