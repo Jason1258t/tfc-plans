@@ -19,6 +19,12 @@ jobs:
       - run: npm ci
       - name: Артефакты самостоятельных репозиториев и безопасные launcher
         run: node --test test/separation-artifacts.test.mjs
+      - name: Контракт установленных OCW API и качества
+        env:
+          OCW_CONFORMANCE_STORAGE: sqlite
+        run: |
+          node ocw-quality-smoke.mjs
+          node test/ocw-task-service-conformance.mjs
       - name: Границы вложений задачи
         run: node --test test/file-cloud/scopedFileCloudSource.test.ts test/file-cloud/inventoryReads.test.ts
       - name: Единый клиент файлов

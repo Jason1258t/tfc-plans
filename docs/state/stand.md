@@ -162,8 +162,9 @@ Scene API, world preparation, enablement and saved-world checks:
 Agents queue stand runs instead of holding the stand from their session and polling its log: `stand_wait` answers
 «done» in one call.
 
-- **TFC frontend** — `scripts/stand-queue.mjs serve`, kept alive by cron through `flock`
-  (`scripts/stand-queue.sh`) in `~/tfc-stand/print-worker/repo`. With `TFC_STAND_PROFILE` it does not pull Git or
+- **TFC frontend** — `stand-queue.mjs serve` from its configured release, kept alive by the host launcher through `flock`.
+  Legacy checkout/cron path remains a separate runtime acceptance item (#904); see [stand operations](../stand-operations.md).
+  With `TFC_STAND_PROFILE` it does not pull Git or
   exit on upstream changes; execution goes to the installed `minecraft-stand.service` below. Agent jobs come before
   background print batches (`print-worker.mjs --once`, at most every 10 min); those also use the same SDK queue.
   A running print batch is not interrupted. The SDK serializes game processes and allocates separate ports/displays.

@@ -63,22 +63,22 @@ cache with `--delete`. Host files: `~/.cache/tfc-plans/client-stand` (`TFC_CLIEN
 
 ## Frontend installation and test copies
 
-`TFC_QUEUE_REPO` (host code dir) and `TFC_QUEUE_DIR` (queue dir relative to `~`) allow a test copy of the worker:
-rsync `scripts/` to another dir, symlink `node_modules` to the print-worker clone, `serve --no-print --no-pull` with
-`TFC_STAND_QUEUE` and the print-worker env; move the copy's default stand ports off 25616/25617 or the live print
-check takes them («bind failed: Address already in use»).
+`TFC_QUEUE_REPO` (frontend code directory), `TFC_QUEUE_SCRIPT` (entrypoint), `TFC_QUEUE_ENV` (protected host env)
+and `TFC_QUEUE_DIR` (queue directory) identify the actual installed frontend. For an isolated test install the pinned
+`tfc-scripts` release in a separate directory, with its own dependencies, queue and data; use `serve --no-print --no-pull`
+and distinct stand ports. Never symlink dependencies to the live frontend.
 
-**Install / stop** (on the host): cron line
-`* * * * * $HOME/tfc-stand/print-worker/repo/scripts/stand-queue.sh >> $HOME/tfc-stand/queue/serve.log 2>&1`;
-stop = remove the line and `pkill -f 'stand-queue[.]mjs serve'` (the brackets keep `pkill` from matching its own ssh
-command).
+The host cron/service must point at the pinned standalone frontend (`stand-queue.sh` / `stand-queue.mjs` in its release),
+not `tfc-plans/scripts/`. The old `~/tfc-stand/print-worker/repo/scripts/…` path is a legacy route until the operator
+verifies the effective installation and safely migrates it (#904). Do not stop a running game or print job; use the
+maintainer procedure below and retain rollback of the exact old frontend configuration. Avoid broad process matching.
 
 ## Frontend update and recovery
 
-The queue checkout tracks `origin/main`; an old clean main found diverged is preserved as an `archive/stand-before-…`
+For a legacy Git-based queue checkout that tracks `origin/main`, an old clean main found diverged is preserved as an `archive/stand-before-…`
 branch while `main` moves to `origin/main`. Update without manual git surgery — host
 `node scripts/run.mjs stand-runtime.mjs --update`, Mac `npm run stand-queue -- update-runtime [--no-wait]`, MCP
-`stand_runtime update=true`. The update checks `stand_jobs`/`current` itself: refuses an active job or print check and
+`stand_runtime update=true`. This legacy updater is not the independent release installer. The update checks `stand_jobs`/`current` itself: refuses an active job or print check and
 a dirty checkout or `index.lock`; stops the idle worker and holds the queue flock so cron cannot restart it
 mid-update; fetches `origin/main` and fast-forwards; runs `npm ci` when `package-lock.json` changed; verifies the
 checkout and waits for the new `worker.head`. Never `reset --hard` on unreviewed changes. `--recover` handles an old

@@ -1,8 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import {
+  readFileSync,
+  existsSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scriptEntry } from '../scripts/run.mjs';
 
@@ -63,4 +74,52 @@ test('legacy weekly entrypoint запрещает запуск cleanup при ro
   });
   assert.equal(result.status, 2);
   assert.match(result.stderr, /только сухой аудит/);
+});
+
+test('launcher не запускает чужой install при отсутствии или подмене пакета', () => {
+  const fixture = mkdtempSync(join(tmpdir(), 'tfc-launcher-'));
+  try {
+    const outside = join(fixture, 'node_modules/@tfc/scripts');
+    const child = join(fixture, 'worktree');
+    const local = join(child, 'node_modules/@tfc/scripts');
+    mkdirSync(outside, { recursive: true });
+    mkdirSync(join(child, 'scripts'), { recursive: true });
+    writeFileSync(
+      join(outside, 'package.json'),
+      JSON.stringify({
+        name: '@tfc/scripts',
+        version: '1.0.0',
+        type: 'module',
+        exports: { './*': './*.mjs' },
+      }),
+    );
+    writeFileSync(join(outside, 'probe.mjs'), "console.log('WRONG_INSTALL');\n");
+    copyFileSync(join(root, 'scripts/run.mjs'), join(child, 'scripts/run.mjs'));
+    writeFileSync(
+      join(child, 'package-lock.json'),
+      JSON.stringify({
+        packages: {
+          'node_modules/@tfc/scripts': { version: '1.0.0' },
+        },
+      }),
+    );
+    const invoke = () =>
+      spawnSync(process.execPath, ['scripts/run.mjs', 'probe.mjs'], {
+        cwd: child,
+        encoding: 'utf8',
+        timeout: 5000,
+      });
+    const blocked = () => {
+      const result = invoke();
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /В текущем клоне нужен закреплённый @tfc\/scripts/);
+      assert.doesNotMatch(result.stdout, /WRONG_INSTALL/);
+    };
+    blocked();
+    mkdirSync(join(child, 'node_modules/@tfc'), { recursive: true });
+    symlinkSync(outside, local, 'dir');
+    blocked();
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
 });

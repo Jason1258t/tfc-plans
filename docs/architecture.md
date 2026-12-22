@@ -1,6 +1,6 @@
 # Architecture: code map, data pipeline, Firestore
 
-Agent reference, read on demand (linked from AGENTS.md). Data-builder rules — also in `scripts/AGENTS.md`.
+Agent reference, read on demand (linked from AGENTS.md). Data-builder rules — in [tfc-scripts/AGENTS.md](https://github.com/Jason1258t/tfc-scripts/blob/main/AGENTS.md).
 
 ## Commands
 
@@ -116,6 +116,9 @@ docs/agents.md, dev-tracker) ссылаются на эту таблицу и н
 по полю `project` карточки задачи, а не по умолчанию в `tfc-plans`; `npm ci` выполняется в корне выбранного репозитория;
 готовность определяется нужной доставкой, а не обязательным hosting; автономная задача **не публикует** (публикация —
 отдельный host-этап с явным «да» хоста); неизвестный `project` не подменяется `tfc-plans` (запрет fallback).
+Регистрация канонического проекта и успешное source CI не подтверждают установленный runtime или допуск к живой
+публикации; режим исполнения и доставки проверяются отдельно. Неопознанные и неоднозначные маршруты остаются
+неназначенными, пока не подтверждены project и профиль; native pending/resume сохраняются по процедуре `repo-split`.
 
 **План перехода (ещё не завершён):** профили агентов и навыки ниже приводятся к самостоятельным проектам; для каждого
 вынесенного компонента (#853, doc:142) пройдены три этапа — автономная подготовка → публикация/установка с хостом →
