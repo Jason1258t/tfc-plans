@@ -9,3 +9,10 @@ Absent schema, empty observation arrays and unpublished repair/archive receipts 
 data is not published. They do not prove a clean workspace or absence of archives.
 The component does not start audits, repair, resume, quarantine or scheduled jobs.
 The panel is mounted after the existing service cards in the Office, behind the existing loading, error and snapshot guards. It is read-only and uses the existing access policy. Component fixtures do not establish live Office authentication or acceptance; that remains with task #1084.
+
+The repair and archive sections show the last published owner event, including its
+original time and operation ID. A repair identifies the requested tool image, even
+on failure. A quarantine or restore identifies the archive and the queue attempt.
+The controller verifies owner custody. The panel checks source, status, timestamp
+against publication time, identifiers and SHA-256, and omits raw text. Missing or
+invalid events remain unpublished independently of other sections.
