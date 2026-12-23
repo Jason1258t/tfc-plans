@@ -2,7 +2,7 @@ import type { ModelCatalogRow, WorkerActiveAgent, WorkerSnapshot } from './api';
 import { RESOURCE_MODE } from './workerFormat';
 import { workerStale } from './useWorkerSnapshot';
 
-/** Параллельные слоты воркера: основной NVIDIA и второй слот FreeLLMAPI. */
+/** Поддерживаемые маршруты моделей. */
 export const PROVIDERS = ['nvidia', 'freellmapi'] as const;
 export type ProviderId = (typeof PROVIDERS)[number];
 
@@ -214,9 +214,15 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
     if (snapshot.paused) problems.push('Воркер на паузе');
     if (snapshot.error) problems.push(`Ошибка воркера: ${snapshot.error}`);
 
-    const active = snapshot.activeByProvider?.[inst.provider];
+    const active = snapshot.activeByExecutor
+      ? snapshot.activeByExecutor[inst.id]
+      : snapshot.activeByProvider?.[inst.provider];
     const matches =
-      active && inst.current?.queueId && active.queueId === inst.current.queueId && active.devId === inst.current.devId;
+      active &&
+      active.provider === inst.provider &&
+      inst.current?.queueId &&
+      active.queueId === inst.current.queueId &&
+      active.devId === inst.current.devId;
     const model = matches ? active.model : null;
     const cat = catalogFor(inst.provider, model);
     const effectiveStatus = stale ? 'offline' : snapshot.paused && inst.status === 'idle' ? 'paused' : inst.status;

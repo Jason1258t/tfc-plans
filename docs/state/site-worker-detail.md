@@ -168,3 +168,8 @@ Every latency shows known/eligible samples; p95 is unknown below 20 observations
 A missing field in an older snapshot explains that passive data has not been published;
 an empty filtered window is distinct from an unavailable source. Staleness uses both the
 snapshot cut and the last measurement. Transport retries, gateway and unsupported TPS remain unknown.
+
+For shared routes, `activeByExecutor` is authoritative. Match the instance ID,
+queue ID, task ID and provider together. Two instances may run NVIDIA at once.
+An absent entry in this map is never filled from the provider summary. Older
+snapshots without the map retain the original provider lookup.

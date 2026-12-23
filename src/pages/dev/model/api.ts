@@ -222,7 +222,7 @@ export interface WorkerActiveAgent {
   devId: number;
   queueId: string;
   provider: string;
-  /** 0 — основной слот NVIDIA, 1 — слот FreeLLMAPI */
+  /** Номер исполнителя, независимо от шлюза */
   slot: number;
   status: string;
   startedAt: number | null;
@@ -586,7 +586,8 @@ export interface WorkerSnapshot {
   };
   current?: WorkerCurrent | null;
   currentByExecutor?: Record<string, WorkerCurrent | null>;
-  /** Активные задачи по провайдерам: ключ — «nvidia» | «freellmapi», значение null — слот свободен */
+  activeByExecutor?: Record<string, WorkerActiveAgent | null>;
+  /** Устаревший снимок по провайдерам. При двух исполнителях на одном маршруте запись неоднозначна. */
   activeByProvider?: Record<string, WorkerActiveAgent | null> | null;
   waiting?: WorkerWaiting[];
   history?: WorkerHistoryEntry[];
