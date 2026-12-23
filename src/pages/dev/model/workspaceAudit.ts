@@ -18,6 +18,8 @@ export interface WorkspaceObservation {
   finding: keyof typeof workspaceFindings;
   source: 'controller-pre' | 'controller-post';
 }
+type Unpublished = { status: 'unpublished' };
+type OwnerReceipt = { observedAt: number; operationId: string; sha256: string };
 export interface WorkspaceSnapshot {
   schemaVersion: 1;
   pre: WorkspaceObservation[];
@@ -32,8 +34,19 @@ export interface WorkspaceSnapshot {
       | 'verify-origin-main-with-owner';
     requiresGrant: true;
   })[];
-  repair: { status: 'unpublished' };
-  archive: { status: 'unpublished' };
+  repair:
+    Unpublished | (OwnerReceipt & { source: 'repair-owner'; status: 'applied' | 'failed' | 'cancelled'; tool: string });
+  archive:
+    | Unpublished
+    | (OwnerReceipt & {
+        source: 'archive-owner';
+        status: 'quarantined' | 'restored';
+        archiveId: string;
+        queueId: string;
+        queueGeneration: number;
+        attemptNumber: number;
+        project: string;
+      });
   weekly: null | {
     jobId: string;
     status: 'scheduled' | 'running' | 'done' | 'failed' | 'cancelled' | 'unknown';
@@ -150,6 +163,63 @@ function weeklyView(value: unknown): WorkspaceSnapshot['weekly'] {
     lastAudit,
   };
 }
+const uuid = (v: unknown): v is string =>
+  typeof v === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(v);
+function receipt(row: ObjectValue, publishedAt: number): OwnerReceipt | null {
+  const { observedAt, operationId, sha256 } = row;
+  if (
+    !positive(observedAt) ||
+    !timestamp(publishedAt) ||
+    observedAt > publishedAt ||
+    typeof operationId !== 'string' ||
+    typeof sha256 !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(sha256)
+  )
+    return null;
+  return { observedAt, operationId, sha256 };
+}
+function repairView(raw: unknown, publishedAt: number): WorkspaceSnapshot['repair'] {
+  const row = objectValue(raw);
+  const common = row && receipt(row, publishedAt);
+  if (
+    !row ||
+    !common ||
+    row.source !== 'repair-owner' ||
+    !/^[a-f0-9]{32}$/.test(common.operationId) ||
+    typeof row.tool !== 'string' ||
+    !/^[a-z][a-z0-9-]{0,47}$/.test(row.tool) ||
+    (row.status !== 'applied' && row.status !== 'failed' && row.status !== 'cancelled')
+  )
+    return { status: 'unpublished' };
+  return { ...common, source: row.source, status: row.status, tool: row.tool };
+}
+function archiveView(raw: unknown, publishedAt: number): WorkspaceSnapshot['archive'] {
+  const row = objectValue(raw);
+  const common = row && receipt(row, publishedAt);
+  if (
+    !row ||
+    !common ||
+    row.source !== 'archive-owner' ||
+    !/^[a-f0-9]{64}$/.test(common.operationId) ||
+    !uuid(row.queueId) ||
+    !uuid(row.archiveId) ||
+    !positive(row.queueGeneration) ||
+    !positive(row.attemptNumber) ||
+    !boundedId(row.project) ||
+    (row.status !== 'quarantined' && row.status !== 'restored')
+  )
+    return { status: 'unpublished' };
+  return {
+    ...common,
+    source: row.source,
+    status: row.status,
+    archiveId: row.archiveId,
+    project: row.project,
+    queueId: row.queueId,
+    queueGeneration: row.queueGeneration,
+    attemptNumber: row.attemptNumber,
+  };
+}
 export function workspaceAudit(snapshot: WorkerSnapshot | null): WorkspaceSnapshot | null {
   const data = objectValue(snapshot?.workspace);
   if (data?.schemaVersion !== 1) return null;
@@ -183,8 +253,8 @@ export function workspaceAudit(snapshot: WorkerSnapshot | null): WorkspaceSnapsh
     post: rows(data.post, 'controller-post'),
     consultation,
     weekly: weeklyView(data.weekly),
-    repair: { status: 'unpublished' },
-    archive: { status: 'unpublished' },
+    repair: repairView(data.repair, snapshot?.publishedAt ?? 0),
+    archive: archiveView(data.archive, snapshot?.publishedAt ?? 0),
   };
 }
 export function observationTime(value: number | null | undefined): string {
