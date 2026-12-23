@@ -66,3 +66,74 @@
 .body {
   white-space: pre-wrap;
 }
+.row {
+  display: list-item;
+}
+.rowMain {
+  min-width: 0;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.grip {
+  display: inline-flex;
+  color: var(--text-3);
+}
+.grip[draggable='true'] {
+  cursor: grab;
+}
+.add {
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: var(--radius);
+}
+.add > * + * {
+  margin-top: 10px;
+}
+.search {
+  display: grid;
+  gap: 4px;
+}
+.search input {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+}
+.candidates {
+  display: grid;
+  gap: 6px;
+  max-height: 18rem;
+  overflow: auto;
+}
+.candidates label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.candidates small {
+  display: block;
+  color: var(--text-3);
+}
+@media (min-width: 650px) {
+  .rowMain {
+    display: inline-grid;
+    max-width: calc(100% - 190px);
+  }
+  .actions {
+    float: inline-end;
+    margin-left: 8px;
+  }
+  .row::after {
+    content: '';
+    display: block;
+    clear: both;
+  }
+}

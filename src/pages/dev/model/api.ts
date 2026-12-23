@@ -1,3 +1,9 @@
+import {
+  parseQueueCapabilities,
+  validateQueueReceipt,
+  type QueueCommand,
+  type QueueReceipt,
+} from './serviceQueueCommands';
 import type { WorkspaceSnapshot } from './workspaceAudit';
 import { createControlGate } from './controlGate';
 import { OCW, projectTasks, servicePath, validServiceFields, type ServiceTask } from './ocw';
@@ -40,6 +46,8 @@ export interface CheckOps {
 
 export interface DevTask {
   serviceRef?: string;
+  project?: string | null;
+  _externalStatus?: string;
   id: number;
   title: string;
   body: string;
@@ -792,6 +800,14 @@ export async function serviceDetail(id: string) {
     throw new Error('Ответ TaskService не соответствует запрошенной задаче.');
   return data;
 }
+export async function serviceQueueCapabilities() {
+  if (!OCW) throw new Error('Прямой API выключен.');
+  return parseQueueCapabilities(await call<unknown>('GET', 'tasks/queue/capabilities', undefined, OCW, true));
+}
+export async function serviceQueueCommand(command: QueueCommand) {
+  if (!OCW) throw new Error('Прямой API выключен.');
+  return validateQueueReceipt(command, await call<QueueReceipt>('POST', 'tasks/queue/commands', command, OCW, true));
+}
 export async function serviceQueue() {
   if (!OCW) throw new Error('Прямой API выключен.');
   const data = await call<{ apiVersion: string; tasks: ServiceTask[] }>(
@@ -823,6 +839,7 @@ async function call<T>(method: string, path: string, body?: object, base = BASE,
       path.startsWith('worker/') ||
       path === 'session/log' ||
       path === 'queue' ||
+      path === 'tasks/queue/commands' ||
       /^tasks\/\d+\/requeue$/.test(path));
   const start = controlGate.generation();
   const write = method !== 'GET';
