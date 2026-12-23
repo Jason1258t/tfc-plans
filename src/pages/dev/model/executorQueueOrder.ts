@@ -17,6 +17,7 @@ export function reorderableRows(snapshot: WorkerSnapshot, tasks: QueueTask[], ex
   const running = [
     snapshot.current,
     ...Object.values(snapshot.currentByExecutor ?? {}),
+    ...Object.values(snapshot.activeByExecutor ?? {}),
     ...Object.values(snapshot.activeByProvider ?? {}),
     ...(snapshot.instances ?? []).map((instance) => instance.current),
   ].filter(Boolean);

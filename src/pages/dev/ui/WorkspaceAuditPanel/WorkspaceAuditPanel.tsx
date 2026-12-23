@@ -5,6 +5,7 @@ import {
   workspaceFindings,
   workspaceAdvice,
   type WorkspaceObservation,
+  type WorkspaceSnapshot,
 } from '../../model/workspaceAudit';
 import styles from './WorkspaceAuditPanel.module.css';
 
@@ -32,6 +33,43 @@ function Observations({ title, rows, now }: { title: string; rows: WorkspaceObse
         <p>Данные не опубликованы</p>
       )}
     </section>
+  );
+}
+function Receipt({ entry }: { entry: WorkspaceSnapshot['archive'] | WorkspaceSnapshot['repair'] }) {
+  if (entry.status === 'unpublished') return <p>Данные не опубликованы</p>;
+  return (
+    <>
+      <p>Последняя опубликованная операция · {observationTime(entry.observedAt)}</p>
+      {entry.source === 'repair-owner' ? (
+        <p>
+          {entry.tool} ·{' '}
+          {{ applied: 'Ремонт выполнен', failed: 'Ошибка ремонта', cancelled: 'Ремонт отменён' }[entry.status]}
+        </p>
+      ) : (
+        <>
+          <p>
+            {entry.project} ·{' '}
+            {entry.status === 'restored' ? 'Рабочая копия восстановлена' : 'Рабочая копия перенесена в карантин'}
+          </p>
+          <p>
+            Попытка {entry.attemptNumber} · поколение {entry.queueGeneration}
+          </p>
+        </>
+      )}
+      <details>
+        <summary>Квитанция операции</summary>
+        <p>Операция · {entry.operationId}</p>
+        {entry.source === 'archive-owner' && (
+          <>
+            <p>Архив · {entry.archiveId}</p>
+            <p>Очередь · {entry.queueId}</p>
+          </>
+        )}
+        <p>
+          SHA-256 {entry.source === 'archive-owner' ? 'архива' : 'запрошенного файла'} · {entry.sha256}
+        </p>
+      </details>
+    </>
   );
 }
 /** Только чтение опубликованных контроллером результатов, без запуска проверок. */
@@ -130,11 +168,11 @@ export function WorkspaceAuditPanel({ snapshot, now = Date.now() }: { snapshot: 
           </section>
           <section>
             <h3>Ремонт</h3>
-            <p>Данные не опубликованы</p>
+            <Receipt entry={data.repair} />
           </section>
           <section>
             <h3>Архив и карантин</h3>
-            <p>Данные не опубликованы</p>
+            <Receipt entry={data.archive} />
           </section>
         </>
       )}

@@ -38,7 +38,7 @@ in the bundle).
 
 Only site-specific demos/adapters in `packages/*` remain npm workspaces. `@tfc/core`, `@tfc/pack-server`,
 `@tfc/ocw-server`, `@tfc/scripts` and `@tfc/cli` are consumed as pinned GitHub Release archives, not gitlinks or
-copies of their source. The root manifest and committed lockfile define the precise consumer artifacts; the canonical
+copies of their source. The root npm override keeps CLI and Scripts on the same Pack archive as the site. The root manifest and committed lockfile define the precise consumer artifacts; the canonical
 source and runtime owners are in the map below. Addons use the pinned `addons-catalog.json` snapshot and external repo. The Pack
 runtime reads its separately installed catalog through `TFC_ADDON_CATALOG_FILE` (operator-managed versioned artifact
 and atomic pointer); the owner updates the pinned addon release and regenerates the verified snapshot with installed
