@@ -1,6 +1,8 @@
 import { subscribeEvents } from '@/shared/api';
 import { OCW, newerSnapshot, sendControl } from './ocw';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import { createSnapshotCache, workerStale } from './snapshotCache';
+export { workerStale, WORKER_STALE_MS } from './snapshotCache';
 import { statisticsReader } from './workerStatistics';
 import {
   devApi,
@@ -19,14 +21,11 @@ interface State {
   loaded: boolean;
   error: string | null;
 }
-let cached: State = { snapshot: null, loaded: false, error: null };
+const cache = createSnapshotCache<State>({ snapshot: null, loaded: false, error: null });
 let pending: Promise<WorkerSnapshot | null> | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 const confirmations = new Map<string, QueueExecutorTransferReceipt>();
-const listeners = new Set<(s: State) => void>();
 const POLL_MS = 10_000;
-/** Нет свежего снимка дольше трёх тактов публикации — связи с воркером нет. */
-export const WORKER_STALE_MS = 90_000;
 
 let stopStream: (() => void) | undefined;
 let revision = 0;
@@ -36,22 +35,21 @@ if (!OCW)
     if (!error) return;
     revision++;
     confirmations.clear();
-    cached = { snapshot: null, loaded: true, error };
-    listeners.forEach((listener) => listener(cached));
+    cache.set({ snapshot: null, loaded: true, error });
   });
 const statistics = statisticsReader(
   (epoch, signal) => readStatistics(epoch, signal),
   () => {
-    if (!cached.snapshot) return;
-    cached = { ...cached, snapshot: statistics.attach(cached.snapshot) };
-    listeners.forEach((listener) => listener(cached));
+    const state = cache.get();
+    if (!state.snapshot) return;
+    cache.set({ ...state, snapshot: statistics.attach(state.snapshot) });
   },
 );
 function syncStatistics(snapshot: WorkerSnapshot | null) {
-  if (OCW) statistics.update(snapshot, listeners.size > 0 && document.visibilityState === 'visible');
+  if (OCW) statistics.update(snapshot, cache.size() > 0 && document.visibilityState === 'visible');
 }
 function publish(snapshot: WorkerSnapshot | null) {
-  if (OCW && !newerSnapshot(cached.snapshot, snapshot)) return;
+  if (OCW && !newerSnapshot(cache.get().snapshot, snapshot)) return;
   revision++;
   if (snapshot) {
     for (const [id, receipt] of confirmations) {
@@ -61,9 +59,7 @@ function publish(snapshot: WorkerSnapshot | null) {
     }
   } else confirmations.clear();
   syncStatistics(snapshot);
-  cached = { snapshot: OCW && snapshot ? statistics.attach(snapshot) : snapshot, loaded: true, error: null };
-
-  listeners.forEach((listener) => listener(cached));
+  cache.set({ snapshot: OCW && snapshot ? statistics.attach(snapshot) : snapshot, loaded: true, error: null });
 }
 async function poll() {
   if (pending) return;
@@ -78,8 +74,7 @@ async function poll() {
     if (OCW || start === revision) publish(next);
   } catch (e) {
     if (start === revision) {
-      cached = { ...cached, loaded: true, error: (e as Error).message };
-      listeners.forEach((listener) => listener(cached));
+      cache.set({ ...cache.get(), loaded: true, error: (e as Error).message });
     }
   } finally {
     pending = null;
@@ -108,21 +103,23 @@ export async function controlWorker(snapshot: WorkerSnapshot, pause: boolean, ex
     if (!OCW) {
       if (executorId) return await devApi.executorControl(executorId, pause ? 'pause' : 'resume');
       const { worker } = await (pause ? devApi.workerPause() : devApi.workerResume());
-      if (worker && typeof worker.publishedAt === 'number' && worker.publishedAt >= (cached.snapshot?.publishedAt ?? 0))
+      if (
+        worker &&
+        typeof worker.publishedAt === 'number' &&
+        worker.publishedAt >= (cache.get().snapshot?.publishedAt ?? 0)
+      )
         publish(worker);
       else void refreshWorkerSnapshot();
       return { executorId, paused: worker?.paused };
     }
-    if (
-      cached.snapshot &&
-      (cached.snapshot.workerEpoch !== snapshot.workerEpoch || cached.snapshot.stateVersion !== snapshot.stateVersion)
-    )
+    const latest = cache.get().snapshot;
+    if (latest && (latest.workerEpoch !== snapshot.workerEpoch || latest.stateVersion !== snapshot.stateVersion))
       throw new Error('Состояние уже изменилось. Проверьте показания.');
     const result = await sendControl(workerCall, snapshot, pause, executorId).catch((error) => {
       void refreshWorkerSnapshot();
       throw error;
     });
-    const current = cached.snapshot ?? snapshot;
+    const current = cache.get().snapshot ?? snapshot;
     if (current.workerEpoch !== snapshot.workerEpoch || (current.stateVersion ?? -1) > result.stateVersion)
       throw new Error('Воркер уже изменил состояние. Проверьте актуальные показания.');
     if ((current.stateVersion ?? -1) < result.stateVersion) {
@@ -150,45 +147,42 @@ export async function refreshWorkerSnapshot() {
 
 /** Show only a server receipt, and never apply it to a new generation or a claimed row. */
 export function confirmQueueExecutorTransfer(receipt: QueueExecutorTransferReceipt) {
-  if (!cached.snapshot) return;
-  const snapshot = overlayTransfer(cached.snapshot, receipt);
-  if (snapshot === cached.snapshot) return;
+  const state = cache.get();
+  if (!state.snapshot) return;
+  const snapshot = overlayTransfer(state.snapshot, receipt);
+  if (snapshot === state.snapshot) return;
   confirmations.set(receipt.queueId, receipt);
-  cached = { ...cached, snapshot };
-  listeners.forEach((listener) => listener(cached));
+  cache.set({ ...state, snapshot });
 }
 
 const tick = () => document.visibilityState === 'visible' && void poll();
 const visible = () => {
-  syncStatistics(cached.snapshot);
+  syncStatistics(cache.get().snapshot);
   stream();
   tick();
 };
 
-export function useWorkerSnapshot(): State {
-  const [state, setState] = useState(cached);
-  useEffect(() => {
-    listeners.add(setState);
-    if (listeners.size === 1) {
-      syncStatistics(cached.snapshot);
-      void poll();
-      stream();
-      timer = setInterval(tick, OCW ? 60_000 : POLL_MS);
-      document.addEventListener('visibilitychange', visible);
+function subscribe(listener: () => void) {
+  const stop = cache.subscribe(listener);
+  if (cache.size() === 1) {
+    syncStatistics(cache.get().snapshot);
+    void poll();
+    stream();
+    timer = setInterval(tick, OCW ? 60_000 : POLL_MS);
+    document.addEventListener('visibilitychange', visible);
+  }
+  return () => {
+    stop();
+    if (!cache.size() && timer) {
+      statistics.stop();
+      stopStream?.();
+      clearInterval(timer);
+      timer = null;
+      document.removeEventListener('visibilitychange', visible);
     }
-    return () => {
-      listeners.delete(setState);
-      if (!listeners.size && timer) {
-        statistics.stop();
-        stopStream?.();
-        clearInterval(timer);
-        timer = null;
-        document.removeEventListener('visibilitychange', visible);
-      }
-    };
-  }, []);
-  return state;
+  };
 }
 
-/** Снимок устарел: воркер давно не публиковал состояние. */
-export const workerStale = (snapshot: WorkerSnapshot) => Date.now() - snapshot.publishedAt > WORKER_STALE_MS;
+export function useWorkerSnapshot(): State {
+  return useSyncExternalStore(subscribe, cache.get, cache.get);
+}
