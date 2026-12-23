@@ -590,6 +590,8 @@ export interface WorkerSnapshot {
   /** Устаревший снимок по провайдерам. При двух исполнителях на одном маршруте запись неоднозначна. */
   activeByProvider?: Record<string, WorkerActiveAgent | null> | null;
   waiting?: WorkerWaiting[];
+  /** Зафиксированная миграция, не исполняемая очередь. */
+  migrationQueue?: unknown;
   history?: WorkerHistoryEntry[];
   /** Все модели в подписке воркера с признаком доступности (опционально) */
   models?: WorkerModel[];

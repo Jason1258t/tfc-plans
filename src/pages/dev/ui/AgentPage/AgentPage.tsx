@@ -5,20 +5,20 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui';
 import { useWorkerTasks } from '../../model/useDevTasks';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
-import { agentViews, PROVIDER_LABEL } from '../../model/agents';
+import { agentViews, PROVIDER_LABEL, isProviderId } from '../../model/agents';
 import { fmtDateTime, fmtDuration, fmtSince, presentWorkerHistory } from '../../model/workerFormat';
 import styles from './AgentPage.module.css';
 
 /** Страница агента /dev/agent/:provider — базовый статус, сводка по задаче, очередь и история. */
 export function AgentPage() {
   const { provider } = useParams<{ provider: string }>();
-  const providerKey = (provider ?? '') as 'nvidia' | 'freellmapi';
+  const providerKey = isProviderId(provider) ? provider : null;
   const navigate = useNavigate();
   const { snapshot, loaded, error: snapshotError } = useWorkerSnapshot();
   const { tasks } = useWorkerTasks();
   const views = snapshot ? agentViews(snapshot) : [];
   const view = views.find((v) => v.provider === providerKey);
-  const label = PROVIDER_LABEL[providerKey] ?? providerKey;
+  const label = providerKey ? PROVIDER_LABEL[providerKey] : (provider ?? '');
 
   if (!loaded) {
     return (
@@ -67,7 +67,12 @@ export function AgentPage() {
         <div>
           <h1>{label}</h1>
           <p className={styles.subtitle}>
-            Агент на слоте {providerKey === 'freellmapi' ? 'FreeLLMAPI (второй слот)' : 'NVIDIA (основной слот)'}
+            Агент на слоте{' '}
+            {providerKey === 'sybil'
+              ? 'Sybil (второй слот)'
+              : providerKey === 'freellmapi'
+                ? 'FreeLLMAPI (второй слот)'
+                : 'NVIDIA (основной слот)'}
           </p>
         </div>
       </header>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorBox, Modal } from '@/shared/ui';
 import { useExecutor } from '../../model/useExecutor';
+import { scopedInstance, executorRoleLabel, providerLabel } from '../../model/executorProvider';
 import { executorScope } from '../../model/executorScope';
 import { useExecutorAdmin } from '../../model/useExecutorAdmin';
 import { controlGate, type DevTask, type WorkerInstance, type WorkerSnapshot } from '../../model/api';
@@ -65,7 +66,7 @@ export function ExecutorPage() {
 }
 
 export function ExecutorWorkspace({
-  instance,
+  instance: rawInstance,
   snapshot,
   tasks,
   error,
@@ -86,6 +87,7 @@ export function ExecutorWorkspace({
   const navigate = useNavigate();
   const [transferNotice, setTransferNotice] = useState('');
   const transferAdmin = useExecutorAdmin() && !OCW;
+  const instance = scopedInstance(snapshot, rawInstance);
   const scope = executorScope(snapshot, instance);
   const stale = workerStale(snapshot);
   const { current, taskId, queueId } = scope;
@@ -127,7 +129,7 @@ export function ExecutorWorkspace({
           )}
           <Heading>{instance.name}</Heading>
           <p className={styles.subtitle}>
-            {instance.role === 'test' ? 'Тестовый исполнитель' : 'Основной исполнитель'} · {instance.provider}
+            {executorRoleLabel(instance)} · {providerLabel(instance.provider)}
           </p>
         </div>
         <span className={styles.status} data-state={stale ? 'offline' : instance.paused ? 'paused' : instance.status}>

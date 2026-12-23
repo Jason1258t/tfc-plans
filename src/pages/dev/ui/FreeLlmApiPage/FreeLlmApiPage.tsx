@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { EmptyState, ErrorBox } from '@/shared/ui';
 import { useWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
+import { executorProvider } from '../../model/executorProvider';
 import { quotaOf } from '../../model/freellmapi';
 import { useFreellmapiAdminConfig } from '../../model/useFreellmapiAdminConfig';
 import { fmtDateTime } from '../../model/workerFormat';
@@ -8,7 +9,26 @@ import styles from './FreeLlmApiPage.module.css';
 
 /** Внутренние провайдеры FreeLLMAPI и опубликованный учёт квоты без предположений о подключении. */
 export function FreeLlmApiPage() {
-  const { snapshot, loaded, error } = useWorkerSnapshot();
+  const live = useWorkerSnapshot();
+  const provider = executorProvider(live.snapshot, 'freellmapi');
+  if (live.snapshot && provider !== 'freellmapi')
+    return (
+      <section className={styles.root} aria-label="Шлюз FreeLLMAPI">
+        <Link to="/dev/providers">← К галерее шлюзов</Link>
+        <h1>FreeLLMAPI</h1>
+        <EmptyState>
+          {provider === 'sybil'
+            ? 'Второй исполнитель использует Sybil. Управление FreeLLMAPI к нему не относится.'
+            : 'FreeLLMAPI не подтверждён как маршрут второго исполнителя.'}
+        </EmptyState>
+        {provider === 'sybil' && <Link to="/dev/providers/sybil">Состояние Sybil →</Link>}
+      </section>
+    );
+  if (!live.loaded && !live.snapshot) return <p role="status">Загружаю состояние шлюзов…</p>;
+  return <FreeLlmApiDetails {...live} />;
+}
+
+function FreeLlmApiDetails({ snapshot, loaded, error }: ReturnType<typeof useWorkerSnapshot>) {
   const fl = snapshot?.freellmapi;
   const admin = useFreellmapiAdminConfig();
   const stale = snapshot ? workerStale(snapshot) : false;

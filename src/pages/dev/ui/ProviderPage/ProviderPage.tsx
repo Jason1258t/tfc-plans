@@ -5,6 +5,7 @@ import { providerDetail, type ProviderDetail, fmtStabilityPct } from '../../mode
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
 import { fmtDuration, fmtSince } from '../../model/workerFormat';
 import { isProviderId, PROVIDER_LABEL } from '../../model/agents';
+import { snapshotProviders } from '../../model/executorProvider';
 import { ModelAvailabilityCell } from '../WorkerModels';
 import styles from './ProviderPage.module.css';
 
@@ -31,7 +32,9 @@ export function ProviderPage() {
           <p className={styles.sub}>
             {nvidia
               ? 'Прямое подключение воркера к NVIDIA API: готовность слота, результаты попыток и модели.'
-              : 'Накопленная статистика и доступность моделей FreeLLMAPI.'}
+              : provider === 'sybil'
+                ? 'Опубликованное состояние Sybil и накопленная статистика его моделей.'
+                : 'Накопленная статистика и доступность моделей FreeLLMAPI.'}
           </p>
         </div>
       </header>
@@ -47,7 +50,12 @@ export function ProviderPage() {
           </p>
         </section>
       )}
-      {provider === 'freellmapi' && (
+      {provider === 'sybil' && (
+        <p>
+          <Link to="/dev/models?provider=sybil">Каталог моделей Sybil →</Link>
+        </p>
+      )}
+      {provider === 'freellmapi' && snapshotProviders(snapshot).includes('freellmapi') && (
         <p>
           <Link to="/dev/freellmapi">← На страницу FreeLLMAPI</Link>
         </p>
