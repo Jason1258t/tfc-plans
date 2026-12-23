@@ -137,3 +137,18 @@
     clear: both;
   }
 }
+@media (min-width: 760px) {
+  .rowMain {
+    max-width: calc(100% - 285px);
+  }
+}
+@media (min-width: 650px) and (max-width: 759px) {
+  .rowMain {
+    display: grid;
+    max-width: 100%;
+  }
+  .actions {
+    float: none;
+    margin-left: 0;
+  }
+}
