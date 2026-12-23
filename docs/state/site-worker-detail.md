@@ -174,3 +174,10 @@ For shared routes, `activeByExecutor` is authoritative. Match the instance ID,
 queue ID, task ID and provider together. Two instances may run NVIDIA at once.
 An absent entry in this map is never filled from the provider summary. Older
 snapshots without the map retain the original provider lookup.
+
+## Services registry
+
+`/dev/services` lists executor instances and provider slots explicitly declared by the published worker snapshot.
+Provider configuration alone does not create a registry entry, including disabled providers.
+An empty instance registry without active attempts stays empty; only an active attempt creates an agent entry.
+The view does not discover host processes.

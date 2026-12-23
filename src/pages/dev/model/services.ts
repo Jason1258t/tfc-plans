@@ -90,19 +90,6 @@ function taskTitle(tasks: DevTask[] | null, devId: number): string | undefined {
   return tasks?.find((task) => task.id === devId)?.title;
 }
 
-/** Агент слота FreeLLMAPI из снимка, если слот объявлен. */
-function freellmapiAgent(snapshot: WorkerSnapshot): ServiceAgent | null {
-  const fl = snapshot.freellmapi;
-  if (!fl) return null;
-  const agent: ServiceAgent = {
-    agentId: 'freellmapi',
-    name: PROVIDER_LABEL.freellmapi,
-    source: 'running',
-    lastRun: fl.model ? { startedAt: fl.checkedAt ?? null, devId: undefined, outcome: undefined } : null,
-  };
-  return agent;
-}
-
 /** Состояние агента-слота из activeByProvider / freellmapi. */
 function slotState(provider: string, snapshot: WorkerSnapshot, active: WorkerActiveAgent | null): ServiceState {
   if (workerStale(snapshot)) return 'unknown';
@@ -245,6 +232,8 @@ export function buildServiceViews(snapshot: WorkerSnapshot | null, tasks: DevTas
   ];
   for (const { provider, active } of providers) {
     if (seenAgents.has(provider)) continue;
+    // Конфигурация провайдера не подтверждает существование агента без активной попытки.
+    if (!active) continue;
     const hasInstance = instances.some((inst) => inst.provider === provider);
     if (hasInstance) continue; // уже представлен через инстанс
     views.push({
@@ -260,7 +249,7 @@ export function buildServiceViews(snapshot: WorkerSnapshot | null, tasks: DevTas
         {
           agentId: provider,
           name: PROVIDER_LABEL[provider as keyof typeof PROVIDER_LABEL] ?? provider,
-          source: 'running',
+          source: active ? 'running' : 'config',
           lastRun:
             active?.startedAt != null ? { startedAt: active.startedAt, devId: active.devId, outcome: undefined } : null,
         },
@@ -271,32 +260,6 @@ export function buildServiceViews(snapshot: WorkerSnapshot | null, tasks: DevTas
           : null,
       problems: slotProblems(provider, snapshot),
       ready: slotState(provider, snapshot, active) === 'waiting' && slotProblems(provider, snapshot).length === 0,
-    });
-  }
-
-  // 3. Агент FreeLLMAPI как отдельная строка, если слот объявлен, но не представлен выше.
-  const fl = snapshot.freellmapi;
-  if (fl && !seenAgents.has('freellmapi') && !instances.some((i) => i.provider === 'freellmapi')) {
-    views.push({
-      serviceId: 'agent:freellmapi',
-      kind: 'agent',
-      name: PROVIDER_LABEL.freellmapi,
-      role: 'Агент слота воркера · freellmapi',
-      state: slotState('freellmapi', snapshot, snapshot.activeByProvider?.freellmapi ?? null),
-      stateText: STATE_LABEL[slotState('freellmapi', snapshot, snapshot.activeByProvider?.freellmapi ?? null)],
-      observedAt: snapshot.publishedAt,
-      uptimeMs: null,
-      agents: [
-        freellmapiAgent(snapshot) ?? {
-          agentId: 'freellmapi',
-          name: PROVIDER_LABEL.freellmapi,
-          source: 'config',
-          lastRun: null,
-        },
-      ],
-      lastRun: fl.model ? { startedAt: fl.checkedAt ?? null, devId: undefined, outcome: undefined } : null,
-      problems: slotProblems('freellmapi', snapshot),
-      ready: slotState('freellmapi', snapshot, snapshot.activeByProvider?.freellmapi ?? null) === 'waiting',
     });
   }
 
