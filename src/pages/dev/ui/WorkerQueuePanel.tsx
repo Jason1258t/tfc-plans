@@ -168,6 +168,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen, native, onService }
       snapshot={snapshot}
       onService={onService}
       onOpen={onOpen}
+      onChanged={onChanged}
     />
   ) : (
     <>

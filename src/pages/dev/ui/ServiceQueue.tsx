@@ -1,8 +1,33 @@
 import { workerStale } from '../model/useWorkerSnapshot';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { QueueRowControls } from './QueueRowControls';
 import { Button, ErrorBox, Select } from '@/shared/ui';
-import { serviceDetail, type DevTask, type WorkerSnapshot, type ServiceDetail } from '../model/api';
+import {
+  controlGate,
+  serviceQueueCapabilities,
+  serviceQueueCommand,
+  serviceDetail,
+  type DevTask,
+  type WorkerSnapshot,
+  type ServiceDetail,
+} from '../model/api';
 import { serviceNumber, type ServiceTask } from '../model/ocw';
+import { onIdTokenChanged } from 'firebase/auth';
+import { auth } from '@/shared/api';
+import { providerLabel } from '../model/executorProvider';
+import { migrationProjection } from '../model/migrationQueue';
+import {
+  canQueueAction,
+  commandProject,
+  makeQueueCommand,
+  moveQueue,
+  queueEntry,
+  queueStamp,
+  reorderProject,
+  type QueueCapabilities,
+  type QueueCommand,
+  type QueueRow,
+} from '../model/serviceQueueCommands';
 import type { useServiceQueue } from '../model/useServiceQueue';
 import styles from './ServiceQueue.module.css';
 
@@ -92,6 +117,7 @@ interface Props {
   snapshot: WorkerSnapshot | null;
   onService: (ref: string) => void;
   onOpen: (id: number) => void;
+  onChanged: () => void;
 }
 export function ServiceQueue({
   service: { data, error, busy, reload },
@@ -100,9 +126,54 @@ export function ServiceQueue({
   snapshot,
   onService,
   onOpen,
+  onChanged,
 }: Props) {
   const [project, setProject] = useState('');
   const [executor, setExecutor] = useState('');
+  const [admin, setAdmin] = useState(false);
+  const gate = useSyncExternalStore(controlGate.subscribe, controlGate.blocked);
+  const [caps, setCaps] = useState<QueueCapabilities | null>(null);
+  const [capError, setCapError] = useState('');
+  const [capVersion, setCapVersion] = useState(0);
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [notice, setNotice] = useState('');
+  const [commandError, setCommandError] = useState('');
+  const [uncertain, setUncertain] = useState<QueueCommand | null>(null);
+  const actor = useRef<string | null>(null);
+  const drag = useRef<{ id: string; stamp: string } | null>(null);
+  useEffect(() => {
+    if (!auth) return;
+    let version = 0;
+    const stop = onIdTokenChanged(auth, (user) => {
+      const current = ++version;
+      setAdmin(false);
+      setCaps(null);
+      setCapError('');
+      if (actor.current !== (user?.uid ?? null)) setUncertain(null);
+      actor.current = user?.uid ?? null;
+      if (!user) return;
+      void user
+        .getIdTokenResult()
+        .then(async ({ claims }) => {
+          if (version !== current || claims.player !== true || claims.role !== 'admin') return;
+          setAdmin(true);
+          try {
+            const permissions = await serviceQueueCapabilities();
+            if (version === current) setCaps(permissions);
+          } catch {
+            if (version === current) setCapError('Сервер не подтвердил разрешённые операции очереди.');
+          }
+        })
+        .catch(() => undefined);
+    });
+    return () => {
+      version++;
+      stop();
+    };
+  }, [capVersion]);
   const rows = data?.rows ?? [];
   const projects = [...new Set(rows.map((t) => t.project).filter((p): p is string => !!p))].sort();
   const executors = [...new Set(rows.map((t) => t.executor).filter((v): v is string => !!v))].sort();
@@ -116,18 +187,174 @@ export function ServiceQueue({
   const queued = new Set(rows.map((t) => t.id));
   const other = native.filter((t) => t.state !== 'queued' && !queued.has(t.id));
   const known = new Map(tasks?.map((t) => [t.id, t.serviceRef]));
+  const enabled = admin && !!caps && !gate && !busy && !saving && !uncertain && !!data && !error;
+  const reorderScope = reorderProject(caps, rows);
+  const migration = migrationProjection(snapshot);
+  const candidates = (tasks ?? []).filter((t) => {
+    const action = (t.queueGeneration ?? -1) > 0 ? 'requeue' : 'enqueue';
+    return (
+      !!t.serviceRef &&
+      !queued.has(t.serviceRef) &&
+      ['todo', 'backlog'].includes(t.status) &&
+      ['todo', 'backlog'].includes(t._externalStatus ?? '') &&
+      (t.workerMayTake === true || (action === 'requeue' && caps?.projects === null && t.workerMayTake === false)) &&
+      Number.isSafeInteger(t.queueGeneration) &&
+      t.queueGeneration! >= 0 &&
+      !t.assignee &&
+      !t.queuedAt &&
+      canQueueAction(caps, action, t.project)
+    );
+  });
+  const results = candidates.filter((t) =>
+    (t.title + ' #' + t.id + ' ' + t.project).toLowerCase().includes(query.trim().toLowerCase()),
+  );
+  const execute = async (command: QueueCommand, caller: string) => {
+    try {
+      await serviceQueueCommand(command);
+      if (actor.current !== caller) return false;
+      setUncertain(null);
+      setNotice('Команда подтверждена источником очереди.');
+      return true;
+    } catch (e) {
+      if (actor.current !== caller) return false;
+      const status = (e as { status?: number }).status;
+      if (!status || status >= 500) setUncertain(command);
+      else setUncertain(null);
+      setCommandError(
+        status === 409
+          ? 'Очередь или задача изменилась. Обновили список: повторите действие только после проверки.'
+          : !status || status >= 500
+            ? 'Нет достоверной квитанции. Можно перепроверить только исходную команду с тем же ID.'
+            : 'Операция отклонена сервером. Проверьте права, допуск и зависимости.',
+      );
+      return false;
+    }
+  };
+  const run = async (commands: QueueCommand[]) => {
+    const caller = actor.current;
+    if (!admin || !caller || gate || savingRef.current || !commands.length) return;
+    savingRef.current = true;
+    setSaving(true);
+    setCommandError('');
+    setNotice('');
+    try {
+      for (const command of commands) {
+        if (actor.current !== caller || !(await execute(command, caller))) break;
+        setSelected((old) => new Set([...old].filter((id) => !command.tasks.some((t) => t.id === id))));
+      }
+      await reload(true);
+      onChanged();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+  const move = (id: string, target: string) => {
+    if (!enabled || !reorderScope) return;
+    const next = moveQueue(rows, id, target);
+    if (next !== rows) void run([makeQueueCommand('reorder', reorderScope, next)]);
+  };
+  const addSelected = () => {
+    if (!enabled) return;
+    if (!caps) return;
+    const groups = new Map<string, { action: 'enqueue' | 'requeue'; project: string; rows: QueueRow[] }>();
+    for (const t of candidates.filter((t) => selected.has(t.serviceRef!))) {
+      const action = t.queueGeneration! > 0 ? 'requeue' : 'enqueue';
+      const project = commandProject(caps, t.project);
+      const key = action + ':' + project;
+      const group = groups.get(key) ?? { action, project, rows: [] };
+      group.rows.push({ ...t, id: t.serviceRef! });
+      groups.set(key, group);
+    }
+    const commands = [...groups.values()].flatMap(({ action, project, rows }) => {
+      const size = caps.batchEnqueue && action === 'enqueue' ? 200 : 1;
+      return Array.from({ length: Math.ceil(rows.length / size) }, (_, i) =>
+        makeQueueCommand(action, project, rows.slice(i * size, (i + 1) * size)),
+      );
+    });
+    void run(commands);
+  };
+  const toggle = (id: string, checked: boolean) =>
+    setSelected((old) => {
+      const next = new Set(old);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
   return (
     <section className={styles.queue} aria-label="Очередь TaskService">
       <div className={styles.tools}>
-        <h2>Очередь TaskService</h2>
-        <Button size="sm" disabled={busy} onClick={() => void reload()}>
+        <h2>
+          Общая очередь <span>({rows.length})</span>
+        </h2>
+        <Button
+          size="sm"
+          disabled={busy || saving || !!uncertain}
+          onClick={() => {
+            setCapVersion((v) => v + 1);
+            void reload(true);
+          }}
+        >
           Обновить очередь
         </Button>
       </div>
       <p className={styles.hint}>
-        В этой панели можно проверить очередь и назначения. Постановка, снятие, смена порядка и исполнителя, повторный
-        запуск недоступны.
+        {gate ||
+          (!admin
+            ? 'Просмотр очереди. Изменения разрешены администратору.'
+            : capError ||
+              (!caps
+                ? 'Проверяю возможности управления…'
+                : 'Порядок общий: стрелки или перетаскивание. Снятие не останавливает выполняющуюся задачу.'))}
       </p>
+      {admin && caps && !reorderScope && rows.length > 1 && (
+        <p className={styles.hint}>Источник не разрешил менять весь текущий порядок.</p>
+      )}
+      {reorderScope && (project || executor) && <p className={styles.hint}>Для изменения порядка сбросьте фильтры.</p>}
+      {notice && <p role="status">{notice}</p>}
+      {commandError && <ErrorBox>{commandError}</ErrorBox>}
+      {uncertain && (
+        <Button disabled={!admin || !caps || saving || !!gate} onClick={() => void run([uncertain])}>
+          Проверить исходную команду
+        </Button>
+      )}
+      {admin && caps?.actions.some((a) => a === 'enqueue' || a === 'requeue') && (
+        <details className={styles.add}>
+          <summary>Добавить задачи из Dev-трекера</summary>
+          <label className={styles.search}>
+            Поиск по номеру, названию или проекту
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <p className={styles.hint}>
+            Доступные задачи с разрешённым запуском. Выбранные задачи проверяются сервером по ревизиям и поколениям;
+            повторная постановка может потребовать предыдущую квитанцию снятия.
+          </p>
+          <div className={styles.candidates}>
+            {results.map((t) => (
+              <label key={t.serviceRef}>
+                <input
+                  type="checkbox"
+                  checked={selected.has(t.serviceRef!)}
+                  disabled={!enabled}
+                  onChange={(e) => toggle(t.serviceRef!, e.target.checked)}
+                />
+                <span>
+                  #{t.id} · {t.title}{' '}
+                  <small>
+                    {t.project}
+                    {t.workerMayTake === false ? ' · повторная постановка (проверяется квитанция)' : ''}
+                  </small>
+                </span>
+              </label>
+            ))}
+            {!results.length && <p>Нет доступных задач по запросу.</p>}
+          </div>
+          <Button disabled={!enabled || !candidates.some((t) => selected.has(t.serviceRef!))} onClick={addSelected}>
+            Добавить выбранные ({candidates.filter((t) => selected.has(t.serviceRef!)).length})
+          </Button>
+        </details>
+      )}
       <div className={styles.filters}>
         <label>
           Проект
@@ -178,22 +405,86 @@ export function ServiceQueue({
                   ? snapshot?.waiting?.filter((w) => w.devId === id && w.queueGeneration === generation)
                   : null;
               const slot = waiting?.length === 1 ? waiting[0] : null;
+              const historical = migration?.rows.find((r) => r.devId === id && r.generation === generation);
+              let exact = false;
+              try {
+                queueEntry(t);
+                exact = true;
+              } catch {
+                /* Cannot mutate incomplete row. */
+              }
+              const canMove = enabled && !!reorderScope && !project && !executor;
+              const canWithdraw = enabled && exact && canQueueAction(caps, 'withdraw', t.project);
               return (
-                <li key={t.id} value={position}>
-                  <button
-                    className={styles.title}
-                    type="button"
-                    onClick={() => (linked ? onOpen(id) : onService(t.id))}
-                  >
-                    {linked ? '#' + id + ' · ' : ''}
-                    {t.title}
-                  </button>
-                  <p>
-                    {t.project || 'Проект не указан'} · {t.executor ? 'Назначение — ' + t.executor : 'Без назначения'}
-                  </p>
-                  {slot?.executorId && <p>Исполнитель воркера — {slot.executorId}</p>}
-                  {slot?.reason && <p>{slot.reason}</p>}
-                  {t.workerMayTake === false && <p>Запуск воркером запрещён</p>}
+                <li
+                  key={t.id}
+                  value={position}
+                  className={styles.row}
+                  onDragOver={(e) => {
+                    if (canMove && drag.current) e.preventDefault();
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const current = drag.current;
+                    drag.current = null;
+                    if (!canMove || !current) return;
+                    if (current.stamp !== queueStamp(rows)) {
+                      setCommandError('Порядок изменился. Повторите перетаскивание.');
+                      return;
+                    }
+                    move(current.id, t.id);
+                  }}
+                >
+                  <div className={styles.rowMain}>
+                    <button
+                      className={styles.title}
+                      type="button"
+                      onClick={() => (linked ? onOpen(id) : onService(t.id))}
+                    >
+                      {linked ? '#' + id + ' · ' : ''}
+                      {t.title}
+                    </button>
+                    <p>
+                      {t.project || 'Проект не указан'} · {t.executor ? 'Назначение — ' + t.executor : 'Без назначения'}
+                    </p>
+                    <p>
+                      Поколение {generation ?? 'не известно'} · Ревизия {t.rev} · Допуск{' '}
+                      {t.workerMayTake === true ? 'разрешён' : t.workerMayTake === false ? 'запрещён' : 'неизвестен'}
+                    </p>
+                    <p>
+                      Исполнитель: {slot?.executorId || 'не назначен'} · Провайдер:{' '}
+                      {slot?.provider ? providerLabel(slot.provider) : 'не назначен'}
+                    </p>
+                    <p>Совместимые исполнители: {slot?.eligibleExecutorIds?.join(', ') || 'не подтверждены'}</p>
+                    {(slot?.reason || slot?.providerReason || t.blockedReason) && (
+                      <p>{[slot?.reason, slot?.providerReason, t.blockedReason].filter(Boolean).join(' · ')}</p>
+                    )}
+                    {historical && <p>Исторический срез миграции: {historical.disposition}</p>}
+                  </div>
+                  {admin && caps && (
+                    <QueueRowControls
+                      title={t.title}
+                      canMove={canMove}
+                      canMoveUp={position > 1}
+                      canMoveDown={position < rows.length}
+                      canWithdraw={canWithdraw}
+                      onUp={() => move(t.id, rows[position - 2].id)}
+                      onDown={() => move(t.id, rows[position].id)}
+                      onWithdraw={() => void run([makeQueueCommand('withdraw', commandProject(caps, t.project), [t])])}
+                      onDragStart={(e) => {
+                        if (!canMove) {
+                          e.preventDefault();
+                          return;
+                        }
+                        drag.current = { id: t.id, stamp: queueStamp(rows) };
+                        e.dataTransfer.setData('text/plain', t.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                      }}
+                      onDragEnd={() => {
+                        drag.current = null;
+                      }}
+                    />
+                  )}
                 </li>
               );
             })}

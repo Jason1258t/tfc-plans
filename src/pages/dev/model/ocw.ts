@@ -103,6 +103,7 @@ export type ServiceTask = Omit<DevTask, 'id' | 'status' | 'notes' | 'docs'> & {
   claimHolder?: string | null;
   dependsOn?: string[];
   _externalDevId?: number;
+  _externalStatus?: string;
   _queueGeneration?: number;
 };
 const serviceStates = new Map<string, DevStatus>([
