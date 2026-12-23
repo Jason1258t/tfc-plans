@@ -9,11 +9,12 @@ import {
   type QueueExecutorTransferRequest,
   type WorkerSnapshot,
 } from '../model/api';
-import { matchesTransferReceipt, QUEUE_EXECUTOR_LABEL, transferOptions } from '../model/queueExecutorTransfer';
+import { executorProvider, type ProviderId } from '../model/executorProvider';
+import { matchesTransferReceipt, queueExecutorLabel, transferOptions } from '../model/queueExecutorTransfer';
 import { confirmQueueExecutorTransfer, refreshWorkerSnapshot, workerStale } from '../model/useWorkerSnapshot';
 import styles from './QueueExecutorTransfer.module.css';
 
-type Identity = NonNullable<ReturnType<typeof transferOptions>['identity']>;
+type Identity = NonNullable<ReturnType<typeof transferOptions>['identity']> & { secondProvider: ProviderId | null };
 
 export function QueueExecutorTransfer({
   admin,
@@ -49,7 +50,8 @@ export function QueueExecutorTransfer({
     identity?.queueId === dialog.queueId &&
     identity.devId === dialog.devId &&
     identity.queueGeneration === dialog.queueGeneration &&
-    identity.expectedRevision === dialog.expectedRevision;
+    identity.expectedRevision === dialog.expectedRevision &&
+    executorProvider(snapshot, 'freellmapi') === dialog.secondProvider;
   useEffect(() => {
     if (!admin || !dialog || busy) return;
     if (conflict || !sameEntry || !targets.length) document.getElementById(`${name}-cancel`)?.focus();
@@ -85,7 +87,7 @@ export function QueueExecutorTransfer({
     try {
       const receipt = await devApi.transferExecutor(dialog.queueId, request);
       if (!matchesTransferReceipt(receipt, dialog.queueId, request)) throw new DevError('Неясный ответ сервера', 0);
-      onResult(`#${request.devId}: назначено «${QUEUE_EXECUTOR_LABEL[receipt.executorId]}».`);
+      onResult(`#${request.devId}: назначено «${queueExecutorLabel(snapshot, receipt.executorId)}».`);
       confirmQueueExecutorTransfer(receipt);
       setDialog(null);
       requestAnimationFrame(() => opener.current?.querySelector('button')?.focus());
@@ -115,11 +117,13 @@ export function QueueExecutorTransfer({
         <span className={styles.details}>
           {identity && (
             <span>
-              Назначено: <strong>{QUEUE_EXECUTOR_LABEL[identity.current]}</strong>
+              Назначено: <strong>{queueExecutorLabel(snapshot, identity.current)}</strong>
             </span>
           )}
           {Array.isArray(row?.eligibleExecutorIds) && (
-            <span>Доступно: {eligible.length ? eligible.map((id) => QUEUE_EXECUTOR_LABEL[id]).join(', ') : 'нет'}</span>
+            <span>
+              Доступно: {eligible.length ? eligible.map((id) => queueExecutorLabel(snapshot, id)).join(', ') : 'нет'}
+            </span>
           )}
         </span>
       )}
@@ -135,7 +139,7 @@ export function QueueExecutorTransfer({
           setRetry(null);
           setProblem(null);
           setConflict(false);
-          setDialog(identity);
+          setDialog({ ...identity, secondProvider: executorProvider(snapshot, 'freellmapi') });
         }}
       >
         <ArrowLeftRight size={14} aria-hidden="true" /> Перенести…
@@ -174,7 +178,7 @@ export function QueueExecutorTransfer({
             {targets.map((id) => (
               <label key={id}>
                 <input type="radio" name={name} value={id} checked={target === id} onChange={() => setTarget(id)} />
-                {QUEUE_EXECUTOR_LABEL[id]}
+                {queueExecutorLabel(snapshot, id)}
               </label>
             ))}
           </fieldset>

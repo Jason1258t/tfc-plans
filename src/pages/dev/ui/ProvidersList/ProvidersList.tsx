@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { PROVIDERS, PROVIDER_LABEL, type ProviderId } from '../../model/agents';
+import { PROVIDER_LABEL, type ProviderId } from '../../model/agents';
+import { snapshotProviders } from '../../model/executorProvider';
 import { providerSummaries } from '../../model/providers';
 import { useWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
 import styles from './ProvidersList.module.css';
@@ -13,6 +14,10 @@ const gatewayCards = {
     description: 'Отдельный шлюз со своими провайдерами и аккаунтами. Квоты, состояние и настройка подключения.',
     to: '/dev/freellmapi',
   },
+  sybil: {
+    description: 'Маршрут второго исполнителя. Опубликованные модели, готовность и история попыток Sybil.',
+    to: '/dev/providers/sybil',
+  },
 } satisfies Record<ProviderId, { description: string; to: string }>;
 
 /** Галерея шлюзов верхнего уровня. Внутренние провайдеры остаются на странице FreeLLMAPI. */
@@ -25,10 +30,10 @@ export function ProvidersList() {
     <section className={styles.root} aria-labelledby="gateways-title">
       <header className={styles.head}>
         <h1 id="gateways-title">Шлюзы</h1>
-        <p>Два способа подключения моделей к воркеру. Выберите шлюз, чтобы открыть его страницу.</p>
+        <p>Маршруты подключения моделей к воркеру по опубликованному состоянию исполнителей.</p>
       </header>
       <ul className={styles.gallery}>
-        {PROVIDERS.map((id) => {
+        {snapshotProviders(snapshot).map((id) => {
           const { description, to } = gatewayCards[id];
           const summary = summaries.find((item) => item.provider === id);
           const status = stale

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useWorkerSnapshot } from '../../model/useWorkerSnapshot';
-import { isProviderId } from '../../model/agents';
+import { isProviderId, scopedInstance } from '../../model/executorProvider';
 
 /**
  * Страница агента /dev/agent/:provider остаётся входом на страницу основного инстанса
@@ -22,9 +22,11 @@ export function AgentRedirect() {
       redirected.current = true;
       return;
     }
-    const instances = snapshot?.instances ?? null;
+    const instances = snapshot ? (snapshot.instances ?? []).map((item) => scopedInstance(snapshot, item)) : null;
     if (instances && instances.length > 0) {
-      const main = instances.find((inst) => inst.role === 'primary' && inst.provider === provider);
+      const main =
+        instances.find((inst) => inst.role === 'primary' && inst.provider === provider) ??
+        instances.find((inst) => inst.id === 'freellmapi' && inst.provider === provider);
       if (main) {
         void navigate(`/dev/executor/${main.id}`, { replace: true });
         redirected.current = true;

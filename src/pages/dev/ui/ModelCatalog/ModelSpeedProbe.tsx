@@ -1,6 +1,7 @@
 import { Tag } from '@/shared/ui';
 import { speedProbeDisplay, type SpeedProbeDisplay, type WorkerSpeedProbeSnapshot } from '../../model/speedProbe';
 import styles from './ModelSpeedProbe.module.css';
+import { providerLabel } from '../../model/executorProvider';
 
 const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const when = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
@@ -28,14 +29,27 @@ function value(raw: number | null, unit: string) {
   return raw === null ? 'Нет данных' : `${number.format(raw)} ${unit}`;
 }
 
-export function ModelSpeedProbe({ speedProbe, loading }: { speedProbe?: WorkerSpeedProbeSnapshot; loading?: boolean }) {
-  const slots = speedProbeDisplay(speedProbe, { loading });
+export function ModelSpeedProbe({
+  speedProbe,
+  loading,
+  secondProvider = 'freellmapi',
+}: {
+  speedProbe?: WorkerSpeedProbeSnapshot;
+  loading?: boolean;
+  secondProvider?: string | null;
+}) {
+  const slots = speedProbeDisplay(speedProbe, { loading, secondProvider });
   return (
     <section className={styles.root} aria-labelledby="model-speed-probe-heading">
       <h2 id="model-speed-probe-heading">Скорость моделей</h2>
       <p className={styles.caption}>
         Последние контрольные замеры каждого исполнителя. Это не скорость рабочих задач и не оценка качества.
       </p>
+      {secondProvider && secondProvider !== 'freellmapi' && (
+        <p className={styles.caption}>
+          Контрольный замер для второго исполнителя ({providerLabel(secondProvider)}) не поддерживается этим протоколом.
+        </p>
+      )}
       <div className={styles.slots}>
         {slots.map((entry) => (
           <section aria-label={entry.slot.label} className={styles.card} key={entry.slot.id}>

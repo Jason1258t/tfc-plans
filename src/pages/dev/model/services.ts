@@ -1,7 +1,7 @@
 import type { DevTask, WorkerActiveAgent, WorkerSnapshot } from './api';
 import { fmtDuration, fmtSince } from './workerFormat';
 import { workerStale } from './useWorkerSnapshot';
-import { PROVIDER_LABEL } from './agents';
+import { PROVIDER_LABEL, scopedInstance, executorRoleLabel, providerLabel, executorProvider } from './executorProvider';
 
 /** Состояние службы/агента по подтверждённому снимку воркера. Устаревшие статусы не живы. */
 export type ServiceState = 'working' | 'waiting' | 'degraded' | 'off' | 'unknown';
@@ -139,7 +139,7 @@ export function buildServiceViews(snapshot: WorkerSnapshot | null, tasks: DevTas
   const seenAgents = new Set<string>();
 
   // 1. Инстансы исполнителя из реестра воркера (§5, #680) — долгоживущие службы.
-  const instances = snapshot.instances ?? [];
+  const instances = (snapshot.instances ?? []).map((inst) => scopedInstance(snapshot, inst));
   for (const inst of instances) {
     const state = stateOf(inst.status, stale);
     const last = lastAttemptOf(snapshot, inst.current?.devId ?? 0);
@@ -159,7 +159,7 @@ export function buildServiceViews(snapshot: WorkerSnapshot | null, tasks: DevTas
             title: undefined,
           }
         : null;
-    const role = `${inst.role === 'primary' ? 'Основной' : 'Тестовый'} исполнитель · ${inst.provider}`;
+    const role = `${executorRoleLabel(inst)} · ${providerLabel(inst.provider)}`;
     const problems: string[] = [];
     if (stale) problems.push('Нет свежего снимка воркера');
     if (snapshot.paused) problems.push('Воркер на паузе');
@@ -223,31 +223,38 @@ export function buildServiceViews(snapshot: WorkerSnapshot | null, tasks: DevTas
     }
   }
 
-  if (snapshot.activeByExecutor) return views;
+  if (snapshot.activeByExecutor && instances.length) return views;
 
   // 2. Агенты-слоты без соответствующей службы (агент без службы).
-  const providers: Array<{ provider: string; active: WorkerActiveAgent | null }> = [
-    { provider: 'nvidia', active: snapshot.activeByProvider?.nvidia ?? null },
-    { provider: 'freellmapi', active: snapshot.activeByProvider?.freellmapi ?? null },
-  ];
-  for (const { provider, active } of providers) {
-    if (seenAgents.has(provider)) continue;
+  const providers: Array<{ identity: string; provider: string; active: WorkerActiveAgent | null }> =
+    snapshot.activeByExecutor
+      ? (['main', 'freellmapi'] as const).flatMap((identity) => {
+          const active = snapshot.activeByExecutor?.[identity];
+          const provider = executorProvider(snapshot, identity);
+          return active && provider === active.provider ? [{ identity, provider, active }] : [];
+        })
+      : [
+          { identity: 'nvidia', provider: 'nvidia', active: snapshot.activeByProvider?.nvidia ?? null },
+          { identity: 'freellmapi', provider: 'freellmapi', active: snapshot.activeByProvider?.freellmapi ?? null },
+        ];
+  for (const { identity, provider, active } of providers) {
+    if (seenAgents.has(identity)) continue;
     // Конфигурация провайдера не подтверждает существование агента без активной попытки.
     if (!active) continue;
     const hasInstance = instances.some((inst) => inst.provider === provider);
     if (hasInstance) continue; // уже представлен через инстанс
     views.push({
-      serviceId: `agent:${provider}`,
+      serviceId: `agent:${identity}`,
       kind: 'agent',
       name: PROVIDER_LABEL[provider as keyof typeof PROVIDER_LABEL] ?? provider,
       role: `Агент слота воркера · ${provider}`,
       state: slotState(provider, snapshot, active),
-      stateText: STATE_LABEL[slotState(provider, snapshot, snapshot.activeByProvider?.[provider] ?? null)],
+      stateText: STATE_LABEL[slotState(provider, snapshot, active)],
       observedAt: snapshot.publishedAt,
       uptimeMs: null,
       agents: [
         {
-          agentId: provider,
+          agentId: identity,
           name: PROVIDER_LABEL[provider as keyof typeof PROVIDER_LABEL] ?? provider,
           source: active ? 'running' : 'config',
           lastRun:

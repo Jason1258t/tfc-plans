@@ -11,6 +11,11 @@ import { AREAS, controlGate, devApi, KINDS, label, type DevTask } from '../model
 import { useExecutorAdmin } from '../model/useExecutorAdmin';
 import { QueueExecutorTransfer } from './QueueExecutorTransfer';
 import { useWorkerSnapshot } from '../model/useWorkerSnapshot';
+import { instanceViews } from '../model/agents';
+import { providerLabel } from '../model/executorProvider';
+import { migrationProjection } from '../model/migrationQueue';
+import { Link } from 'react-router-dom';
+import { fmtDateTime } from '../model/workerFormat';
 
 import { WorkerHistory, WorkerStatus } from './WorkerActivity';
 import { ExecutorWorkspace } from './ExecutorPage';
@@ -65,6 +70,11 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen, native, onService }
   };
   const title = useTitles(tasks ?? []);
   const primary = snapshot?.instances?.find((instance) => instance.role === 'primary') ?? null;
+  const secondary =
+    snapshot && (snapshot.instances ?? []).some((i) => i.id === 'freellmapi')
+      ? instanceViews(snapshot).find((i) => i.id === 'freellmapi')
+      : null;
+  const migration = migrationProjection(snapshot);
 
   const queue = useMemo(
     () =>
@@ -372,6 +382,22 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen, native, onService }
           {workerCard}
         </>
       ) : null}
+      {secondary && (
+        <section aria-label="Второй исполнитель" className={styles.workerCard}>
+          <h2 className={styles.heading}>
+            <Link to="/dev/executor/freellmapi">{secondary.name}</Link>
+          </h2>
+          <p className={styles.hint}>
+            {providerLabel(secondary.provider)} · {secondary.statusText} · В ожидании: {secondary.queueLen}
+          </p>
+          {secondary.current && (
+            <Button size="sm" variant="ghost" onClick={() => onOpen(secondary.current!.devId)}>
+              {title(secondary.current.devId)}
+            </Button>
+          )}
+          {secondary.model && <p className={styles.hint}>Модель текущей задачи: {secondary.model}</p>}
+        </section>
+      )}
       {snapshotError && !primary && <ErrorBox>Не удалось обновить состояние воркера: {snapshotError}</ErrorBox>}
       {!snapshot && loaded && !snapshotError && <p className={styles.hint}>Воркер ещё не публиковал состояние.</p>}
       {!snapshot && !loaded && (
@@ -380,6 +406,23 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen, native, onService }
         </p>
       )}
       {queueView}
+      {migration && (
+        <details className={styles.workerCard}>
+          <summary className={styles.heading}>Сверка миграции · {migration.rows.length} записей</summary>
+          <p className={styles.hint}>
+            Срез от {fmtDateTime(migration.cutCreatedAt)}, не текущая очередь. Архивировано записей:{' '}
+            {migration.archivedRecords}.{migration.globalHold ? ' Исторический HOLD действует.' : ''}
+          </p>
+          <ul aria-label="Зафиксированные записи миграции">
+            {migration.rows.map((row) => (
+              <li key={row.devId}>
+                <strong>{title(row.devId)}</strong> · {row.project ?? 'Без проекта'} · поколение {row.generation} ·{' '}
+                {row.disposition}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {snapshot && (
         <div className={styles.workerBottom} aria-label="Общая история воркера">
           <WorkerHistory

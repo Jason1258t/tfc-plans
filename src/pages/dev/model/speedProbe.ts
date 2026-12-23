@@ -44,11 +44,18 @@ export type SpeedProbeDisplay =
   | { slot: DisplaySlot; state: EmptyProbeState }
   | { slot: DisplaySlot; state: ProbeSampleState; sample: WorkerSpeedProbeSample; stale: boolean };
 
-export function speedProbeDisplay(value: unknown, { loading = false, now = Date.now() } = {}): SpeedProbeDisplay[] {
+export function speedProbeDisplay(
+  value: unknown,
+  {
+    loading = false,
+    now = Date.now(),
+    secondProvider = 'freellmapi',
+  }: { loading?: boolean; now?: number; secondProvider?: string | null } = {},
+): SpeedProbeDisplay[] {
   const view = record(value);
   const latest = record(view?.latestByExecutor);
   const slots = record(view?.byExecutor);
-  return SPEED_PROBE_SLOTS.map((slot) => {
+  return SPEED_PROBE_SLOTS.filter((slot) => slot.id === 'main' || secondProvider === slot.provider).map((slot) => {
     if (loading) return { slot, state: 'loading' };
     if (!latest || !Object.hasOwn(latest, slot.id)) return { slot, state: 'unavailable' };
     if (latest[slot.id] === null) return { slot, state: 'not-run' };

@@ -1,6 +1,7 @@
 import { workerTaskUrl } from '../../model/ocw';
 import { Link } from 'react-router-dom';
 import type { DevTask, WorkerSnapshot } from '../../model/api';
+import { executorRoleLabel, providerLabel } from '../../model/executorProvider';
 import { instanceViews, type InstanceView } from '../../model/agents';
 import styles from './AgentList.module.css';
 
@@ -37,7 +38,7 @@ export function AgentList({ snapshot, tasks }: AgentListProps) {
               </span>
             </div>
             <p className={styles.hint}>
-              {view.role === 'test' ? 'Тестовый' : 'Основной'} · {view.provider}
+              {executorRoleLabel(view)} · {providerLabel(view.provider)}
             </p>
             {view.current ? (
               <Link className={styles.task} to={workerTaskUrl(view.current.devId)}>

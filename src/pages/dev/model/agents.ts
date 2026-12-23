@@ -2,16 +2,14 @@ import type { ModelCatalogRow, WorkerActiveAgent, WorkerSnapshot } from './api';
 import { RESOURCE_MODE } from './workerFormat';
 import { workerStale } from './useWorkerSnapshot';
 
-/** Поддерживаемые маршруты моделей. */
-export const PROVIDERS = ['nvidia', 'freellmapi'] as const;
-export type ProviderId = (typeof PROVIDERS)[number];
-
-export const PROVIDER_LABEL: Record<ProviderId, string> = {
-  nvidia: 'NVIDIA API',
-  freellmapi: 'FreeLLMAPI',
-};
-
-export const isProviderId = (v: string | undefined): v is ProviderId => v === 'nvidia' || v === 'freellmapi';
+import {
+  PROVIDER_LABEL,
+  scopedInstance,
+  snapshotProviders,
+  scopedActiveForProvider,
+  type ProviderId,
+} from './executorProvider';
+export { PROVIDERS, PROVIDER_LABEL, isProviderId, type ProviderId } from './executorProvider';
 
 export type AgentState = 'working' | 'ready' | 'paused' | 'error' | 'unavailable';
 
@@ -51,7 +49,6 @@ const cooldownLeft = (until: number | null | undefined): number | null => (until
  */
 export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
   const stale = workerStale(snapshot);
-  const byProvider = snapshot.activeByProvider ?? {};
 
   const globalProblems: string[] = [];
   if (snapshot.error) globalProblems.push(`Ошибка воркера: ${snapshot.error}`);
@@ -63,12 +60,13 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
     globalProblems.push(RESOURCE_MODE[resourceMode] ?? `Ресурсы: ${resourceMode}`);
   if (stale) globalProblems.push('Нет свежего снимка воркера');
 
-  return PROVIDERS.map((provider) => {
-    const active = byProvider[provider] ?? null;
+  return snapshotProviders(snapshot).map((provider) => {
+    const active = scopedActiveForProvider(snapshot, provider);
     const problems = [...globalProblems];
     if (snapshot.paused) problems.push('Воркер на паузе');
 
     let ready = false;
+    let scopedPaused = false;
     let model: string | null = active?.model ?? null;
     let tier: string | null = active?.tier ?? null;
 
@@ -77,7 +75,7 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
       if (!model) model = snapshot.model ?? null;
       if (snapshot.modelReady === false)
         problems.push('Модель NVIDIA не готова (нет токенов или проверка не пройдена)');
-    } else {
+    } else if (provider === 'freellmapi') {
       const fl = snapshot.freellmapi ?? null;
       if (!fl) {
         problems.push('Нет данных о слоте FreeLLMAPI');
@@ -99,6 +97,18 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
       }
     }
 
+    if (provider === 'sybil') {
+      const instance = (snapshot.instances ?? [])
+        .map((item) => scopedInstance(snapshot, item))
+        .find((item) => item.id === 'freellmapi' && item.provider === 'sybil');
+      ready = Boolean(
+        active || (instance && !instance.paused && (instance.status === 'idle' || instance.status === 'busy')),
+      );
+      scopedPaused = instance?.paused === true || instance?.status === 'paused';
+      if (scopedPaused) problems.push('Исполнитель Sybil на паузе');
+      if (!active && instance?.status === 'busy') problems.push('Текущая попытка Sybil не подтверждена');
+      if (!active && (!instance || instance.status === 'offline')) problems.push('Нет подтверждённой готовности Sybil');
+    }
     const queued = queuedFor(snapshot, provider);
 
     ready = ready && problems.length === 0;
@@ -110,7 +120,7 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
     } else if (active) {
       state = 'working';
       statusText = 'Работает';
-    } else if (snapshot.paused) {
+    } else if (snapshot.paused || scopedPaused) {
       state = 'paused';
       statusText = 'Пауза';
     } else if (problems.length) {
@@ -189,7 +199,7 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
     return agentViews(snapshot).map((v) => {
       const cat = catalogFor(v.provider, v.model);
       return {
-        id: v.provider,
+        id: v.provider === 'sybil' ? 'freellmapi' : v.provider,
         name: v.label,
         role: v.provider === 'nvidia' ? 'primary' : 'test',
         provider: v.provider,
@@ -208,7 +218,8 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
     });
   }
 
-  return instances.map((inst) => {
+  return instances.map((raw) => {
+    const inst = scopedInstance(snapshot, raw);
     const problems: string[] = [];
     if (stale) problems.push('Нет свежего снимка воркера');
     if (snapshot.paused) problems.push('Воркер на паузе');

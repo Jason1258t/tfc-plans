@@ -6,12 +6,20 @@ import type {
   WorkerSnapshot,
   WorkerWaiting,
 } from './api';
+import { executorProvider, PROVIDER_LABEL } from './executorProvider';
 
 export const QUEUE_EXECUTOR_LABEL: Record<QueueExecutorId, string> = {
   shared: 'Общая очередь',
   main: 'Основной исполнитель',
   freellmapi: 'FreeLLMAPI',
 };
+
+export function queueExecutorLabel(snapshot: WorkerSnapshot | null, id: QueueExecutorId) {
+  if (id !== 'freellmapi') return QUEUE_EXECUTOR_LABEL[id];
+  const provider = executorProvider(snapshot, id);
+  if (provider === 'freellmapi') return QUEUE_EXECUTOR_LABEL[id];
+  return provider ? `Второй исполнитель · ${PROVIDER_LABEL[provider]}` : 'Второй исполнитель';
+}
 
 const isExecutor = (id: unknown): id is QueueExecutorId => id === 'shared' || id === 'main' || id === 'freellmapi';
 
@@ -64,7 +72,9 @@ export function transferOptions(snapshot: WorkerSnapshot | null, task: DevTask |
   const identity = row && waitingIdentity(row);
   const knownEligibility = Array.isArray(row?.eligibleExecutorIds);
   const allowed = (Array.isArray(row?.eligibleExecutorIds) ? row.eligibleExecutorIds : []).filter(
-    (id) => id === 'main' || id === 'freellmapi',
+    (id) =>
+      (id === 'main' || id === 'freellmapi') &&
+      (!snapshot?.instances?.length || snapshot.instances.filter((instance) => instance.id === id).length === 1),
   );
   const eligible = [...new Set(allowed)] as QueueExecutorId[];
   let reason: string | null = null;
