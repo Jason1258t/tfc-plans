@@ -11,7 +11,7 @@ schematics, datapacks, recipes, reference, world map, pack updates.
 - **State:** [docs/STATE.md](docs/STATE.md) is a short index — read it; open `docs/state/<topic>.md` only for the topic
   at hand. State files describe **how things are now** — no dates, no change log (that lives in the dev tracker).
 - More on demand: [docs/architecture.md](docs/architecture.md) (code map, data pipeline), [docs/mcp.md](docs/mcp.md) (MCP tools), [docs/addons.md](docs/addons.md) (addons), [docs/pack-server.md](docs/pack-server.md), [docs/tfc-app.md](docs/tfc-app.md), [docs/plans/](docs/plans/) (feature plans), README.md (human docs).
-- **Folder rules** (read before editing there): editing `src/` — `src/AGENTS.md`; likewise `scripts/AGENTS.md`, `scripts/mcp/AGENTS.md`, `server/AGENTS.md`. Addon sources are in the separate `tfc-addons` repo (its own `AGENTS.md`).
+- **Folder rules** (read before editing there): editing `src/` — `src/AGENTS.md`; scripts and server source rules are in [tfc-scripts](https://github.com/Jason1258t/tfc-scripts/blob/main/AGENTS.md) and [tfc-server](https://github.com/Jason1258t/tfc-server/blob/main/AGENTS.md). Addon sources are in the separate `tfc-addons` repo (its own `AGENTS.md`).
 
 ## Packages
 
@@ -23,7 +23,7 @@ all other instructions reference it instead of duplicating it.
 `@tfc/minecraft-stand` is an external pinned release from [its own repo](https://github.com/Jason1258t/minecraft-stand),
 used by scripts; setup and support boundaries — [docs/state/stand.md](docs/state/stand.md).
 
-Dependencies flow site → pack-server and the external @tfc/core, scripts → core/cli/pack-server and the external stand; the standalone tfc-cli depends on core/pack-server. Another
+Dependencies flow site → core; tooling → pinned scripts and server archives; scripts → core/cli/pack-server and the external stand. The standalone tfc-cli depends on core/pack-server. Another
 package's code — only as `@tfc/<package>/<module>`; `npm run boundaries` checks it. `npm install` / `npm ci` — only in
 the repo root, never inside a package; a new dependency goes into the `package.json` of the package that imports it.
 `exports` and exceptions — [docs/architecture.md](docs/architecture.md) «Packages».
@@ -36,18 +36,18 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
 ## Workflow
 
 - Done = **verified, merged into `main`, deployed, pushed** — use the **`ship` skill**. Deploy only from clean `main`.
-- **One worktree per session** (agents run in parallel); the main folder stays on `main` — never edit or switch
+- **One isolated worktree per repo per session**; the main folder stays on `main` — never edit or switch
   branches there; without a worktree, read and answer only. Start with the **`dev-session` skill**: task in the dev
   tracker (`tfc-plans-dev` `dev_*`), isolated branch (`feat/`, `refactor/`, `fix/` + latin kebab-case), and
   `dev_finish` with a short Russian report at the end. Creation/cleanup commands live in that skill. A task already
   `doing` under another agent — ask the user, don't take it. Before editing shared agent files (`AGENTS.md`, skills,
   `docs/mcp.md`, `docs/mcp-tools.md`) check other worktrees for the same files (`git worktree list`,
   `git log main..<branch>`).
-- **One project per task** — each dev task carries a `project` field naming the repository it belongs to; Git tools
-  (`tfc-plans-dev`) address that project, not `tfc-plans` by default. One worktree per task **in the task's repository**,
-  `npm ci` runs in the root of the chosen repository. Unknown `project` is never silently redirected to `tfc-plans`
-  (запрет fallback). Readiness is defined by the required delivery, not by mandatory hosting: a task whose delivery is
-  a branch publication, a journal entry or an install does not require `deploy:site`.
+- **One canonical repo per component, not per task** — `project` is the primary Git/worker route; a task may span
+  explicitly named repos with separate worktrees/PRs and joint acceptance. Use explicit repo tools, no fallback to
+  `tfc-plans`; `npm ci` in each repo root. Autonomous routing stays unambiguous. See `dev-session` and `ship`.
+  Readiness means required delivery, not universal hosting; branch publication, journal entry or install needs no
+  `deploy:site`.
 - **Addons are their own repo** — [tfc-addons](https://github.com/Jason1258t/tfc-addons), not a submodule here. This repo
   pins its catalog (`addons-catalog.json`, tag/sha256) and snapshot cards (`src/data/addonsCatalog.json`); local sources are
   optional via `TFC_ADDONS_DIR` or an explicit addon folder. Workflow — skills `addon-dev`, `addon-release`.
@@ -62,6 +62,9 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
 
 - **Game facts (mod mechanics, KubeJS filters, map projection) — from jars via MCP, never from memory**; say what was
   checked in code and what wasn't. You can't run the game: no routine «в игре не проверялось» unless it matters.
+- **Player-run in-game checks belong in the ordinary `/tasks` tracker**, not `dev_*` or host checklist #435.
+  Search `tasks_list` first, then `task_create` in «Игровые тесты» with player-facing steps and success criteria.
+  Engineering/automated acceptance and host-only installation/deployment keep their dev cards; split mixed work and link the two.
 - **Report to the user** (not a frontend dev): what changed for players, what was checked and how, what wasn't; no
   internal names unless needed for an action.
 - Addon work — skill `addon-dev` (it has the required visual report and the per-harness image tools); one session = one
@@ -92,7 +95,7 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
 
 Editing `src/` — read [src/AGENTS.md](src/AGENTS.md) first: layers `app → pages → widgets → features → entities →
 shared`, what goes where, public `index.ts`, alias `@/…`, CSS Modules. When in doubt, put the file next to its main user.
-Code that the site **and** Node (`scripts/`, MCP, `server/`, and the standalone `tfc` app) both run lives in the external package
+Code that the site **and** Node (tfc-scripts, MCP, tfc-server and the standalone `tfc` app) both run lives in the external package
 `@tfc/core` ([tfc-core](https://github.com/Jason1258t/tfc-core), installed from its GitHub Release tarball — dev #895);
 Node never imports `src/`.
 
@@ -131,7 +134,7 @@ MCP access alone does not choose or authorize a deployment target.
 - Site tasks/plans/guides/datapacks → its write tools with `baseRevision`, not ad-hoc scripts; they cost Firestore reads
   — don't loop them.
 - **If a needed tool is missing** or answers wrongly: finish by the workaround, then propose a separate session to add
-  it — scripts/mcp/AGENTS.md «Adding a tool».
+  it — [tfc-scripts MCP rules](https://github.com/Jason1258t/tfc-scripts/blob/main/mcp/AGENTS.md) «Adding a tool».
 
 ## Datapacks
 

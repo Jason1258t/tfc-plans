@@ -7,9 +7,9 @@ DevTools Protocol) и отключённые анимации дают дете�
 
 ## Скрипты
 
-- `node scripts/ui/ui-check.mjs` — геометрия документа, дубли `id`, доступные имена кнопок,
+- `node scripts/run.mjs ui/ui-check.mjs` — геометрия документа, дубли `id`, доступные имена кнопок,
   axe-core (доступность), html-validate (разметка). Требует запущенного дев-сервера на порту 5176.
-- `node scripts/ui/shots.mjs` — скриншот-дифф (до/после), дополняет геометрию, не заменяет её.
+- `node scripts/run.mjs ui/shots.mjs` — скриншот-дифф (до/после), дополняет геометрию, не заменяет её.
   `npm run ui:shots capture before|after --url ...` и `npm run ui:shots diff before after`.
 
 ## Запуск
@@ -119,6 +119,6 @@ expected/actual/diff; эталоны хранятся в коммите с из�
 
 - `axe-core ^4.14.1` — доступность (запускается через CDP в уже открытой странице).
 - `html-validate ^11.29.0` — разметка HTML.
-- Оба добавлены в `scripts/package.json` (`devDependencies`, пакет `@tfc/scripts`,
+- Оба объявлены в `devDependencies` tfc-scripts и сайта (инструмент UI проверяется из установленного пакета,
   ими пользуются скрипты `scripts/ui/`).
 - Внешних платных сервисов не используется.

@@ -1,8 +1,0 @@
-[submodule "server"]
-	path = server
-	url = https://github.com/Jason1258t/tfc-server.git
-	branch = main
-[submodule "scripts"]
-	path = scripts
-	url = https://github.com/Jason1258t/tfc-scripts.git
-	branch = main

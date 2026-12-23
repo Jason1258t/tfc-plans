@@ -10,15 +10,12 @@
   },
   "hosting": {
     "public": "dist",
-    "ignore": [
-      "firebase.json",
-      "**/.*"
-    ],
+    "ignore": ["firebase.json", "**/.*"],
     "predeploy": [
-      "node scripts/predeploy-check.mjs --full",
+      "node scripts/run.mjs predeploy-check.mjs --full",
       "npm run build",
-      "node scripts/predeploy-check.mjs",
-      "node scripts/pack-release.mjs"
+      "node scripts/run.mjs predeploy-check.mjs",
+      "node scripts/run.mjs pack-release.mjs"
     ],
     "rewrites": [
       {

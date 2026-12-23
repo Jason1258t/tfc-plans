@@ -76,6 +76,4 @@ public/packs/
 dist-tfc/
 public/tfc/
 __pycache__/
-server/file-server/data/
-server/pack-server/data/
 out/

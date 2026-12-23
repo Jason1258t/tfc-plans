@@ -1,0 +1,25 @@
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.panel section {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.observations {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-left: 1.25rem;
+}
+.panel {
+  min-width: 0;
+  max-width: 100%;
+}
+.panel p {
+  white-space: normal;
+}

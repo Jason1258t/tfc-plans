@@ -17,17 +17,17 @@ Finish/deploy — skill `ship`; this skill only hands it off. Players' tasks and
   `dev_start id=<id> branch=<branch>`: status `doing`, assignee = **your own agent name**, signed from `TFC_AGENT_NICK`
   ([docs/agents.md](../../../docs/agents.md)). It refuses a task another agent is working on —
   ask the user, don't pass `takeover` on your own.
-- **Project of the task** — each dev task carries a `project` field naming the repository it belongs to. The worktree
-  belongs to that repository: one worktree per task **in the task's repository**, `npm ci` runs in the root of the chosen
-  repository. Unknown `project` is never silently redirected to `tfc-plans` (запрет fallback). Readiness is defined by the
-  required delivery, not by mandatory hosting: a task whose delivery is a branch publication, a journal entry or an
-  install does not require `deploy:site`.
+- **Project of the task** — `project` is a primary canonical repo for Git/worker routing, not a feature boundary.
+  One task may span explicitly named canonical repos; record them, separate worktrees/PRs, dependency order and joint
+  acceptance in its plan/checklist. For additional repos use explicit repo-specific Git tools, never redirect an unknown
+  route to `tfc-plans`. Autonomous workers keep an unambiguous assigned repo; coordinate multi-repo delivery separately.
+  Run `npm ci` in each repo root. Close only after all required deliveries; hosting is not mandatory for a branch,
+  journal entry or install.
 - `tfc-plans-dev` `worktree_add name=<short>` (type `feat`/`refactor`/`fix`, default `feat`) → worktree
   `.claude/worktrees/<short>`, branch `<type>/<short>`. Work only inside it. Its answer names the dev-server port of
   the worktree (`npm run dev -- --port <port> --strictPort`; Claude Code app: `preview_start name=wt-<short>` — its
   `dev-alt` shows `main`, not the worktree). By hand: `git worktree add .claude/worktrees/<short> -b <type>/<short>
-main`, then `git submodule update --init --recursive` — `worktree_add` fills configured submodules itself; the site build does it
-  too and stops if it can't.
+main`, then `npm ci` in that worktree for pinned package archives. Never share a stale workspace dependency directory.
 
 ## 2. Work
 

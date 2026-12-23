@@ -17,68 +17,49 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: component
-          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: Jason1258t/tfc-plans
           ref: main
           path: integration
           fetch-depth: 0
-          submodules: recursive
-      - name: Подставить проверяемый пакет
-        env:
-          COMPONENT_PATH: ${{ inputs.component-path }}
-        run: |
-          case "$COMPONENT_PATH" in
-            server|scripts|packages/core) ;;
-            *) echo "Неизвестный пакет: $COMPONENT_PATH"; exit 1 ;;
-          esac
-          rm -rf "integration/$COMPONENT_PATH"
-          mkdir -p "$(dirname "integration/$COMPONENT_PATH")"
-          mv component "integration/$COMPONENT_PATH"
-          node --input-type=module <<'NODE'
-          import path from 'node:path';
-          import { pathToFileURL } from 'node:url';
-          import { execFileSync } from 'node:child_process';
-
-          const root = path.resolve('integration');
-          const rel = process.env.COMPONENT_PATH;
-          const { readSubmodules } = await import(pathToFileURL(path.join(root, 'scripts/repo-submodules.mjs')));
-          const modules = readSubmodules(root);
-          const existing = modules.find((sub) => sub.path === rel);
-          const name = existing?.name ?? 'ci-component';
-          if (!existing && modules.some((sub) => sub.name === name))
-            throw new Error('Имя ci-component уже занято другим подмодулем');
-          const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
-          const dir = path.join(root, rel);
-          const sha = git(dir, 'rev-parse', 'HEAD');
-          const url = git(dir, 'remote', 'get-url', 'origin');
-          // При первом выносе HEAD сайта ещё содержит обычные файлы пакета. Меняем только индекс, не исходники.
-          if (!/^160000 /.test(git(root, 'ls-files', '--stage', '--', rel)))
-            git(root, 'rm', '--quiet', '-r', '--cached', '--ignore-unmatch', '--', rel);
-          const config = ['config', '--file', '.gitmodules'];
-          git(root, ...config, `submodule.${name}.path`, rel);
-          git(root, ...config, `submodule.${name}.url`, url);
-          git(root, ...config, `submodule.${name}.branch`, existing?.branch || 'main');
-          git(root, 'config', `submodule.${name}.url`, url);
-          git(root, 'config', `submodule.${name}.active`, 'true');
-          git(root, 'add', '--', '.gitmodules');
-          git(root, 'update-index', '--add', '--cacheinfo', `160000,${sha},${rel}`);
-          NODE
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: integration/package-lock.json
-      - name: Дополнить временный lockfile новыми точными зависимостями
+      - name: Установить закреплённые выпуски потребителя
         working-directory: integration
+        run: npm ci
+      - name: Проверить точный кандидат как архив, не как подмодуль
         env:
           COMPONENT_PATH: ${{ inputs.component-path }}
-        run: node .github/scripts/component-lock.mjs "$COMPONENT_PATH"
-      - run: npm ci
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/candidate"
+          case "$COMPONENT_PATH" in
+            server)
+              (cd component/pack-server && npm pack --pack-destination "$RUNNER_TEMP/candidate")
+              (cd component/ocw-server && npm pack --pack-destination "$RUNNER_TEMP/candidate")
+              ;;
+            scripts|packages/core)
+              (cd component && npm ci && npm run build && npm pack --pack-destination "$RUNNER_TEMP/candidate")
+              ;;
+            *) echo "Неизвестный пакет: $COMPONENT_PATH"; exit 1 ;;
+          esac
+          cd integration
+          test -z "$(git ls-files --stage | awk '$1 == 160000')"
+          npm install --no-save --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/candidate/"*.tgz
+          for archive in "$RUNNER_TEMP/candidate/"*.tgz; do
+            scratch=$(mktemp -d)
+            tar -xzf "$archive" -C "$scratch"
+            package_name=$(node -p "require('$scratch/package/package.json').name")
+            test -d "node_modules/$package_name"
+            diff -qr --exclude=node_modules "$scratch/package" "node_modules/$package_name"
+          done
+          git diff --exit-code -- package.json package-lock.json
+      - name: Проверки потребителя на кандидате
         working-directory: integration
-      - name: Проверки кода и потребителей
-        working-directory: integration
-        # HEAD PR ещё не обязан находиться в origin/main: этот указатель проверяет CI родительского репозитория.
-        # Юнит-тесты опубликованного @tfc/core запускает собственный CI ядра, а не композиция.
-        run: npm run check -- --base HEAD --only lint,classes,rules,stand,media,types,bundle,layers,packages,agents,format
+        run: |
+          npm run mcp:contract
+          npm run check -- --base HEAD --only lint,classes,rules,stand,media,types,bundle,layers,packages,agents,format

@@ -42,6 +42,7 @@ function isRunning(snapshot: WorkerSnapshot, row: WorkerWaiting) {
   const running = [
     snapshot.current,
     ...Object.values(snapshot.currentByExecutor ?? {}),
+    ...Object.values(snapshot.activeByExecutor ?? {}),
     ...Object.values(snapshot.activeByProvider ?? {}),
     ...(snapshot.instances ?? []).map((instance) => instance.current),
   ];

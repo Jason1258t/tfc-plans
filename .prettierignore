@@ -13,6 +13,5 @@ public/addons
 public/packs
 public/tfc
 public/*.json
-server/*/data
 out
 package-lock.json

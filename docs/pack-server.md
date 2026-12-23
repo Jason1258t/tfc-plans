@@ -4,8 +4,8 @@
 сайта (предметы, рецепты, карту, разбор KubeJS) и выкладывает их на сайт. Пересобрать данные и обновить сайт можно
 с любого устройства, ПК с Minecraft для этого не нужен.
 
-- Код — [server/pack-server/](../server/pack-server/). Полная справка (установка с нуля, все настройки, API) —
-  [server/pack-server/README.md](../server/pack-server/README.md).
+- Код — [tfc-server/pack-server](https://github.com/Jason1258t/tfc-server/tree/main/pack-server). Полная справка (установка с нуля, все настройки, API) —
+  [README сервера](https://github.com/Jason1258t/tfc-server/blob/main/pack-server/README.md).
 - Зачем так устроено и порядок работ — [plans/pack-cli.md](plans/pack-cli.md). Что сделано и что ждёт решения —
   [plans/pack-cli-summary.md](plans/pack-cli-summary.md).
 
@@ -84,14 +84,14 @@
 - Доступ: ключ сервера сборки любой роли (агенты, программа `tfc`) или вход сайта (анонимный вход Firebase,
   с App Check, если задан `APP_CHECK_PROJECT_NUMBER`) — тот же уровень, что у правил Firestore. Подпись — ник.
 - Сайт обращается сюда из браузера: адреса сайта разрешены в `DEV_ORIGINS` (по умолчанию — сайт), localhost и 127.0.0.1 — на любом порту всегда.
-- Перенос старых задач — `node scripts/dev-migrate.mjs` (пробно), `--import`, после проверки — `--delete`.
+- Перенос старых задач — `node scripts/run.mjs dev-migrate.mjs` (пробно), `--import`, после проверки — `--delete`.
 - **Вложения задач** (с 2026-11-14, dev #357; раньше — Firestore): метаданные — таблица `files` в `dev.db`, сами файлы —
   `/var/lib/tfc-pack/dev-files/<sha256>` (одинаковые хранятся один раз; файл стирается, когда на него не ссылается ни
   одно вложение). До 50 МБ на файл (`DEV_FILE_MAX_BYTES`), всего до 5 ГБ (`DEV_FILES_MAX_BYTES`); типы — картинки,
   тексты и логи, архивы, файлы игры (nbt, схемы, jar), pdf, видео. Отдаются только как скачивание. Сайт грузит и
   показывает их в карточке задачи, агенты — MCP `dev_file_put` / `dev_file_get`. В ежедневный бэкап `dev.db` папка
   `dev-files/` не входит — её покрывает общая копия `/var/lib/tfc-pack`. Перенос из Firestore —
-  `node scripts/dev-files-migrate.mjs` (пробно), `--apply`.
+  `node scripts/run.mjs dev-files-migrate.mjs` (пробно), `--apply`.
 - **Сообщения сессии OpenCode Worker** (dev #491): воркер держит к серверу SSE (`GET /dev/worker/stream`) и шлёт
   пачки (`POST /dev/worker/session`), только пока задачу смотрят на сайте; итоги завершённых попыток (транскрипт до
   200 КиБ) лежат таблицей `worker_sessions` в `dev.db` — уходят вместе с задачей и входят в ежедневный бэкап. Сайт
@@ -139,7 +139,7 @@ Dev-вложения остаются на прежних адресах и в `
   Чтение — `GET /reports[?kind=crash|log|stand]`, `GET /reports/:id`, `GET /reports/:id/content` (только как скачивание),
   `DELETE /reports/:id`: ключ любой роли или вход сайта, как у `/dev/…`. На сайте — «Разработка» →
   «Краш-репорты»/«Логи», агенту — MCP `reports_list` / `report_get`; id прежние (`tfc-report:<id>`, `/dev?report=<id>`).
-  Перенос из Firestore — `node scripts/reports-migrate.mjs` (пробно), `--apply` (ключ администратора задаёт прежние
+  Перенос из Firestore — `node scripts/run.mjs reports-migrate.mjs` (пробно), `--apply` (ключ администратора задаёт прежние
   id, автора и время, повтор безопасен), `--apply --purge` — после сверки удалить Firestore-копии.
 - **Контент сайта для `tfc pull`** (`/site/…`): неподтверждённые датапаки с отметкой установки в мир, скрипты KubeJS с отметкой
   «Ставить на сервер», библиотека схем.
@@ -248,7 +248,7 @@ ssh tfc 'cd /opt/tfc-server && git pull --ff-only && bash pack-server/deploy/ins
 
 **Ключи** удобнее выдавать из программы: `tfc admin invite <ник>`, `tfc admin keys`, `tfc admin revoke <id>`.
 Без программы — прямо на сервере (`node cli.mjs key …` в `/opt/tfc-pack`, см.
-[README сервера](../server/pack-server/README.md#ключи)). Последний ключ администратора отозвать нельзя.
+[README сервера](https://github.com/Jason1258t/tfc-server/blob/main/pack-server/README.md#ключи)). Последний ключ администратора отозвать нельзя.
 
 **Бэкап** — копия папки `/var/lib/tfc-pack`. Сейчас он не настроен.
 
@@ -270,13 +270,13 @@ ssh tfc 'cd /opt/tfc-server && git pull --ff-only && bash pack-server/deploy/ins
 ## Запустить у себя для разработки
 
 ```bash
-cd server/pack-server
+git clone https://github.com/Jason1258t/tfc-server.git
+cd tfc-server/pack-server
 npm run key -- add host --role admin   # ключ администратора в ./data/keys.json
 npm run dev                            # http://127.0.0.1:8788, данные — ./data
 ```
 
-Программа к нему: `tfc login <ключ> --server http://127.0.0.1:8788`. В составе tfc-plans он использует сборщики композиции; при отдельном запуске держит её копию в `DATA_DIR/repo`.
-`REPO_DIR` позволяет выбрать готовую композицию. Пробная публикация читает Firebase от имени `firebase login`.
+Программа к нему: `tfc login <ключ> --server http://127.0.0.1:8788`. Он работает самостоятельно; сборщики выбираются по установленному версионированному выпуску. Сведения о конфигурации — в README сервера. Пробная публикация читает Firebase от имени `firebase login`.
 
 ### Остановка во время сборки данных
 
@@ -326,4 +326,4 @@ npm run dev                            # http://127.0.0.1:8788, данные —
 
 Короткие задачи по расписанию запускаем отдельными systemd-таймерами на этом VPS.
 Очистка старых заходов аналитики и стандарт для подобных задач —
-[server/maintenance/README.md](../server/maintenance/README.md) (dev #436).
+[server/maintenance/README.md](https://github.com/Jason1258t/tfc-server/blob/main/maintenance/README.md) (dev #436).

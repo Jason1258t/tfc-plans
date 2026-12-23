@@ -89,8 +89,13 @@ export function ExecutorWorkspace({
   const scope = executorScope(snapshot, instance);
   const stale = workerStale(snapshot);
   const { current, taskId, queueId } = scope;
-  const candidates = Object.values(snapshot.activeByProvider ?? {}).filter(
-    (entry) => !!queueId && entry?.queueId === queueId && entry?.devId === taskId,
+  const candidates = (
+    snapshot.activeByExecutor
+      ? [snapshot.activeByExecutor[instance.id]]
+      : Object.values(snapshot.activeByProvider ?? {})
+  ).filter(
+    (entry) =>
+      !!queueId && entry?.provider === instance.provider && entry.queueId === queueId && entry?.devId === taskId,
   );
   const active = candidates.length === 1 ? candidates[0] : null;
   const attempt = current?.attempt;

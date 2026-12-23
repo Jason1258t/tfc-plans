@@ -26,10 +26,10 @@ Main folder: `MAIN=/var/lib/ocworker/projects/tfc-plans` (always on `main`). You
 
 ## 2. Project of the task
 
-Each dev task carries a `project` field naming the repository it belongs to. The merge happens in that repository's
-main checkout; `npm ci` runs in its root. Git tools address that project — unknown `project` is never silently redirected
-to `tfc-plans` (запрет fallback). Readiness is defined by the required delivery, not by mandatory hosting: delivery
-that is a branch publication, a journal entry or an install does not require `deploy:site`.
+`project` names the primary Git/worker route, not a limit on the task. For a multi-repo task, use the explicitly named
+canonical repos, separate worktrees/PRs and coordinated merge/release order; verify each delivery and the end-to-end
+result before closing. Merge in each repository's clean main; `npm ci` in its root. Never redirect unknown routes to
+`tfc-plans`. Readiness is required delivery, not mandatory hosting: branch publication, journal entry or install needs no `deploy:site`.
 
 ## 3. Merge into main
 
@@ -41,10 +41,9 @@ git -C $MAIN submodule update --init --recursive
 npm --prefix "$MAIN" ci --no-audit --no-fund
 ```
 
-For a first conversion of ordinary folders into submodules, use the MCP `ship` transaction: it preserves residual
-folders in `~/.cache/tfc-plans/submodule-migrations/` before initializing the new checkouts. It also preserves partial
-checkouts before a rollback. Backup paths are included in the result; recover local data selectively, without copying
-the old source tree over the new submodule.
+For a package migration that removes an initialized submodule, follow `repo-split`: preserve the old checkout and its
+Git metadata before switching the main directory, or use a clean separate clone of main. Never force deinit or overwrite
+old source paths. The current site uses released packages and has no initialized submodules in a fresh clone.
 
 If the main folder has someone else's uncommitted changes or isn't on `main` — **stop and ask the user**, don't touch
 them. On a merge conflict (another session merged first) — resolve in the worktree (`git merge main` there), re-check,

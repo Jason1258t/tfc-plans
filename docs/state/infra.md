@@ -4,38 +4,18 @@ Part of [STATE.md](../STATE.md). Human docs: [pack-server.md](../pack-server.md)
 
 ## Repo split
 
-- The site composes packages with npm workspaces. Source ownership, pinned submodules and release archives —
-  [Packages](../architecture.md#packages-npm-workspaces).
-- `@tfc/core` — an external package (GitHub Release tarball of [tfc-core](https://github.com/Jason1258t/tfc-core),
-  dev #895): modules both the site and Node run (nbt, schematicFile + BlockFixes, datapackFiles, addonVersions,
-  projection, recipeFilter, recipeRefs, liquidFuel, hash, freshness, files.config); `scripts/`, MCP and the external
-  `@tfc/cli` never import `src/`. The pack server picks core modules from the installed package in its builders copy
-  (`node_modules/@tfc/core/dist`); `tfc admin rebuild --pull` runs `git pull` + `npm ci` there when
-  `package-lock.json` changed.
-- Worktrees: `worktree_add`/`worktree_preview` write the entry `wt-<name>` to the main `.claude/launch.json` (the app
-  reads only that file); `ship`/`worktree_remove` prune entries of removed worktrees. `worktree_add` also links the
-  workspace packages `@tfc/scripts` and `@tfc/pack-server` to the worktree's own folders — otherwise scripts of a worktree
-  take local package code from the main checkout and quietly check the wrong code; `@tfc/core` and `@tfc/cli` come
-  from their pinned release archives.
-  `fetchData` also takes the KubeJS
-  outputs, so `npm run dev` has `kubejs.json` with `datapacks` and `snapshot`; a local `npm run kubejs` parse survives
-  only with `TFC_KEEP_MODS=1`. `vite.config.ts` aliases `@tfc/pack-server` to the worktree's `server/pack-server/lib`
-  (`tsconfig.app.json` — to its `.d.mts`), so edits there show in the preview; `server.fs.allow` adds the `node_modules`
-  Node resolves (the main checkout's, only that folder), so Inter loads instead of a 403.
-- Addons are the repo [tfc-addons](https://github.com/Jason1258t/tfc-addons) (history of the former `tools/` submodule).
-  tfc-plans has no addon submodule: the pinned catalog `addons-catalog.json` (tag/archive/sha256) and snapshot
-  `src/data/addonsCatalog.json` are committed; `scripts/addons-index.mjs` verifies the snapshot against the pinned
-  catalog, downloads jars to `.cache/addons/<sha256>.jar`, copies icons/jars/index.json to `public/addons/`. Local
-  addon sources are optional: `TFC_ADDONS_DIR` (a clone/worktree of tfc-addons) or an explicit `addon=<path>`; without
-  them `addon_check` uses catalog icons/verified jar and reports skipped source checks. Pack server builders copy
-  configured submodules (`server`, `scripts`) recursively before `npm ci`; old plain folders at their paths are removed
-  from this managed copy first.
-- Workspaces `@tfc/scripts` (`scripts/`, incl. both MCP servers) and `@tfc/pack-server` — own `package.json` and
-  dependencies (adm-zip, esbuild, postject, smol-toml → scripts); site = root package (`react-router` declared there).
-  `@tfc/cli` and `@tfc/core` are external packages from pinned GitHub Release archives (`@tfc/cli` is declared in
-  `scripts/package.json`, `@tfc/core` in the root `package.json`); cross-package imports only as `@tfc/<package>/<module>`; `scripts/repo-boundaries.mjs`
-  (`npm run boundaries`, CI, `ship` gate) checks it. Exceptions `граница-ок`: pack-server `worker.mjs` → scripts
-  (the server is installed on the VPS by folder copy). `npm run lint` covers `server/` too.
+- The site installs immutable release archives for core, scripts, Pack and OCW API; only site-owned packages
+  remain workspaces. Source ownership, exact consumer artifacts and independent runtime — [project map](../architecture.md#карта-проектов-repo-source-checks-release-runtime).
+- Shared site/Node references (`dev-refs`), formats and pure rules belong to `@tfc/core`. No site bundle imports a server source.
+- `worktree_add`/`worktree_preview` register preview in the main `.claude/launch.json`; `ship`/`worktree_remove` prune it.
+  Each site checkout installs its own pinned `node_modules` with `npm ci`, not another worktree's packages. `server.fs.allow`
+  remains limited to the project and its resolved node_modules. The `scripts/` wrappers dispatch the installed package.
+- Addons use [tfc-addons](https://github.com/Jason1258t/tfc-addons) and `addons-catalog.json` with the checked snapshot
+  `src/data/addonsCatalog.json`. The installed `addons-index.mjs` verifies the snapshot, caches jars by SHA256, copies
+  icons/jars/index.json to `public/addons/`. Local addon sources are optional (`TFC_ADDONS_DIR` or explicit `addon=<path>`).
+- Pack runtime must use the configured pinned tool install and actual snapshot, not the website checkout; live installation is accepted separately from source (#900).
+  Do not reintroduce a submodule or silently use a stale adjacent checkout. The native OCW weekly job keeps its existing
+  `scripts/workspaces.mjs --json` signature. Its site wrapper refuses applying cleanup on old scheduler rollback.
 - Addon release scripts (`release.sh` в tfc-addons) use `tfc render` (icons/сборка в установленном tfc). The renderer is loaded from the installed
   scripts checkout (`TFC_SCRIPTS_DIR`); `TFC_CLI` selects an explicit CLI entry, otherwise the installed `tfc` in PATH.
 
@@ -129,7 +109,7 @@ folder|zip>` — all at once with folder discovery, whitelist and `instance/sour
   slow read vs. eviction), writes a Markdown protocol (`--protocol <file>`, by default under
   `~/.cache/tfc-plans/media-smoke/`) and removes the temporary data. No Firestore, no records on the live server.
 - Periodic maintenance on the VPS — systemd timers + oneshot services, the pattern and the installer —
-  [server/maintenance/README.md](../../server/maintenance/README.md). `tfc-visits-cleanup.timer`: daily 02:00 UTC
+  [server/maintenance/README.md](https://github.com/Jason1258t/tfc-server/blob/main/maintenance/README.md). `tfc-visits-cleanup.timer`: daily 02:00 UTC
   (+ jitter, persistent catch-up), removes expired `visits` (200 per batch, ≤ 2000 per run), keeps `visitDays`; no
   pack-server restart.
 
@@ -261,7 +241,7 @@ the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup 
 - Claude Code: loads nested `@AGENTS.md` imports.
 - DeepSeek Harness (DSH): both MCP servers (`tfc-pack-read`, `tfc-pack-write`) connect through the DSH profile patch;
   tools appear as `mcp__tfc-pack-read__*` / `mcp__tfc-pack-write__*`.
-- OpenCode: `opencode.json` in the repo root (`mcp.servers`, relative `node scripts/mcp/server-read.mjs` and
+- OpenCode: `opencode.json` in the repo root (`mcp.servers`, relative `node scripts/run.mjs mcp/server-read.mjs` and
   `server-write.mjs`, nick `OpenCode`); only `opencode.json(c)` / `.opencode/opencode.json(c)` count, found from the
   session directory up to `/` (a gitignored `.opencode.local.json` is never read). Known limit: a relative command
   resolves from the session directory, so a session started in another repo/subfolder needs the global config with

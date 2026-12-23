@@ -1,4 +1,4 @@
-import { parseRef } from '@tfc/pack-server/dev-refs';
+import { parseRef } from '@tfc/core/dev-refs';
 import { Link2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNick } from '@/entities/user';

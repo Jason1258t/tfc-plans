@@ -179,13 +179,23 @@ export function buildServiceViews(snapshot: WorkerSnapshot | null, tasks: DevTas
       ready: state === 'waiting' && problems.length === 0 && !stale,
     });
     // Агент этого инстанса — активный слот провайдера, если совпадает текущая задача.
-    const slot = Object.values(snapshot.activeByProvider ?? {}).find(
-      (a) => a && a.devId === currentDev && a.queueId && inst.current?.queueId && a.queueId === inst.current.queueId,
+    const candidates = snapshot.activeByExecutor
+      ? [snapshot.activeByExecutor[inst.id]]
+      : Object.values(snapshot.activeByProvider ?? {});
+    const slot = candidates.find(
+      (a) =>
+        a &&
+        a.provider === inst.provider &&
+        a.devId === currentDev &&
+        a.queueId &&
+        inst.current?.queueId &&
+        a.queueId === inst.current.queueId,
     );
-    if (slot && !seenAgents.has(slot.provider)) {
-      seenAgents.add(slot.provider);
+    const identity = snapshot.activeByExecutor ? inst.id : slot?.provider;
+    if (slot && identity && !seenAgents.has(identity)) {
+      seenAgents.add(identity);
       views.push({
-        serviceId: `agent:${slot.provider}`,
+        serviceId: `agent:${identity}`,
         kind: 'agent',
         name: PROVIDER_LABEL[slot.provider as keyof typeof PROVIDER_LABEL] ?? slot.provider,
         role: `Агент слота воркера · ${slot.provider}`,
@@ -195,7 +205,7 @@ export function buildServiceViews(snapshot: WorkerSnapshot | null, tasks: DevTas
         uptimeMs: null,
         agents: [
           {
-            agentId: slot.provider,
+            agentId: identity,
             name: PROVIDER_LABEL[slot.provider as keyof typeof PROVIDER_LABEL] ?? slot.provider,
             source: 'running',
             lastRun:
@@ -212,6 +222,8 @@ export function buildServiceViews(snapshot: WorkerSnapshot | null, tasks: DevTas
       });
     }
   }
+
+  if (snapshot.activeByExecutor) return views;
 
   // 2. Агенты-слоты без соответствующей службы (агент без службы).
   const providers: Array<{ provider: string; active: WorkerActiveAgent | null }> = [
