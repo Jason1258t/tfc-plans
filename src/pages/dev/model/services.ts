@@ -232,9 +232,8 @@ export function buildServiceViews(snapshot: WorkerSnapshot | null, tasks: DevTas
   ];
   for (const { provider, active } of providers) {
     if (seenAgents.has(provider)) continue;
-    // Без активной попытки или явной конфигурации снимок не подтверждает наличие слота.
-    const declared = provider === 'freellmapi' ? snapshot.freellmapi != null : Object.hasOwn(snapshot, 'modelReady');
-    if (!active && !declared) continue;
+    // Конфигурация провайдера не подтверждает существование агента без активной попытки.
+    if (!active) continue;
     const hasInstance = instances.some((inst) => inst.provider === provider);
     if (hasInstance) continue; // уже представлен через инстанс
     views.push({
