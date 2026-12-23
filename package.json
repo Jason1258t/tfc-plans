@@ -74,7 +74,7 @@
     "@jason1258t/mc-schematic-renderer": "0.1.0",
     "@lezer/common": "^1.5.4",
     "@tfc/core": "https://github.com/Jason1258t/tfc-core/releases/download/v0.1.2/tfc-core-0.1.2.tgz",
-    "@tfc/pack-server": "https://github.com/Jason1258t/tfc-server/releases/download/v1.1.3/tfc-pack-server-1.1.3.tgz",
+    "@tfc/pack-server": "https://github.com/Jason1258t/tfc-server/releases/download/v1.2.0/tfc-pack-server-1.2.0.tgz",
     "@tfc/scripts": "https://github.com/Jason1258t/tfc-scripts/releases/download/v0.2.1/tfc-scripts-0.2.1.tgz",
     "@ui-sdk/core": "0.1.0-beta.23",
     "@ui-sdk/react": "0.1.0-beta.23",
@@ -100,7 +100,7 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
-    "@tfc/ocw-server": "https://github.com/Jason1258t/tfc-server/releases/download/v1.1.3/tfc-ocw-server-1.0.1.tgz",
+    "@tfc/ocw-server": "https://github.com/Jason1258t/tfc-server/releases/download/v1.2.0/tfc-ocw-server-1.1.0.tgz",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
