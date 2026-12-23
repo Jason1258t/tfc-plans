@@ -223,6 +223,8 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
     const problems: string[] = [];
     if (stale) problems.push('Нет свежего снимка воркера');
     if (snapshot.paused) problems.push('Воркер на паузе');
+    else if (inst.paused) problems.push('Исполнитель на паузе');
+    if (snapshot.syncError) problems.push('Не удалось сверить очередь с сервером');
     if (snapshot.error) problems.push(`Ошибка воркера: ${snapshot.error}`);
 
     const active = snapshot.activeByExecutor
@@ -236,7 +238,11 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
       active.devId === inst.current.devId;
     const model = matches ? active.model : null;
     const cat = catalogFor(inst.provider, model);
-    const effectiveStatus = stale ? 'offline' : snapshot.paused && inst.status === 'idle' ? 'paused' : inst.status;
+    const effectiveStatus = stale
+      ? 'offline'
+      : (snapshot.paused || inst.paused) && inst.status === 'idle'
+        ? 'paused'
+        : inst.status;
 
     return {
       id: inst.id,
@@ -248,10 +254,13 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
       queueLen: inst.queueLen,
       model,
       tier: cat?.tier ?? null,
-      statusText:
-        effectiveStatus === 'idle' && problems.length ? 'Запуск ограничен' : instanceStatusText(effectiveStatus),
+      statusText: stale
+        ? 'Нет свежих данных'
+        : effectiveStatus === 'idle' && problems.length
+          ? 'Запуск ограничен'
+          : instanceStatusText(effectiveStatus),
       problems,
-      ready: inst.status === 'idle' && problems.length === 0,
+      ready: effectiveStatus === 'idle' && problems.length === 0,
       speedMsPerAttempt: cat?.speedMsPerAttempt ?? null,
       stability: cat?.stability ?? null,
       qualityTokensPerAttempt: cat?.qualityTokensPerAttempt ?? null,
