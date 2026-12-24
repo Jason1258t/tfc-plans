@@ -2,9 +2,11 @@ import { expect, it, vi } from 'vitest';
 import type { WorkerSnapshot } from '../../src/pages/dev/model/api';
 const stub = vi.hoisted(() => ({ get: vi.fn(), request: vi.fn(), render: vi.fn(), cleanup: () => {} }));
 vi.mock('react', () => ({
-  useState: () => [null, stub.render],
-  useEffect: (start: () => () => void) => {
-    stub.cleanup = start();
+  useSyncExternalStore: (subscribe: (listener: () => void) => () => void, getSnapshot: () => unknown) => {
+    stub.cleanup = subscribe(() => stub.render(getSnapshot()));
+    const state = getSnapshot();
+    stub.render(state);
+    return state;
   },
 }));
 vi.mock('../../src/pages/dev/model/api', () => ({

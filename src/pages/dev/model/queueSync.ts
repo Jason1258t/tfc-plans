@@ -28,24 +28,11 @@ export interface CanonicalQueueView {
   suppressLegacySyncError: boolean;
 }
 
-function runningDevIds(snapshot: WorkerSnapshot) {
-  const ids = new Set<number>();
-  const add = (entry: { devId?: unknown } | null | undefined) => {
-    if (entry && positive(entry.devId)) ids.add(entry.devId);
-  };
-  add(snapshot.current);
-  for (const entry of Object.values(snapshot.currentByExecutor ?? {})) add(entry);
-  for (const entry of Object.values(snapshot.activeByExecutor ?? {})) add(entry);
-  for (const entry of Object.values(snapshot.activeByProvider ?? {})) add(entry);
-  for (const instance of snapshot.instances ?? []) add(instance.current);
-  return ids;
-}
-
 function contradicts(snapshot: WorkerSnapshot, queue: number[] | null) {
-  const running = runningDevIds(snapshot);
-  if (Array.isArray(queue) && queue.some((id) => !running.has(id))) return true;
-  if (Array.isArray(snapshot.waiting) && snapshot.waiting.some((row) => !running.has(row.devId))) return true;
-  return false;
+  // The new canonical observation is intentionally about the exact current queue,
+  // not a projection of active or archived local reservations. Do not ignore a
+  // conflicting queued ID using stale or mismatched per-executor fields.
+  return (Array.isArray(queue) && queue.length > 0) || (Array.isArray(snapshot.waiting) && snapshot.waiting.length > 0);
 }
 
 function policyHoldReason(snapshot: WorkerSnapshot): string | null {
@@ -94,7 +81,7 @@ export function canonicalQueueView(
     !nonNegative(raw.archivalLocalPending) ||
     (state === 'empty' ? raw.canonicalCount !== 0 : raw.canonicalCount <= 0)
   )
-    return { ...base, state, notice: 'Данные канонической очереди устарели или некорректны.' };
+    return { ...base, notice: 'Данные канонической очереди устарели или некорректны.' };
   const canonicalCount = raw.canonicalCount;
   const archivalLocalPending = raw.archivalLocalPending;
   if (state === 'empty') {

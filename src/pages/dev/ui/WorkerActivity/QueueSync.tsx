@@ -36,7 +36,9 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
         : 'Очередь сайта не загружена'
       : stale
         ? 'Очередь воркера недоступна'
-        : null;
+        : canonical.present && !canonical.fresh
+          ? 'Нет свежего подтверждения канонической очереди'
+          : null;
   const state = unknown ? 'unknown' : synced ? 'synced' : 'outdated';
   const shown = state === 'outdated';
   return (

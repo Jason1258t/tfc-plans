@@ -1,5 +1,5 @@
 import type { ExecutionPhase, WorkerActiveAgent, WorkerCurrent, WorkerInstance, WorkerSnapshot } from './api';
-import { effectiveWorkerSyncError } from './queueSync';
+import { canonicalQueueView, effectiveWorkerSyncError } from './queueSync';
 import { executorScope } from './executorScope';
 
 export const EXECUTION_PHASE_TTL_MS = 30_000;
@@ -154,12 +154,22 @@ export function attemptPhase(
   return { state: 'occupied' as const, text: 'Задача закреплена · этап не подтверждён' };
 }
 
-function matchingCurrentForActive(snapshot: WorkerSnapshot, active: WorkerActiveAgent): WorkerCurrent | null {
-  const candidates = [snapshot.current, ...Object.values(snapshot.currentByExecutor ?? {})];
-  const matches = candidates.filter(
-    (entry): entry is WorkerCurrent => !!entry && entry.queueId === active.queueId && entry.devId === active.devId,
-  );
-  return matches.length === 1 ? matches[0] : null;
+function matchingCurrentForActive(
+  snapshot: WorkerSnapshot,
+  active: WorkerActiveAgent,
+  expectedExecutorId?: string,
+): WorkerCurrent | null {
+  const matches = (entry?: WorkerCurrent | null): entry is WorkerCurrent =>
+    !!entry && entry.queueId === active.queueId && entry.devId === active.devId;
+  // The worker intentionally duplicates the first scoped current as snapshot.current.
+  // Prefer the explicit scope; the duplicate cannot invalidate a valid observation.
+  if (snapshot.currentByExecutor) {
+    if (!expectedExecutorId) return null;
+    const current = snapshot.currentByExecutor[expectedExecutorId];
+    if (!matches(current)) return null;
+    return current;
+  }
+  return matches(snapshot.current) ? snapshot.current : null;
 }
 
 /** Modern phase validation for a provider/executor active slot; null keeps legacy snapshots. */
@@ -169,17 +179,29 @@ export function activeExecutionPhaseAssessment(
   expectedExecutorId?: string,
   now = Date.now(),
 ): ExecutionPhaseAssessment | null {
-  if (!active || !hasExplicitExecutionPhase(active)) return null;
-  const current = matchingCurrentForActive(snapshot, active);
-  return assessExecutionPhase(active.executionPhase, {
+  if (!active) return null;
+  const current = matchingCurrentForActive(snapshot, active, expectedExecutorId);
+  const activeHasPhase = hasExplicitExecutionPhase(active);
+  const currentHasPhase = hasExplicitExecutionPhase(current);
+  const scopedCandidate =
+    expectedExecutorId && snapshot.currentByExecutor
+      ? snapshot.currentByExecutor[expectedExecutorId]
+      : snapshot.current;
+  if (!activeHasPhase && !currentHasPhase && !hasExplicitExecutionPhase(scopedCandidate)) return null;
+  const facts = {
     queueId: active.queueId,
     devId: active.devId,
     generation: current?.queueGeneration,
-    attempt: active.attempt?.number,
+    attempt: current?.attempt?.number === active.attempt?.number ? current?.attempt?.number : null,
     executorId: current?.executorId,
     expectedExecutorId,
     now,
-  });
+  };
+  const assessment = assessExecutionPhase(activeHasPhase ? active.executionPhase : current?.executionPhase, facts);
+  if (!activeHasPhase || !currentHasPhase || !assessment.identityMatches) return assessment;
+  const scoped = assessExecutionPhase(current?.executionPhase, facts);
+  if (!scoped.identityMatches || !scoped.confirmed) return scoped;
+  return assessment;
 }
 
 export function instancePhase(snapshot: WorkerSnapshot, instance: WorkerInstance, stale: boolean, now = Date.now()) {
@@ -193,12 +215,26 @@ export function instancePhase(snapshot: WorkerSnapshot, instance: WorkerInstance
       current.devId === instance.current.devId
         ? current
         : null;
+    if (matched) {
+      const active =
+        snapshot.activeByExecutor?.[instance.id] ??
+        (!snapshot.activeByExecutor ? snapshot.activeByProvider?.[instance.provider] : null);
+      if (active?.queueId === matched.queueId && active.devId === matched.devId) {
+        const assessment = activeExecutionPhaseAssessment(snapshot, active, instance.id, now);
+        if (assessment) return { state: assessment.state, text: assessment.text };
+      }
+    }
     return attemptPhase(matched, false, now, instance.id);
   }
   if (instance.status === 'offline') return { state: 'offline' as const, text: 'Нет связи' };
   if (instance.status === 'paused' || snapshot.paused || instance.paused)
     return { state: 'paused' as const, text: 'Пауза' };
-  if (snapshot.error || effectiveWorkerSyncError(snapshot, null, now))
+  const canonical = canonicalQueueView(snapshot, null, { now });
+  if (
+    snapshot.error ||
+    effectiveWorkerSyncError(snapshot, null, now) ||
+    (canonical.fresh && canonical.state === 'held')
+  )
     return { state: 'restricted' as const, text: 'Запуск ограничен' };
   return { state: 'idle' as const, text: 'Готов к работе' };
 }

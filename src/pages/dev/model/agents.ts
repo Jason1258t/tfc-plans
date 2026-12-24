@@ -2,7 +2,7 @@ import type { ModelCatalogRow, WorkerActiveAgent, WorkerSnapshot } from './api';
 import { RESOURCE_MODE } from './workerFormat';
 import { workerStale } from './useWorkerSnapshot';
 import { activeExecutionPhaseAssessment, attemptPhase, instancePhase } from './executorPhase';
-import { effectiveWorkerSyncError } from './queueSync';
+import { canonicalQueueView, effectiveWorkerSyncError } from './queueSync';
 
 import {
   PROVIDER_LABEL,
@@ -46,13 +46,15 @@ export function queuedFor(snapshot: WorkerSnapshot, provider: ProviderId): numbe
 const cooldownLeft = (until: number | null | undefined): number | null => (until && until > Date.now() ? until : null);
 
 function expectedExecutorFor(snapshot: WorkerSnapshot, provider: ProviderId): string | undefined {
-  const instances = (snapshot.instances ?? []).filter((instance) => instance.provider === provider);
+  const instances = (snapshot.instances ?? [])
+    .map((instance) => scopedInstance(snapshot, instance))
+    .filter((instance) => instance.provider === provider);
   if (instances.length === 1) return instances[0].id;
   if (snapshot.activeByExecutor) {
-    const matched = Object.entries(snapshot.activeByExecutor).find(
+    const matched = Object.entries(snapshot.activeByExecutor).filter(
       ([, entry]) => entry?.provider === provider && (entry.queueId || entry.devId),
     );
-    if (matched) return matched[0];
+    if (matched.length === 1) return matched[0][0];
   }
   if (provider === 'nvidia') return 'main';
   if (provider === 'freellmapi' || provider === 'sybil') return 'freellmapi';
@@ -68,7 +70,16 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
 
   const globalProblems: string[] = [];
   if (snapshot.error) globalProblems.push(`Ошибка воркера: ${snapshot.error}`);
-  if (effectiveWorkerSyncError(snapshot)) globalProblems.push('Не удалось сверить очередь с сервером');
+  const queue = canonicalQueueView(snapshot);
+  const held = queue.fresh && queue.state === 'held';
+  const syncError = effectiveWorkerSyncError(snapshot);
+  if (held) globalProblems.push(queue.notice ?? 'Очередь удержана политикой запуска');
+  if (
+    syncError &&
+    (!held ||
+      !['Очередь supervisor удержана до сверки', 'Инженерная очередь удержана до сверки миграции'].includes(syncError))
+  )
+    globalProblems.push('Не удалось сверить очередь с сервером');
   if (snapshot.maintenance?.status === 'maintenance') globalProblems.push('Технические работы');
   if (snapshot.maintenance?.status === 'update') globalProblems.push('Идёт обновление');
   const resourceMode = snapshot.resources?.mode;
@@ -139,13 +150,13 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
       statusText = 'Нет связи';
     } else if (active && (!phaseAssessment || phaseAssessment.confirmed)) {
       state = 'working';
-      statusText = 'Работает';
+      statusText = phaseAssessment?.text ?? 'Работает';
+    } else if (phaseAssessment) {
+      state = 'unavailable';
+      statusText = phaseAssessment.text;
     } else if (snapshot.paused || scopedPaused) {
       state = 'paused';
       statusText = 'Пауза';
-    } else if (phaseAssessment) {
-      state = 'error';
-      statusText = phaseAssessment.text;
     } else if (problems.length) {
       state = 'error';
       statusText = 'Есть проблемы';
@@ -212,14 +223,21 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
     return agentViews(snapshot).map((v) => {
       const cat = catalogFor(v.provider, v.model);
       const current = snapshot.current;
-      const activePhase = v.active
-        ? attemptPhase(
-            current && current.devId === v.active.devId && current.queueId === v.active.queueId ? current : null,
-            stale,
-            Date.now(),
-            v.provider === 'sybil' ? 'freellmapi' : v.provider,
-          )
+      const assessed = v.active
+        ? activeExecutionPhaseAssessment(snapshot, v.active, expectedExecutorFor(snapshot, v.provider))
         : null;
+      const activePhase =
+        stale && v.active
+          ? { state: 'offline' as const, text: 'Нет свежих данных' }
+          : (assessed ??
+            (v.active
+              ? attemptPhase(
+                  current && current.devId === v.active.devId && current.queueId === v.active.queueId ? current : null,
+                  stale,
+                  Date.now(),
+                  expectedExecutorFor(snapshot, v.provider),
+                )
+              : null));
       return {
         id: v.provider === 'sybil' ? 'freellmapi' : v.provider,
         name: v.label,

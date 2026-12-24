@@ -1,4 +1,5 @@
 import { attemptPhase, instancePhase } from './executorPhase';
+import { canonicalQueueView } from './queueSync';
 import type { DevTask, SessionMeta, WorkerBackgroundActivity, WorkerHistoryEntry, WorkerSnapshot } from './api';
 import type { WorkerTokens } from './api';
 
@@ -210,6 +211,9 @@ export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean, 
     };
   }
   if (snapshot.paused) return { state: 'paused', text: 'Пауза — новые задачи не запускаются' };
+  const canonical = canonicalQueueView(snapshot, null, { now });
+  if (canonical.fresh && canonical.state === 'held')
+    return { state: 'warning', text: 'Очередь удержана политикой запуска' };
   const activity = workerBackgroundActivity(snapshot);
   if (activity) return { state: 'busy', text: workerActivityLabel(activity) };
   if (['pressure', 'stand'].includes(snapshot.resources?.mode ?? ''))
