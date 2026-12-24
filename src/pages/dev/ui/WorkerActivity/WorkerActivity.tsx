@@ -71,7 +71,11 @@ export function WorkerActivity({
               <dd>{fmtCount(progress?.steps) ?? '—'}</dd>
             </div>
           </dl>
-          <WorkerProgressBar progress={progress ?? null} plan={progress?.plan ?? null} />
+          <WorkerProgressBar
+            progress={progress ?? null}
+            plan={progress?.plan ?? null}
+            activityConfirmed={phase.state === 'busy'}
+          />
           <p className={styles.meta}>
             Начало: {fmtDateTime(attempt?.startedAt ?? current.startedAt)}
             {attempt?.branch && ` · ветка ${attempt.branch}`}

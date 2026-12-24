@@ -1,4 +1,4 @@
-import { attemptPhase } from './executorPhase';
+import { attemptPhase, instancePhase } from './executorPhase';
 import type { DevTask, SessionMeta, WorkerBackgroundActivity, WorkerHistoryEntry, WorkerSnapshot } from './api';
 import type { WorkerTokens } from './api';
 
@@ -176,13 +176,18 @@ export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean) 
         ? 'Пауза — новые задачи не запускаются · ошибка воркера'
         : 'Ошибка воркера — проверьте подробности',
     };
-  const current = snapshot.currentByExecutor
-    ? Object.values(snapshot.currentByExecutor).filter(Boolean)
-    : snapshot.current
-      ? [snapshot.current]
-      : [];
-  if (current.length) {
-    const phases = current.map((row) => attemptPhase(row, false));
+  const phases = snapshot.instances?.length
+    ? snapshot.instances
+        .filter((i) => i.status === 'busy' || i.current)
+        .map((i) => (i.status === 'busy' ? instancePhase(snapshot, i, false) : attemptPhase(null, false)))
+    : snapshot.currentByExecutor
+      ? Object.values(snapshot.currentByExecutor)
+          .filter(Boolean)
+          .map((row) => attemptPhase(row, false))
+      : snapshot.current
+        ? [attemptPhase(snapshot.current, false)]
+        : [];
+  if (phases.length) {
     if (phases.some((p) => p.state === 'busy')) {
       if (['pressure', 'stand'].includes(snapshot.resources?.mode ?? ''))
         return { state: 'warning', text: 'Выполняет задачу с ограничением памяти' };

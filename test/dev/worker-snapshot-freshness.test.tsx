@@ -1,3 +1,6 @@
+import { executorScope } from '../../src/pages/dev/model/executorScope';
+import { workerExecutionStatus } from '../../src/pages/dev/model/workerFormat';
+import { WorkerProgressBar } from '../../src/pages/dev/ui/WorkerProgressBar';
 import { afterEach, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -174,4 +177,37 @@ it('held supervisor slot is neutral, exact runner terminal evidence is reconcili
       },
     }),
   ).toContain('data-state="busy"');
+});
+
+it('mismatched scoped current never supplies progress/details nor global running, held progress has no animated shim', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(now + 2000);
+  const mismatch = {
+    devId: 99,
+    queueId: 'wrong',
+    createdAt: now,
+    startedAt: now,
+    attempts: 1,
+    status: 'running',
+    progress: { state: 'running', updatedAt: now + 1000, steps: 2 },
+  };
+  const reserved = { ...second, status: 'busy' as const, current: { devId: 1186, queueId: 'held-attempt' } };
+  const held: WorkerSnapshot = {
+    ...snapshot,
+    error: null,
+    syncError: null,
+    instances: [first, reserved],
+    currentByExecutor: { main: null, freellmapi: mismatch },
+  };
+  expect(executorScope(held, reserved)).toMatchObject({ current: null, taskId: 1186, queueId: 'held-attempt' });
+  expect(workerExecutionStatus(held, false).state).toBe('warning');
+  expect(
+    renderToStaticMarkup(<WorkerProgressBar progress={mismatch.progress} activityConfirmed={false} />),
+  ).not.toContain('data-state="running"');
+  expect(renderToStaticMarkup(<WorkerProgressBar progress={mismatch.progress} activityConfirmed={true} />)).toContain(
+    'data-state="running"',
+  );
+  expect(renderToStaticMarkup(<WorkerProgressBar progress={{ state: 'done' }} activityConfirmed={false} />)).toContain(
+    'Итог задачи не подтверждён',
+  );
 });
