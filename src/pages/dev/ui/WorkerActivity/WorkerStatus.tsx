@@ -42,7 +42,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
   const [adminChecked, setAdminChecked] = useState(false);
   const stale = workerStale(snapshot);
   const { resources } = snapshot;
-  const execution = workerExecutionStatus(snapshot, stale);
+  const execution = workerExecutionStatus(snapshot, stale, undefined, queue);
   const activity = workerBackgroundActivity(snapshot);
   const activityDetail = activity ? workerActivityDetail(activity) : '';
   const maintenance = snapshot.maintenance;
@@ -104,7 +104,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
     })();
   }, []);
 
-  const issues = workerIssues(snapshot, stale);
+  const issues = workerIssues(snapshot, stale, queue);
 
   return (
     <section className={styles.status} aria-label="Состояние воркера">

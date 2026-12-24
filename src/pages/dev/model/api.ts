@@ -219,7 +219,41 @@ interface WorkerEntry {
   createdAt: number;
   attempts: number;
 }
+/** Display-only phase published by the worker for one supervised attempt. */
+export type ExecutionPhase =
+  | 'awaiting-dispatch'
+  | 'dispatched'
+  | 'physically-running'
+  | 'drained-held'
+  | 'held'
+  | 'reconciling'
+  | 'released'
+  | 'unknown';
+export interface WorkerExecutionPhase {
+  schema: 1;
+  queueId: string;
+  devId: number;
+  generation: number;
+  attempt: number;
+  executorId: string;
+  phase: ExecutionPhase;
+  observedAt: number | null;
+}
+export type CanonicalQueueState = 'empty' | 'held' | 'ready' | 'unknown';
+/** Display-only canonical queue observation; never an admission or authorization source. */
+export interface WorkerCanonicalQueueObservation {
+  schema: 1;
+  state: CanonicalQueueState;
+  updatedAt: number | null;
+  canonicalCount: number | null;
+  archivalLocalPending: number | null;
+}
 export interface WorkerCurrent extends WorkerEntry {
+  /** Ordinary-admission identity of the reserved attempt (new worker snapshots). */
+  project?: string | null;
+  queueGeneration?: number | null;
+  executorId?: string | null;
+  executionPhase?: WorkerExecutionPhase | null;
   systemdObservation?: { kind?: string; message?: string } | null;
   status: string;
   startedAt: number;
@@ -239,6 +273,7 @@ export interface WorkerActiveAgent {
   model: string | null;
   tier: string | null;
   reason: string | null;
+  executionPhase?: WorkerExecutionPhase | null;
 }
 export type QueueExecutorId = 'shared' | 'main' | 'freellmapi';
 export interface QueueExecutorTransferRequest {
@@ -599,6 +634,8 @@ export interface WorkerSnapshot {
   /** Устаревший снимок по провайдерам. При двух исполнителях на одном маршруте запись неоднозначна. */
   activeByProvider?: Record<string, WorkerActiveAgent | null> | null;
   waiting?: WorkerWaiting[];
+  /** Display-only observation of the canonical queue (new worker snapshots). */
+  canonicalQueueObservation?: WorkerCanonicalQueueObservation | null;
   /** Зафиксированная миграция, не исполняемая очередь. */
   migrationQueue?: unknown;
   history?: WorkerHistoryEntry[];

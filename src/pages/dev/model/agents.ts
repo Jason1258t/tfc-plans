@@ -1,7 +1,8 @@
 import type { ModelCatalogRow, WorkerActiveAgent, WorkerSnapshot } from './api';
 import { RESOURCE_MODE } from './workerFormat';
 import { workerStale } from './useWorkerSnapshot';
-import { attemptPhase, instancePhase } from './executorPhase';
+import { activeExecutionPhaseAssessment, attemptPhase, instancePhase } from './executorPhase';
+import { canonicalQueueView, effectiveWorkerSyncError } from './queueSync';
 
 import {
   PROVIDER_LABEL,
@@ -44,16 +45,42 @@ export function queuedFor(snapshot: WorkerSnapshot, provider: ProviderId): numbe
 /** Момент окончания паузы слота FreeLLMAPI, если она действует сейчас. */
 const cooldownLeft = (until: number | null | undefined): number | null => (until && until > Date.now() ? until : null);
 
+function expectedExecutorFor(snapshot: WorkerSnapshot, provider: ProviderId): string | undefined {
+  const instances = (snapshot.instances ?? [])
+    .map((instance) => scopedInstance(snapshot, instance))
+    .filter((instance) => instance.provider === provider);
+  if (instances.length === 1) return instances[0].id;
+  if (snapshot.activeByExecutor) {
+    const matched = Object.entries(snapshot.activeByExecutor).filter(
+      ([, entry]) => entry?.provider === provider && (entry.queueId || entry.devId),
+    );
+    if (matched.length === 1) return matched[0][0];
+  }
+  if (provider === 'nvidia') return 'main';
+  if (provider === 'freellmapi' || provider === 'sybil') return 'freellmapi';
+  return undefined;
+}
+
 /**
  * Базовое состояние агента по снимку воркера: доступен ли слот, есть ли токены/готовая модель,
  * работает ли он сейчас, сколько задач ждёт и какие проблемы видны.
  */
-export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
+export function agentViews(snapshot: WorkerSnapshot, canonicalIds: number[] | null = null): AgentView[] {
   const stale = workerStale(snapshot);
 
   const globalProblems: string[] = [];
   if (snapshot.error) globalProblems.push(`Ошибка воркера: ${snapshot.error}`);
-  if (snapshot.syncError) globalProblems.push('Не удалось сверить очередь с сервером');
+  const queue = canonicalQueueView(snapshot, canonicalIds);
+  const held = queue.fresh && queue.state === 'held';
+  const syncError = effectiveWorkerSyncError(snapshot, canonicalIds);
+  if (held) globalProblems.push(queue.notice ?? 'Очередь удержана политикой запуска');
+  if (queue.contradiction) globalProblems.push(queue.notice ?? 'Данные очереди расходятся');
+  if (
+    syncError &&
+    (!held ||
+      !['Очередь supervisor удержана до сверки', 'Инженерная очередь удержана до сверки миграции'].includes(syncError))
+  )
+    globalProblems.push('Не удалось сверить очередь с сервером');
   if (snapshot.maintenance?.status === 'maintenance') globalProblems.push('Технические работы');
   if (snapshot.maintenance?.status === 'update') globalProblems.push('Идёт обновление');
   const resourceMode = snapshot.resources?.mode;
@@ -62,7 +89,11 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
   if (stale) globalProblems.push('Нет свежего снимка воркера');
 
   return snapshotProviders(snapshot).map((provider) => {
-    const active = scopedActiveForProvider(snapshot, provider);
+    const rawActive = scopedActiveForProvider(snapshot, provider);
+    const phaseAssessment = rawActive
+      ? activeExecutionPhaseAssessment(snapshot, rawActive, expectedExecutorFor(snapshot, provider))
+      : null;
+    const active = rawActive && (!phaseAssessment || phaseAssessment.identityMatches) ? rawActive : null;
     const problems = [...globalProblems];
     if (snapshot.paused) problems.push('Воркер на паузе');
 
@@ -112,15 +143,18 @@ export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
     }
     const queued = queuedFor(snapshot, provider);
 
-    ready = ready && problems.length === 0;
+    ready = ready && problems.length === 0 && (!phaseAssessment || phaseAssessment.confirmed);
     let state: AgentState;
     let statusText: string;
     if (stale) {
       state = 'unavailable';
       statusText = 'Нет связи';
-    } else if (active) {
+    } else if (active && (!phaseAssessment || phaseAssessment.confirmed)) {
       state = 'working';
-      statusText = 'Работает';
+      statusText = phaseAssessment?.text ?? 'Работает';
+    } else if (phaseAssessment) {
+      state = 'unavailable';
+      statusText = phaseAssessment.text;
     } else if (snapshot.paused || scopedPaused) {
       state = 'paused';
       statusText = 'Пауза';
@@ -179,7 +213,11 @@ export interface InstanceView {
  * через `agentViews`, приведённые к виду инстанса.
  * `catalog` — строки каталога моделей (modelCatalog()), для оценок скорости и качества.
  */
-export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow[] = []): InstanceView[] {
+export function instanceViews(
+  snapshot: WorkerSnapshot,
+  catalog: ModelCatalogRow[] = [],
+  canonicalIds: number[] | null = null,
+): InstanceView[] {
   const stale = workerStale(snapshot);
   const instances = snapshot.instances ?? [];
   const catalogFor = (provider: string, model: string | null) =>
@@ -187,21 +225,32 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
 
   if (instances.length === 0) {
     // Fallback на старые два слота провайдеров.
-    return agentViews(snapshot).map((v) => {
+    return agentViews(snapshot, canonicalIds).map((v) => {
       const cat = catalogFor(v.provider, v.model);
       const current = snapshot.current;
-      const activePhase = v.active
-        ? attemptPhase(
-            current && current.devId === v.active.devId && current.queueId === v.active.queueId ? current : null,
-            stale,
-          )
+      const assessed = v.active
+        ? activeExecutionPhaseAssessment(snapshot, v.active, expectedExecutorFor(snapshot, v.provider))
         : null;
+      const activePhase =
+        stale && v.active
+          ? { state: 'offline' as const, text: 'Нет свежих данных' }
+          : (assessed ??
+            (v.active
+              ? attemptPhase(
+                  current && current.devId === v.active.devId && current.queueId === v.active.queueId ? current : null,
+                  stale,
+                  Date.now(),
+                  expectedExecutorFor(snapshot, v.provider),
+                )
+              : null));
       return {
         id: v.provider === 'sybil' ? 'freellmapi' : v.provider,
         name: v.label,
         role: v.provider === 'nvidia' ? 'primary' : 'test',
         provider: v.provider,
-        status: activePhase?.state ?? (v.state === 'paused' ? 'paused' : v.ready ? 'idle' : 'offline'),
+        status:
+          activePhase?.state ??
+          (v.state === 'paused' ? 'paused' : v.state === 'error' ? 'restricted' : v.ready ? 'idle' : 'offline'),
         current: v.active ? { devId: v.active.devId, queueId: v.active.queueId } : null,
         queueLen: v.queued,
         model: v.model,
@@ -230,19 +279,22 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
         problems.push('Лимит квоты FreeLLMAPI исчерпан');
     }
 
-    const active = snapshot.activeByExecutor
+    const rawActive = snapshot.activeByExecutor
       ? snapshot.activeByExecutor[inst.id]
       : snapshot.activeByProvider?.[inst.provider];
     const matches =
-      active &&
-      active.provider === inst.provider &&
+      rawActive &&
+      rawActive.provider === inst.provider &&
       inst.current?.queueId &&
-      active.queueId === inst.current.queueId &&
-      active.devId === inst.current.devId;
-    const model = matches ? active.model : null;
+      rawActive.queueId === inst.current.queueId &&
+      rawActive.devId === inst.current.devId;
+    const phaseAssessment = rawActive ? activeExecutionPhaseAssessment(snapshot, rawActive, inst.id) : null;
+    const active = matches && (!phaseAssessment || phaseAssessment.identityMatches) ? rawActive : null;
+    const model = active ? active.model : null;
     const cat = catalogFor(inst.provider, model);
-    const phase = instancePhase(snapshot, inst, stale);
+    const phase = instancePhase(snapshot, inst, stale, Date.now(), canonicalIds);
     const effectiveStatus = phase.state === 'idle' && problems.length ? 'restricted' : phase.state;
+    const syncError = effectiveWorkerSyncError(snapshot, canonicalIds);
 
     return {
       id: inst.id,
@@ -256,7 +308,12 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
       tier: cat?.tier ?? null,
       statusText: effectiveStatus === 'restricted' ? 'Запуск ограничен' : phase.text,
       problems,
-      ready: effectiveStatus === 'idle' && problems.length === 0 && !snapshot.error && !snapshot.syncError,
+      ready:
+        effectiveStatus === 'idle' &&
+        problems.length === 0 &&
+        !snapshot.error &&
+        !syncError &&
+        (!phaseAssessment || phaseAssessment.confirmed),
       speedMsPerAttempt: cat?.speedMsPerAttempt ?? null,
       stability: cat?.stability ?? null,
       qualityTokensPerAttempt: cat?.qualityTokensPerAttempt ?? null,
