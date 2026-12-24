@@ -6,6 +6,7 @@ import { instanceViews, type InstanceView } from '../../model/agents';
 import styles from './AgentList.module.css';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import { workerIssues } from '../../model/workerIssues';
+import { effectiveWorkerSyncError } from '../../model/queueSync';
 import { WorkerErrorDetail } from '@/shared/ui';
 
 interface AgentListProps {
@@ -19,6 +20,8 @@ export function AgentList({ snapshot, tasks }: AgentListProps) {
   const views = instanceViews(snapshot);
   const stale = workerStale(snapshot);
   const registered = (snapshot.instances?.length ?? 0) > 0;
+  const queue = tasks ? tasks.filter((task) => task.status === 'queued').map((task) => task.id) : null;
+  const syncError = effectiveWorkerSyncError(snapshot, queue);
   return (
     <section className={styles.root} aria-label="Исполнители воркера">
       <div className={styles.head}>
@@ -28,14 +31,14 @@ export function AgentList({ snapshot, tasks }: AgentListProps) {
       {!registered && (
         <p className={styles.hint}>Воркер передаёт состояние слотов провайдеров без реестра исполнителей.</p>
       )}
-      {registered && (stale || snapshot.paused || snapshot.error || snapshot.syncError) && (
+      {registered && (stale || snapshot.paused || snapshot.error || syncError) && (
         <section className={styles.card} aria-label="Общие ограничения воркера">
           {stale ? (
             <p className={styles.hint}>Нет свежего снимка воркера</p>
           ) : (
             <>
               {snapshot.paused && <p className={styles.hint}>Воркер на паузе — новые задачи не запускаются.</p>}
-              {workerIssues(snapshot, false).map(({ label, error }) => (
+              {workerIssues(snapshot, false, queue).map(({ label, error }) => (
                 <div key={label}>
                   <b>{label}</b>
                   <WorkerErrorDetail error={error} />

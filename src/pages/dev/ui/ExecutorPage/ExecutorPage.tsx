@@ -5,7 +5,7 @@ import { Button, EmptyState, ErrorBox, Modal } from '@/shared/ui';
 import { useExecutor } from '../../model/useExecutor';
 import { scopedInstance, executorRoleLabel, providerLabel } from '../../model/executorProvider';
 import { executorScope } from '../../model/executorScope';
-import { instancePhase } from '../../model/executorPhase';
+import { activeExecutionPhaseAssessment, instancePhase } from '../../model/executorPhase';
 import { useExecutorAdmin } from '../../model/useExecutorAdmin';
 import { controlGate, type DevTask, type WorkerInstance, type WorkerSnapshot } from '../../model/api';
 import { controlWorker, refreshWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
@@ -94,10 +94,18 @@ export function ExecutorWorkspace({
     snapshot.activeByExecutor
       ? [snapshot.activeByExecutor[instance.id]]
       : Object.values(snapshot.activeByProvider ?? {})
-  ).filter(
-    (entry) =>
-      !!queueId && entry?.provider === instance.provider && entry.queueId === queueId && entry?.devId === taskId,
-  );
+  ).filter((entry) => {
+    if (
+      !entry ||
+      !queueId ||
+      entry.provider !== instance.provider ||
+      entry.queueId !== queueId ||
+      entry.devId !== taskId
+    )
+      return false;
+    const assessment = activeExecutionPhaseAssessment(snapshot, entry, instance.id);
+    return !assessment || assessment.identityMatches;
+  });
   const active = candidates.length === 1 ? candidates[0] : null;
   const attempt = current?.attempt;
   const startedAt = attempt?.startedAt ?? current?.startedAt ?? active?.startedAt;

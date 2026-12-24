@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/shared/ui';
 import { DotMatrix, moon } from '@/shared/ui/DotMatrix';
 import type { WorkerSnapshot } from '../../model/api';
-import { queuesMatch } from '../../model/queueSync';
+import { canonicalQueueView, queuesMatch } from '../../model/queueSync';
 import { workerStale } from '../../model/useWorkerSnapshot';
 import styles from './WorkerActivity.module.css';
 
@@ -27,7 +27,8 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
   const [open, setOpen] = useState(false);
   const stale = workerStale(snapshot);
   const waiting = snapshot.waiting ?? [];
-  const synced = queuesMatch(snapshot, queue);
+  const canonical = canonicalQueueView(snapshot, queue, { stale });
+  const synced = !canonical.contradiction && queuesMatch(snapshot, queue);
   const unknown =
     queue === null
       ? OCW
@@ -50,7 +51,12 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
             size={48}
           />
           <span className={styles.syncText}>
-            {unknown ?? (synced ? 'Очередь синхронизирована' : 'Ожидаем синхронизацию очереди')}
+            {unknown ??
+              (canonical.contradiction
+                ? 'Данные очереди расходятся — ожидаем сверку'
+                : synced
+                  ? 'Очередь синхронизирована'
+                  : 'Ожидаем синхронизацию очереди')}
           </span>
         </span>
         {shown && (
@@ -66,6 +72,20 @@ export function QueueSync({ snapshot, queue, title, onOpen }: Props) {
           </Button>
         )}
       </div>
+      {canonical.notice && (
+        <div data-canonical-queue={canonical.state}>
+          <p className={styles.meta} role="status">
+            {canonical.notice}
+          </p>
+          {canonical.state === 'empty' &&
+            canonical.archivalLocalPending != null &&
+            canonical.archivalLocalPending > 0 && (
+              <p className={styles.meta}>
+                Архивные локальные pending: {canonical.archivalLocalPending} — историческое число, не активные задачи.
+              </p>
+            )}
+        </div>
+      )}
       {shown && open && (
         <ul id="worker-own-queue" className={styles.workerQueue} aria-label="Очередь воркера">
           {waiting.length ? (

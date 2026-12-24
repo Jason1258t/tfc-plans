@@ -165,7 +165,7 @@ export function workerActivityDetail(activity: WorkerBackgroundActivity): string
 }
 
 /** Доступность API, исполнение задачи и фоновая работа — независимые состояния. */
-export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean) {
+export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean, now = Date.now()) {
   if (stale) return { state: 'offline', text: 'Состояние неизвестно — нет свежего снимка' };
   if (snapshot.resources?.mode === 'critical')
     return { state: 'critical', text: 'Выполнение заморожено — критическая нехватка памяти' };
@@ -179,23 +179,26 @@ export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean) 
   const phases = snapshot.instances?.length
     ? snapshot.instances
         .filter((i) => i.status === 'busy' || i.current)
-        .map((i) => (i.status === 'busy' ? instancePhase(snapshot, i, false) : attemptPhase(null, false)))
+        .map((i) => instancePhase(snapshot, i, false, now))
     : snapshot.currentByExecutor
-      ? Object.values(snapshot.currentByExecutor)
-          .filter(Boolean)
-          .map((row) => attemptPhase(row, false))
+      ? Object.entries(snapshot.currentByExecutor)
+          .filter(([, row]) => Boolean(row))
+          .map(([id, row]) => attemptPhase(row, false, now, id))
       : snapshot.current
-        ? [attemptPhase(snapshot.current, false)]
+        ? [attemptPhase(snapshot.current, false, now)]
         : [];
   if (phases.length) {
     if (phases.some((p) => p.state === 'busy')) {
       if (['pressure', 'stand'].includes(snapshot.resources?.mode ?? ''))
         return { state: 'warning', text: 'Выполняет задачу с ограничением памяти' };
+      const labels = new Set(phases.filter((p) => p.state === 'busy').map((p) => p.text));
       return {
         state: 'running',
         text: snapshot.paused
           ? 'Есть подтверждённая работа — новые запуски на паузе'
-          : 'Работа подтверждена прогрессом',
+          : labels.size === 1
+            ? [...labels][0]
+            : 'Работа подтверждена',
       };
     }
     return {

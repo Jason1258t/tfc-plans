@@ -104,7 +104,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
     })();
   }, []);
 
-  const issues = workerIssues(snapshot, stale);
+  const issues = workerIssues(snapshot, stale, queue);
 
   return (
     <section className={styles.status} aria-label="Состояние воркера">
