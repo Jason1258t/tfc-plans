@@ -6,6 +6,8 @@ export interface WorkerProgressBarProps {
   progress: WorkerProgress | null;
   /** План крупными подзадачами: пункты чек-листа; пусто — показываем shim по последнему шагу */
   plan?: WorkerPlanItem[] | null;
+  /** При занятом/удержанном слоте прогресс — исторический, без анимации. */
+  activityConfirmed?: boolean;
 }
 
 /** Последнее действие агента: название инструмента (или его заголовок), иначе первая строка последнего текста */
@@ -53,7 +55,7 @@ function planSections(plan: WorkerPlanItem[], { running, failed }: { running: bo
  * сколько ведущий раздал исполнителям, столько и делений. Выполненные секции заполнены, текущая —
  * полосами (shim), пока исполнитель не пришлёт оценку. Без плана остаётся один shim по последнему шагу.
  */
-export function WorkerProgressBar({ progress, plan }: WorkerProgressBarProps) {
+export function WorkerProgressBar({ progress, plan, activityConfirmed }: WorkerProgressBarProps) {
   if (!progress) {
     return (
       <div className={styles.waiting} role="status">
@@ -63,7 +65,10 @@ export function WorkerProgressBar({ progress, plan }: WorkerProgressBarProps) {
   }
 
   const steps = Math.max(0, Math.floor(progress.steps ?? 0));
-  const running = progress.state === 'running' || progress.state === 'starting';
+  const reportedRunning = progress.state === 'running' || progress.state === 'starting';
+  const running = reportedRunning && activityConfirmed !== false;
+  const frozen = activityConfirmed === false && reportedRunning;
+  const runnerDone = activityConfirmed === false && progress.state === 'done';
   const done = progress.state === 'done';
   const failed = progress.state === 'error' || Boolean(progress.error);
   const items = plan?.filter((item) => item.text.trim()) ?? [];
@@ -75,34 +80,44 @@ export function WorkerProgressBar({ progress, plan }: WorkerProgressBarProps) {
     const firstOpen = items.findIndex((item) => !item.done);
     const currentItem = firstOpen >= 0 ? items[firstOpen] : null;
     const openItems = items.filter((item) => !item.done);
-    const headText = failed
-      ? currentItem
-        ? `Остановлено на пункте ${firstOpen + 1} из ${total}`
-        : 'Остановлено с ошибкой'
-      : running
-        ? currentItem
-          ? `Пункт ${firstOpen + 1} из ${total}`
-          : `Завершаем · ${doneCount} из ${total}`
-        : done
-          ? doneCount === total
-            ? 'Завершено'
-            : `Завершено · ${doneCount} из ${total}`
-          : `Пункт ${Math.min(doneCount + 1, total)} из ${total}`;
-    const caption = failed
-      ? (progress.error ?? (currentItem ? `Не выполнен: ${currentItem.text}` : 'Попытка остановлена'))
-      : running
-        ? (currentItem?.text ?? 'Все пункты плана выполнены')
-        : done
-          ? openItems.length
-            ? `Не отмечено: ${openItems
-                .slice(0, 3)
-                .map((item) => item.text)
-                .join('; ')}${openItems.length > 3 ? ` и ещё ${openItems.length - 3}` : ''}`
-            : 'Все пункты плана выполнены'
-          : 'Ожидаем первый шаг…';
+    const headText = frozen
+      ? 'Последний опубликованный прогресс'
+      : runnerDone
+        ? 'Runner завершил работу'
+        : failed
+          ? currentItem
+            ? `Остановлено на пункте ${firstOpen + 1} из ${total}`
+            : 'Остановлено с ошибкой'
+          : running
+            ? currentItem
+              ? `Пункт ${firstOpen + 1} из ${total}`
+              : `Завершаем · ${doneCount} из ${total}`
+            : done
+              ? doneCount === total
+                ? 'Завершено'
+                : `Завершено · ${doneCount} из ${total}`
+              : `Пункт ${Math.min(doneCount + 1, total)} из ${total}`;
+    const caption =
+      frozen || runnerDone
+        ? 'Итог задачи не подтверждён'
+        : failed
+          ? (progress.error ?? (currentItem ? `Не выполнен: ${currentItem.text}` : 'Попытка остановлена'))
+          : running
+            ? (currentItem?.text ?? 'Все пункты плана выполнены')
+            : done
+              ? openItems.length
+                ? `Не отмечено: ${openItems
+                    .slice(0, 3)
+                    .map((item) => item.text)
+                    .join('; ')}${openItems.length > 3 ? ` и ещё ${openItems.length - 3}` : ''}`
+                : 'Все пункты плана выполнены'
+              : 'Ожидаем первый шаг…';
 
     return (
-      <div className={styles.root} data-state={failed ? 'failed' : done ? 'done' : running ? 'running' : 'idle'}>
+      <div
+        className={styles.root}
+        data-state={failed ? 'failed' : done && !runnerDone ? 'done' : running ? 'running' : 'idle'}
+      >
         <div className={styles.head}>
           <span className={styles.title}>Прогресс работы</span>
           <span className={styles.headState}>{headText}</span>
@@ -144,18 +159,34 @@ export function WorkerProgressBar({ progress, plan }: WorkerProgressBarProps) {
 
   // Плана нет: одно деление-заглушка вместо секций по каждому шагу модели — их число ничего не значит.
   const stepName = currentStepName(progress);
-  const state: SectionState = failed ? 'failed' : done ? 'done' : running ? 'current' : 'pending';
-  const headText = failed ? 'Остановлено с ошибкой' : done ? 'Завершено' : running ? `Шаг ${steps + 1}` : 'Ожидание';
-  const caption = failed
-    ? (progress.error ?? 'Шаг завершился с ошибкой')
-    : running
-      ? (stepName ?? 'Выполняется…')
-      : done
-        ? 'Работа завершена'
-        : 'Ожидаем первый шаг…';
+  const state: SectionState = failed ? 'failed' : done && !runnerDone ? 'done' : running ? 'current' : 'pending';
+  const headText = frozen
+    ? 'Последний опубликованный прогресс'
+    : runnerDone
+      ? 'Runner завершил работу'
+      : failed
+        ? 'Остановлено с ошибкой'
+        : done
+          ? 'Завершено'
+          : running
+            ? `Шаг ${steps + 1}`
+            : 'Ожидание';
+  const caption =
+    frozen || runnerDone
+      ? 'Итог задачи не подтверждён'
+      : failed
+        ? (progress.error ?? 'Шаг завершился с ошибкой')
+        : running
+          ? (stepName ?? 'Выполняется…')
+          : done
+            ? 'Работа завершена'
+            : 'Ожидаем первый шаг…';
 
   return (
-    <div className={styles.root} data-state={failed ? 'failed' : done ? 'done' : running ? 'running' : 'idle'}>
+    <div
+      className={styles.root}
+      data-state={failed ? 'failed' : done && !runnerDone ? 'done' : running ? 'running' : 'idle'}
+    >
       <div className={styles.head}>
         <span className={styles.title}>Прогресс работы</span>
         <span className={styles.headState}>{headText}</span>
@@ -166,8 +197,16 @@ export function WorkerProgressBar({ progress, plan }: WorkerProgressBarProps) {
         aria-label="Прогресс работы воркера"
         aria-valuemin={0}
         aria-valuemax={1}
-        aria-valuenow={done ? 1 : 0}
-        aria-valuetext={running ? `Выполняется шаг ${steps + 1}` : done ? 'Работа завершена' : 'Ожидание'}
+        aria-valuenow={done && !runnerDone ? 1 : 0}
+        aria-valuetext={
+          frozen || runnerDone
+            ? 'Итог задачи не подтверждён'
+            : running
+              ? `Выполняется шаг ${steps + 1}`
+              : done
+                ? 'Работа завершена'
+                : 'Ожидание'
+        }
       >
         <span className={styles.section} data-state={state} title={caption} aria-hidden="true" />
       </div>

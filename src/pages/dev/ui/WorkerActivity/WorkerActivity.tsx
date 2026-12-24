@@ -7,6 +7,7 @@ import { fmtCount, fmtDateTime, fmtDuration, fmtSince } from '../../model/worker
 import { WorkerSession } from '../WorkerSession';
 import { WorkerProgressBar } from '../WorkerProgressBar';
 import { AgentStatus } from '../AgentStatus';
+import type { instancePhase } from '../../model/executorPhase';
 import { WorkerTokenUsage } from '../WorkerTokenUsage';
 import styles from './WorkerActivity.module.css';
 
@@ -20,11 +21,16 @@ export interface ActivityProps {
 
 /** The caller provides an already-scoped attempt. Never infer it from the global worker snapshot. */
 export function WorkerActivity({
-  source: { current, taskId, stale },
+  source: { current, taskId, stale, phase },
   title,
   onOpen,
 }: Pick<ActivityProps, 'title' | 'onOpen'> & {
-  source: { current: WorkerCurrent | null | undefined; taskId?: number | null; stale: boolean };
+  source: {
+    current: WorkerCurrent | null | undefined;
+    taskId?: number | null;
+    stale: boolean;
+    phase: ReturnType<typeof instancePhase>;
+  };
 }) {
   const progress = current?.progress;
   const attempt = current?.attempt;
@@ -32,7 +38,13 @@ export function WorkerActivity({
     <section className={styles.current} aria-label="Текущая активность исполнителя" data-stale={stale}>
       <div className={styles.head}>
         <h2>{current && stale ? 'Последняя известная активность' : 'Текущая активность'}</h2>
-        {current && <AgentStatus active={!stale} status="starting" label={stale ? 'Последний снимок' : 'В работе'} />}
+        {current && (
+          <AgentStatus
+            active={phase.state === 'busy'}
+            status="starting"
+            label={stale ? 'Последний снимок' : phase.text}
+          />
+        )}
       </div>
       {taskId != null && (
         <button className={styles.task} onClick={() => onOpen(taskId)}>
@@ -59,7 +71,11 @@ export function WorkerActivity({
               <dd>{fmtCount(progress?.steps) ?? '—'}</dd>
             </div>
           </dl>
-          <WorkerProgressBar progress={progress ?? null} plan={progress?.plan ?? null} />
+          <WorkerProgressBar
+            progress={progress ?? null}
+            plan={progress?.plan ?? null}
+            activityConfirmed={phase.state === 'busy'}
+          />
           <p className={styles.meta}>
             Начало: {fmtDateTime(attempt?.startedAt ?? current.startedAt)}
             {attempt?.branch && ` · ветка ${attempt.branch}`}

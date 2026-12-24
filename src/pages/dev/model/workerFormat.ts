@@ -1,3 +1,4 @@
+import { attemptPhase, instancePhase } from './executorPhase';
 import type { DevTask, SessionMeta, WorkerBackgroundActivity, WorkerHistoryEntry, WorkerSnapshot } from './api';
 import type { WorkerTokens } from './api';
 
@@ -168,13 +169,41 @@ export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean) 
   if (stale) return { state: 'offline', text: 'Состояние неизвестно — нет свежего снимка' };
   if (snapshot.resources?.mode === 'critical')
     return { state: 'critical', text: 'Выполнение заморожено — критическая нехватка памяти' };
-  if (snapshot.error) return { state: 'critical', text: 'Ошибка воркера — проверьте подробности' };
-  if (snapshot.current) {
-    if (['pressure', 'stand'].includes(snapshot.resources?.mode ?? ''))
-      return { state: 'warning', text: 'Выполняет задачу с ограничением памяти' };
+  if (snapshot.error)
     return {
-      state: 'running',
-      text: snapshot.paused ? 'Выполняет задачу — новые запуски на паузе' : 'Выполняет задачу',
+      state: 'critical',
+      text: snapshot.paused
+        ? 'Пауза — новые задачи не запускаются · ошибка воркера'
+        : 'Ошибка воркера — проверьте подробности',
+    };
+  const phases = snapshot.instances?.length
+    ? snapshot.instances
+        .filter((i) => i.status === 'busy' || i.current)
+        .map((i) => (i.status === 'busy' ? instancePhase(snapshot, i, false) : attemptPhase(null, false)))
+    : snapshot.currentByExecutor
+      ? Object.values(snapshot.currentByExecutor)
+          .filter(Boolean)
+          .map((row) => attemptPhase(row, false))
+      : snapshot.current
+        ? [attemptPhase(snapshot.current, false)]
+        : [];
+  if (phases.length) {
+    if (phases.some((p) => p.state === 'busy')) {
+      if (['pressure', 'stand'].includes(snapshot.resources?.mode ?? ''))
+        return { state: 'warning', text: 'Выполняет задачу с ограничением памяти' };
+      return {
+        state: 'running',
+        text: snapshot.paused
+          ? 'Есть подтверждённая работа — новые запуски на паузе'
+          : 'Работа подтверждена прогрессом',
+      };
+    }
+    return {
+      state: 'warning',
+      text:
+        (phases.every((p) => p.state === 'reconciling')
+          ? 'Ожидает итоговой сверки'
+          : 'Слоты заняты — этап работы не подтверждён') + (snapshot.paused ? ' · новые запуски на паузе' : ''),
     };
   }
   if (snapshot.paused) return { state: 'paused', text: 'Пауза — новые задачи не запускаются' };

@@ -11,7 +11,14 @@ export function executorScope(snapshot: WorkerSnapshot, instance: WorkerInstance
     snapshot.current.devId === knownAssignment.devId
       ? snapshot.current
       : null;
-  const current = hasScopedCurrent ? (snapshot.currentByExecutor?.[instance.id] ?? null) : legacyCurrent;
+  const candidate = hasScopedCurrent ? (snapshot.currentByExecutor?.[instance.id] ?? null) : legacyCurrent;
+  const current =
+    candidate &&
+    knownAssignment?.queueId &&
+    candidate.queueId === knownAssignment.queueId &&
+    candidate.devId === knownAssignment.devId
+      ? candidate
+      : null;
   const waiting = snapshot.waiting;
   const history = snapshot.history;
   const waitingKnown =
@@ -24,8 +31,8 @@ export function executorScope(snapshot: WorkerSnapshot, instance: WorkerInstance
     Array.isArray(history) && (hasScopedCurrent || history.some((row) => row.executorId !== undefined));
   return {
     current,
-    taskId: hasScopedCurrent ? current?.devId : (current?.devId ?? knownAssignment?.devId),
-    queueId: hasScopedCurrent ? current?.queueId : (current?.queueId ?? knownAssignment?.queueId),
+    taskId: current?.devId ?? knownAssignment?.devId,
+    queueId: current?.queueId ?? knownAssignment?.queueId,
     assigned: waitingKnown ? waiting.filter((row) => assignmentOf(row) === instance.id) : null,
     eligible: waitingKnown
       ? waiting.filter((row) => assignmentOf(row) === null && row.eligibleExecutorIds?.includes(instance.id))
