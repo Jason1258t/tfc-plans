@@ -1,6 +1,7 @@
 import type { ModelCatalogRow, WorkerActiveAgent, WorkerSnapshot } from './api';
 import { RESOURCE_MODE } from './workerFormat';
 import { workerStale } from './useWorkerSnapshot';
+import { attemptPhase, instancePhase } from './executorPhase';
 
 import {
   PROVIDER_LABEL,
@@ -155,7 +156,7 @@ export interface InstanceView {
   name: string;
   role: 'primary' | 'test';
   provider: string;
-  status: 'idle' | 'busy' | 'paused' | 'offline';
+  status: 'idle' | 'busy' | 'paused' | 'offline' | 'occupied' | 'reconciling' | 'restricted';
   current: { devId: number; queueId?: string } | null;
   queueLen: number;
   model: string | null;
@@ -170,16 +171,6 @@ export interface InstanceView {
   speedMsPerAttempt: number | null;
   stability: number | null;
   qualityTokensPerAttempt: number | null;
-}
-
-/** Статус инстанса по-русски для бейджа строки. */
-function instanceStatusText(status: InstanceView['status']): string {
-  return {
-    idle: 'Готов к работе',
-    busy: 'Работает',
-    paused: 'Пауза',
-    offline: 'Нет связи',
-  }[status];
 }
 
 /**
@@ -198,17 +189,24 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
     // Fallback на старые два слота провайдеров.
     return agentViews(snapshot).map((v) => {
       const cat = catalogFor(v.provider, v.model);
+      const current = snapshot.current;
+      const activePhase = v.active
+        ? attemptPhase(
+            current && current.devId === v.active.devId && current.queueId === v.active.queueId ? current : null,
+            stale,
+          )
+        : null;
       return {
         id: v.provider === 'sybil' ? 'freellmapi' : v.provider,
         name: v.label,
         role: v.provider === 'nvidia' ? 'primary' : 'test',
         provider: v.provider,
-        status: v.state === 'working' ? 'busy' : v.state === 'paused' ? 'paused' : v.ready ? 'idle' : 'offline',
+        status: activePhase?.state ?? (v.state === 'paused' ? 'paused' : v.ready ? 'idle' : 'offline'),
         current: v.active ? { devId: v.active.devId, queueId: v.active.queueId } : null,
         queueLen: v.queued,
         model: v.model,
         tier: cat?.tier ?? null,
-        statusText: v.statusText,
+        statusText: activePhase?.text ?? v.statusText,
         problems: v.problems,
         ready: v.ready,
         speedMsPerAttempt: cat?.speedMsPerAttempt ?? null,
@@ -221,11 +219,16 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
   return instances.map((raw) => {
     const inst = scopedInstance(snapshot, raw);
     const problems: string[] = [];
-    if (stale) problems.push('Нет свежего снимка воркера');
-    if (snapshot.paused) problems.push('Воркер на паузе');
-    else if (inst.paused) problems.push('Исполнитель на паузе');
-    if (snapshot.syncError) problems.push('Не удалось сверить очередь с сервером');
-    if (snapshot.error) problems.push(`Ошибка воркера: ${snapshot.error}`);
+    if (!stale && inst.paused && !snapshot.paused) problems.push('Исполнитель на паузе');
+    if (!stale && inst.provider === 'nvidia' && snapshot.modelReady === false) problems.push('Модель NVIDIA не готова');
+    if (!stale && inst.provider === 'freellmapi') {
+      const fl = snapshot.freellmapi;
+      if (fl?.enabled === false) problems.push('Слот FreeLLMAPI выключен');
+      else if (fl?.failed) problems.push('Контрольный запрос FreeLLMAPI не прошёл');
+      else if (fl?.ready === false) problems.push('Модель FreeLLMAPI не готова');
+      if (fl?.quota?.limit != null && fl.quota.remaining === 0 && !fl.quota.unknownRemaining)
+        problems.push('Лимит квоты FreeLLMAPI исчерпан');
+    }
 
     const active = snapshot.activeByExecutor
       ? snapshot.activeByExecutor[inst.id]
@@ -238,11 +241,8 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
       active.devId === inst.current.devId;
     const model = matches ? active.model : null;
     const cat = catalogFor(inst.provider, model);
-    const effectiveStatus = stale
-      ? 'offline'
-      : (snapshot.paused || inst.paused) && inst.status === 'idle'
-        ? 'paused'
-        : inst.status;
+    const phase = instancePhase(snapshot, inst, stale);
+    const effectiveStatus = phase.state === 'idle' && problems.length ? 'restricted' : phase.state;
 
     return {
       id: inst.id,
@@ -254,13 +254,9 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
       queueLen: inst.queueLen,
       model,
       tier: cat?.tier ?? null,
-      statusText: stale
-        ? 'Нет свежих данных'
-        : effectiveStatus === 'idle' && problems.length
-          ? 'Запуск ограничен'
-          : instanceStatusText(effectiveStatus),
+      statusText: effectiveStatus === 'restricted' ? 'Запуск ограничен' : phase.text,
       problems,
-      ready: effectiveStatus === 'idle' && problems.length === 0,
+      ready: effectiveStatus === 'idle' && problems.length === 0 && !snapshot.error && !snapshot.syncError,
       speedMsPerAttempt: cat?.speedMsPerAttempt ?? null,
       stability: cat?.stability ?? null,
       qualityTokensPerAttempt: cat?.qualityTokensPerAttempt ?? null,

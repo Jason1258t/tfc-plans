@@ -6,7 +6,7 @@ import { timeAgo } from '@/shared/lib';
 import { Button, ErrorBox, Modal } from '@/shared/ui';
 import { DotMatrix } from '@/shared/ui/DotMatrix';
 import { devApi, currentUserRole, controlGate } from '../../model/api';
-import { formatWorkerError } from '@/shared/ui/WorkerError/workerError';
+import { workerIssues } from '../../model/workerIssues';
 import {
   fmtGiB,
   RESOURCE_MODE,
@@ -104,8 +104,7 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
     })();
   }, []);
 
-  const workerError = snapshot.error ? formatWorkerError(snapshot.error, snapshot.publishedAt) : null;
-  const syncError = snapshot.syncError ? formatWorkerError(snapshot.syncError, snapshot.publishedAt) : null;
+  const issues = workerIssues(snapshot, stale);
 
   return (
     <section className={styles.status} aria-label="Состояние воркера">
@@ -177,8 +176,12 @@ export function WorkerStatus({ snapshot, title, onOpen, queue }: Props) {
       )}
       {/* Ошибки показываем только по свежему снимку: при успешном снимке старые ошибки убираются,
            а устаревшие данные не выдаются за текущий сбой. */}
-      {!stale && snapshot.error && workerError && <WorkerErrorDetail error={workerError} />}
-      {!stale && snapshot.syncError && syncError && <WorkerErrorDetail error={syncError} />}
+      {issues.map(({ label, error }) => (
+        <div key={label}>
+          <b>{label}</b>
+          <WorkerErrorDetail error={error} />
+        </div>
+      ))}
       {!blocked &&
         confirmation &&
         (!OCW || busy || (confirmed?.epoch === snapshot.workerEpoch && confirmed?.paused === manualPaused)) && (

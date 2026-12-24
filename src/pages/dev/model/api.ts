@@ -220,6 +220,7 @@ interface WorkerEntry {
   attempts: number;
 }
 export interface WorkerCurrent extends WorkerEntry {
+  systemdObservation?: { kind?: string; message?: string } | null;
   status: string;
   startedAt: number;
   attempt?: { number: number; startedAt: number; activeMs: number; branch?: string } | null;

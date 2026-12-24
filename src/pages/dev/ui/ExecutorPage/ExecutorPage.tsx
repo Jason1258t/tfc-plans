@@ -5,6 +5,7 @@ import { Button, EmptyState, ErrorBox, Modal } from '@/shared/ui';
 import { useExecutor } from '../../model/useExecutor';
 import { scopedInstance, executorRoleLabel, providerLabel } from '../../model/executorProvider';
 import { executorScope } from '../../model/executorScope';
+import { instancePhase } from '../../model/executorPhase';
 import { useExecutorAdmin } from '../../model/useExecutorAdmin';
 import { controlGate, type DevTask, type WorkerInstance, type WorkerSnapshot } from '../../model/api';
 import { controlWorker, refreshWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
@@ -17,8 +18,6 @@ import styles from './ExecutorPage.module.css';
 
 // Вернуть виджет после доработки распределения задач между исполнителями.
 const SHOW_EXECUTOR_QUEUE = false;
-
-const STATUS = { idle: 'Готов к работе', busy: 'Работает', paused: 'Пауза', offline: 'Нет связи' };
 
 /** Страница исполнителя показывает только подтверждённые данные его записи очереди. */
 export function ExecutorPage() {
@@ -108,11 +107,11 @@ export function ExecutorWorkspace({
   const history = presentWorkerHistory(scope.history ?? legacyHistory, tasks).sort(
     (a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0),
   );
-  const status = stale ? 'Нет свежих данных' : instance.paused ? 'Пауза исполнителя' : STATUS[instance.status];
+  const phase = instancePhase(snapshot, instance, stale);
   const Heading = showBack ? 'h1' : 'h2';
   const activity = (
     <WorkerActivity
-      source={{ current, taskId, stale }}
+      source={{ current, taskId, stale, phase }}
       title={(id) => tasks?.find((task) => task.id === id)?.title ?? 'Открыть задачу'}
       onOpen={onOpen}
     />
@@ -132,8 +131,8 @@ export function ExecutorWorkspace({
             {executorRoleLabel(instance)} · {providerLabel(instance.provider)}
           </p>
         </div>
-        <span className={styles.status} data-state={stale ? 'offline' : instance.paused ? 'paused' : instance.status}>
-          {status}
+        <span className={styles.status} data-state={phase.state}>
+          {phase.text}
         </span>
       </header>
       {error && <ErrorBox>Не удалось обновить состояние: {error}. Показан последний полученный снимок.</ErrorBox>}

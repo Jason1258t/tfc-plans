@@ -4,6 +4,9 @@ import type { DevTask, WorkerSnapshot } from '../../model/api';
 import { executorRoleLabel, providerLabel } from '../../model/executorProvider';
 import { instanceViews, type InstanceView } from '../../model/agents';
 import styles from './AgentList.module.css';
+import { workerStale } from '../../model/useWorkerSnapshot';
+import { workerIssues } from '../../model/workerIssues';
+import { WorkerErrorDetail } from '@/shared/ui';
 
 interface AgentListProps {
   snapshot: WorkerSnapshot | null;
@@ -14,6 +17,7 @@ interface AgentListProps {
 export function AgentList({ snapshot, tasks }: AgentListProps) {
   if (!snapshot) return null;
   const views = instanceViews(snapshot);
+  const stale = workerStale(snapshot);
   const registered = (snapshot.instances?.length ?? 0) > 0;
   return (
     <section className={styles.root} aria-label="Исполнители воркера">
@@ -23,6 +27,23 @@ export function AgentList({ snapshot, tasks }: AgentListProps) {
       </div>
       {!registered && (
         <p className={styles.hint}>Воркер передаёт состояние слотов провайдеров без реестра исполнителей.</p>
+      )}
+      {registered && (stale || snapshot.paused || snapshot.error || snapshot.syncError) && (
+        <section className={styles.card} aria-label="Общие ограничения воркера">
+          {stale ? (
+            <p className={styles.hint}>Нет свежего снимка воркера</p>
+          ) : (
+            <>
+              {snapshot.paused && <p className={styles.hint}>Воркер на паузе — новые задачи не запускаются.</p>}
+              {workerIssues(snapshot, false).map(({ label, error }) => (
+                <div key={label}>
+                  <b>{label}</b>
+                  <WorkerErrorDetail error={error} />
+                </div>
+              ))}
+            </>
+          )}
+        </section>
       )}
       <div className={styles.grid}>
         {views.map((view) => (
@@ -45,7 +66,7 @@ export function AgentList({ snapshot, tasks }: AgentListProps) {
                 #{view.current.devId} {tasks?.find((task) => task.id === view.current?.devId)?.title ?? ''}
               </Link>
             ) : (
-              <p className={styles.hint}>Нет активной задачи</p>
+              <p className={styles.hint}>Нет закреплённой задачи</p>
             )}
             <dl className={styles.details}>
               <div>

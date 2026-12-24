@@ -100,7 +100,7 @@ it('fresh idle/no-current with actual global pause stays paused, not offline; sy
   ]);
   const html = render(snapshot);
   expect(html.match(/data-state="paused"/g)).toHaveLength(2);
-  expect(html.match(/Не удалось сверить очередь с сервером/g)).toHaveLength(2);
+  expect(html.match(/Сверка очереди/g)).toHaveLength(1);
   expect(html).not.toContain('Нет свежего снимка');
   expect(html).not.toContain('Нет связи');
   expect(
@@ -119,7 +119,7 @@ it('stale is explicitly historical, whereas fresh executor offline is actual pub
   vi.setSystemTime(now + WORKER_STALE_MS + 1);
   const stale = render(snapshot);
   expect(stale.match(/Нет свежих данных/g)).toHaveLength(2);
-  expect(stale.match(/Нет свежего снимка воркера/g)).toHaveLength(2);
+  expect(stale.match(/Нет свежего снимка воркера/g)).toHaveLength(1);
   vi.setSystemTime(now + 100);
   const offline = render({
     ...snapshot,
@@ -132,4 +132,46 @@ it('stale is explicitly historical, whereas fresh executor offline is actual pub
   });
   expect(offline).toContain('Нет связи');
   expect(offline).not.toContain('Нет свежих данных');
+});
+
+it('held supervisor slot is neutral, exact runner terminal evidence is reconciliation, global cause only once', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(now + 2000);
+  const current = {
+    devId: 1186,
+    queueId: 'held-attempt',
+    status: 'running',
+    startedAt: now,
+    createdAt: now,
+    attempts: 1,
+  };
+  const held: WorkerSnapshot = {
+    ...snapshot,
+    error: 'Инженерная очередь удержана до сверки миграции',
+    syncError: 'Инженерная очередь удержана до сверки миграции',
+    instances: [first, { ...second, status: 'busy', current: { devId: 1186, queueId: 'held-attempt' } }],
+    currentByExecutor: { main: null, freellmapi: current },
+  };
+  const unconfirmed = render(held);
+  expect(unconfirmed).toContain('data-state="occupied"');
+  expect(unconfirmed).toContain('Задача закреплена');
+  expect(unconfirmed.match(/Инженерная очередь удержана до сверки миграции\./g)).toHaveLength(1);
+  expect(unconfirmed.match(/Воркер на паузе — новые задачи не запускаются/g)).toHaveLength(1);
+  expect(unconfirmed).not.toContain('data-state="busy"');
+  const terminal = { ...current, progress: { state: 'done', updatedAt: now + 1000 } };
+  const completed = render({ ...held, currentByExecutor: { main: null, freellmapi: terminal } });
+  expect(completed).toContain('data-state="reconciling"');
+  expect(completed).toContain('итог не подтверждён');
+  expect(
+    render({ ...held, currentByExecutor: { main: null, freellmapi: { ...terminal, queueId: 'wrong' } } }),
+  ).toContain('data-state="occupied"');
+  expect(
+    render({
+      ...held,
+      currentByExecutor: {
+        main: null,
+        freellmapi: { ...current, progress: { state: 'running', updatedAt: now + 1000 } },
+      },
+    }),
+  ).toContain('data-state="busy"');
 });
