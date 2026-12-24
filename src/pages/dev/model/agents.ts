@@ -65,15 +65,16 @@ function expectedExecutorFor(snapshot: WorkerSnapshot, provider: ProviderId): st
  * Базовое состояние агента по снимку воркера: доступен ли слот, есть ли токены/готовая модель,
  * работает ли он сейчас, сколько задач ждёт и какие проблемы видны.
  */
-export function agentViews(snapshot: WorkerSnapshot): AgentView[] {
+export function agentViews(snapshot: WorkerSnapshot, canonicalIds: number[] | null = null): AgentView[] {
   const stale = workerStale(snapshot);
 
   const globalProblems: string[] = [];
   if (snapshot.error) globalProblems.push(`Ошибка воркера: ${snapshot.error}`);
-  const queue = canonicalQueueView(snapshot);
+  const queue = canonicalQueueView(snapshot, canonicalIds);
   const held = queue.fresh && queue.state === 'held';
-  const syncError = effectiveWorkerSyncError(snapshot);
+  const syncError = effectiveWorkerSyncError(snapshot, canonicalIds);
   if (held) globalProblems.push(queue.notice ?? 'Очередь удержана политикой запуска');
+  if (queue.contradiction) globalProblems.push(queue.notice ?? 'Данные очереди расходятся');
   if (
     syncError &&
     (!held ||
@@ -212,7 +213,11 @@ export interface InstanceView {
  * через `agentViews`, приведённые к виду инстанса.
  * `catalog` — строки каталога моделей (modelCatalog()), для оценок скорости и качества.
  */
-export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow[] = []): InstanceView[] {
+export function instanceViews(
+  snapshot: WorkerSnapshot,
+  catalog: ModelCatalogRow[] = [],
+  canonicalIds: number[] | null = null,
+): InstanceView[] {
   const stale = workerStale(snapshot);
   const instances = snapshot.instances ?? [];
   const catalogFor = (provider: string, model: string | null) =>
@@ -220,7 +225,7 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
 
   if (instances.length === 0) {
     // Fallback на старые два слота провайдеров.
-    return agentViews(snapshot).map((v) => {
+    return agentViews(snapshot, canonicalIds).map((v) => {
       const cat = catalogFor(v.provider, v.model);
       const current = snapshot.current;
       const assessed = v.active
@@ -243,7 +248,9 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
         name: v.label,
         role: v.provider === 'nvidia' ? 'primary' : 'test',
         provider: v.provider,
-        status: activePhase?.state ?? (v.state === 'paused' ? 'paused' : v.ready ? 'idle' : 'offline'),
+        status:
+          activePhase?.state ??
+          (v.state === 'paused' ? 'paused' : v.state === 'error' ? 'restricted' : v.ready ? 'idle' : 'offline'),
         current: v.active ? { devId: v.active.devId, queueId: v.active.queueId } : null,
         queueLen: v.queued,
         model: v.model,
@@ -285,9 +292,9 @@ export function instanceViews(snapshot: WorkerSnapshot, catalog: ModelCatalogRow
     const active = matches && (!phaseAssessment || phaseAssessment.identityMatches) ? rawActive : null;
     const model = active ? active.model : null;
     const cat = catalogFor(inst.provider, model);
-    const phase = instancePhase(snapshot, inst, stale);
+    const phase = instancePhase(snapshot, inst, stale, Date.now(), canonicalIds);
     const effectiveStatus = phase.state === 'idle' && problems.length ? 'restricted' : phase.state;
-    const syncError = effectiveWorkerSyncError(snapshot);
+    const syncError = effectiveWorkerSyncError(snapshot, canonicalIds);
 
     return {
       id: inst.id,

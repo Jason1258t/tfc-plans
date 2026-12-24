@@ -70,10 +70,6 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen, native, onService }
   };
   const title = useTitles(tasks ?? []);
   const primary = snapshot?.instances?.find((instance) => instance.role === 'primary') ?? null;
-  const secondary =
-    snapshot && (snapshot.instances ?? []).some((i) => i.id === 'freellmapi')
-      ? instanceViews(snapshot).find((i) => i.id === 'freellmapi')
-      : null;
   const migration = migrationProjection(snapshot);
 
   const queue = useMemo(
@@ -88,6 +84,12 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen, native, onService }
         ),
     [tasks],
   );
+
+  const canonicalIds = OCW ? (service.data?.numbers ?? null) : tasks ? queue.map((t) => t.id) : null;
+  const secondary =
+    snapshot && (snapshot.instances ?? []).some((i) => i.id === 'freellmapi')
+      ? instanceViews(snapshot, [], canonicalIds).find((i) => i.id === 'freellmapi')
+      : null;
 
   const activeCount = !snapshot
     ? null
@@ -151,12 +153,7 @@ export function WorkerQueuePanel({ tasks, onChanged, onOpen, native, onService }
     <section aria-label="Общее управление воркером" className={styles.workerCard}>
       <h2 className={styles.heading}>Управление всем воркером</h2>
       <p className={styles.hint}>Эти операции действуют на весь воркер, а не на одного исполнителя.</p>
-      <WorkerStatus
-        snapshot={snapshot}
-        title={title}
-        onOpen={onOpen}
-        queue={OCW ? (service.data?.numbers ?? null) : tasks ? queue.map((t) => t.id) : null}
-      />
+      <WorkerStatus snapshot={snapshot} title={title} onOpen={onOpen} queue={canonicalIds} />
     </section>
   );
 

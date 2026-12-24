@@ -7,7 +7,7 @@ import { fmtCount, fmtDateTime, fmtDuration, fmtSince } from '../../model/worker
 import { WorkerSession } from '../WorkerSession';
 import { WorkerProgressBar } from '../WorkerProgressBar';
 import { AgentStatus } from '../AgentStatus';
-import type { instancePhase } from '../../model/executorPhase';
+import { hasFreshAttemptProgress, type instancePhase } from '../../model/executorPhase';
 import { WorkerTokenUsage } from '../WorkerTokenUsage';
 import styles from './WorkerActivity.module.css';
 
@@ -34,16 +34,13 @@ export function WorkerActivity({
 }) {
   const progress = current?.progress;
   const attempt = current?.attempt;
+  const activityConfirmed = !stale && phase.state === 'busy' && hasFreshAttemptProgress(current);
   return (
     <section className={styles.current} aria-label="Текущая активность исполнителя" data-stale={stale}>
       <div className={styles.head}>
         <h2>{current && stale ? 'Последняя известная активность' : 'Текущая активность'}</h2>
         {current && (
-          <AgentStatus
-            active={phase.state === 'busy'}
-            status="starting"
-            label={stale ? 'Последний снимок' : phase.text}
-          />
+          <AgentStatus active={activityConfirmed} status="starting" label={stale ? 'Последний снимок' : phase.text} />
         )}
       </div>
       {taskId != null && (
@@ -74,7 +71,7 @@ export function WorkerActivity({
           <WorkerProgressBar
             progress={progress ?? null}
             plan={progress?.plan ?? null}
-            activityConfirmed={phase.state === 'busy'}
+            activityConfirmed={activityConfirmed}
           />
           <p className={styles.meta}>
             Начало: {fmtDateTime(attempt?.startedAt ?? current.startedAt)}

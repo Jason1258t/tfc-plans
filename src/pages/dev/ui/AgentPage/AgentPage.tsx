@@ -16,7 +16,8 @@ export function AgentPage() {
   const navigate = useNavigate();
   const { snapshot, loaded, error: snapshotError } = useWorkerSnapshot();
   const { tasks } = useWorkerTasks();
-  const views = snapshot ? agentViews(snapshot) : [];
+  const queue = tasks ? tasks.filter((task) => task.status === 'queued').map((task) => task.id) : null;
+  const views = snapshot ? agentViews(snapshot, queue) : [];
   const view = views.find((v) => v.provider === providerKey);
   const label = providerKey ? PROVIDER_LABEL[providerKey] : (provider ?? '');
 

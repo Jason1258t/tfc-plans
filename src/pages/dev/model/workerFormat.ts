@@ -166,7 +166,12 @@ export function workerActivityDetail(activity: WorkerBackgroundActivity): string
 }
 
 /** Доступность API, исполнение задачи и фоновая работа — независимые состояния. */
-export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean, now = Date.now()) {
+export function workerExecutionStatus(
+  snapshot: WorkerSnapshot,
+  stale: boolean,
+  now = Date.now(),
+  queue: number[] | null = null,
+) {
   if (stale) return { state: 'offline', text: 'Состояние неизвестно — нет свежего снимка' };
   if (snapshot.resources?.mode === 'critical')
     return { state: 'critical', text: 'Выполнение заморожено — критическая нехватка памяти' };
@@ -180,7 +185,7 @@ export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean, 
   const phases = snapshot.instances?.length
     ? snapshot.instances
         .filter((i) => i.status === 'busy' || i.current)
-        .map((i) => instancePhase(snapshot, i, false, now))
+        .map((i) => instancePhase(snapshot, i, false, now, queue))
     : snapshot.currentByExecutor
       ? Object.entries(snapshot.currentByExecutor)
           .filter(([, row]) => Boolean(row))
@@ -211,7 +216,8 @@ export function workerExecutionStatus(snapshot: WorkerSnapshot, stale: boolean, 
     };
   }
   if (snapshot.paused) return { state: 'paused', text: 'Пауза — новые задачи не запускаются' };
-  const canonical = canonicalQueueView(snapshot, null, { now });
+  const canonical = canonicalQueueView(snapshot, queue, { now });
+  if (canonical.contradiction) return { state: 'warning', text: 'Данные очереди расходятся — требуется сверка' };
   if (canonical.fresh && canonical.state === 'held')
     return { state: 'warning', text: 'Очередь удержана политикой запуска' };
   const activity = workerBackgroundActivity(snapshot);

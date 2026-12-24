@@ -1,6 +1,7 @@
 import type { ExecutionPhase, WorkerActiveAgent, WorkerCurrent, WorkerInstance, WorkerSnapshot } from './api';
 import { canonicalQueueView, effectiveWorkerSyncError } from './queueSync';
 import { executorScope } from './executorScope';
+import { WORKER_STALE_MS } from './snapshotCache';
 
 export const EXECUTION_PHASE_TTL_MS = 30_000;
 
@@ -93,7 +94,7 @@ export function assessExecutionPhase(raw: unknown, facts: ExecutionPhaseFacts): 
         ...base,
         confirmed: true,
         state: 'busy',
-        text: 'Работа подтверждена этапом исполнения',
+        text: 'Процесс работает',
       };
     case 'awaiting-dispatch':
       return { ...base, state: 'occupied', text: 'Ожидает передачи исполнителю' };
@@ -114,6 +115,23 @@ export function assessExecutionPhase(raw: unknown, facts: ExecutionPhaseFacts): 
 
 export function hasExplicitExecutionPhase(entry: { executionPhase?: unknown } | null | undefined) {
   return !!entry && Object.hasOwn(entry, 'executionPhase') && entry.executionPhase !== undefined;
+}
+
+/** Progress is scoped by the caller's validated current attempt, not by process liveness alone. */
+export function hasFreshAttemptProgress(current: WorkerCurrent | null | undefined, now = Date.now()) {
+  const progress = current?.progress;
+  const startedAt = current?.attempt?.startedAt ?? current?.startedAt;
+  return (
+    !!progress &&
+    (progress.state === 'running' || progress.state === 'starting') &&
+    positive(startedAt) &&
+    positive(progress.updatedAt) &&
+    progress.updatedAt >= startedAt &&
+    progress.updatedAt <= now &&
+    now - progress.updatedAt <= WORKER_STALE_MS &&
+    (progress.startedAt === undefined ||
+      (positive(progress.startedAt) && progress.startedAt >= startedAt && progress.startedAt <= progress.updatedAt))
+  );
 }
 
 /** An occupied queue reservation is not evidence that a model is currently generating. */
@@ -142,14 +160,7 @@ export function attemptPhase(
   if (progress?.state === 'done' || progress?.state === 'error')
     return { state: 'reconciling' as const, text: 'Runner завершил работу · итог не подтверждён' };
   if (current?.systemdObservation?.kind) return { state: 'occupied' as const, text: 'Сверка состояния · слот занят' };
-  if (
-    progress?.state === 'running' &&
-    typeof progress.updatedAt === 'number' &&
-    progress.updatedAt > 0 &&
-    progress.updatedAt <= now &&
-    progress.updatedAt >= (current?.attempt?.startedAt ?? current?.startedAt ?? 0) &&
-    now - progress.updatedAt <= 90_000
-  )
+  if (progress?.state === 'running' && hasFreshAttemptProgress(current, now))
     return { state: 'busy' as const, text: 'Работа подтверждена прогрессом' };
   return { state: 'occupied' as const, text: 'Задача закреплена · этап не подтверждён' };
 }
@@ -204,7 +215,13 @@ export function activeExecutionPhaseAssessment(
   return assessment;
 }
 
-export function instancePhase(snapshot: WorkerSnapshot, instance: WorkerInstance, stale: boolean, now = Date.now()) {
+export function instancePhase(
+  snapshot: WorkerSnapshot,
+  instance: WorkerInstance,
+  stale: boolean,
+  now = Date.now(),
+  queue: number[] | null = null,
+) {
   if (stale) return { state: 'offline' as const, text: 'Нет свежих данных' };
   const current = executorScope(snapshot, instance).current;
   if (instance.status === 'busy' || instance.current || current) {
@@ -229,10 +246,11 @@ export function instancePhase(snapshot: WorkerSnapshot, instance: WorkerInstance
   if (instance.status === 'offline') return { state: 'offline' as const, text: 'Нет связи' };
   if (instance.status === 'paused' || snapshot.paused || instance.paused)
     return { state: 'paused' as const, text: 'Пауза' };
-  const canonical = canonicalQueueView(snapshot, null, { now });
+  const canonical = canonicalQueueView(snapshot, queue, { now });
   if (
     snapshot.error ||
-    effectiveWorkerSyncError(snapshot, null, now) ||
+    effectiveWorkerSyncError(snapshot, queue, now) ||
+    canonical.contradiction ||
     (canonical.fresh && canonical.state === 'held')
   )
     return { state: 'restricted' as const, text: 'Запуск ограничен' };

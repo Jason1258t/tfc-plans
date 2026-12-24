@@ -2,13 +2,19 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import type {
+  DevTask,
   WorkerActiveAgent,
   WorkerCurrent,
   WorkerExecutionPhase,
   WorkerInstance,
   WorkerSnapshot,
 } from '../../src/pages/dev/model/api';
-import { activeExecutionPhaseAssessment, attemptPhase, instancePhase } from '../../src/pages/dev/model/executorPhase';
+import {
+  activeExecutionPhaseAssessment,
+  attemptPhase,
+  hasFreshAttemptProgress,
+  instancePhase,
+} from '../../src/pages/dev/model/executorPhase';
 import {
   canonicalQueueView,
   effectiveWorkerSyncError,
@@ -19,11 +25,13 @@ import { createSnapshotCache, workerStale } from '../../src/pages/dev/model/snap
 import { agentViews, instanceViews } from '../../src/pages/dev/model/agents';
 import { workerExecutionStatus } from '../../src/pages/dev/model/workerFormat';
 import { AgentList } from '../../src/pages/dev/ui/AgentList';
+import { WorkerActivity } from '../../src/pages/dev/ui/WorkerActivity/WorkerActivity';
 import { QueueSync } from '../../src/pages/dev/ui/WorkerActivity/QueueSync';
 
 vi.mock('../../src/pages/dev/model/useWorkerSnapshot', async () => ({
   workerStale: (await import('../../src/pages/dev/model/snapshotCache')).workerStale,
 }));
+vi.mock('../../src/pages/dev/ui/WorkerSession', () => ({ WorkerSession: () => null }));
 afterEach(() => vi.useRealTimers());
 const now = 1798106000000;
 const phase: WorkerExecutionPhase = {
@@ -91,10 +99,10 @@ const clock = () => {
   vi.useFakeTimers();
   vi.setSystemTime(now + 1000);
 };
-const renderAgents = (snapshot: WorkerSnapshot) =>
+const renderAgents = (snapshot: WorkerSnapshot, tasks: DevTask[] = []) =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <AgentList snapshot={snapshot} tasks={[]} />
+      <AgentList snapshot={snapshot} tasks={tasks} />
     </MemoryRouter>,
   );
 const renderQueue = (snapshot: WorkerSnapshot, queue: number[] | null) =>
@@ -112,7 +120,7 @@ it('accepts the exact native scope and normal duplicate first-current publicatio
   expect(agentViews(snapshot)[0].state).toBe('working');
   expect(workerExecutionStatus(snapshot, false).state).toBe('running');
   expect(renderAgents(snapshot)).toContain('data-state="busy"');
-  expect(renderAgents(snapshot)).toContain('Работа подтверждена этапом исполнения');
+  expect(renderAgents(snapshot)).toContain('Процесс работает');
 });
 it('explicit modern neutral phases override even fresh legacy progress', () => {
   clock();
@@ -264,4 +272,78 @@ it('shared subscriber expires the 30s modern observations without waiting for th
   expect(workerStale(snapshot)).toBe(true);
   un();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('direct canonical queue contradiction restricts idle lanes even without a raw sync error', () => {
+  clock();
+  const idle = { ...slot, status: 'idle' as const, current: null };
+  const snapshot: WorkerSnapshot = {
+    publishedAt: now,
+    instances: [idle],
+    waiting: [],
+    modelReady: true,
+    canonicalQueueObservation: emptyObservation,
+  };
+  const tasks = [{ id: 11, status: 'queued' }] as DevTask[];
+  expect(instanceViews(snapshot, [], [11])[0]).toMatchObject({ status: 'restricted', ready: false });
+  expect(instancePhase(snapshot, idle, false, Date.now(), [11]).state).toBe('restricted');
+  expect(renderAgents(snapshot, tasks)).toContain('data-state="restricted"');
+  expect(renderAgents(snapshot, tasks)).not.toContain('Готов к работе');
+  expect(renderAgents(snapshot, tasks)).toContain('доступный список задач это опровергает');
+  const held = { ...snapshot, syncError: LEGACY_MIGRATION_SYNC_ERROR };
+  expect(instanceViews(held, [], [11])[0].ready).toBe(false);
+  expect(instanceViews(held, [], [])[0]).toMatchObject({ status: 'idle', ready: true });
+  expect(workerExecutionStatus(held, false, Date.now(), [11]).state).toBe('warning');
+});
+it('native process liveness alone does not animate historical progress or the activity capsule', () => {
+  clock();
+  const render = (progress: WorkerCurrent['progress']) => {
+    const attempt = { ...current, progress };
+    const snapshot = frame(attempt);
+    const assessed = instancePhase(snapshot, slot, false);
+    expect(assessed.state).toBe('busy');
+    return renderToStaticMarkup(
+      <WorkerActivity
+        source={{ current: attempt, taskId: attempt.devId, stale: false, phase: assessed }}
+        title={String}
+        onOpen={() => undefined}
+      />,
+    );
+  };
+  for (const progress of [
+    { state: 'running', updatedAt: now - 100_000, steps: 2 },
+    { state: 'starting', updatedAt: now - 1000, steps: 2 },
+    { state: 'running', updatedAt: now + 2000, steps: 2 },
+    { state: 'running', updatedAt: now, startedAt: now - 1000 },
+    { state: 'running', steps: 2 },
+  ]) {
+    expect(hasFreshAttemptProgress({ ...current, progress })).toBe(false);
+    const html = render(progress);
+    expect(html).toContain('Процесс работает');
+    expect(html).toContain('Последний опубликованный прогресс');
+    expect(html).not.toContain('data-state="running"');
+    expect(html).toContain('data-active="false"');
+  }
+  expect(render({ state: 'running', updatedAt: now })).toContain('data-state="running"');
+  expect(render({ state: 'running', updatedAt: now })).toContain('data-active="true"');
+});
+it('progress expiry independently notifies a shared subscriber while physical phase remains fresh', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(now);
+  const old = {
+    ...current,
+    startedAt: now - 100_000,
+    attempt: { ...current.attempt!, startedAt: now - 100_000 },
+    progress: { state: 'running', updatedAt: now - 89_000 },
+  };
+  const snapshot = frame(old);
+  const cache = createSnapshotCache({ snapshot });
+  const listener = vi.fn();
+  const unsub = cache.subscribe(listener);
+  expect(hasFreshAttemptProgress(old)).toBe(true);
+  vi.advanceTimersByTime(1001);
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(hasFreshAttemptProgress(old)).toBe(false);
+  expect(instancePhase(snapshot, slot, false).state).toBe('busy');
+  unsub();
 });

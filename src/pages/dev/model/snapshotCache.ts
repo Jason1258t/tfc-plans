@@ -1,7 +1,7 @@
 /** Shared cache with one expiry notification, so independent consumers cannot miss an update. */
 export const WORKER_STALE_MS = 90_000;
 export const WORKER_OBSERVATION_TTL_MS = 30_000;
-type PhaseCarrier = { executionPhase?: { observedAt?: unknown } | null };
+type PhaseCarrier = { executionPhase?: { observedAt?: unknown } | null; progress?: { updatedAt?: unknown } | null };
 type Snapshot = {
   publishedAt: number;
   current?: PhaseCarrier | null;
@@ -24,7 +24,10 @@ function freshnessDeadlines(snapshot: Snapshot | null): number[] {
   };
   if (Number.isFinite(snapshot.publishedAt)) deadlines.push(snapshot.publishedAt + WORKER_STALE_MS + 1);
   add(snapshot.canonicalQueueObservation?.updatedAt, WORKER_OBSERVATION_TTL_MS);
-  const addPhase = (entry?: PhaseCarrier | null) => add(entry?.executionPhase?.observedAt, WORKER_OBSERVATION_TTL_MS);
+  const addPhase = (entry?: PhaseCarrier | null) => {
+    add(entry?.executionPhase?.observedAt, WORKER_OBSERVATION_TTL_MS);
+    add(entry?.progress?.updatedAt, WORKER_STALE_MS);
+  };
   addPhase(snapshot.current);
   for (const group of [snapshot.currentByExecutor, snapshot.activeByProvider, snapshot.activeByExecutor])
     for (const entry of Object.values(group ?? {})) addPhase(entry);

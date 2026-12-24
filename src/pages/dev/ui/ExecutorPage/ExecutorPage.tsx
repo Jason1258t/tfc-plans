@@ -115,7 +115,8 @@ export function ExecutorWorkspace({
   const history = presentWorkerHistory(scope.history ?? legacyHistory, tasks).sort(
     (a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0),
   );
-  const phase = instancePhase(snapshot, instance, stale);
+  const queue = tasks ? tasks.filter((task) => task.status === 'queued').map((task) => task.id) : null;
+  const phase = instancePhase(snapshot, instance, stale, undefined, queue);
   const Heading = showBack ? 'h1' : 'h2';
   const activity = (
     <WorkerActivity
