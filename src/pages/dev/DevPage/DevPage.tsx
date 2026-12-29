@@ -1,11 +1,11 @@
-import { parseRef } from '@tfc/core/dev-refs';
 import { ExternalLink, MessageSquare, Plus, Search as SearchIcon } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { firebaseEnabled, useSearchTrack } from '@/shared/api';
+import { useNavigate } from 'react-router-dom';
+import { firebaseEnabled } from '@/shared/api';
+import { useDevNavigation } from '../model/useDevNavigation';
+import { useDevTaskFilters } from '../model/useDevTaskFilters';
 import { cx, timeAgo } from '@/shared/lib';
 import { ButtonLink, Button, ErrorBox, Search, Segmented, Select } from '@/shared/ui';
-import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
+import { AREAS, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
 import { useDevTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
@@ -17,20 +17,6 @@ import { DevPriority } from '../ui/DevPriority';
 import { DevProgress } from '../ui/DevProgress';
 import styles from './DevPage.module.css';
 
-/**
- * «Разработка» — задачи и журнал работ агентов и хоста. Данные — на сервере сборки (не Firestore),
- * см. docs/plans/dev-tracker.md. Открытая задача — в адресе (?task=12), так на неё ссылаются агенты.
- * ?ref=<ссылка> (#175, #175.3, doc:12#Раздел, note:881) разворачивается в задачу или документ.
- */
-
-type View = 'open' | 'doing' | 'closed' | 'all';
-const VIEWS: Record<View, DevStatus[] | null> = {
-  open: ['backlog', 'todo', 'queued', 'doing', 'review'],
-  doing: ['doing', 'review'],
-  closed: ['done', 'dropped'],
-  all: null,
-};
-const RANK: Record<DevStatus, number> = { doing: 0, review: 1, todo: 2, queued: 3, backlog: 4, done: 5, dropped: 6 };
 const STATUS_CLASS: Record<DevStatus, string | undefined> = {
   backlog: undefined,
   todo: undefined,
@@ -43,133 +29,12 @@ const STATUS_CLASS: Record<DevStatus, string | undefined> = {
 
 export function DevPage() {
   const { tasks, error, refreshing, reload, put, drop } = useDevTasks();
-  const [params, setParams] = useSearchParams();
+
   const navigate = useNavigate();
-  const [view, setView] = useState<View>('open');
-  const [kind, setKind] = useState('');
-  const [area, setArea] = useState('');
-  const [query, setQuery] = useState('');
-
-  const section =
-    params.get('section') === 'log'
-      ? 'log'
-      : params.get('section') === 'stand'
-        ? 'stand'
-        : params.get('section') === 'daily-reports'
-          ? 'daily-reports'
-          : params.get('section') === 'crash' || params.has('report')
-            ? 'crash'
-            : 'tasks';
-  const open = params.get('task');
-  const setOpen = (id: number | 'new' | null) =>
-    setParams(
-      (p) => {
-        p.delete('focus');
-        if (id === null) p.delete('task');
-        else p.set('task', String(id));
-        return p;
-      },
-      { replace: id === null },
-    );
-
-  const openRef = (ref: string) =>
-    setParams((p) => {
-      p.set('ref', ref);
-      return p;
-    });
-  const ref = params.get('ref');
-  const [refError, setRefError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!ref) return;
-    const go = (fill: (p: URLSearchParams) => void) =>
-      setParams(
-        (p) => {
-          p.delete('ref');
-          fill(p);
-          return p;
-        },
-        { replace: true },
-      );
-    const leaveDoc = (p: URLSearchParams) => {
-      p.delete('doc');
-      p.delete('section');
-    };
-    const r = parseRef(ref);
-    setRefError(null);
-    if (r?.type === 'task' || r?.type === 'check')
-      go((p) => {
-        leaveDoc(p);
-        p.set('task', String(r.task));
-        if (r.type === 'check') p.set('focus', `item-${r.num}`);
-        else p.delete('focus');
-      });
-    else if (r?.type === 'doc')
-      go((p) => {
-        p.set('doc', String(r.doc));
-        if (r.section) p.set('section', r.section);
-        else p.delete('section');
-      });
-    else if (r?.type === 'note')
-      devApi.noteTask(ref).then(
-        (task) =>
-          go((p) => {
-            leaveDoc(p);
-            p.set('task', String(task));
-            p.set('focus', `note-${r.note}`);
-          }),
-        (e: Error) => {
-          setRefError(`${ref}: ${e.message}`);
-          go(() => undefined);
-        },
-      );
-    else {
-      setRefError(`Не понял ссылку «${ref}»`);
-      go(() => undefined);
-    }
-  }, [ref, setParams]);
-  const docId = Number(params.get('doc')) || null;
-
-  // Область — свободный ярлык: в подсказках частые области и те, что уже встречаются в задачах
-  const customAreas = useMemo(
-    () =>
-      [
-        ...new Set(
-          (tasks ?? []).map((t) => t.area).filter((a): a is string => !!a && !AREAS.some((x) => x.value === a)),
-        ),
-      ].sort((a, b) => a.localeCompare(b, 'ru')),
-    [tasks],
-  );
-  const areaOptions = useMemo(() => [...AREAS.map((a) => a.value), ...customAreas], [customAreas]);
-
-  const counts = useMemo(() => {
-    const c: Record<View, number> = { open: 0, doing: 0, closed: 0, all: tasks?.length ?? 0 };
-    for (const t of tasks ?? [])
-      for (const v of ['open', 'doing', 'closed'] as const) if (VIEWS[v]!.includes(t.status)) c[v]++;
-    return c;
-  }, [tasks]);
-
-  const list = useMemo(() => {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    const want = VIEWS[view];
-    return (tasks ?? [])
-      .filter((t) => !want || want.includes(t.status))
-      .filter((t) => !kind || t.kind === kind)
-      .filter((t) => !area || t.area === area)
-      .filter((t) => {
-        if (!words.length) return true;
-        const hay = `#${t.id} ${t.title} ${t.body} ${t.assignee ?? ''} ${t.branch ?? ''}`.toLowerCase();
-        return words.every((w) => hay.includes(w));
-      })
-      .sort((a, b) =>
-        view === 'closed'
-          ? (b.doneAt ?? b.updatedAt) - (a.doneAt ?? a.updatedAt)
-          : RANK[a.status] - RANK[b.status] || b.priority - a.priority || b.updatedAt - a.updatedAt,
-      );
-  }, [tasks, view, kind, area, query]);
-  useSearchTrack('dev', query, tasks ? list.length : undefined);
-  // В «Открытых» отложенные задачи — отдельным тихим блоком под основным списком: статус уже назван в его заголовке
-  const later = view === 'open' ? list.filter((t) => t.status === 'backlog') : [];
-  const current = later.length ? list.filter((t) => t.status !== 'backlog') : list;
+  const nav = useDevNavigation();
+  const { section, open, setOpen, docId } = nav;
+  const filters = useDevTaskFilters(tasks);
+  const { current, later, counts } = filters;
 
   if (!firebaseEnabled)
     return (
@@ -203,7 +68,7 @@ export function DevPage() {
         tabs
         label="Подраздел разработки"
         value={section}
-        onChange={(value) => setParams(value === 'tasks' ? {} : { section: value })}
+        onChange={nav.selectSection}
         options={[
           { value: 'tasks', label: 'Задачи' },
           { value: 'crash', label: 'Краш-репорты' },
@@ -213,23 +78,11 @@ export function DevPage() {
         ]}
       />
       {section === 'stand' ? (
-        <DevStandReports focusId={params.get('report')} />
+        <DevStandReports focusId={nav.reportId} />
       ) : section === 'daily-reports' ? (
-        <DailyReportList focusId={params.get('daily')} onOpen={(id) => void navigate(`/dev/daily-reports/${id}`)} />
+        <DailyReportList focusId={nav.dailyId} onOpen={(id) => void navigate(`/dev/daily-reports/${id}`)} />
       ) : section !== 'tasks' ? (
-        <DevReports
-          kind={section}
-          focusId={params.get('report')}
-          onKind={(k) =>
-            setParams(
-              (p) => {
-                p.set('section', k);
-                return p;
-              },
-              { replace: true },
-            )
-          }
-        />
+        <DevReports kind={section} focusId={nav.reportId} onKind={nav.selectReportKind} />
       ) : (
         <>
           <p className={styles.hint} role="status">
@@ -240,8 +93,8 @@ export function DevPage() {
             <Segmented
               className={styles.views}
               label="Какие задачи"
-              value={view}
-              onChange={setView}
+              value={filters.view}
+              onChange={filters.setView}
               options={[
                 { value: 'open', label: 'Открытые', count: counts.open },
                 { value: 'doing', label: 'В работе', count: counts.doing },
@@ -249,7 +102,12 @@ export function DevPage() {
                 { value: 'all', label: 'Все', count: counts.all },
               ]}
             />
-            <Select className={styles.filter} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Вид">
+            <Select
+              className={styles.filter}
+              value={filters.kind}
+              onChange={(e) => filters.setKind(e.target.value)}
+              aria-label="Вид"
+            >
               <option value="">Любой вид</option>
               {KINDS.map((k) => (
                 <option key={k.value} value={k.value}>
@@ -259,8 +117,8 @@ export function DevPage() {
             </Select>
             <Select
               className={styles.filter}
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
+              value={filters.area}
+              onChange={(e) => filters.setArea(e.target.value)}
               aria-label="Область"
             >
               <option value="">Любая область</option>
@@ -269,7 +127,7 @@ export function DevPage() {
                   {a.label}
                 </option>
               ))}
-              {customAreas.map((a) => (
+              {filters.customAreas.map((a) => (
                 <option key={a} value={a}>
                   {a}
                 </option>
@@ -278,8 +136,8 @@ export function DevPage() {
             <Search className={styles.search}>
               <SearchIcon size={15} />
               <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                value={filters.query}
+                onChange={(e) => filters.setQuery(e.target.value)}
                 placeholder="Поиск: слова, #номер, ветка"
                 aria-label="Поиск задач разработки"
               />
@@ -295,7 +153,7 @@ export function DevPage() {
             </ErrorBox>
           )}
           {!tasks && !error && <p className={styles.empty}>Загружаю…</p>}
-          {tasks && !list.length && <p className={styles.empty}>Задач не найдено.</p>}
+          {tasks && filters.empty && <p className={styles.empty}>Задач не найдено.</p>}
 
           {!!current.length && (
             <ul className={styles.list}>
@@ -322,9 +180,9 @@ export function DevPage() {
         <DevTaskDialog
           key={open}
           id={open === 'new' ? null : Number(open)}
-          focus={params.get('focus')}
-          areaOptions={areaOptions}
-          onOpenRef={openRef}
+          focus={nav.focus}
+          areaOptions={filters.areaOptions}
+          onOpenRef={nav.openRef}
           onClose={() => setOpen(null)}
           onSaved={(t, created) => {
             put(t);
@@ -336,24 +194,9 @@ export function DevPage() {
           }}
         />
       )}
-      {refError && <ErrorBox>{refError}</ErrorBox>}
+      {nav.refError && <ErrorBox>{nav.refError}</ErrorBox>}
       {docId && (
-        <DevDocDialog
-          key={docId}
-          id={docId}
-          section={params.get('section')}
-          onOpenRef={openRef}
-          onClose={() =>
-            setParams(
-              (p) => {
-                p.delete('doc');
-                p.delete('section');
-                return p;
-              },
-              { replace: true },
-            )
-          }
-        />
+        <DevDocDialog key={docId} id={docId} section={nav.docSection} onOpenRef={nav.openRef} onClose={nav.closeDoc} />
       )}
     </main>
   );

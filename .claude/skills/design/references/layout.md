@@ -163,7 +163,6 @@
 | `TooltipLayer`, `tooltipHandlers`  | подсказки                        | слой один на приложение, обработчики вешаются на элемент                                                |
 | `toast`, `ToastLayer`              | уведомления                      | `success`, `info`, `warning`, `error`, `loading`, `promise`, `dismiss`                                  |
 | `confirmDialog`, `ConfirmLayer`    | подтверждение                    | слой один на приложение                                                                                 |
-| `DotMatrix`                        | точечная заливка                 | индикатор загрузки                                                                                      |
 
 Правила общего компонента: семантические props, `className` приклеивается последним, **внешних `margin` внутри нет**,
 знаний о предметной области нет, экспорт только через `shared/ui/index.ts`, короткий JSDoc по-русски.

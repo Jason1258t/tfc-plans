@@ -1,18 +1,17 @@
 import { AlertTriangle, ChevronDown, ChevronRight, Package, Pencil, Sparkles } from 'lucide-react';
-import { ErrorBox } from '@/shared/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ItemIcon, useItems, type ItemIndex } from '@/shared/pack-data';
-import { Markdown } from '../../../components/Markdown';
-import { MarkdownField } from '../../../components/MarkdownField';
+import { Markdown } from '@/components/Markdown';
+import { MarkdownField } from '@/components/MarkdownField';
 import { TfcDownload } from '../ui/TfcDownload';
 import { useNick } from '@/entities/user';
 import { useGroups } from '@/entities/group';
 import { useTasks } from '@/entities/task';
-import { datapacksStore } from '@/entities/datapack';
+import { datapacksStore, type Datapack } from '@/entities/datapack';
 import { generatePatchNotes, geminiEnabled, geminiErrorText } from '@/shared/api';
-import { addonById } from '../../../lib/addons';
-import { UpdatesNav } from '../FreshnessPage';
+import { addonById } from '@/lib/addons';
+import { UpdatesNav } from '../ui/UpdatesNav';
 import {
   datapackRisks,
   markUpdatesSeen,
@@ -26,8 +25,7 @@ import {
   type PackUpdate,
 } from '@/entities/pack-update';
 import { cx, timeAgo } from '@/shared/lib';
-import { Button, Tag } from '@/shared/ui';
-import type { Datapack } from '@/entities/datapack';
+import { Button, ErrorBox, Tag } from '@/shared/ui';
 import sectionStyles from '../UpdatesSection.module.css';
 import styles from './UpdatesPage.module.css';
 

@@ -4,6 +4,9 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 
 ## Reference
 
+- `ReferencePage` selects sections and handles URL parameters. Ore, solid fuel, metal and food views live
+  in `pages/reference/tabs`. They share `ui/ReferenceSearch` and the word matcher in `model/referenceSearch`.
+  Sortable tables share `ui/useTableSort`. Meal calculators use `ui/MealNutrition` for per-serving results.
 - Card topics: «Мир и ресурсы», «Предметы и рецепты», «Еда и сельское хозяйство», «Электричество», «Мультиблоки»,
   «Квесты», «Все гайды». Topic contents use the sidebar/mobile section list described in [Wiki navigation](site-ui.md#wiki-navigation).
 - Metals and food respect the pack datapack (`kubejs/data`): a record with the same id replaces mod data

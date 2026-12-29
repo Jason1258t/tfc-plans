@@ -176,13 +176,6 @@
   gap: 3px;
 }
 
-.branch {
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-family: var(--mono, monospace);
-}
-
 .who {
   color: var(--text-2);
 }

@@ -209,7 +209,7 @@ src/shared/       общее для всего сайта; снаружи — ч
                   RecipeGrid; recipeFilter/recipeRefs и hash — реэкспорт из @tfc/core
 src/entities/     сущности: типы, коллекции и zustand-хранилища
   task/ group/ artifact/ guide/ datapack/ schematic/ (+ render/ — публичный API 3D: модели, геометрия, three.js)
-  user/ file/ (fileStorage — адаптеры Firestore и своего сервера) pack-update/ pack-config/
+  user/ file/ (fileStorage — адаптеры Firestore и своего сервера, saveInBrowser для скачивания) pack-update/ pack-config/
   block-structure/ BlockStructureViewer — структура мультиблока по слоям (для гайдов и справочника)
 src/features/     действия и потоки для нескольких страниц
   guides/          GuidesSection, GuideEditor/History/Help, AddonArticle, AddonVersions, CalcBlock (```calc), GuideBody
@@ -217,16 +217,19 @@ src/features/     действия и потоки для нескольких �
   reference-tabs/  вкладки справочника: AddonsTab (+ AddonHead/AddonInstall), MultiblocksTab (+ MultiblockEmbed),
                   PowerIeLoads
   player-key/      KeyDialog, KeyInput, KeyRequired, useKeyLogin — ключ игрока ( запись на сайт)
-  task-files/      Attachments, Gallery, useFileIntake — вложения задач и их галерея
+  task-files/      FileZone, Attachments, Gallery — выбор файлов и перетаскивание через useFilePicker,
+                  проверка, подготовка и загрузка через useFileIntake
+  file-viewer/     FileView и ArchiveView — общий выбор и подписи превью в preview.ts, чтение ZIP в zip.ts
 src/widgets/      header (шапка: меню, поиск по id, значки обновлений, «?»), onboarding (текст — lib/onboarding.ts),
                   agent-panel (ArtifactPane, AgentPanel — ИИ), recipe-browser (RecipeCatalog), pack-nav
 src/pages/        home, tasks, doc, schematics, datapacks, reference (+ map как вкладка), addons, updates
-                  (+ freshness), stats, dev — каждый раздел в своём слайсе с index.ts; приватные ui/model рядом с владельцем
+                  (+ freshness, общий переключатель ui/UpdatesNav), stats, dev — каждый раздел в своём слайсе с index.ts; приватные ui/model рядом с владельцем
 src/components/   ErrorBoundary, FileBadge, KubejsConstructor, Markdown/MarkdownField/LiveMarkdown, NickDialog,
                   SyncBadge, VisitTracker, useTextImages
 src/data/         адаптеры addonVersions, guides, onboarding; состояния страниц здесь нет
 src/lib/          kubejsFix, datapack, kubejsScripts, materials, reference, meals, multiblocks, power, guideFormat,
                   guideScope, powerGuideScope, geo, atlas, addons (снимок каталога src/data/addonsCatalog.json)
+gateway/freellmapi/  provider-feed.mjs и проверка рекомендаций providerRecommendations.ts для Node.js
 tfc-server:pack-server/  pack server: снимки, ключи, медиа сайта (вложения, отчёты), dev-трекер, очередь заданий;
                   периодические задания — tfc-server:maintenance/; на VPS — docs/pack-server.md
 addons-catalog.json / src/data/addonsCatalog.json

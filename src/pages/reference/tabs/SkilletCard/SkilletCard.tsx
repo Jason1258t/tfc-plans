@@ -1,3 +1,4 @@
+import { NUTRIENT_LABEL, formatMealValue as ru } from '../../model/mealFormat';
 import { Plus, X } from 'lucide-react';
 import { Button, Input, Select } from '@/shared/ui';
 import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
@@ -17,18 +18,12 @@ import {
   type SkilletPick,
   type SkilletState,
 } from '@/lib/meals';
-import { NUTRIENTS, type Nutrient } from '@/lib/reference';
+import { MealNutrition } from '../../ui/MealNutrition';
+import type { Nutrient } from '@/lib/reference';
 import { cx } from '@/shared/lib';
 import mealStyles from '../MealsTab/MealsTab.module.css';
 import styles from './SkilletCard.module.css';
 
-const NUTRIENT_LABEL: Record<Nutrient, string> = {
-  grain: 'зерновые',
-  fruit: 'фрукты',
-  vegetables: 'овощи',
-  protein: 'белок',
-  dairy: 'молочное',
-};
 /** Виды продуктов Cuisine Delight (перечисление FoodType) */
 const TYPE_LABEL: Record<string, string> = {
   meat: 'мясо',
@@ -43,7 +38,6 @@ const STATE_LABEL: Record<SkilletState, string> = {
   over: 'пережарено',
   both: 'сырое и пригорело',
 };
-const ru = (v: number, digits = 2) => String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',');
 const sec = (ticks: number) => ru(ticks / 20, 1);
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 
@@ -182,16 +176,7 @@ function Calc({
             </span>
           ))}
           {r.dishes.length > 1 && <span className="faint">(счёт равный — какое из них выйдет, не определить)</span>}
-          {r.servings ? <span>порций: {r.servings}, в каждой:</span> : null}
-          <span>сытость {r.hunger}</span>
-          <span>насыщение {ru(r.saturation)}</span>
-          <span>вода {ru(r.water)}</span>
-          {NUTRIENTS.filter((n) => r.nutrients[n]).map((n) => (
-            <span key={n}>
-              {NUTRIENT_LABEL[n]} {ru(r.nutrients[n] ?? 0)}
-            </span>
-          ))}
-          <span>порча ×{ru(r.decay)}</span>
+          <MealNutrition result={r} />
         </div>
       )}
     </details>

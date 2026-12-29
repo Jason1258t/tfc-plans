@@ -6,13 +6,10 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
-import { previewFor, type PreviewKind } from '../index';
 import { IMAGE_LIMIT } from '../limits';
-import { previewTooLarge } from '../preview';
+import { kindLabel, previewFor, previewTooLarge } from '../preview';
 import { TextView } from './TextView';
-import { Button } from '@/shared/ui/Button';
-import { ErrorBox } from '@/shared/ui/ErrorBox';
-import { Tag } from '@/shared/ui/Tag';
+import { Button, ErrorBox, Tag } from '@/shared/ui';
 import styles from './FileView.module.css';
 
 const PdfView = lazy(() => import('./PdfView').then((mod) => ({ default: mod.PdfView })));
@@ -139,25 +136,4 @@ export function FileView({ data, name, type, size, onDownload }: FileViewProps):
       );
   }
   return null;
-}
-
-function kindLabel(kind: PreviewKind): string {
-  switch (kind) {
-    case 'image':
-      return 'Изображение';
-    case 'text':
-      return 'Текст';
-    case 'markdown':
-      return 'Markdown';
-    case 'archive':
-      return 'Вложенный архив';
-    case 'pdf':
-      return 'PDF';
-    case 'docx':
-      return 'DOCX';
-    case 'binary':
-      return 'Бинарный файл';
-    case 'unsupported':
-      return 'Не поддерживается';
-  }
 }

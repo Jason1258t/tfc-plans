@@ -63,3 +63,24 @@ export function isNativeAttachmentPreview(file: Parameters<typeof previewFor>[0]
   const kind = previewFor(file);
   return kind === 'text' || kind === 'pdf' || kind === 'docx' || (kind === 'archive' && /\.zip$/i.test(file.name));
 }
+
+export function kindLabel(kind: PreviewKind): string {
+  switch (kind) {
+    case 'image':
+      return 'Изображение';
+    case 'text':
+      return 'Текст';
+    case 'markdown':
+      return 'Markdown';
+    case 'archive':
+      return 'Вложенный архив';
+    case 'pdf':
+      return 'PDF';
+    case 'docx':
+      return 'DOCX';
+    case 'binary':
+      return 'Бинарный файл';
+    case 'unsupported':
+      return 'Не поддерживается';
+  }
+}

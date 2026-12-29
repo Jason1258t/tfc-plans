@@ -1,0 +1,1 @@
+export { UpdatesNav } from './UpdatesNav';
