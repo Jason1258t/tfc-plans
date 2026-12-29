@@ -17,7 +17,6 @@ never into a doc.
     analytics, map, updates and Firebase.
   - [tasks](state/site-tasks.md) — player tasks, Markdown plans/editor, file storage, development tasks, attachments
     and ZIP reports.
-  - [worker details](state/site-worker-detail.md) — executor, provider, model and gateway detail pages.
   - [schematics](state/site-schematics.md) — 14 KB — schematic library, replacements, layer editor, 3D rendering,
     copycats and export.
   - [builder](state/site-builder.md) — building generator removed; BuildingSpec kept as historical data in schematic

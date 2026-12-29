@@ -260,17 +260,12 @@ only in that repository; this repository keeps the pack server, site and MCP sid
 [Worker operations](https://github.com/Jason1258t/opencode-worker/blob/main/README.md) owns installation, updates,
 the `ocw` CLI and HTTP API, attempts, diagnostics, waits/retries, resource/delivery limits, the OpenCode proxy,
 provider/adapter contracts, model keys and tiers, telemetry, advisor delegation, test executors and colocated-stand setup.
-The site consumes the published snapshot through the pack server; its UI and attribution rules live in
-[worker detail pages](site-worker-detail.md). A provider/gateway catalogue and cumulative model-id statistics are
-separate data sources: the current site contract cannot infer per-gateway usage, dated windows or quality scores
-from those totals (tracked as #943).
 
 FreeLLMAPI runs separately on `home-server` under `master` in `~/services/freellmapi`: Docker Compose, a pinned
 official image digest, persistent data volume, loopback `127.0.0.1:3001`, and a private `.env` with the encryption
 key. Dashboard access from another machine uses SSH forwarding (`ssh -N -L 3001:127.0.0.1:3001 master@home-server`).
 Provider keys belong on its Keys page; the worker gets a separate Profiles inference key. The worker slot stays
-disabled until live model/tool acceptance (#939; host actions in #435). Setup links are on `/dev/freellmapi`;
-upstream installation and maintenance are documented in the
+disabled until live model/tool acceptance (#939; host actions in #435). Upstream installation and maintenance are documented in the
 [FreeLLMAPI install guide](https://github.com/tashfeenahmed/freellmapi/blob/main/docs/en/install/01-install.md).
 
 In the autonomous worker, the coordinator's `launch` validates queue admission and delegates the attempt launch to
@@ -280,7 +275,7 @@ events identify their own model and role; the coordinator owns the aggregate sna
 
 The snapshot can publish `instances[]` with `id`, `name`, `role`, `provider`, `status`, `current` and `queueLen`.
 Instance configuration/management belongs to the independent OCW service, not to game endpoints. The tracker carries
-`executor`, `project` and `workerMayTake` through the site/MCP/worker adapters. Addressed work is claimed only by its
+`executor`, `project` and `workerMayTake` through the MCP/worker adapters. Addressed work is claimed only by its
 permitted executor/project; unaddressed-work selection and release policy remain worker decisions.
 
 For blocked queued tasks, the worker calls `prepareDependencies` and reloads the queue. The TFC server atomically
@@ -300,8 +295,7 @@ pair must appear in a worker snapshot published within two minutes by the same a
 player keys, stale queue generations and another agent's `doing` task do not authorize this transition. The worker
 keeps its `OCWorker` signature in the resulting task and journal.
 
-Integration points: the queue is the dev tracker's (status `queued` «В очереди воркера»; UI, live snapshot and
-session transcripts — [site tasks](site-tasks.md#dev-section-improvements)); agents read attempts and logs through
+The dev tracker stores the queue as `queued` tasks. Agents read attempts and logs through
 the MCP tools `worker_diagnose`, `worker_logs`, `worker_control` ([mcp-dev](../mcp-dev.md)); live stand access goes
 through the sender bridge ([stand operations](../stand-operations.md#sdk-profile-and-installed-paths)).
 

@@ -17,9 +17,16 @@
 
 .head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 8px 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .head h1 {
@@ -84,14 +91,6 @@
 
 .copy {
   flex: none;
-}
-
-/* Действия плашки — вне кнопки строки: воркер и копирование стоят рядом */
-.actions {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 2px;
   margin-right: 8px;
 }
 
@@ -239,6 +238,10 @@
 }
 
 @media (max-width: 760px) {
+  .actions {
+    margin-left: 0;
+  }
+
   .quiet {
     grid-template-columns: 40px minmax(0, 1fr);
   }
@@ -266,10 +269,6 @@
 
 .title > [data-priority] {
   margin-right: 8px;
-}
-
-.page[data-section='queue'] {
-  max-width: 1100px;
 }
 
 .sections {

@@ -1,21 +1,15 @@
-import { ServiceDetails } from '../ui/ServiceQueue';
-import { OCW } from '../model/ocw';
-import { DevSessions } from '../ui/DevSessions';
 import { parseRef } from '@tfc/core/dev-refs';
-import { MessageSquare, Plus, Search as SearchIcon } from 'lucide-react';
+import { ExternalLink, MessageSquare, Plus, Search as SearchIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { firebaseEnabled, useSearchTrack } from '@/shared/api';
 import { cx, timeAgo } from '@/shared/lib';
-import { Modal, Button, ErrorBox, Search, Segmented, Select } from '@/shared/ui';
+import { ButtonLink, Button, ErrorBox, Search, Segmented, Select } from '@/shared/ui';
 import { AREAS, devApi, KINDS, label, STATUSES, type DevStatus, type DevTask } from '../model/api';
-import { useDevTasks, useWorkerTasks } from '../model/useDevTasks';
+import { useDevTasks } from '../model/useDevTasks';
 import { DevReports } from '../ui/DevReports';
 import { DevStandReports } from '../ui/DevStandReports';
 import { DailyReportList } from '../ui/DailyReportList';
-import { WorkerQueuePanel } from '../ui/WorkerQueuePanel';
-import { WorkerOverviewSurface } from '../ui/WorkerNavigation';
-import { QueueAction } from '../ui/QueueAction';
 import { CopyRef } from '../ui/CopyRef';
 import { DevDocDialog } from '../ui/DevDocDialog';
 import { DevTaskDialog } from '../ui/DevTaskDialog';
@@ -36,7 +30,6 @@ const VIEWS: Record<View, DevStatus[] | null> = {
   closed: ['done', 'dropped'],
   all: null,
 };
-// В очереди воркера — после «Надо»: задача уже пристроена, но по ней ещё никто не работает
 const RANK: Record<DevStatus, number> = { doing: 0, review: 1, todo: 2, queued: 3, backlog: 4, done: 5, dropped: 6 };
 const STATUS_CLASS: Record<DevStatus, string | undefined> = {
   backlog: undefined,
@@ -49,13 +42,7 @@ const STATUS_CLASS: Record<DevStatus, string | undefined> = {
 };
 
 export function DevPage() {
-  const [params] = useSearchParams();
-  const direct = !!OCW && params.get('section') === 'queue';
-  return <Development key={String(direct)} direct={direct} />;
-}
-function Development({ direct }: { direct: boolean }) {
-  const useTasks = direct ? useWorkerTasks : useDevTasks;
-  const { native, tasks, error, refreshing, reload, put, drop } = useTasks();
+  const { tasks, error, refreshing, reload, put, drop } = useDevTasks();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [view, setView] = useState<View>('open');
@@ -63,7 +50,6 @@ function Development({ direct }: { direct: boolean }) {
   const [area, setArea] = useState('');
   const [query, setQuery] = useState('');
 
-  // Список файлов Firestore (отчёты игроков) подписывается только во вкладках отчётов, не у задач
   const section =
     params.get('section') === 'log'
       ? 'log'
@@ -71,11 +57,9 @@ function Development({ direct }: { direct: boolean }) {
         ? 'stand'
         : params.get('section') === 'daily-reports'
           ? 'daily-reports'
-          : params.get('section') === 'queue'
-            ? 'queue'
-            : params.get('section') === 'crash' || params.has('report')
-              ? 'crash'
-              : 'tasks';
+          : params.get('section') === 'crash' || params.has('report')
+            ? 'crash'
+            : 'tasks';
   const open = params.get('task');
   const setOpen = (id: number | 'new' | null) =>
     setParams(
@@ -93,19 +77,7 @@ function Development({ direct }: { direct: boolean }) {
       p.set('ref', ref);
       return p;
     });
-  const ref = direct ? null : params.get('ref');
-  const serviceRef = direct ? params.get('taskRef') : null;
-  const openService = (id: string | null) =>
-    setParams(
-      (p) => {
-        p.delete('task');
-        if (id) p.set('taskRef', id);
-        else p.delete('taskRef');
-        return p;
-      },
-      { replace: id === null },
-    );
-  const selected = direct ? tasks?.find((t) => t.id === Number(open)) : undefined;
+  const ref = params.get('ref');
   const [refError, setRefError] = useState<string | null>(null);
   useEffect(() => {
     if (!ref) return;
@@ -155,7 +127,7 @@ function Development({ direct }: { direct: boolean }) {
       go(() => undefined);
     }
   }, [ref, setParams]);
-  const docId = direct ? null : Number(params.get('doc')) || null;
+  const docId = Number(params.get('doc')) || null;
 
   // Область — свободный ярлык: в подсказках частые области и те, что уже встречаются в задачах
   const customAreas = useMemo(
@@ -211,12 +183,19 @@ function Development({ direct }: { direct: boolean }) {
       <div className={styles.head}>
         <h1>Разработка</h1>
         <span className={styles.hint}>задачи сайта, MCP, аддонов и сервера · журнал работ агентов</span>
-        <span className="grow" />
-        {!direct && (
+        <div className={styles.actions}>
+          <ButtonLink
+            href="https://forge-spirits.duckdns.org:28789/"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Открыть панель Forge Spirits в новой вкладке"
+          >
+            Forge Spirits <ExternalLink size={15} aria-hidden="true" />
+          </ButtonLink>
           <Button variant="primary" onClick={() => setOpen('new')}>
             <Plus size={15} /> Новая задача
           </Button>
-        )}
+        </div>
       </div>
 
       <Segmented
@@ -227,7 +206,6 @@ function Development({ direct }: { direct: boolean }) {
         onChange={(value) => setParams(value === 'tasks' ? {} : { section: value })}
         options={[
           { value: 'tasks', label: 'Задачи' },
-          { value: 'queue', label: 'Воркер' },
           { value: 'crash', label: 'Краш-репорты' },
           { value: 'log', label: 'Логи' },
           { value: 'stand', label: 'Отчёты стенда' },
@@ -238,17 +216,6 @@ function Development({ direct }: { direct: boolean }) {
         <DevStandReports focusId={params.get('report')} />
       ) : section === 'daily-reports' ? (
         <DailyReportList focusId={params.get('daily')} onOpen={(id) => void navigate(`/dev/daily-reports/${id}`)} />
-      ) : section === 'queue' ? (
-        <WorkerOverviewSurface>
-          {direct && error && <ErrorBox>{error}</ErrorBox>}
-          <WorkerQueuePanel
-            native={native}
-            onService={openService}
-            tasks={tasks}
-            onChanged={() => void reload()}
-            onOpen={(id) => setOpen(id)}
-          />
-        </WorkerOverviewSurface>
       ) : section !== 'tasks' ? (
         <DevReports
           kind={section}
@@ -333,7 +300,7 @@ function Development({ direct }: { direct: boolean }) {
           {!!current.length && (
             <ul className={styles.list}>
               {current.map((t) => (
-                <DevRow key={t.id} task={t} onChanged={put} onOpen={() => setOpen(t.id)} />
+                <DevRow key={t.id} task={t} onOpen={() => setOpen(t.id)} />
               ))}
             </ul>
           )}
@@ -344,25 +311,14 @@ function Development({ direct }: { direct: boolean }) {
               </h2>
               <ul className={cx(styles.list, styles.laterList)}>
                 {later.map((t) => (
-                  <DevRow key={t.id} task={t} quiet onChanged={put} onOpen={() => setOpen(t.id)} />
+                  <DevRow key={t.id} task={t} quiet onOpen={() => setOpen(t.id)} />
                 ))}
               </ul>
             </section>
           )}
         </>
       )}
-      {serviceRef && (
-        <Modal key={serviceRef} title="Задача TaskService" onClose={() => openService(null)}>
-          <ServiceDetails id={serviceRef} />
-        </Modal>
-      )}
-      {open && !serviceRef && direct && Number.isSafeInteger(Number(open)) && Number(open) > 0 && (
-        <Modal key={open} title={selected?.title ?? 'Задача №' + open} onClose={() => setOpen(null)}>
-          {selected?.serviceRef && <ServiceDetails key={selected.serviceRef} id={selected.serviceRef} />}
-          <DevSessions taskId={Number(open)} task={selected} />
-        </Modal>
-      )}
-      {open && !direct && (
+      {open && (
         <DevTaskDialog
           key={open}
           id={open === 'new' ? null : Number(open)}
@@ -403,17 +359,7 @@ function Development({ direct }: { direct: boolean }) {
   );
 }
 
-function DevRow({
-  task: t,
-  quiet,
-  onChanged,
-  onOpen,
-}: {
-  task: DevTask;
-  quiet?: boolean;
-  onChanged: (task: DevTask) => void;
-  onOpen: () => void;
-}) {
+function DevRow({ task: t, quiet, onOpen }: { task: DevTask; quiet?: boolean; onOpen: () => void }) {
   const done = t.checklist.filter((c) => c.done).length;
   return (
     <li className={styles.item}>
@@ -426,12 +372,7 @@ function DevRow({
         onClick={onOpen}
       >
         <span className={styles.num}>#{t.id}</span>
-        {!quiet && (
-          // Колонка статуса узкая: длинное «В очереди воркера» здесь сокращаем, целиком — в карточке
-          <span className={cx(styles.status, STATUS_CLASS[t.status])}>
-            {t.status === 'queued' ? 'В очереди' : label(STATUSES, t.status)}
-          </span>
-        )}
+        {!quiet && <span className={cx(styles.status, STATUS_CLASS[t.status])}>{label(STATUSES, t.status)}</span>}
         <span className={styles.title}>
           <DevPriority value={t.priority} />
           {t.title}
@@ -457,11 +398,7 @@ function DevRow({
           <span>{timeAgo(t.updatedAt)}</span>
         </span>
       </button>
-      {/* Рядом с кнопкой строки, а не внутри: кнопка в кнопке недопустима */}
-      <span className={styles.actions}>
-        <QueueAction task={t} onChanged={onChanged} />
-        <CopyRef task={t} className={styles.copy} />
-      </span>
+      <CopyRef task={t} className={styles.copy} />
     </li>
   );
 }

@@ -1,4 +1,4 @@
-import { Ban, Bot, FileText, Plus, Trash2, Undo2 } from 'lucide-react';
+import { Ban, FileText, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ClipboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { toggleTaskLine } from '@/components/Markdown';
@@ -14,30 +14,18 @@ import {
   STATUSES,
   areaLabel,
   label,
-  predecessorsNotReady,
   type DevArea,
   type DevCheck,
   type DevKind,
   type DevNote,
   type DevStatus,
   type DevTask,
-  type WorkerSnapshot,
 } from '../../model/api';
-import {
-  fmtCount,
-  fmtDuration,
-  fmtSince,
-  fmtTokens,
-  latestWorkerAttempt,
-  workerAttemptPresentation,
-} from '../../model/workerFormat';
 import { isDevReport, reportTitle } from '../../model/reportArchive';
 import { useDevTaskDialog } from '../../model/useDevTaskDialog';
 import { useDevTaskFiles } from '../../model/useDevTaskFiles';
-import { useWorkerSnapshot, workerStale } from '../../model/useWorkerSnapshot';
 import { DevPriority } from '../DevPriority';
 import { DevProgress } from '../DevProgress';
-import { DevSessions } from '../DevSessions';
 import { CopyRef } from '../CopyRef';
 import { DevLinks, brokenRefs } from '../DevLinks';
 import { DevMarkdown } from '../DevMarkdown';
@@ -91,14 +79,6 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
     files: task.full?.files,
     onFiles: task.patchFiles,
   });
-  const { snapshot } = useWorkerSnapshot();
-
-  /** Инстансы из живого снимка воркера — варианты адресации задачи исполнителю (§3, #680). */
-  const executorOptions = (snapshot?.instances ?? []).map((inst) => ({
-    value: String(inst?.name ?? ''),
-    label: String(inst?.name ?? '') + (inst?.role === 'test' ? ' (тестовый)' : ' (основной)'),
-  }));
-
   const isNew = id === null;
   const t = task.full?.task;
   const draft = task.draft;
@@ -231,31 +211,6 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
     if (saved) onSaved(saved, false);
   };
 
-  /** В очередь воркера и обратно; правки полей черновика при этом не пропадают */
-  const queue = async () => {
-    if (!t) return;
-    const toQueued = t.status !== 'queued';
-    if (toQueued && task.full) {
-      const notReady = await predecessorsNotReady(task.full);
-      if (notReady.length > 0) {
-        const list = notReady.map((p) => `#${p.id} ${p.title}`).join(', ');
-        const agreed = await confirmDialog({
-          title: 'Добавить ветку зависимостей?',
-          text: `Задача #${t.id} зависит от ${list}. Добавить всю ветку зависимостей в очередь перед ней?`,
-          confirmText: 'Добавить и поставить в очередь',
-          cancelText: 'Только эту задачу',
-        });
-        if (agreed) {
-          await task.prepareDeps();
-        }
-      }
-    }
-    const saved = await task.queue(t.status === 'queued' ? 'todo' : 'queued');
-    if (saved) onSaved(saved, false);
-  };
-  const queueAvailable =
-    t && (t.workerMayTake !== false || t.status === 'queued') && ['backlog', 'todo', 'queued'].includes(t.status);
-
   const newDoc = async () => {
     const docId = await task.newDoc();
     if (docId) onOpenRef(`doc:${docId}`);
@@ -315,7 +270,7 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
         <label className={styles.field}>
           <span className={styles.fieldName}>Статус</span>
           <Select value={draft.status} onChange={(e) => task.set('status', e.target.value as DevStatus)}>
-            {STATUSES.map((s) => (
+            {STATUSES.filter((s) => s.value !== 'queued' || t?.status === 'queued').map((s) => (
               <option key={s.value} value={s.value}>
                 {s.label}
               </option>
@@ -368,27 +323,13 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
 
       <div className={styles.fieldsBottom}>
         <label className={styles.field}>
-          <span className={styles.fieldName}>Исполнитель воркера</span>
-          {executorOptions.length ? (
-            <Select value={draft.assignee ?? ''} onChange={(e) => task.set('assignee', e.target.value || null)}>
-              <option value="">— не адресовано (берёт основной) —</option>
-              {executorOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </Select>
-          ) : (
-            <Input
-              value={draft.assignee ?? ''}
-              onChange={(e) => task.set('assignee', e.target.value || null)}
-              placeholder="ник или агент"
-              maxLength={40}
-            />
-          )}
-          {snapshot?.instances === undefined && (
-            <span className={styles.muted}>Список инстансов недоступен — снимок без реестра.</span>
-          )}
+          <span className={styles.fieldName}>Исполнитель</span>
+          <Input
+            value={draft.assignee ?? ''}
+            onChange={(e) => task.set('assignee', e.target.value || null)}
+            placeholder="ник или агент"
+            maxLength={40}
+          />
         </label>
         <label className={styles.field}>
           <span className={styles.fieldName}>Ветка</span>
@@ -400,22 +341,6 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
           />
         </label>
       </div>
-
-      <label className={styles.field}>
-        <span>
-          <input
-            type="checkbox"
-            checked={draft.workerMayTake}
-            disabled={t?.status === 'queued'}
-            onChange={(e) => task.set('workerMayTake', e.target.checked)}
-          />{' '}
-          Воркеру разрешено брать задачу
-        </span>
-        <span className={styles.muted}>
-          Разрешает добавлять задачу в очередь, в том числе как зависимость. Чтобы запретить, сначала снимите её с
-          очереди.
-        </span>
-      </label>
     </>
   );
 
@@ -480,26 +405,7 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
         });
       }}
       title={title}
-      actions={
-        t && (
-          <>
-            {queueAvailable && (
-              <Button size="sm" variant="ghost" onClick={queue} disabled={task.busy || task.stale}>
-                {t.status === 'queued' ? (
-                  <>
-                    <Undo2 size={14} /> Снять с очереди
-                  </>
-                ) : (
-                  <>
-                    <Bot size={14} /> Передать воркеру
-                  </>
-                )}
-              </Button>
-            )}
-            <CopyRef task={t} label />
-          </>
-        )
-      }
+      actions={t && <CopyRef task={t} label />}
       footer={
         <>
           {t && (
@@ -675,10 +581,6 @@ export function DevTaskDialog({ id, focus, areaOptions, onOpenRef, onClose, onSa
           ) : (
             fieldRows
           )}
-
-          {id !== null && snapshot && t && <WorkerStateLine snapshot={snapshot} taskId={id} task={t} />}
-
-          {id !== null && <DevSessions taskId={id} task={t} history={snapshot?.history} />}
 
           {(!isNew || !!draft.title) && (
             <section>
@@ -980,49 +882,4 @@ function statusText(s: string): string {
     .split(' → ')
     .map((v) => STATUSES.find((x) => x.value === v)?.label ?? v)
     .join(' → ');
-}
-
-/**
- * Состояние задачи у воркера — по живому снимку (воркер публикует его на сервер сборки раз в несколько секунд).
- * Показывается, только если снимок упоминает задачу или задача стоит в очереди: остальным карточкам блок
- * не загромождает. Устаревший снимок — с пометкой «нет связи».
- */
-function WorkerStateLine({ snapshot, taskId, task }: { snapshot: WorkerSnapshot; taskId: number; task: DevTask }) {
-  const status = task.status;
-  const mentioned =
-    snapshot.current?.devId === taskId ||
-    snapshot.waiting?.some((w) => w.devId === taskId) ||
-    snapshot.history?.some((h) => h.devId === taskId);
-  if (status !== 'queued' && !mentioned) return null;
-  const stale = workerStale(snapshot);
-  const parts: string[] = [];
-  const current = snapshot.current?.devId === taskId ? snapshot.current : null;
-  if (current) {
-    parts.push(`выполняет, попытка ${current.attempt?.number ?? '?'}`);
-    const dur = current.attempt?.activeMs ? fmtDuration(current.attempt.activeMs) : fmtSince(current.startedAt);
-    if (dur) parts.push(dur);
-    const tokens = fmtTokens(current.progress?.tokens);
-    if (tokens) parts.push(`токены ${tokens}`);
-    const tools = fmtCount(current.progress?.toolCalls);
-    if (tools) parts.push(`вызовы инструментов: ${tools}`);
-  } else if (snapshot.waiting?.some((w) => w.devId === taskId)) {
-    parts.push('ждёт в очереди воркера');
-  } else {
-    const last = latestWorkerAttempt(snapshot.history?.filter((h) => h.devId === taskId) ?? []);
-    if (last) {
-      const presentation = workerAttemptPresentation(last, task);
-      parts.push(`последняя попытка ${last.number} — ${presentation.label}`);
-      if (last.error && presentation.outcome === 'failed') parts.push(last.error.slice(0, 80));
-      else if (last.finishedAt) parts.push(timeAgo(last.finishedAt));
-    } else if (status === 'queued') {
-      parts.push('ещё не забрал задачу из очереди');
-    }
-  }
-  if (!parts.length) return null;
-  return (
-    <p className={cx(styles.workerState, stale && styles.workerStale)}>
-      Воркер: {parts.join(' · ')}
-      {stale && ` (нет связи с воркером, снимок ${timeAgo(snapshot.publishedAt)})`}
-    </p>
-  );
 }

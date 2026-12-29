@@ -20,7 +20,6 @@ const EMPTY: Draft = {
   area: 'site',
   status: 'todo',
   priority: 1,
-  workerMayTake: true,
   assignee: null,
   branch: null,
   checklist: [],
@@ -33,7 +32,6 @@ const pick = (t: DevTask): Draft => ({
   area: t.area,
   status: t.status,
   priority: t.priority,
-  workerMayTake: t.workerMayTake !== false,
   assignee: t.assignee,
   branch: t.branch,
   // Пункты существующей задачи сохраняются сразу отдельными операциями, в черновик не входят
@@ -193,45 +191,6 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
       return f.task;
     });
 
-  /**
-   * В очередь воркера и обратно: отдельный запрос, остальные правки черновика не трогаем (статус и
-   * исполнитель приходят с сервера, свои правки полей пользователь дозправляет и сохранит сам)
-   */
-  const queue = (status: 'queued' | 'todo') =>
-    run(async () => {
-      if (!full || id === null) return undefined;
-      const f = await devApi.update(id, full.task.rev, { status }, nick);
-      setFull(f);
-      setDraft((d) => ({ ...d, status: f.task.status, assignee: f.task.assignee }));
-      return f.task;
-    });
-
-  /** Вернуть задачу в очередь воркера после сбоя (из любого состояния) */
-  const requeue = () =>
-    run(async () => {
-      if (!full || id === null) return undefined;
-      const f = await devApi.requeue(id, nick);
-      setFull(f);
-      setDraft((d) => ({ ...d, status: f.task.status, assignee: f.task.assignee }));
-      return f.task;
-    });
-
-  /** Подготовить ветку зависимостей задачи и перечитать её */
-  const prepareDeps = (opts?: {
-    executor?: string;
-    projects?: string[];
-    expectedRev?: number;
-    idempotencyKey?: string;
-  }) =>
-    run(async () => {
-      if (id === null) return undefined;
-      const res = await devApi.prepareDependencies(id, nick, opts);
-      const f = await devApi.get(id);
-      setFull(f);
-      setDraft(pick(f.task));
-      return res;
-    });
-
   /** Новый план (документ) задачи; отдаёт его номер */
   const newDoc = () =>
     run(async () => {
@@ -280,9 +239,6 @@ export function useDevTaskDialog(id: number | null, nick: string, locked = false
     addNote,
     remove,
     cancel,
-    queue,
-    requeue,
-    prepareDeps,
     newDoc,
     checkOp,
     reloadLinks,

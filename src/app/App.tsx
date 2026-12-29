@@ -18,14 +18,7 @@ import { ReferencePage } from '@/pages/reference';
 import { FreshnessPage, UpdatesPage } from '@/pages/updates';
 import { SchematicsPage } from '@/pages/schematics';
 import { StatsPage } from '@/pages/stats';
-import { DevPage, ExecutorsPage, ServicesPage, WorkerFrame } from '@/pages/dev';
-import { ModelCatalog } from '@/pages/dev/ui/ModelCatalog';
-import { ModelPage } from '@/pages/dev/ui/ModelPage';
-import { AgentRedirect } from '@/pages/dev/ui/AgentPage';
-import { ExecutorPage } from '@/pages/dev/ui/ExecutorPage';
-import { ProvidersList } from '@/pages/dev/ui/ProvidersList';
-import { ProviderPage } from '@/pages/dev/ui/ProviderPage';
-import { FreeLlmApiPage } from '@/pages/dev/ui/FreeLlmApiPage';
+import { DevPage } from '@/pages/dev';
 import { TasksPage } from '@/pages/tasks';
 import { HomePage } from '@/pages/home';
 import { legacyTasksTarget, mapReferenceTarget, recipesReferenceTarget, tagsReferenceTarget } from '@/shared/lib';
@@ -149,82 +142,12 @@ export default function App() {
             }
           />
           <Route
-            path="/dev/models"
-            element={
-              <KeyRequired section="Разработка">
-                <WorkerFrame>
-                  <ModelCatalog />
-                </WorkerFrame>
-              </KeyRequired>
-            }
-          />
-          <Route
-            path="/dev/models/:provider/:subprovider/:model"
-            element={
-              <KeyRequired section="Разработка">
-                <WorkerFrame>
-                  <ModelPage />
-                </WorkerFrame>
-              </KeyRequired>
-            }
-          />
-          <Route
-            path="/dev/providers"
-            element={
-              <KeyRequired section="Разработка">
-                <WorkerFrame>
-                  <ProvidersList />
-                </WorkerFrame>
-              </KeyRequired>
-            }
-          />
-          <Route
-            path="/dev/providers/:provider"
-            element={
-              <KeyRequired section="Разработка">
-                <WorkerFrame>
-                  <ProviderPage />
-                </WorkerFrame>
-              </KeyRequired>
-            }
-          />
-          <Route
-            path="/dev/freellmapi"
-            element={
-              <KeyRequired section="Разработка">
-                <WorkerFrame>
-                  <FreeLlmApiPage />
-                </WorkerFrame>
-              </KeyRequired>
-            }
-          />
-          <Route
             path="/dev/tasks/:task/reports/:file"
             element={
               <KeyRequired section="Разработка">
                 <Suspense fallback={<p role="status">Загрузка отчёта…</p>}>
                   <DevReportPage />
                 </Suspense>
-              </KeyRequired>
-            }
-          />
-          <Route
-            path="/dev/executors"
-            element={
-              <KeyRequired section="Разработка">
-                <WorkerFrame>
-                  <ExecutorsPage />
-                </WorkerFrame>
-              </KeyRequired>
-            }
-          />
-          <Route
-            path="/dev/services"
-            element={
-              <KeyRequired section="Разработка">
-                <WorkerFrame>
-                  <ServicesPage />
-                </WorkerFrame>
               </KeyRequired>
             }
           />
@@ -238,24 +161,7 @@ export default function App() {
               </KeyRequired>
             }
           />
-          <Route
-            path="/dev/executor/:id"
-            element={
-              <KeyRequired section="Разработка">
-                <WorkerFrame>
-                  <ExecutorPage />
-                </WorkerFrame>
-              </KeyRequired>
-            }
-          />
-          <Route
-            path="/dev/agent/:provider"
-            element={
-              <KeyRequired section="Разработка">
-                <AgentRedirect />
-              </KeyRequired>
-            }
-          />
+          <Route path="/dev/*" element={<Navigate to="/dev" replace />} />
           <Route path="/map" element={<MapRedirect />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
