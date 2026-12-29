@@ -4,78 +4,10 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
 
 ## Dev section improvements
 
-- Task cards expose «Воркеру разрешено брать задачу» (`workerMayTake`, default true); edits use the task revision.
-  Disable it after removing the task from the queue. Queue buttons are hidden for forbidden tasks; manual work
-  remains available. A blocked task can wait in the queue: before choosing it the worker asks the tracker to
-  prepend its permitted dependency chain, preserving the tail. A busy/forbidden dependency leaves the queue unchanged.
-
-- The worker queue has its own tab «Воркер» (`?section=queue`, `ui/WorkerQueuePanel`): every `queued`
-  task in execution order — the order is the server's `queued_at`. Dragging a row by its handle or using ↑/↓
-  sends the full new order to `POST /dev/queue`; arrows also work on mobile and with a keyboard. A drop shows
-  the insertion position and refuses if the queue changed during dragging. A second pair of arrows moves a task
-  straight to the front or the end of the queue. Each row offers «Снять с очереди»
-  (back to `todo`) and shows resource waits with their reason. The autonomous OpenCode Worker pulls
-  tasks in this order; a task is put into the queue by the «Передать воркеру» button in the task card and in the
-  task row itself.
-- The task row (`DevPage`) carries the worker button next to the copy button, so the card does not have to be
-  opened: «Передать воркеру» for `backlog`/`todo`, «Снять с очереди» for `queued`, and «Вернуть в очередь»
-  (`POST /dev/tasks/:id/requeue`, confirmed) for `doing`/`review` — a task the worker took and abandoned returns to
-  the end of the queue with its checklist, journal and branch intact. The list updates from the server answer;
-  refusals (forbidden tasks, a queue that changed) arrive as a notification.
-- The worker workspace follows the site's light/dark theme and normal page flow. A shared navigation bar links
-  «Обзор и очередь», «Исполнители», «Модели» and «Провайдеры», with a return to development tasks. Every worker
-  page shows snapshot freshness; stale data remains explicitly historical. The overview shows active and queued
-  counts, blocked worker entries, executor cards, state/actions, current task details, editable queue and history.
-- Connectivity, resources, background operations, queue sync and pause/resume live in the state card beside task
-  details (one column below 900 px). Settings contain model/resource details, CLI updates and admin-only technical
-  status. Pause stops new work; current work continues. Manual technical status is separate from connectivity and
-  execution. Resource policy lives in the worker repository README. Queue rows show wait reasons beside task metadata.
-- The model catalogue (`/dev/models`, `ui/ModelCatalog`) compares availability, internal tier, average attempt
-  duration and completion share; token details live on the model page. It supports provider filtering, sortable headers and
-  links to model/provider pages. Duration includes tools and waiting; output volume is not quality. Measurements
-  are cumulative, with sample size and unknown values shown explicitly. Qualified writer keys (`provider:provider/catalog-id`) and exact canonical keys are matched to one route;
-  aliases or ambiguous records are shown separately in the catalogue, never summed. Missing token measurements
-  remain unknown even when attempt counts exist. The author of a model is separate from the access service: `offered` supplies routes and `probeProvider`
-  identifies the route actually checked. A model id shared by access routes is not attributed to either route. Time buckets, generation timing, Q/R/S and instance-attributed history are tracked
-  as #943; no daily/weekly totals or quality scores are inferred from the current aggregate.
-
-- Above the queue, `ui/WorkerActivity` shows «Подробности задачи #…» for the task published as the global current entry:
-  attempt, elapsed active time, steps, tool calls, tokens, «Прогресс работы» and an on-demand live transcript with
-  «Свежий лог». Token statistics with `tokenUsageScope=session` accumulate the main session and its executors,
-  including resumed history; context occupancy uses only the main session's latest request and includes cache reads/writes.
-  Older worker snapshots are labelled «Токены последнего шага» instead of claiming session totals.
-  Progress sections are the large subtasks from the task checklist (`ui/WorkerProgressBar`):
-  completed items are filled, the first open one is the current shim (or a partial fill when an executor reports
-  a percent), the rest stay empty; a failed attempt marks only the current item. Without a plan the bar keeps one
-  shim section instead of a section per model step — the step count is in «Шаги». Below the queue, «История попыток» lists the latest snapshot's attempts (up to 30), with task
-  titles, start/end times, duration, outcomes and the full error supplied by the snapshot. Outcome filters and
-  «Показать все» keep the list compact. «Открыть отчёт» loads that attempt's saved transcript and latest message
-  on demand, without a live subscription or a connection to the worker; an unavailable report offers a retry.
-  History badges reconcile the latest attempt of each task with its tracker status. A task marked `done` with
-  a failed attempt, `reportGaps` or a completion warning shows yellow «Готово с оговоркой» and no requeue action;
-  its technical attempt outcome remains in the report. Earlier failed attempts and failures of unfinished tasks
-  stay red. The same presentation appears on the agent page and in the task's session list, using already loaded
-  tasks. «С оговоркой» is a separate history filter; a completed attempt carrying a warning also uses this badge.
-  The task dialog matches warning metadata from the loaded snapshot by the complete `queueId#number` key;
-  older sessions outside that snapshot still use the task's `reportGaps` and completion status.
-  Session logs live on this panel, outside the task dialog. `WorkerTranscript` renders both live and saved
-  sessions as an OpenCode terminal pane: IBM Plex Mono with Latin/Cyrillic, themed semantic colours, Markdown
-  assistant text, collapsible published reasoning and tools with input/output/error, steps and timestamps.
-  The v2 reducer updates stable block ids; old transcripts append as before. Lazily loaded Dots Engine
-  matrices mark worker connectivity, execution, queue sync, pending requests and live tool/reasoning blocks.
-  The transcript header reflects explicit generation/reasoning/tool activity; connectivity is separate. Reduced motion uses a
-  static mark; work indicators stop offline/end/history. An unavailable queue uses a static light-grey dot crescent on a barely visible matrix.
-  The blinking face remains available as the reusable `WaitingFace` component. Scrolling up pauses following; «К последнему» restores it.
-  Truncation is labelled; the existing raw log request remains available. Confirmed child sessions carry
-  agent/model labels and the attempt's tier-selection notice; their completed content has independent replay.
-  The API keeps a snapshot-based text view for already-open older clients (without `v=2`).
-- The worker status card carries a queue sync indicator (`ui/WorkerActivity/QueueSync`) instead of a copy of the
-  waiting list: it compares the worker's waiting entries with the site's `queued` order by `devId`, excluding the
-  current task already accepted by the worker (environment preparation precedes the site's `doing` transition). Same list and
-  order — purple Focus «Очередь синхронизирована»; different — blue Orbit «Ожидаем синхронизацию очереди» and a «Показать очередь воркера» button that expands the queue the worker holds now, with positions
-  and wait reasons. With a stale snapshot or the task list not loaded yet the queue is unknown (grey) and there is no
-  button — the worker may be ahead. Worker entries stay visible there even when the tracker task is already `doing`
-  (for example, between retries) and is absent from the editable `queued` list.
+- «Разработка» (`/dev`) links to [Forge Spirits](https://forge-spirits.duckdns.org:28789/) in a new tab.
+  The panel has its own sign-in. The site reads tasks and reports from the pack server and sends no credentials
+  or task parameters to the panel. Old worker routes return to «Задачи». Existing `queued` tasks show
+  «В очереди»; the editor cannot put new tasks in that state.
 - Game reports (`tfc report`) live in `/dev` tabs «Краш-репорты» · «Логи» (`?section=crash|log`); old report links
   redirect, stored files and report ids are unchanged. CLI/MCP generate `/dev?report=…` links. The tabs read
   players' reports from the pack server (`pages/dev/model/reports.ts`: list on mount and on focus, download with
@@ -107,9 +39,6 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   suggests the frequent areas and those already used in tasks, but a new one is accepted (server and MCP too). The
   footer holds «Удалить» and «Отменить задачу» (status «Отменена» — the task stays in the closed list and can be brought
   back by the status field). For a new task the fields sit collapsed under «Остальные поля: вид · область · важность».
-  «Исполнитель воркера» выбирается из живого снимка воркера (`instances[]` — инстансы реестра с ролями основной/тестовый
-  и провайдером); если в снимке нет реестра, остаётся свободное поле. Адресованная задача попадает только кNamed
-  инстансу, неадресованную берёт основной.
 - A new dev task starts with one free-form field (up to 60,000 characters, including pasted text) and a separate
   attachment zone. «Создать» also works without Gemini: the first nonempty line becomes the title, the beginning
   of the text becomes the short description. The complete original text is attached as `исходный-запрос.md` after
@@ -122,14 +51,6 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   the draft. «Найти ссылки» uses Google Search grounding and offers appending found pages to the description.
   Accepted: AI input is bounded to the first 10 attachments, up to 3 PNG/JPEG/WebP images of 2.5 MB each and 40,000
   characters of file text, at most 20,000 per file, to bound request size. All attachments are saved regardless.
-- The task window also lists the worker's sessions of the task: «Сессии · N» with the attempt number, its outcome,
-  start and end time, and the token spend of that session (`pages/dev/ui/DevSessions`, `model/useTaskSessions`).
-  The pack server now returns the token summary the worker attaches to each finished attempt (`GET /dev/sessions/:taskId`
-  carries `usage` per attempt — role, title, model, status, times, tokens by category and steps), so the site no
-  longer downloads transcripts to count tokens. Each session row shows a compact widget (total tokens and share of the
-  task) and expands into a per-category breakdown (input, output, reasoning, cache read/write) with steps and share.
-  An overall summary above the list sums every session. Older attempts without a server summary keep the previous
-  client-side calculation from the transcript (first eight automatically, the rest on request).
 - The links section in a dev task card starts collapsed and shows the number of links.
 - Dev task descriptions use the live Markdown editor with preview and inline task toggles; there are bug/addon
   description templates, editable checklist text with a progress count, and close protection for pending files and
@@ -148,10 +69,6 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   label, size, author, time, file count, note, inner file names, task link; buttons copy-for-agent
   (`Отчёт «…» — tfc-report:<id> — …/dev?report=<id>`), download, delete. `?report=<id>` opens the right tab,
   highlights and scrolls to the row.
-
-## Worker detail pages
-
-Current routes, attribution and access rules: [worker detail pages](site-worker-detail.md).
 
 ## Dev task indicators
 

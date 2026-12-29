@@ -149,7 +149,7 @@ try {
   await call('Network.setCookie', { name: 'tfc_nick', value: 'ClaudeTest', url: 'http://127.0.0.1:5176' });
   const site = 'http://127.0.0.1:5176';
   const listPath = '/dev?section=daily-reports';
-  await page.navigate(call, site + (pack ? listPath : '/dev/freellmapi'));
+  await page.navigate(call, site + (pack ? listPath : '/dev?section=queue'));
   async function evaluate(expression) {
     const value = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     assert.ok(!value.exceptionDetails, JSON.stringify(value.exceptionDetails));
@@ -168,7 +168,7 @@ try {
     );
   }
   const gate = `document.body.innerText.includes('Разработка — только для игроков')`;
-  const link = `!!document.querySelector('a[href="https://127.0.0.1:19999/synthetic-admin"]')`;
+  const link = `!!document.querySelector('a[href="https://forge-spirits.duckdns.org:28789/"][target="_blank"][rel~="noopener"][rel~="noreferrer"]')`;
   async function capture(name) {
     const { data } = await call('Page.captureScreenshot', { format: 'png' });
     await fs.writeFile(path.join(output, name + '.png'), Buffer.from(data, 'base64'));
@@ -210,7 +210,12 @@ try {
     assert.equal(player.claims.player, true);
     assert.equal(player.claims.role, 'player');
     await waitFor(`!!document.querySelector('main h1')`);
-    assert.equal(await evaluate(link), false);
+    await waitFor(link);
+    assert.equal(await evaluate(`document.querySelector('main').dataset.section`), 'tasks');
+    assert.equal(
+      await evaluate(`[...document.querySelectorAll('main [role="tab"]')].some(tab => tab.textContent === 'Воркер')`),
+      false,
+    );
     await capture('player');
     const admin = await login('admin');
     assert.equal(admin.project, project);
@@ -224,7 +229,7 @@ try {
       return bounds && bounds.top >= 0 && bounds.bottom < innerHeight && getComputedStyle(h1).visibility === 'visible'
         && h1.contains(document.elementFromPoint(bounds.left + 5, bounds.top + 5));
     })()`);
-    assert.equal(await evaluate(`document.querySelector('main h1').textContent`), 'FreeLLMAPI');
+    assert.equal(await evaluate(`document.querySelector('main h1').textContent`), 'Разработка');
     await capture('admin');
     await evaluate(`document.querySelectorAll('aside[aria-label="Локальная приёмка"] button')[1].click()`);
     await waitFor(gate);
@@ -287,7 +292,7 @@ try {
   }
   assert.deepEqual(denied, []);
   assert.ok(requests.some((url) => url.startsWith('http://127.0.0.1:19099/')));
-  if (!pack) assert.ok(requests.some((url) => url.startsWith('http://127.0.0.1:18080/')));
+  assert.ok(!requests.some((url) => /^\/dev\/(worker|sessions|queue)(\/|$)/.test(new URL(url).pathname)));
   const report = {
     project,
     sandbox: true,
@@ -305,8 +310,8 @@ try {
       : [
           'без сессии: закрыто',
           'guest: закрыто',
-          'player: main/H1 без админки',
-          'admin: main/H1 и защищённая ссылка',
+          'player: задачи и внешняя ссылка Forge Spirits',
+          'admin: раздел разработки и Forge Spirits',
           'выход: закрыто',
         ],
     origins: [...new Set(requests.map((url) => new URL(url).origin))],

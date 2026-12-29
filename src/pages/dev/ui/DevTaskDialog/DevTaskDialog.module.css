@@ -266,21 +266,6 @@
   overscroll-behavior: contain;
 }
 
-/* Состояние задачи у воркера (живой снимок) под полями карточки */
-.workerState {
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text-2);
-  font-size: 13px;
-}
-
-.workerStale {
-  opacity: 0.75;
-}
-
 /* Поля новой задачи свёрнуты: разбор Gemini заполняет их сам, а человеку обычно нужны название и описание */
 .metaFields {
   display: flex;

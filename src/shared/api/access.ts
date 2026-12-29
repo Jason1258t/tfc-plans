@@ -30,7 +30,7 @@ interface AccessState {
 
 /** Без Firebase (локальный режим) всё хранится в этом браузере — ключ не нужен */
 // Экспортируется, чтобы сценарии скриншотов (scripts/ui/shots.mjs) могли выставить
-// статус «игрок» без реального ключа tfc_… — только для снимков dev.worker / dev.worker.dark.
+// статус «игрок» без реального ключа tfc_… для локальных снимков.
 export const accessStore = create<AccessState>(() => ({
   status: firebaseEnabled ? 'loading' : 'player',
   keyName: null,

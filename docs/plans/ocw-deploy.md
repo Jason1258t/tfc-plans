@@ -24,7 +24,7 @@
 
 ## Прямой маршрут (#1055)
 
-Настройки [OCW API](../../server/ocw-server/README.md), [панели](../state/site-worker-detail.md)
+Настройки [OCW API](../../server/ocw-server/README.md)
 и [MCP](../../scripts/README.md) независимы. Не включайте прокси Pack. Сначала проверьте отдельный
 контур с временными БД и ключами по сценарию `test/fixtures/direct-ocw-smoke.mjs` в tfc-server.
 Для стенда выбирайте совместимые ревизии клиента TaskService и сервера с восстановлением событий.

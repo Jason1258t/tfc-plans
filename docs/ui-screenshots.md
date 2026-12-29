@@ -58,7 +58,7 @@ npm run ui:check -- --only home --out /tmp/opencode/ui-shots/before
    ```
    `path` — относительный путь от корня дев-сервера. Для фикстур — `/ui-fixtures/<имя>.html`
    (статические файлы из `public/ui-fixtures/`), для страниц сайта — маршрут React Router
-   (`/tasks`, `/dev/executors`, `/recipes` и т.п.).
+   (`/tasks`, `/dev`, `/recipes` и т.п.).
 2. Убедиться, что экран загружается без записей в production: используйте локальные фикстуры
    или `setup.intercept`/`setup.localFixtures` для подмены API (см. `scripts/ui/shots.mjs`).
 3. Запустить `npm run ui:check -- --only <имя>` на трёх вьюпортах — должно быть зелёное.
