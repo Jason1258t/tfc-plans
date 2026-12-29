@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { providerRecommendations } from '../src/pages/dev/model/providerRecommendations.ts';
+import { providerRecommendations } from '../gateway/freellmapi/providerRecommendations.ts';
 
 const now = 1_800_000_000_000;
 const day = 86_400_000;

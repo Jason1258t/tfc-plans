@@ -8,6 +8,8 @@ Part of [STATE.md](../STATE.md); [site topic index](site.md). UI labels are quot
   The panel has its own sign-in. The site reads tasks and reports from the pack server and sends no credentials
   or task parameters to the panel. Old worker routes return to «Задачи». Existing `queued` tasks show
   «В очереди»; the editor cannot put new tasks in that state.
+- `pages/dev/model/useDevNavigation` handles deep links to tasks, checklist items, notes, documents and reports.
+  `useDevTaskFilters` owns the search, area suggestions, counts, sorting and the separate «Потом» group.
 - Game reports (`tfc report`) live in `/dev` tabs «Краш-репорты» · «Логи» (`?section=crash|log`); old report links
   redirect, stored files and report ids are unchanged. CLI/MCP generate `/dev?report=…` links. The tabs read
   players' reports from the pack server (`pages/dev/model/reports.ts`: list on mount and on focus, download with

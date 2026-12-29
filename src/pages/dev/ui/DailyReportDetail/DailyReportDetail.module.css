@@ -37,33 +37,6 @@
   font-weight: 500;
 }
 
-.counts {
-  display: flex;
-  gap: 20px;
-}
-
-.count {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.countBig {
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.statusRow {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font-size: 0.9375rem;
-}
-
-.statusLabel {
-  color: var(--muted-foreground);
-}
-
 .badges {
   display: flex;
   gap: 8px;
@@ -155,22 +128,4 @@ tr:hover td {
   font-size: 0.875rem;
   color: var(--muted-foreground);
   white-space: pre-wrap;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.875rem;
-  color: var(--primary);
-  text-decoration: none;
-  border: 1px solid var(--border);
-  padding: 4px 10px;
-  border-radius: 4px;
-  margin-bottom: 8px;
-}
-
-.back:hover {
-  border-color: var(--primary);
-  background: var(--accent);
 }

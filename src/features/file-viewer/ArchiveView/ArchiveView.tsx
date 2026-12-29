@@ -1,19 +1,16 @@
 /** Просмотр ZIP-архива: дерево записей, превью, галерея изображений, скачивание.
  *
- * Импортирует только shared/ui и entidades/file — слой features не заходит в pages/.
+ * Импортирует только shared/ui и entities/file — слой features не заходит в pages/.
  */
 import { Download, Folder, Image, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { formatSize } from '@/entities/file';
+import { formatSize, saveInBrowser } from '@/entities/file';
 import { cx } from '@/shared/lib';
-import { Button } from '@/shared/ui/Button';
-import { ErrorBox } from '@/shared/ui/ErrorBox';
-import { Search } from '@/shared/ui/Search';
-import { Tag } from '@/shared/ui/Tag';
-import { listEntries, previewFor, readEntry } from '../index';
-import type { FileEntry, PreviewKind } from '../index';
+import { Button, ErrorBox, Search, Tag } from '@/shared/ui';
+import { listEntries, readEntry } from '../zip';
+import type { FileEntry } from '../types';
 import { FileView } from '../FileView';
-import { previewNeedsBytes } from '../preview';
+import { kindLabel, previewFor, previewNeedsBytes } from '../preview';
 import styles from './ArchiveView.module.css';
 
 /** Props ArchiveView. */
@@ -92,27 +89,6 @@ function allFiles(roots: TreeNode[], filter: string): FileEntry[] {
   };
   walk(roots);
   return out;
-}
-
-function kindLabel(kind: PreviewKind): string {
-  switch (kind) {
-    case 'image':
-      return 'Изображение';
-    case 'text':
-      return 'Текст';
-    case 'markdown':
-      return 'Markdown';
-    case 'archive':
-      return 'Вложенный архив';
-    case 'pdf':
-      return 'PDF';
-    case 'docx':
-      return 'DOCX';
-    case 'binary':
-      return 'Бинарный файл';
-    case 'unsupported':
-      return 'Не поддерживается';
-  }
 }
 
 /** TreeChildren — чистый компонент, замыкается на data/onEntryDownload извне. */
@@ -296,14 +272,7 @@ export function ArchiveView({
       abortRef.current = ctrl;
       const bytes = await readEntry(data, entry, { signal: ctrl.signal });
       const blob = new Blob([bytes as unknown as BlobPart], { type: entry.type });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = entry.name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      saveInBrowser(blob, entry.name);
       onEntryDownload?.(entry);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось скачать файл.');
@@ -314,14 +283,7 @@ export function ArchiveView({
 
   const downloadArchive = () => {
     const blob = new Blob([data as unknown as BlobPart], { type: 'application/zip' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = downloadName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    saveInBrowser(blob, downloadName);
     onDownloadArchive?.();
   };
 

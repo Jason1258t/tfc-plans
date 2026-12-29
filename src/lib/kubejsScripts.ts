@@ -1,5 +1,6 @@
 /** Скрипты KubeJS на сайте (коллекция kubejsScripts): имена файлов, шаблон, скачивание */
 import type { KubejsScript } from '@/entities/datapack';
+import { saveInBrowser } from '@/entities/file';
 
 /** Свободное имя файла: tfc_plans.js → tfc_plans_2.js, если такое уже есть */
 export function freeScriptName(name: string, scripts: KubejsScript[], exceptId?: string) {
@@ -12,14 +13,7 @@ export function freeScriptName(name: string, scripts: KubejsScript[], exceptId?:
 }
 
 export function downloadScript(text: string, name: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  saveInBrowser(new Blob([text], { type: 'text/javascript' }), name);
 }
 
 export const NEW_SCRIPT_TEXT = `// Скрипт для kubejs/server_scripts/ — после правки на сервере: /reload

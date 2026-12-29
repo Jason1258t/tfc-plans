@@ -12,19 +12,11 @@ import {
   type MealFamily,
   type MealResult,
 } from '@/lib/meals';
-import { NUTRIENTS, type Nutrient } from '@/lib/reference';
+import { MealNutrition } from '../ui/MealNutrition';
+import type { Nutrient } from '@/lib/reference';
 import { cx } from '@/shared/lib';
 import { Select } from '@/shared/ui';
 import styles from './MealsTab/MealsTab.module.css';
-
-const NUTRIENT_LABEL: Record<Nutrient, string> = {
-  grain: 'зерновые',
-  fruit: 'фрукты',
-  vegetables: 'овощи',
-  protein: 'белок',
-  dairy: 'молочное',
-};
-const ru = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
 
 export type FoodLookup = (id: string) => FoodValues | undefined;
 
@@ -47,16 +39,7 @@ function Result({ r, items }: { r: MealResult; items: ItemIndex | null }) {
           <b>{itemName(items?.byId.get(r.item), r.item)}</b>
         </span>
       )}
-      {r.servings ? <span>порций: {r.servings}, в каждой:</span> : null}
-      <span>сытость {r.hunger}</span>
-      <span>насыщение {ru(r.saturation)}</span>
-      <span>вода {ru(r.water)}</span>
-      {NUTRIENTS.filter((n) => r.nutrients[n]).map((n) => (
-        <span key={n}>
-          {NUTRIENT_LABEL[n]} {ru(r.nutrients[n] ?? 0)}
-        </span>
-      ))}
-      <span>порча ×{ru(r.decay)}</span>
+      <MealNutrition result={r} />
     </div>
   );
 }

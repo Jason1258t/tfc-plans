@@ -1,3 +1,4 @@
+import { NUTRIENT_LABEL, formatMealValue } from '../../model/mealFormat';
 import { Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -33,15 +34,7 @@ import { cx } from '@/shared/lib';
 import shell from '../../ReferenceShell.module.css';
 import styles from './MealsTab.module.css';
 
-const NUTRIENT_LABEL: Record<Nutrient, string> = {
-  grain: 'зерновые',
-  fruit: 'фрукты',
-  vegetables: 'овощи',
-  protein: 'белок',
-  dairy: 'молочное',
-};
-
-const ru = (v: number, digits = 3) => String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',');
+const ru = (v: number, digits = 3) => formatMealValue(v, digits);
 const lower = (s: string) => s.toLowerCase().replaceAll('ё', 'е');
 const plural = (n: number, one: string, few: string, many: string) =>
   n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;

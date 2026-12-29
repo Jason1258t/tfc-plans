@@ -1,6 +1,7 @@
 import { Download, ExternalLink, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { UpdatesNav } from '../ui/UpdatesNav';
+import { saveInBrowser } from '@/entities/file';
 import {
   buildReport,
   sourceFound,
@@ -15,18 +16,6 @@ import { cx, timeAgo } from '@/shared/lib';
 import { Button, ButtonLink, Input, Segmented, Tag } from '@/shared/ui';
 import sectionStyles from '../UpdatesSection.module.css';
 import styles from './FreshnessPage.module.css';
-
-/** Переключатель «Лента / Свежесть модов» — общий для двух страниц обновлений */
-export function UpdatesNav() {
-  return (
-    <nav className={sectionStyles.nav}>
-      <NavLink to="/updates" end>
-        Лента обновлений
-      </NavLink>
-      <NavLink to="/freshness">Свежесть модов</NavLink>
-    </nav>
-  );
-}
 
 type Filter = 'outdated' | 'all' | FreshStatus;
 const OUTDATED: FreshStatus[] = ['red', 'orange', 'yellow', 'unknown'];
@@ -101,12 +90,8 @@ export function FreshnessPage() {
 
   const download = () => {
     if (!report) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 1)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `pack-freshness-${new Date(report.generatedAt).toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const name = `pack-freshness-${new Date(report.generatedAt).toISOString().slice(0, 10)}.json`;
+    saveInBrowser(new Blob([JSON.stringify(report, null, 1)], { type: 'application/json' }), name);
   };
 
   const shown = useMemo(() => {

@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { providerRecommendations } from '../../src/pages/dev/model/providerRecommendations.ts';
+import { providerRecommendations } from './providerRecommendations.ts';
 
 const INVENTORY = 'providerInventory';
 const OFFERS = 'providerRecommendations';

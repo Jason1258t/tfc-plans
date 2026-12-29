@@ -1,3 +1,4 @@
+import { useFilePicker } from '../useFilePicker';
 import { confirmDialog, toast } from '@/shared/ui';
 import { ChevronLeft, ChevronRight, Download, ImagePlus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -28,9 +29,8 @@ type Shot =
 export function Gallery({ taskId, pending, onRemovePending, onAdd, source, hidePicker }: Props) {
   const files = source.files;
   const uploads = useUploads(taskId).filter((u) => u.image);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const { dragging, dropProps, inputProps, choose } = useFilePicker(onAdd, { disabled: hidePicker, stopDrop: true });
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
 
   const saved = useMemo(
     () => (taskId ? files.filter(isImage).sort((a, b) => a.createdAt - b.createdAt) : []),
@@ -83,31 +83,7 @@ export function Gallery({ taskId, pending, onRemovePending, onAdd, source, hideP
   const open = openKey === null ? -1 : shots.findIndex((s) => s.key === openKey);
 
   return (
-    <div
-      className={cx(styles.gallery, dragging && styles.dragging)}
-      onDragOver={
-        hidePicker
-          ? undefined
-          : (e) => {
-              if (!e.dataTransfer.types.includes('Files')) return;
-              e.preventDefault();
-              setDragging(true);
-            }
-      }
-      onDragLeave={
-        hidePicker ? undefined : (e) => !e.currentTarget.contains(e.relatedTarget as Node) && setDragging(false)
-      }
-      onDrop={
-        hidePicker
-          ? undefined
-          : (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setDragging(false);
-              if (e.dataTransfer.files.length) onAdd([...e.dataTransfer.files]);
-            }
-      }
-    >
+    <div className={cx(styles.gallery, dragging && styles.dragging)} {...dropProps}>
       {hasAny && (
         <div className={styles.galleryGrid}>
           {shots.map((shot) => (
@@ -139,22 +115,12 @@ export function Gallery({ taskId, pending, onRemovePending, onAdd, source, hideP
       )}
       {!hidePicker && (
         <>
-          <button type="button" className={styles.galleryAdd} onClick={() => inputRef.current?.click()}>
+          <button type="button" className={styles.galleryAdd} onClick={choose}>
             <ImagePlus size={15} />
             {dragging ? 'Отпустите, чтобы добавить' : 'Добавить изображения'}
             <span className="faint small hide-sm">или Ctrl+V — вставить скриншот</span>
           </button>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              if (e.target.files) onAdd([...e.target.files]);
-              e.target.value = '';
-            }}
-          />
+          <input {...inputProps} accept="image/*" />
         </>
       )}
       {open >= 0 && (

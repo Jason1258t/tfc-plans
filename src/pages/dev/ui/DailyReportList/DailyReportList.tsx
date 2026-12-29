@@ -72,7 +72,7 @@ export function DailyReportList({ focusId, onOpen }: Props) {
       <section className={styles.root}>
         <div className={styles.empty}>
           <p>Ежедневных сводок пока нет.</p>
-          <p className="faint small">Сводки pojawятся после первой доставки отчёта.</p>
+          <p className="faint small">Сводки появятся после первой доставки отчёта.</p>
         </div>
       </section>
     );
@@ -88,64 +88,56 @@ export function DailyReportList({ focusId, onOpen }: Props) {
         <strong>{latest.date}</strong> ({timeAgo(latest.createdAt)}).
       </p>
       <ul className={styles.list}>
-        {reports.map((r) => {
-          const isFocus = r.id === focusId;
-          return (
-            <li
-              key={r.id}
-              className={styles.row}
-              onClick={() => void onOpen(r.id)}
-              ref={isFocus ? undefined : undefined}
-            >
-              <div className={styles.date}>{r.date}</div>
-              <div className={styles.period}>
-                <span>
-                  {new Date(r.periodStart).toLocaleDateString('ru-RU', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                  })}
-                </span>
-                {' — '}
-                <span>
-                  {new Date(r.periodEnd).toLocaleDateString('ru-RU', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                  })}
-                </span>
-                <span className={styles.tz}>· {r.timeZone}</span>
+        {reports.map((r) => (
+          <li key={r.id} className={styles.row} onClick={() => void onOpen(r.id)}>
+            <div className={styles.date}>{r.date}</div>
+            <div className={styles.period}>
+              <span>
+                {new Date(r.periodStart).toLocaleDateString('ru-RU', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric',
+                })}
+              </span>
+              {' — '}
+              <span>
+                {new Date(r.periodEnd).toLocaleDateString('ru-RU', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric',
+                })}
+              </span>
+              <span className={styles.tz}>· {r.timeZone}</span>
+            </div>
+            <div className={styles.counts}>
+              <div className={styles.count}>
+                <span className={styles.countLabel}>Задачи</span>
+                <span>{r.tasksCount}</span>
               </div>
-              <div className={styles.counts}>
-                <div className={styles.count}>
-                  <span className={styles.countLabel}>Задачи</span>
-                  <span>{r.tasksCount}</span>
-                </div>
-                <div className={styles.count}>
-                  <span className={styles.countLabel}>Попытки</span>
-                  <span>{r.attemptsCount}</span>
-                </div>
+              <div className={styles.count}>
+                <span className={styles.countLabel}>Попытки</span>
+                <span>{r.attemptsCount}</span>
               </div>
-              <div className={styles.outcome}>{r.outcome ? OUTCOME_LABEL[r.outcome] : '—'}</div>
-              <div className={styles.acceptance}>{r.acceptance ? ACCEPTANCE_LABEL[r.acceptance] : '—'}</div>
-              {r.partial && <span className={styles.partial}>частичные данные</span>}
-              {r.missingData && <span className={styles.missing}>пропущены данные</span>}
-              <div className={styles.devIds}>{r.devIds.length > 0 ? r.devIds.map((d) => `#${d}`).join(', ') : '—'}</div>
-              <div className={styles.actions}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void onOpen(r.id);
-                  }}
-                >
-                  <ChevronRight size={13} />
-                </Button>
-              </div>
-            </li>
-          );
-        })}
+            </div>
+            <div className={styles.outcome}>{r.outcome ? OUTCOME_LABEL[r.outcome] : '—'}</div>
+            <div className={styles.acceptance}>{r.acceptance ? ACCEPTANCE_LABEL[r.acceptance] : '—'}</div>
+            {r.partial && <span className={styles.partial}>частичные данные</span>}
+            {r.missingData && <span className={styles.missing}>пропущены данные</span>}
+            <div className={styles.devIds}>{r.devIds.length > 0 ? r.devIds.map((d) => `#${d}`).join(', ') : '—'}</div>
+            <div className={styles.actions}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void onOpen(r.id);
+                }}
+              >
+                <ChevronRight size={13} />
+              </Button>
+            </div>
+          </li>
+        ))}
       </ul>
       {focused && (
         <p className={styles.note}>

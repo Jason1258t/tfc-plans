@@ -1,19 +1,12 @@
+import { saveInBrowser } from '@/entities/file';
 import { hasBlock } from '@tfc/core/copycatPairs';
-import { exportSchematic, invalidTargets, type Schematic } from '@/entities/schematic';
+import { exportSchematic, invalidTargets, makePreview, saveToLibrary, type Schematic } from '@/entities/schematic';
 import { isPlayer, requestKey } from '@/shared/api';
 import { isBlock, type ItemIndex } from '@/shared/pack-data';
-import { makePreview, saveToLibrary } from '@/entities/schematic';
 import { outName, replaceSig } from './schematicFormat';
 
 function download(bytes: Uint8Array, name: string) {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/octet-stream' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  saveInBrowser(new Blob([bytes as BlobPart], { type: 'application/octet-stream' }), name);
 }
 
 interface Args {

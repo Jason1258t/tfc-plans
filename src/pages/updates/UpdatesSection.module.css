@@ -1,6 +1,6 @@
-/* Общее оформление раздела «Обновления»: колонка страницы, шапка, переключатель страниц и карточка.
+/* Общее оформление раздела «Обновления»: колонка страницы, шапка и карточка.
    Модуль импортируют обе страницы раздела — лента (/updates) и свежесть модов (/freshness) — и карточка
-   программы tfc. Своё оформление страницы живут в её собственном модуле. */
+   программы tfc. Стили каждой страницы живут в её собственном модуле. */
 
 .page {
   width: 100%;
@@ -21,39 +21,6 @@
 
 .head p {
   margin: 0;
-}
-
-.nav {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  align-self: flex-start;
-}
-
-.nav a {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 4px;
-  color: var(--text-2);
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.nav a:hover {
-  color: var(--text);
-}
-
-/* NavLink отмечает текущую страницу стандартным aria-current. */
-.nav a[aria-current='page'] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: none;
 }
 
 .card {
