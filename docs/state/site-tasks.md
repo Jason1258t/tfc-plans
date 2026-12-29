@@ -103,15 +103,9 @@ Service reports belong to [development](#dev-section-improvements), not this fil
   название → мета → описание → планы → файлы → «Ресурсы и чеклист» (чеклист последним). Кнопка «Новый план» ставит
   план в очередь (строка-предпросмотр «План: <название>», крестик отменяет), кнопка в подвале меняет подпись на
   «Создать с планом».
-- **Разделитель списка как в исходнике**: план или описание, набранное «1)», в просмотре рисуется со скобкой
-  (у ol ставится data-delim по строке исходника, CSS-счётчик добавляет «)»), «1.» — с точкой, вложенные — «2.1)».
-  В живом редакторе маркер вне курсора берёт разделитель из исходника (пакет cm-live-markdown).
-- **Letter lists «а) / б)»**: not CommonMark, so `Markdown` pre-processes the source — a letter marker `X)` becomes
-  `1)` of the same width (nesting by indent is unchanged), `ol[data-letters]` / `li[data-mark]` take the letter from
-  the original source line, CSS shows `attr(data-mark)`. A list starts at a block start with any letter or
-  mid-paragraph with `a)` / `а)`; then any letter; not inside fenced code; only `)` (so «т. е.» stays text). Task
-  boxes `а) [ ]` toggle (TASK_BOX knows letters). Editor side — cm-live-markdown `letterLists`: Enter continues with
-  the next letter and shifts the rest, Tab/Backspace/Ctrl+Enter work.
+- **Markdown lists**: the shared renderer preserves the source delimiter (dot or closing parenthesis), nested numbers,
+  Latin and Cyrillic letter markers and bullet depth. The theme positions the generated marker beside the item.
+  Checkboxes use the original one-based line number, including in quotes and letter lists.
 - **Task image gallery**: saved images and images of a new-task draft are one list, so a draft thumbnail also opens
   the full-screen view (the view says «не загружено — появится после создания задачи»). Hovering a thumbnail shows
   a cross that deletes the image after a confirmation (the view's trash does the same); on touch screens the cross
@@ -128,7 +122,7 @@ Service reports belong to [development](#dev-section-improvements), not this fil
 - Plans (Markdown docs) with items and a Gemini agent; `- [ ]` checkboxes toggle by click in view mode (plans and
   task descriptions).
 - **Images in plans**: paste / drop / «Картинка» button → `prepareFile` (WebP ≤ 2560 px, as task attachments) →
-  firestore-files with the plan's `taskId` (so they also show in the task gallery; deleting there breaks the plan
+  the site file store with the plan's `taskId` (so they also show in the task gallery; deleting there breaks the plan
   image). Markdown `![подпись](file:<id>)`, placeholder `uploading:<key>` while loading (`src/lib/planImages.ts`);
   `Markdown` renders `file:` images everywhere; works in both the textarea and the live editor. Uploads carry meta
   `artifactId` (owner plan). On closing the plan (unmount / `pagehide`) files this editor saw and whose links are
@@ -137,7 +131,8 @@ Service reports belong to [development](#dev-section-improvements), not this fil
 - **When an image file is deleted**: the rule is «no references left» — before deleting, the site searches all plans
   and task descriptions; the file goes only if **no** plan and **no** task refers to it. The `artifactId` /
   `descTaskId` in the metadata is the «native» owner — a hint which files to check, not a condition for deletion
-  (the pure rule is in `src/lib/planImageRefs.ts`). An image copied into another plan or task description survives
+  (see `src/lib/planImageRefs.ts`). The check keeps literal file addresses, including reference definitions and
+  links with titles. An image copied into another plan or task description survives
   deletion of the source plan and disappears together with the last reference; deleting a task works the same way.
   The sweep on opening also picks up files whose owner was deleted; it runs only when the list of plans and tasks is
   loaded fresh from the server — from the cache it may be incomplete. Accepted: guide bodies are not searched (the
@@ -147,13 +142,10 @@ Service reports belong to [development](#dev-section-improvements), not this fil
   in the URL, stored in `localStorage` as `tfc_live_md`, `?live=0` turns it off). Lazy chunk ~100 KB gzip (`markdown()` is
   avoided — it pulls HTML/CSS/JS highlighting, +70 KB). Hides marks outside the cursor: headings, emphasis, links,
   items `[[id]]` (chips), checkboxes (clickable), bullets, quotes, hr, images; Enter continues lists. Tables render
-  as a block widget (`StateField`, React `Markdown` inside) outside the cursor; click → raw row. Commands:
+  as a React portal in a block widget outside the cursor; click → raw row. Commands:
   Tab/Shift+Tab nest/outdent list items with their children (ordered renumbering of the first item; Shift+Tab at top
   level removes the marker), Tab/Shift+Tab move between table cells, Backspace right after a marker removes it,
-  Ctrl+B/I/E, Ctrl+Shift+X, Ctrl+K link, Ctrl+Enter checkbox. Nested list markers: ordered items show outline
-  numbers «3.1.», «3.2.1.», bullets repeat the dot per level «• •» — in `Markdown` (CSS counters, `ol start` →
-  `counter-reset`; applies to every Markdown view on the site) and in `LiveMarkdown` (widget from the syntax tree);
-  the source stays plain `1.` / `-`. Real IME and mobile keyboards are untested — host's check, #435.
+  Ctrl+B/I/E, Ctrl+Shift+X, Ctrl+K link, Ctrl+Enter checkbox. Real IME and mobile keyboards are untested — host's check, #435.
 - `MarkdownField` (lazy `LiveMarkdown` in a bordered field) is used in: plan «Текст», task description «Править»
   (autosave after 800 ms, like plans), guide editor form, schematic description, pack update notes, recipe hints.
   `onMediaChange` reports image srcs; `useTextImages` shares upload + cleanup for plans (meta `artifactId`) and task
@@ -162,18 +154,10 @@ Service reports belong to [development](#dev-section-improvements), not this fil
 - Autosave never clears «dirty» while newer edits are pending (`ArtifactPane`, also the textarea) — otherwise the
   old text is pulled back from Firestore for ~0.6 s and could merge with new typing (deleted list items «came
   back»). `LiveMarkdown` ignores its own echoed value.
-- **Package `cm-live-markdown`**: the editor lives in its own repo https://github.com/Jason1258t/cm-live-markdown
-  (sibling folder `../cm-live-markdown`): core `liveMarkdown(options)` without React, `cm-live-markdown/react`
-  wrapper, `@codemirror/*` as peers, demo (`npm run demo`), Russian README. Site side —
-  `src/components/LiveMarkdown/` only passes options: item token `[[id|4]]` (redrawn by `refreshLivePreview` after
-  `loadItems`), images `file:`/`uploading:` via `imageSrc`, tables via our `Markdown`, Russian phrases;
-  colours/fonts — `--lmd-*` variables in `markdown.css`. The site uses `^0.1.7`, which has: a standalone line
-  `--- Label ---` renders a labeled divider and a standalone `--` renders an em dash outside the cursor (source
-  unchanged; code, links, tables and custom tokens are excluded from dash replacement); `[text]`, `[text][]`,
-  `[text][label]` and `![alt]` without a URL and without a matching `[label]: url` definition stay plain text
-  (brackets visible, inline formatting inside still works; Ctrl+click ignores them — matches react-markdown's view);
-  escapes (`\[`, `\*`…) hide the backslash outside the cursor.
-- Release process: bump in the package, tag, push, then the user publishes — the npm account has 2FA
-  (`npm publish --otp=…` is the user's step; npm stages the release until it is approved on npmjs.com, leaving a
-  `0.0.0-stage` placeholder version) — then `npm i cm-live-markdown@^x` here. `npm publish` 404 = expired npm login
-  (`npm whoami` → 401): `npm login` first.
+- **Markdown package**: [cm-live-markdown](https://github.com/Jason1258t/cm-live-markdown) supplies
+  `StaticMarkdown` from `/static` for reading and a lazy `PreviewEditor` from `/preview` for editing.
+  Both share `markdownPreview` in `src/components/Markdown.tsx`. TFC supplies the item token
+  `[[id|4]]` or `[[id|icon]]`, the item catalogue and icons, `file:` and `uploading:` image handlers,
+  Russian phrases, link policies, guide blocks and theme. Literal HTML stays visible as text.
+  The editor uses React portals for items and tables. Shared syntax, list markers and task toggling live in the
+  package. Keep CodeMirror, Lezer, React, React DOM, react-markdown and remark-gfm peers explicit in the site.

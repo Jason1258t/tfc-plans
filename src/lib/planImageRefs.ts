@@ -58,11 +58,11 @@ export function usedFileIds(artifacts: Artifact[], tasks: Task[], vanished?: Van
   const used = new Set<string>();
   for (const a of artifacts) {
     if (skipArtifacts.has(a.id)) continue;
-    for (const id of fileRefs(a.content)) used.add(id);
+    protectReferences(used, a.content);
   }
   for (const t of tasks) {
     if (skipTasks.has(t.id)) continue;
-    for (const id of fileRefs(t.description ?? '')) used.add(id);
+    protectReferences(used, t.description ?? '');
   }
   return used;
 }
@@ -95,6 +95,13 @@ export interface OrphanQuery extends ImageData {
   lostOwner?: boolean;
 }
 
+// Просмотр и редактор распознают также ссылки по метке, адреса в <…> и заголовки.
+// При удалении учитываем даже буквальные адреса в тексте. Это только защита,
+// упоминание файла само по себе не делает его кандидатом на удаление.
+function protectReferences(used: Set<string>, text: string) {
+  for (const match of text.matchAll(/\bfile:([A-Za-z0-9_-]+)/g)) used.add(match[1]);
+}
+
 /**
  * id файлов, на которые не осталось ссылок ни в одном плане и ни в одной задаче.
  *
@@ -116,7 +123,7 @@ export function orphanFileIds(q: OrphanQuery): string[] {
     tasks: new Set([...deleted.tasks, ...(q.vanished?.tasks ?? []), ...(q.owner.kind === 'task' ? [q.owner.id] : [])]),
   };
   const used = usedFileIds(q.artifacts, q.tasks, vanished);
-  for (const id of refsOf(q.keep)) used.add(id);
+  for (const text of Array.isArray(q.keep) ? q.keep : [q.keep ?? '']) protectReferences(used, text);
 
   const candidates = new Set<string>();
   for (const f of q.files)

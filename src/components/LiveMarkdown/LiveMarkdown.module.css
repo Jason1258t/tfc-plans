@@ -30,7 +30,7 @@
   cursor: text;
 }
 
-/* таблица, отрисованная вне курсора нашим Markdown */
+/* Таблица вне курсора использует тему просмотра. */
 .editor :global(.lmd-table-widget) :global(.md) table {
   margin: 0;
 }
