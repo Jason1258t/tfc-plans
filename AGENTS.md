@@ -37,12 +37,14 @@ comments, commit messages, guides, MCP tool output. Keep Russian UI labels verba
 
 - Done = **verified, merged into `main`, deployed, pushed** — use the **`ship` skill**. Deploy only from clean `main`.
 - **One isolated worktree per repo per session**; the main folder stays on `main` — never edit or switch
-  branches there; without a worktree, read and answer only. Start with the **`dev-session` skill**: task in the dev
+  branches there; without a worktree, read only. Mac: `~/vscodeProjects/.worktrees/<repo>/<short>`; reuse handoffs,
+  no per-task clones/projects. Start with **`dev-session`**: task in the dev
   tracker (`tfc-plans-dev` `dev_*`), isolated branch (`feat/`, `refactor/`, `fix/` + latin kebab-case), and
   `dev_finish` with a short Russian report at the end. Creation/cleanup commands live in that skill. A task already
   `doing` under another agent — ask the user, don't take it. Before editing shared agent files (`AGENTS.md`, skills,
   `docs/mcp.md`, `docs/mcp-tools.md`) check other worktrees for the same files (`git worktree list`,
   `git log main..<branch>`).
+- **Cleanup:** preserve unique evidence, verify refs and free disk space; follow `dev-session`/`ship`.
 - **One canonical repo per component, not per task** — `project` is the primary Git/worker route; a task may span
   explicitly named repos with separate worktrees/PRs and joint acceptance. Use explicit repo tools, no fallback to
   `tfc-plans`; `npm ci` in each repo root. Autonomous routing stays unambiguous. See `dev-session` and `ship`.
@@ -145,9 +147,8 @@ or run live `confirm` without the host's explicit confirmation.**
 ## Whole-pack test stand
 
 Server and client checks of the full pack run on Ubuntu `home-server` through a queue: MCP `stand_submit`
-(`kind=server|client`) → `stand_wait id=…` — one call until the result, never poll the log over SSH. Commands, ports,
-what to use when, pitfalls — [docs/state/stand.md](docs/state/stand.md). AutoLab, Docker and Ollama on that host are
-not ours.
+(`kind=server|client`) → `stand_wait id=…` — one call, never poll over SSH. Prefer compact/remote reads; full reports/worlds
+only for explicit needs. See [docs/state/stand.md](docs/state/stand.md). AutoLab, Docker and Ollama on that host are not ours.
 
 ## Browser checks
 

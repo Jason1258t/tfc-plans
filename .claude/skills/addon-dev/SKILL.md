@@ -14,12 +14,12 @@ the order of work. Release — skill `addon-release`; ship — `ship`. Players s
 - Dev task (`tfc-plans-dev` `dev_list query=…`, else `dev_create`, area `addon`), status `doing`, assignee — your
   agent name. Bigger features — a plan doc on the task (`dev_doc_put`), or skill `integration-plan` first
   when the idea is "borrow X from mod Y".
-- Own worktree and branch in the tfc-addons checkout (`TFC_ADDONS_DIR`), never the main checkout and never inside
-  tfc-plans. Another session may be editing the same addon — check `git -C "$TFC_ADDONS_DIR" branch` /
-  `worktree list`; don't touch its folder.
-- Addon sources live in the separate [tfc-addons](https://github.com/Jason1258t/tfc-addons) repo (AGENTS.md
-  «Addons are their own repo»): `git -C "$TFC_ADDONS_DIR" switch -c feat/<addon>-<short> origin/main` before the first
-  edit; addon commits go there (`Аддон <mod>: что сделано`), tfc-plans only pins the released catalog snapshot.
+- Own linked Git worktree in the existing Frontier/Industry project: `dev-session` for creation/cleanup (Mac:
+  `.worktrees/tfc-addons/<short>`); `TFC_ADDONS_DIR` = actual tree. Check `git worktree list` and overlapping files.
+  Never edit the shared checkout, make a task clone/project, or move a live handoff. New branch from `origin/main` or
+  the agreed integration base.
+- Sources and commits (`Аддон <mod>: что сделано`) belong to [tfc-addons](https://github.com/Jason1258t/tfc-addons);
+  tfc-plans pins its catalog in its own worktree. Keep evidence and refs before cleanup.
 
 ## 2. Is it an addon at all?
 
@@ -110,7 +110,7 @@ and command, jar names in `release.sh`.
   `devtestJar` task), then
   `addon_stand addon=<path to the mod in your tfc-addons worktree> scene=<name>` → `addon_stand job=<id> task=<dev id>`. It
   builds both jars with Gradle, checks them, freezes them with SHA256 and accepts only a clean `SCENE END PASS` with
-  real frames; never zip devtest classes by hand. Negative controls and must-have frames go into
+  real frames; never zip devtest classes by hand. Prefer compact remote reads. Negative controls and must-have frames go into
   `<mod>/stand.json` (`expectFail`, `shots`). Look at the frames yourself too: a PASS proves the checks, not
   that the picture shows the right thing.
 - **Visual report for new assets (required):** capture every added block in a full-pack client scene. Show orientations,

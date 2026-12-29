@@ -23,11 +23,27 @@ Finish/deploy — skill `ship`; this skill only hands it off. Players' tasks and
   route to `tfc-plans`. Autonomous workers keep an unambiguous assigned repo; coordinate multi-repo delivery separately.
   Run `npm ci` in each repo root. Close only after all required deliveries; hosting is not mandatory for a branch,
   journal entry or install.
-- `tfc-plans-dev` `worktree_add name=<short>` (type `feat`/`refactor`/`fix`, default `feat`) → worktree
-  `.claude/worktrees/<short>`, branch `<type>/<short>`. Work only inside it. Its answer names the dev-server port of
-  the worktree (`npm run dev -- --port <port> --strictPort`; Claude Code app: `preview_start name=wt-<short>` — its
-  `dev-alt` shows `main`, not the worktree). By hand: `git worktree add .claude/worktrees/<short> -b <type>/<short>
-main`, then `npm ci` in that worktree for pinned package archives. Never share a stale workspace dependency directory.
+- One isolated Git worktree per canonical repository per session. Reuse the existing organizational project and an
+  assigned handoff worktree; never make a per-task clone/project. For a new local Mac task, verify `git worktree list`
+  and create the named worktree from the canonical checkout, for example (`<short>` = Latin kebab-case):
+
+  ```bash
+  MAIN="$HOME/vscodeProjects/tfc-taskmanager"  # canonical tfc-plans checkout
+  SHORT=example-task  # replace with task name
+  TYPE=feat           # feat, refactor or fix
+  WT="$HOME/vscodeProjects/.worktrees/tfc-plans/$SHORT"
+  mkdir -p "$(dirname "$WT")"
+  git -C "$MAIN" worktree add "$WT" -b "$TYPE/$SHORT" main
+  cd "$WT" && npm ci
+  ```
+
+  Use the corresponding canonical repo and `.worktrees/<repo>/<short>` for addons or other explicitly named repos.
+  Keep existing remote/legacy helper-managed trees where they are: `tfc-plans-dev worktree_add` currently creates
+  `.claude/worktrees/<short>` on its own host and reports the port (Claude Code app: `preview_start name=wt-<short>`;
+  its `dev-alt` shows `main`, not your worktree). Do not start it as well as a manual worktree or
+  assume its name-based `commit`/`ship`/`worktree_remove` sees a central manual path. Work only in your actual tree;
+  for a manual tree choose an unused port (`npm run dev -- --port <port> --strictPort`). Never share a stale workspace
+  dependency directory. Read-only inspection needs no new worktree.
 
 ## 2. Work
 
@@ -105,8 +121,13 @@ checklist item — field `item`.
 
 - Stop the dev server you started from the worktree (Claude Code app: `preview_stop`; otherwise kill the `vite`
   process whose cwd is the worktree) — a running Vite breaks the worktree removal in `ship`.
-- `tfc-plans-dev` `commit worktree=<short> message="Раздел: что сделано"` (one line, Russian).
-- Skill `ship` — `tfc-plans-dev` `ship worktree=<short>` for the preview, then `confirm=true`; it merges `--no-ff`,
-  pushes `origin/main`; then follow the skill's separate worktree cleanup. (Deploy needed → ship skill's raw steps.)
+- For a helper-managed tree, `tfc-plans-dev commit worktree=<short> message="Раздел: что сделано"` (one line, Russian).
+  For a manual tree, use `git -C "$WT"` to commit after the same checks; do not address it by an unsupported helper name.
+- Skill `ship` — preview and confirm the authorized merge; legacy helper trees use `tfc-plans-dev ship`, manual trees
+  use the skill's explicit Git steps. After each task clean your obsolete reproducible builds, test copies, temporary
+  files and caches; preserve source, unfinished changes and unique evidence. Verify retained refs/artifacts and no live
+  process or handoff before normal Git worktree removal; never force. Prefer remote stand metadata, bounded logs or
+  compact results, never automatic full report/world downloads. If the installed tool cannot do this, coordinate before
+  bulk hydration. Check free disk space and pass these rules to workers/subagents.
 - `dev_finish id=<id> report="…"` — short Russian report: what changed for
   players, what was checked, what wasn't (in game — never).

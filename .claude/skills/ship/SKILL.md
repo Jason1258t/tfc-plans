@@ -5,10 +5,15 @@ description: Finish a task in this repo — merge the worktree branch into main,
 
 # Ship: merge → deploy → push; cleanup separately
 
-Git steps are automated by the **tfc-plans-dev** MCP server (git_state, commit, ship, worktree_remove). No deploy needed (docs, agent files, MCP tools, addon sources) → run `tfc-plans-dev ship worktree=<short> confirm=true` (merge → push), then perform the separate cleanup in §5. The raw commands below are for the deploy-ordering case.
+For legacy helper-managed worktrees Git steps are automated by **tfc-plans-dev** (git_state, commit, ship,
+worktree_remove). No deploy needed → authorized `tfc-plans-dev ship worktree=<short> confirm=true` (merge → push),
+then separate cleanup in §6. For a manual central worktree use the explicit Git steps below and the same gates;
+never assume the helper's name-based resolver can locate it.
 
-Main folder: `MAIN=/var/lib/ocworker/projects/tfc-plans` (always on `main`). Your work is in
-`.claude/worktrees/<short>` on branch `feat|refactor|fix/<short>`.
+Canonical repository (`MAIN`, always on `main`) is e.g. `~/vscodeProjects/tfc-taskmanager` on Mac or
+`/var/lib/ocworker/projects/tfc-plans` on the worker. On Mac the session's named worktree `WT` is under
+`~/vscodeProjects/.worktrees/tfc-plans/`; legacy helpers use `.claude/worktrees/<short>`. Resolve the actual paths and
+branch from `git worktree list` before any action. Do not create another checkout/project.
 
 ## 1. Before merging (in the worktree)
 
@@ -69,12 +74,13 @@ git -C $MAIN push
 
 Ship only merges the branch into `main` and pushes `origin/main`; it does not remove the worktree or its branch.
 
-First move the session out of the worktree to the main checkout with `session.move` (the main repository root). Then
-run `tfc-plans-dev` `worktree_remove worktree=<short>`: it removes the worktree and the merged branch. The tool refuses
-to remove the directory from which its caller is running, so moving the session first is mandatory.
-
-Not plain `git worktree remove` — git refuses a worktree containing submodules. The tool checks their clean, pushed
-state and releases them before removing the worktree.
+Move the session out of the worktree first (`session.move` or `cd "$MAIN"`); stop your processes and check no active
+handoff, collector or open file depends on the path. Preserve unique evidence and source/unfinished changes; remove
+only verified unused, recoverable temporary artifacts and keep the branch/ref until delivery and recovery are confirmed.
+For legacy helper trees use `tfc-plans-dev worktree_remove worktree=<short>` only after these checks (it also removes
+its merged branch). For a clean manual tree without initialized submodules, `git -C "$MAIN" worktree remove "$WT"`
+(no `--force`), then check disk space. Git refuses a tree with initialized submodules; use the supported helper or
+coordinate a verified clean, pushed submodule release. Never force-deinit or delete a tree to bypass this refusal.
 
 ## 7. Report (in Russian)
 
