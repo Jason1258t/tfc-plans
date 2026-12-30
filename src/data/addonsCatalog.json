@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "tag": "catalog-2026.12.19",
+  "tag": "catalog-2026.12.30",
   "repository": "https://github.com/Jason1258t/tfc-addons",
   "site": "https://tfc-plans-fd2c.web.app",
   "addons": [
     {
       "id": "ee_extras",
       "name": "EE Extras — электрика для Electro Energetics",
-      "version": "2.30.0",
-      "jar": "ee-extras-2.30.0.jar",
-      "sha256": "79cde8801864922a41c5f1af044edd3a86be4aea6f406dcf8d488ac47797620f",
+      "version": "2.31.0",
+      "jar": "ee-extras-2.31.0.jar",
+      "sha256": "e245b3e53acefebf22005c67c6ccda0eec12b2f6950189808a83d5944dff2d7f",
       "order": 10,
       "side": "both",
-      "summary": "Блоки для Create Electro Energetics: выпрямители (переменный ток → ровный постоянный) и с 2.2 сетевые инверторы (постоянный → переменный в такт генераторам), лёгкие на 6 кВт и тяжёлые на 48 кВт, с 2.3 — компактный генератор (вал Create → постоянный ток до 1,5 кВт), двусторонний преобразователь EE ↔ FE для конденсаторов IE, рабочий двухпроводной кабель EE (в самом EE 1.1.2 катушка кабель не прокладывает), четырёхжильный кабель для трёхфазной сети, отвод фазы и кабельные изоляторы; с 2.1 — провода ЛЭП и сильноточной разводки (медная шина, силовой кабель, М, АС, А, бронзовый, ПС) и натяжной зажим; с 2.4 — электрический фонарь IE подключается к двухпроводному кабелю EE и собирается в линию; с 2.5 — преобразователи частоты (любой ток → заданные 1–40 Гц) и синхронизаторы (автоматическое включение генератора в сеть), до промышленного шкафа в два блока с радиаторами; с 2.6 — заготовка, маска и готовая плата L1 для травильной ванны Destroy Extras; с 2.7 — прожектор IE на двухжильном кабеле и кабельный преобразователь для машин; с 2.8 — редактор плат до трёх слоёв, материалы и компоненты электроники, солнечная панель 240 Вт / 48 В и термометр TFC 0–1600 °C → 0–15 В; с 2.9 — фотолитограф, металлизатор via и полный промышленный цикл плат L2/L3 совместно с травильной ванной Destroy Extras 0.4.0; с 2.10 — 30 компонентов для промышленного производства ComputerCraft и CCBR, магнитный носитель дискет и совместимость периферии CC с TFC; с 2.11 — ещё 5 компонентов: листы и заготовки клавиш ABS, плёнка PET, RGB-люминофор и теневая маска для промышленного производства пластиковых корпусов, дискет и цветных дисплеев. С 2.12 — питание компьютеров CC: Tweaked от двухжильного кабеля и зарядная станция для карманных ПК. С 2.13 — магнит и бумажный диффузор для динамика, электролит для аккумулятора и чернильный картридж для принтера. С 2.14 — штыревая антенна, миниатюрная цветная матрица и промышленные рецепты CC:C Bridge. С 2.15 — крышка двухжильного кабеля: любой прибор EE с двумя контактами подключается одним кабелем. С 2.16 — поверхностный провод блоков с ответвлениями (из Create: Power Grid), распределительная коробка и тонкий изолированный провод для подводки к приборам. С 2.17 — рабочие платы L1–L3 с клеммами EE, номиналами, защитой и утилизацией. С 2.18 крышка видна на приборе и закрывает обе клеммы, а кабель подходит к её вводу. С 2.19 — тонкие платы с вырезаемым контуром и контактами по разметке, подключение тонким проводом и палитра инструментов. С 2.20 — объёмные детали на платах, выбор детали в палитре и предпросмотр выводов. С 2.21 — модули питания плат от 300 В, одножильные провода, светодиод и монтаж плат на все грани. С 2.23 — электрические пресс, смеситель, активатор, дозатор жидкости и встраиваемый привод конвейера и шнекового желоба. С 2.24 — навесной рубильник с аварийным отключением по красному камню. До версии 2.0 назывался «EE Rectifiers» (ee_rectifier): поставленные выпрямители при обновлении остаются на месте. С 2.27 — редстоуновые провода сквозь блоки: 16 каналов 0–15 и прямое подключение приборов щитка. С 2.28 — электрическая порционная помпа: 1–1000 мБ по ПКМ или фронту редстоуна, с фильтром жидкости и трубами Create. С 2.29 — настройка скорости пресса, смесителя и активатора, обычные рубильник и аварийная кнопка на корпусе без проводных клемм.",
+      "summary": "Блоки для Create Electro Energetics: выпрямители (переменный ток → ровный постоянный) и с 2.2 сетевые инверторы (постоянный → переменный в такт генераторам), лёгкие на 6 кВт и тяжёлые на 48 кВт, с 2.3 — компактный генератор (вал Create → постоянный ток до 1,5 кВт), двусторонний преобразователь EE ↔ FE для конденсаторов IE, рабочий двухпроводной кабель EE (в самом EE 1.1.2 катушка кабель не прокладывает), четырёхжильный кабель для трёхфазной сети, отвод фазы и кабельные изоляторы; с 2.1 — провода ЛЭП и сильноточной разводки (медная шина, силовой кабель, М, АС, А, бронзовый, ПС) и натяжной зажим; с 2.4 — электрический фонарь IE подключается к двухпроводному кабелю EE и собирается в линию; с 2.5 — преобразователи частоты (любой ток → заданные 1–40 Гц) и синхронизаторы (автоматическое включение генератора в сеть), до промышленного шкафа в два блока с радиаторами; с 2.6 — заготовка, маска и готовая плата L1 для травильной ванны Destroy Extras; с 2.7 — прожектор IE на двухжильном кабеле и кабельный преобразователь для машин; с 2.8 — редактор плат до трёх слоёв, материалы и компоненты электроники, солнечная панель 240 Вт / 48 В и термометр TFC 0–1600 °C → 0–15 В; с 2.9 — фотолитограф, металлизатор via и полный промышленный цикл плат L2/L3 совместно с травильной ванной Destroy Extras 0.4.0; с 2.10 — 30 компонентов для промышленного производства ComputerCraft и CCBR, магнитный носитель дискет и совместимость периферии CC с TFC; с 2.11 — ещё 5 компонентов: листы и заготовки клавиш ABS, плёнка PET, RGB-люминофор и теневая маска для промышленного производства пластиковых корпусов, дискет и цветных дисплеев. С 2.12 — питание компьютеров CC: Tweaked от двухжильного кабеля и зарядная станция для карманных ПК. С 2.13 — магнит и бумажный диффузор для динамика, электролит для аккумулятора и чернильный картридж для принтера. С 2.14 — штыревая антенна, миниатюрная цветная матрица и промышленные рецепты CC:C Bridge. С 2.15 — крышка двухжильного кабеля: любой прибор EE с двумя контактами подключается одним кабелем. С 2.16 — поверхностный провод блоков с ответвлениями (из Create: Power Grid), распределительная коробка и тонкий изолированный провод для подводки к приборам. С 2.17 — рабочие платы L1–L3 с клеммами EE, номиналами, защитой и утилизацией. С 2.18 крышка видна на приборе и закрывает обе клеммы, а кабель подходит к её вводу. С 2.19 — тонкие платы с вырезаемым контуром и контактами по разметке, подключение тонким проводом и палитра инструментов. С 2.20 — объёмные детали на платах, выбор детали в палитре и предпросмотр выводов. С 2.21 — модули питания плат от 300 В, одножильные провода, светодиод и монтаж плат на все грани. С 2.23 — электрические пресс, смеситель, активатор, дозатор жидкости и встраиваемый привод конвейера и шнекового желоба. С 2.24 — навесной рубильник с аварийным отключением по красному камню. До версии 2.0 назывался «EE Rectifiers» (ee_rectifier): поставленные выпрямители при обновлении остаются на месте. С 2.27 — редстоуновые провода сквозь блоки: 16 каналов 0–15 и прямое подключение приборов щитка. С 2.28 — электрическая порционная помпа: 1–1000 мБ по ПКМ или фронту редстоуна, с фильтром жидкости и трубами Create. С 2.29 — настройка скорости пресса, смесителя и активатора, обычные рубильник и аварийная кнопка на корпусе без проводных клемм. На платах L3 можно программировать процессор, хранить данные, читать датчики и управлять дисплеем. Для связи с компьютером есть порт CC: Tweaked.",
       "needs": "Сервер и все игроки (новые блоки). NeoForge 21.1.234+ (требование TFC 4.2.9), Create 6.0.10, Electro Energetics 1.1.2+. Для новых материалов и рецептов ComputerCraft — Destroy 0.4.6 и Petrolpark 1.5.11. Шнековый привод поддерживает желоб Simulated из Create Aeronautics 1.3.2. Термометр появляется при установленном TFC. Старый ee-rectifier-*.jar убрать — tfc pull addons уберёт сам.",
       "formerIds": ["ee_rectifier"],
       "replaces": ["mods/ee-rectifier-1.1.0.jar", "mods/ee-rectifier-1.0.0.jar"],
@@ -1169,24 +1169,28 @@
         },
         {
           "id": "ee_extras:pcb_cc_port",
-          "name": "Порт платы CC: Tweaked",
+          "name": "Порт CC: Tweaked",
           "image": "pcb_cc_port.png",
           "recipe": {
-            "type": "minecraft:crafting_shapeless",
-            "ingredients": [
-              {
+            "pattern": ["ABC", "D  "],
+            "key": {
+              "A": {
                 "item": "electroenergetics:duplex_wire_termination"
               },
-              {
-                "item": "ee_extras:power_supply"
+              "B": {
+                "item": "ee_extras:power_supply",
+                "name": "Блок питания компьютера",
+                "image": "power_supply.png"
               },
-              {
-                "item": "ee_extras:connector"
+              "C": {
+                "item": "ee_extras:connector",
+                "name": "Разъём для платы",
+                "image": "connector.png"
               },
-              {
+              "D": {
                 "item": "minecraft:iron_ingot"
               }
-            ]
+            }
           }
         },
         {
@@ -1270,25 +1274,145 @@
           }
         },
         {
+          "id": "ee_extras:l3_cpu",
+          "name": "Процессор L3",
+          "image": "l3_cpu.png",
+          "recipe": {
+            "pattern": ["ADA", "DIC", "ADA"],
+            "key": {
+              "A": {
+                "item": "ee_extras:advanced_ic",
+                "name": "Продвинутая микросхема",
+                "image": "advanced_ic.png"
+              },
+              "D": {
+                "item": "ee_extras:pcb_decoder",
+                "name": "Дешифратор для платы",
+                "image": "pcb_decoder.png"
+              },
+              "I": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
+              },
+              "C": {
+                "item": "ee_extras:pcb_clock",
+                "name": "Тактовый модуль платы",
+                "image": "pcb_clock.png"
+              }
+            },
+            "type": "create:mechanical_crafting"
+          }
+        },
+        {
+          "id": "ee_extras:l3_eeprom",
+          "name": "НЗ-память L3",
+          "image": "l3_eeprom.png",
+          "recipe": {
+            "pattern": ["ASA", "SIS", "ASA"],
+            "key": {
+              "A": {
+                "item": "ee_extras:advanced_ic",
+                "name": "Продвинутая микросхема",
+                "image": "advanced_ic.png"
+              },
+              "S": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
+              },
+              "I": {
+                "item": "ee_extras:pcb_flip_flop",
+                "name": "D-триггер для платы",
+                "image": "pcb_flip_flop.png"
+              }
+            },
+            "type": "create:mechanical_crafting"
+          }
+        },
+        {
+          "id": "ee_extras:l3_ram",
+          "name": "ОЗУ L3",
+          "image": "l3_ram.png",
+          "recipe": {
+            "pattern": ["ICI", "CAC", "ICI"],
+            "key": {
+              "I": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
+              },
+              "C": {
+                "item": "ee_extras:connector",
+                "name": "Разъём для платы",
+                "image": "connector.png"
+              },
+              "A": {
+                "item": "ee_extras:advanced_ic",
+                "name": "Продвинутая микросхема",
+                "image": "advanced_ic.png"
+              }
+            },
+            "type": "create:mechanical_crafting"
+          }
+        },
+        {
+          "id": "ee_extras:l3_nvram",
+          "name": "NVRAM L3 (память данных)",
+          "image": "l3_nvram.png",
+          "recipe": {
+            "pattern": ["ICI", "CAC", "IFI"],
+            "key": {
+              "I": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
+              },
+              "C": {
+                "item": "ee_extras:connector",
+                "name": "Разъём для платы",
+                "image": "connector.png"
+              },
+              "A": {
+                "item": "ee_extras:advanced_ic",
+                "name": "Продвинутая микросхема",
+                "image": "advanced_ic.png"
+              },
+              "F": {
+                "item": "ee_extras:pcb_flip_flop",
+                "name": "D-триггер для платы",
+                "image": "pcb_flip_flop.png"
+              }
+            },
+            "type": "create:mechanical_crafting"
+          }
+        },
+        {
           "id": "ee_extras:l3_timer",
           "name": "Таймер L3",
           "image": "pcb_l3_timer.png",
           "recipe": {
-            "type": "minecraft:crafting_shapeless",
-            "ingredients": [
-              {
-                "item": "ee_extras:copper_foil"
+            "pattern": ["ABC", "D  "],
+            "key": {
+              "A": {
+                "item": "ee_extras:copper_foil",
+                "name": "Медная фольга",
+                "image": "copper_foil.png"
               },
-              {
-                "item": "ee_extras:silicon_wafer"
+              "B": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
               },
-              {
+              "C": {
                 "item": "minecraft:redstone"
               },
-              {
-                "item": "ee_extras:l3_board_blank"
+              "D": {
+                "item": "ee_extras:l3_board_blank",
+                "name": "Фольгированная заготовка платы L3",
+                "image": "l3_board_blank.png"
               }
-            ]
+            }
           }
         },
         {
@@ -1296,21 +1420,27 @@
           "name": "Адресуемая кнопка L3",
           "image": "pcb_l3_button.png",
           "recipe": {
-            "type": "minecraft:crafting_shapeless",
-            "ingredients": [
-              {
-                "item": "ee_extras:copper_foil"
+            "pattern": ["ABC", "D  "],
+            "key": {
+              "A": {
+                "item": "ee_extras:copper_foil",
+                "name": "Медная фольга",
+                "image": "copper_foil.png"
               },
-              {
-                "item": "ee_extras:silicon_wafer"
+              "B": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
               },
-              {
+              "C": {
                 "item": "minecraft:redstone"
               },
-              {
-                "item": "ee_extras:l3_board_blank"
+              "D": {
+                "item": "ee_extras:l3_board_blank",
+                "name": "Фольгированная заготовка платы L3",
+                "image": "l3_board_blank.png"
               }
-            ]
+            }
           }
         },
         {
@@ -1318,21 +1448,27 @@
           "name": "Адресуемый ползунок L3",
           "image": "pcb_l3_knob.png",
           "recipe": {
-            "type": "minecraft:crafting_shapeless",
-            "ingredients": [
-              {
-                "item": "ee_extras:copper_foil"
+            "pattern": ["ABC", "D  "],
+            "key": {
+              "A": {
+                "item": "ee_extras:copper_foil",
+                "name": "Медная фольга",
+                "image": "copper_foil.png"
               },
-              {
-                "item": "ee_extras:silicon_wafer"
+              "B": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
               },
-              {
+              "C": {
                 "item": "minecraft:redstone"
               },
-              {
-                "item": "ee_extras:l3_board_blank"
+              "D": {
+                "item": "ee_extras:l3_board_blank",
+                "name": "Фольгированная заготовка платы L3",
+                "image": "l3_board_blank.png"
               }
-            ]
+            }
           }
         },
         {
@@ -1340,49 +1476,65 @@
           "name": "Дисплей L3",
           "image": "l3_display.png",
           "recipe": {
-            "type": "minecraft:crafting_shapeless",
-            "ingredients": [
-              {
-                "item": "ee_extras:copper_foil"
+            "pattern": ["ABC", "DEF"],
+            "key": {
+              "A": {
+                "item": "ee_extras:copper_foil",
+                "name": "Медная фольга",
+                "image": "copper_foil.png"
               },
-              {
-                "item": "ee_extras:silicon_wafer"
+              "B": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
               },
-              {
+              "C": {
                 "item": "minecraft:redstone"
               },
-              {
-                "item": "ee_extras:rgb_phosphor"
+              "D": {
+                "item": "ee_extras:rgb_phosphor",
+                "name": "RGB-люминофор",
+                "image": "rgb_phosphor.png"
               },
-              {
-                "item": "ee_extras:shadow_mask"
+              "E": {
+                "item": "ee_extras:shadow_mask",
+                "name": "Теневая маска цветного кинескопа",
+                "image": "shadow_mask.png"
               },
-              {
-                "item": "ee_extras:l3_board_blank"
+              "F": {
+                "item": "ee_extras:l3_board_blank",
+                "name": "Фольгированная заготовка платы L3",
+                "image": "l3_board_blank.png"
               }
-            ]
+            }
           }
         },
         {
-          "id": "ee_extras:pcb_l3_keyboard",
+          "id": "ee_extras:l3_keyboard",
           "name": "Клавиатура L3",
-          "image": "keyboard.png",
+          "image": "l3_keyboard.png",
           "recipe": {
-            "type": "minecraft:crafting_shapeless",
-            "ingredients": [
-              {
-                "item": "ee_extras:copper_foil"
+            "pattern": ["ABC", "D  "],
+            "key": {
+              "A": {
+                "item": "ee_extras:copper_foil",
+                "name": "Медная фольга",
+                "image": "copper_foil.png"
               },
-              {
-                "item": "ee_extras:silicon_wafer"
+              "B": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
               },
-              {
+              "C": {
                 "item": "minecraft:redstone"
               },
-              {
-                "item": "ee_extras:l3_board_blank"
+              "D": {
+                "item": "ee_extras:l3_board_blank",
+                "name": "Фольгированная заготовка платы L3",
+                "image": "l3_board_blank.png"
               }
-            ]
+            }
           }
         },
         {
@@ -1390,21 +1542,27 @@
           "name": "Адресуемый термодатчик L3",
           "image": "pcb_l3_temperature_sensor.png",
           "recipe": {
-            "type": "minecraft:crafting_shapeless",
-            "ingredients": [
-              {
-                "item": "ee_extras:copper_foil"
+            "pattern": ["ABC", "D  "],
+            "key": {
+              "A": {
+                "item": "ee_extras:copper_foil",
+                "name": "Медная фольга",
+                "image": "copper_foil.png"
               },
-              {
-                "item": "ee_extras:silicon_wafer"
+              "B": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
               },
-              {
+              "C": {
                 "item": "minecraft:redstone"
               },
-              {
-                "item": "ee_extras:l3_board_blank"
+              "D": {
+                "item": "ee_extras:l3_board_blank",
+                "name": "Фольгированная заготовка платы L3",
+                "image": "l3_board_blank.png"
               }
-            ]
+            }
           }
         },
         {
@@ -1412,21 +1570,27 @@
           "name": "Адресуемый датчик освещения L3",
           "image": "pcb_l3_light_sensor.png",
           "recipe": {
-            "type": "minecraft:crafting_shapeless",
-            "ingredients": [
-              {
-                "item": "ee_extras:copper_foil"
+            "pattern": ["ABC", "D  "],
+            "key": {
+              "A": {
+                "item": "ee_extras:copper_foil",
+                "name": "Медная фольга",
+                "image": "copper_foil.png"
               },
-              {
-                "item": "ee_extras:silicon_wafer"
+              "B": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
               },
-              {
+              "C": {
                 "item": "minecraft:redstone"
               },
-              {
-                "item": "ee_extras:l3_board_blank"
+              "D": {
+                "item": "ee_extras:l3_board_blank",
+                "name": "Фольгированная заготовка платы L3",
+                "image": "l3_board_blank.png"
               }
-            ]
+            }
           }
         },
         {
@@ -1434,21 +1598,27 @@
           "name": "Адресуемый датчик вращения L3",
           "image": "pcb_l3_rotation_sensor.png",
           "recipe": {
-            "type": "minecraft:crafting_shapeless",
-            "ingredients": [
-              {
-                "item": "ee_extras:copper_foil"
+            "pattern": ["ABC", "D  "],
+            "key": {
+              "A": {
+                "item": "ee_extras:copper_foil",
+                "name": "Медная фольга",
+                "image": "copper_foil.png"
               },
-              {
-                "item": "ee_extras:silicon_wafer"
+              "B": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
               },
-              {
+              "C": {
                 "item": "minecraft:redstone"
               },
-              {
-                "item": "ee_extras:l3_board_blank"
+              "D": {
+                "item": "ee_extras:l3_board_blank",
+                "name": "Фольгированная заготовка платы L3",
+                "image": "l3_board_blank.png"
               }
-            ]
+            }
           }
         },
         {
@@ -1456,21 +1626,27 @@
           "name": "Адресуемая полоса L3",
           "image": "pcb_l3_strip.png",
           "recipe": {
-            "type": "minecraft:crafting_shapeless",
-            "ingredients": [
-              {
-                "item": "ee_extras:copper_foil"
+            "pattern": ["ABC", "D  "],
+            "key": {
+              "A": {
+                "item": "ee_extras:copper_foil",
+                "name": "Медная фольга",
+                "image": "copper_foil.png"
               },
-              {
-                "item": "ee_extras:silicon_wafer"
+              "B": {
+                "item": "ee_extras:silicon_wafer",
+                "name": "Кремниевая пластина",
+                "image": "silicon_wafer.png"
               },
-              {
+              "C": {
                 "item": "minecraft:redstone"
               },
-              {
-                "item": "ee_extras:l3_board_blank"
+              "D": {
+                "item": "ee_extras:l3_board_blank",
+                "name": "Фольгированная заготовка платы L3",
+                "image": "l3_board_blank.png"
               }
-            ]
+            }
           }
         },
         {
@@ -1590,18 +1766,18 @@
         }
       ],
       "source": "tfc-addons/ee-extras-mod",
-      "file": "/addons/ee-extras-2.30.0.jar",
+      "file": "/addons/ee-extras-2.31.0.jar",
       "dir": "ee-extras-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "ee-extras-mod",
         "icons": "addons/ee-extras-mod/icons",
         "jar": {
-          "file": "ee-extras-2.30.0.jar",
-          "sha256": "79cde8801864922a41c5f1af044edd3a86be4aea6f406dcf8d488ac47797620f",
-          "size": 1458530,
+          "file": "ee-extras-2.31.0.jar",
+          "sha256": "e245b3e53acefebf22005c67c6ccda0eec12b2f6950189808a83d5944dff2d7f",
+          "size": 1715017,
           "verified": true,
-          "url": "https://tfc-plans-fd2c.web.app/addons/ee-extras-2.30.0.jar"
+          "url": "https://tfc-plans-fd2c.web.app/addons/ee-extras-2.31.0.jar"
         }
       }
     },
@@ -1675,7 +1851,7 @@
       "file": "/addons/small-diesel-1.0.3.jar",
       "dir": "small-diesel-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "small-diesel-mod",
         "icons": "addons/small-diesel-mod/icons",
         "jar": {
@@ -1702,7 +1878,7 @@
       "file": "/addons/ee-overheat-1.0.0.jar",
       "dir": "ee-overheat-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "ee-overheat-mod",
         "icons": null,
         "jar": {
@@ -1731,7 +1907,7 @@
       "file": "/addons/rw-host-fix-1.1.0.jar",
       "dir": "rw-host-fix-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "rw-host-fix-mod",
         "icons": null,
         "jar": {
@@ -1805,7 +1981,7 @@
       "file": "/addons/miner-tools-1.2.0.jar",
       "dir": "miner-tools-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "miner-tools-mod",
         "icons": "addons/miner-tools-mod/icons",
         "jar": {
@@ -1832,7 +2008,7 @@
       "file": "/addons/stress-fix-1.0.0.jar",
       "dir": "stress-fix-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "stress-fix-mod",
         "icons": null,
         "jar": {
@@ -1879,7 +2055,7 @@
       "file": "/addons/ie-extras-1.2.1.jar",
       "dir": "ie-extras-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "ie-extras-mod",
         "icons": "addons/ie-extras-mod/icons",
         "jar": {
@@ -2054,7 +2230,7 @@
       "file": "/addons/create-aeronautics-extra-1.1.2.jar",
       "dir": "create-aeronautics-extra-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "create-aeronautics-extra-mod",
         "icons": "addons/create-aeronautics-extra-mod/icons",
         "jar": {
@@ -2082,7 +2258,7 @@
       "file": "/addons/host-tools-1.0.1.jar",
       "dir": "host-tools-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "host-tools-mod",
         "icons": null,
         "jar": {
@@ -2145,7 +2321,7 @@
       "file": "/addons/pyrofuel-1.0.1.jar",
       "dir": "pyrofuel-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "pyrofuel-mod",
         "icons": "addons/pyrofuel-mod/icons",
         "jar": {
@@ -2189,7 +2365,7 @@
       "file": "/addons/builder-tools-1.0.1.jar",
       "dir": "builder-tools-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "builder-tools-mod",
         "icons": "addons/builder-tools-mod/icons",
         "jar": {
@@ -2287,7 +2463,7 @@
       "file": "/addons/better-fluids-1.5.4.jar",
       "dir": "better-fluids-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "better-fluids-mod",
         "icons": "addons/better-fluids-mod/icons",
         "jar": {
@@ -2314,7 +2490,7 @@
       "file": "/addons/perf-fix-1.0.0.jar",
       "dir": "perf-fix-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "perf-fix-mod",
         "icons": null,
         "jar": {
@@ -2341,7 +2517,7 @@
       "file": "/addons/schematic-fix-1.0.0.jar",
       "dir": "schematic-fix-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "schematic-fix-mod",
         "icons": null,
         "jar": {
@@ -2395,7 +2571,7 @@
       "file": "/addons/incinerator-1.0.2.jar",
       "dir": "incinerator-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "incinerator-mod",
         "icons": "addons/incinerator-mod/icons",
         "jar": {
@@ -2438,7 +2614,7 @@
       "file": "/addons/frontier-0.1.0.jar",
       "dir": "frontier-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "frontier-mod",
         "icons": null,
         "jar": {
@@ -2465,7 +2641,7 @@
       "file": "/addons/destroy-bridge-0.2.0.jar",
       "dir": "destroy-bridge-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "destroy-bridge-mod",
         "icons": null,
         "jar": {
@@ -2811,7 +2987,7 @@
       "file": "/addons/destroy-extras-0.13.1.jar",
       "dir": "destroy-extras-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "destroy-extras-mod",
         "icons": "addons/destroy-extras-mod/icons",
         "jar": {
@@ -2839,7 +3015,7 @@
       "file": "/addons/tp-trace-1.0.0.jar",
       "dir": "tp-trace-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "tp-trace-mod",
         "icons": null,
         "jar": {
@@ -2867,7 +3043,7 @@
       "file": "/addons/debug-tools-1.0.0.jar",
       "dir": "debug-tools-mod",
       "catalog": {
-        "tag": "catalog-2026.12.19",
+        "tag": "catalog-2026.12.30",
         "dir": "debug-tools-mod",
         "icons": null,
         "jar": {
