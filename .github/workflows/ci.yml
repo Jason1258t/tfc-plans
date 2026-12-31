@@ -17,6 +17,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Синхронность skills (обычные файлы для Forge Worker)
+        run: |
+          npm run skills:check
+          node --test test/skills-mirror.test.mjs
       - name: Артефакты самостоятельных репозиториев и безопасные launcher
         run: node --test test/separation-artifacts.test.mjs test/stand-route-launcher.test.mjs
       - name: Контракт установленных OCW API и качества

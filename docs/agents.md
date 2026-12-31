@@ -12,12 +12,14 @@ site work log.
 | Piece         | Where                                                                                                        | Who reads it as is                                                                                                                                                        |
 | ------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Rules         | `AGENTS.md` (+ nested)                                                                                       | Codex, Cursor, OpenCode, Copilot, Zed, … natively; Claude Code via `@AGENTS.md` in `CLAUDE.md`; Gemini CLI after the setting below                                        |
-| Skills        | `.claude/skills/<name>/SKILL.md`, symlink `.agents/skills` → same folder                                     | Claude Code (`.claude/skills`), Codex (`.agents/skills`); others — open the file by hand, AGENTS.md lists them                                                            |
+| Skills        | `.claude/skills/<name>/SKILL.md`, generated `.agents/skills` mirror                                          | Claude Code (`.claude/skills`), Codex (`.agents/skills`); others — open the file by hand, AGENTS.md lists them                                                            |
 | MCP servers   | `scripts/mcp/server-read.mjs` + `server-write.mjs` (stdio, no deps, Node 24); combined `server.mjs` kept for | Claude Code via `.mcp.json`; others — own config, below                                                                                                                   |
 | Preview ports | `.claude/launch.json` (local, gitignored)                                                                    | Claude Code app only (the app reads the main checkout's file; worktree entries — `worktree_add`/`worktree_preview`); others run `npm run dev -- --port 5176 --strictPort` |
 
-`.agents/skills` is a git symlink: on Windows it needs `git config core.symlinks true` (Developer Mode), otherwise it
-checks out as a text file — then point the agent at `.claude/skills` directly.
+`.claude/skills` is the only authored skill directory. `.agents/skills` is a generated mirror of tracked source files
+with regular Git modes (also usable by Forge Worker and Windows). After editing, adding or removing a skill, stage
+`.claude/skills`, run `npm run skills:sync`, then `git add -A .agents/skills` and `npm run skills:check`. Do not edit the
+mirror directly; CI checks the bytes, index and file set.
 
 Firebase auth for scripts and MCP (`scripts/firestore-rest.mjs`, without a service key) loads `firebase-tools` from
 the real `firebase` on `PATH`, then `npm root -g`, then the usual prefixes (`/opt/homebrew`, `/usr/local`). If the
@@ -267,7 +269,7 @@ in ZCode's own canonical shape; the schema is strict and a server with a wrong f
   restart (the tools appear as `mcp__tfc-pack-read__*`, `mcp__tfc-pack-write__*`, `mcp__tfc-plans-dev__*`).
 - Commit trailer: `Co-authored-by: ZCode <zcode@agents.invalid>` (placeholder address, not a mailbox).
 - Skills: ZCode scans `.zcode/skills/` and `.agents/skills/`, **not `.claude/skills/`** — the repo's `.agents/skills`
-  symlink to `.claude/skills` is what makes them load. Subagents: `<project>/.zcode/agents/*.md`, built once at session
+  generated mirror of `.claude/skills` is what makes them load. Subagents: `<project>/.zcode/agents/*.md`, built once at session
   start (the `agents/` folder in the repo is copied there by `npm run agents:sync`); a definition added later is seen
   only by a new session.
 - Without the servers connected: the same tools from a shell with `TFC_AGENT_NICK=ZCode` exported

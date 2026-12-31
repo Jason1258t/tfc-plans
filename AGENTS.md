@@ -103,11 +103,10 @@ Node never imports `src/`.
 
 ## Skills
 
-Step-by-step procedures in `.claude/skills/<name>/SKILL.md` (standard `SKILL.md` format; `.agents/skills` is a symlink
-to the same folder for Codex and other agents that look there): `dev-session`, `ship`, `deploy`, `release`, `addon-dev`,
+Procedures in `.claude/skills/<name>/SKILL.md` (`.agents/skills` is a generated mirror for Codex/ZCode): `dev-session`, `ship`, `deploy`, `release`, `addon-dev`,
 `addon-release`, `integration-plan`, `update-plan`, `recipe-dev`, `css-modules`, `design`, `audit-resolve`, `workspace-manager`,
 `stand-doctor`, `freellmapi-operator`. If your harness doesn't load skills, open
-the `SKILL.md` and follow it. Edit skills only in `.claude/skills/`.
+the `SKILL.md`. Edit only `.claude/skills/`; regenerate the mirror as in [docs/agents.md](docs/agents.md).
 
 **Subagents** (definitions in `agents/`, one file per role, copied into the harness's agent folder by
 `npm run agents:sync`): `mods-addons` — mod/addon code analysis, decompilation, development, build, debugging; the

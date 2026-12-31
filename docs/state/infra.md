@@ -235,7 +235,7 @@ on task delete. Site `/dev` uploads and shows them through the pack server (no F
 ## Multi-agent setup
 
 `AGENTS.md` (root + `src/`, `scripts/`, `scripts/mcp/`, `server/`) и правила в репозитории tfc-addons — источник истины; every `CLAUDE.md` is `@AGENTS.md` + Claude-only notes (root). Skills stay in `.claude/skills/`;
-`.agents/skills` is a symlink to the same folder for Codex and others. MCP signs writes with `TFC_AGENT_NICK`, else
+`.agents/skills` is the generated regular-file mirror for Codex and others (sync procedure in [docs/agents.md](../agents.md)). MCP signs writes with `TFC_AGENT_NICK`, else
 the detected harness (`Claude`, `Kimi`…), else `Агент?`. Per-agent setup — [docs/agents.md](../agents.md).
 
 - Claude Code: loads nested `@AGENTS.md` imports.
