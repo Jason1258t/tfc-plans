@@ -17,6 +17,8 @@
     "lint": "oxlint src scripts packages --max-warnings 41",
     "agent:docs": "node scripts/run.mjs agent-docs-report.mjs",
     "agents:sync": "node scripts/run.mjs agents-sync.mjs",
+    "skills:sync": "node .agents/sync-skills.mjs --write",
+    "skills:check": "node .agents/sync-skills.mjs --check",
     "workspaces": "node scripts/run.mjs workspaces.mjs",
     "workspaces:smoke": "node scripts/run.mjs workspaces-smoke.mjs",
     "ui:boundaries": "node scripts/run.mjs ui/boundaries.mjs",
