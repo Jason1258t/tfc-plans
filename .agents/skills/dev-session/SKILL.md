@@ -25,7 +25,9 @@ Finish/deploy — skill `ship`; this skill only hands it off. Players' tasks and
   journal entry or install.
 - One isolated Git worktree per canonical repository per session. Reuse the existing organizational project and an
   assigned handoff worktree; never make a per-task clone/project. For a new local Mac task, verify `git worktree list`
-  and create the named worktree from the canonical checkout, for example (`<short>` = Latin kebab-case):
+  and create the named worktree from the canonical checkout. The pinned Scripts 0.4.5 `worktree_add` creates
+  sibling `.worktrees/<repo>/<short>` and reports the exact path. Use this method when the installed schema advertises
+  it; if an older helper still creates `.claude/worktrees/<short>`, use native Git instead (never both):
 
   ```bash
   MAIN="$HOME/vscodeProjects/tfc-taskmanager"  # canonical tfc-plans checkout
@@ -37,13 +39,10 @@ Finish/deploy — skill `ship`; this skill only hands it off. Players' tasks and
   cd "$WT" && npm ci
   ```
 
-  Use the corresponding canonical repo and `.worktrees/<repo>/<short>` for addons or other explicitly named repos.
-  Reuse remote/legacy registered trees in place. Check the installed helper's schema before choosing a creation method:
-  the pinned Scripts 0.2.2 `worktree_add` still creates `.claude/worktrees/<short>` (Claude Code app: `preview_start
-name=wt-<short>`; `dev-alt` shows `main`). For a new central worktree use the manual Git path above, not both methods.
-  Scripts 0.2.2 `git_state` and `worktree_preview` still accept only a legacy short name; for a central worktree use
-  `git -C "$WT" status` and a free preview port (`npm run dev -- --port <port> --strictPort`). Never share a stale
-  workspace dependency directory. Read-only inspection needs no new worktree.
+  Use the corresponding canonical repo for addons or other explicitly named repos. Reuse registered legacy/remote
+  worktrees in place; never move them to match the new layout. `git_state` and `worktree_preview` now accept exact
+  `worktreePath`; check the installed schema and use Git and an explicit free preview port for older helpers.
+  Never guess an ambiguous short name or share a stale dependency directory. Read-only inspection needs no new worktree.
 
 ## 2. Work
 
@@ -121,8 +120,7 @@ checklist item — field `item`.
 
 - Stop the dev server you started from the worktree (Claude Code app: `preview_stop`; otherwise kill the `vite`
   process whose cwd is the worktree) — a running Vite breaks the worktree removal in `ship`.
-- For a registered worktree the pinned helper supports `tfc-plans-dev commit worktree=<short> worktreePath=<WT>
-message="Раздел: что сделано"` (one line, Russian). Verify the absolute path and intended staged contents first; the
+- For a registered worktree the pinned helper supports `tfc-plans-dev commit` with `worktree=<short>`, `worktreePath=<WT>` and a one-line Russian `message`. Verify the absolute path and intended staged contents first; the
   tool stages all changes. For an older helper without that argument use `git -C "$WT"` after the same checks.
 - Skill `ship` — preview and confirm the authorized merge; use exact `worktreePath` when supported or the skill's
   explicit Git steps. After each task clean your obsolete reproducible builds, test copies, temporary

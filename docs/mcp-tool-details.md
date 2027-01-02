@@ -158,6 +158,17 @@ Acceptance of an addon devtest scene on the full-pack client stand (scripts/addo
 - `worldJob`: standalone scene: use a copy of the world saved by this successful queue job instead of generating a fresh TFC world
 - `chain`: chain name from `<addon>/stand.json` in tfc-addons "chains" instead of a scene: server save → restart → client
 
+## stand_history
+
+Read-only exact metadata search: `stand_history {id, key, dev, ...}` with optional `sources`, UTC `from`/`to`,
+`limit` (1–20) and `cursor`. `key` is the submission idempotency key, never an authorization token. When the
+submission route is the legacy worker, an independently authorized pool history target may be passed with
+`TFC_STAND_HISTORY_TARGET` only for the invocation/profile that needs history; the queue target stays unchanged.
+Read the reported `outcome`, `coverage`, scopes and identity. `found` can coexist with partial coverage;
+`not_found_verified` means absence in the complete verified scope at observation time only. `unknown` is not absence.
+Never submit, retry, cancel or download full results because a search returned no matches.
+See [Stand history protocol](https://github.com/Jason1258t/minecraft-stand/blob/0.16.0/HISTORY.md).
+
 ## stand_runtime
 
 Queue runtime on home-server: status reports pinned standalone worker health/identity when TFC_STAND_PROFILE is set, without Git; update=true explicitly updates the TFC frontend checkout ~/tfc-stand/print-worker/repo, not the SDK release. It refuses when a job or print check is active or the checkout has local changes/index.lock; stops the idle worker, holds the queue flock so cron cannot restart mid-update, fetches origin/main, fast-forwards, or preserves a diverged HEAD in branch archive/stand-before-update-* and moves main to origin/main; runs npm ci when package-lock.json changed; verifies the checkout and waits for the new worker.head. Use when stand_submit/addon_stand refuses because the runtime is stale; never repair the checkout by hand. With a bridge target (a sender without SSH to the host, like the worker ocworker) the status goes through the bridge instead: worker readiness and release, the sender's SDK package and the owner's profile copy next to the target; update=true is refused — the queue checkout belongs to the owner.

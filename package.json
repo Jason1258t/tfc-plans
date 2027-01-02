@@ -77,7 +77,7 @@
     "@lezer/markdown": "^1.8.1",
     "@tfc/core": "https://github.com/Jason1258t/tfc-core/releases/download/v0.1.2/tfc-core-0.1.2.tgz",
     "@tfc/pack-server": "https://github.com/Jason1258t/tfc-server/releases/download/v1.2.0/tfc-pack-server-1.2.0.tgz",
-    "@tfc/scripts": "https://github.com/Jason1258t/tfc-scripts/releases/download/v0.2.2/tfc-scripts-0.2.2.tgz",
+    "@tfc/scripts": "https://github.com/Jason1258t/tfc-scripts/releases/download/v0.4.5/tfc-scripts-0.4.5.tgz",
     "cm-live-markdown": "^0.3.0",
     "fflate": "^0.8.3",
     "firebase": "^12.19.0",
