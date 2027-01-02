@@ -1,0 +1,33 @@
+{
+  "task": 1247,
+  "baseSnapshot": "20261117-180033-6dff",
+  "minecraft": "1.21.1",
+  "loader": "neoforge-21.1.251",
+  "overlayGenerator": "materialize-overlay.mjs",
+  "overlayFiles": {
+    "kubejs/server_scripts/recipes/fluid_bucket_fixes.js": {
+      "before": "d123b19d809050ef7d293088633f1168c9a08f70227d74f9186b4563ffb4c6d2",
+      "after": "1b0ca95e66aae0e33e90f1db7219f8c4a257925191286dcddd83b6ff207aab5e"
+    },
+    "kubejs/server_scripts/recipes/jei_cleanup.js": {
+      "before": "ef1c7adbebb76eaa0eedecf0ce2544fa07030507438c6dc4427bd517f4679901",
+      "after": "7a37a14637740917905ba84428ee06bbcb74c56b5ef3934544b3bfd592798def"
+    }
+  },
+  "replacement": {
+    "modId": "polymorph",
+    "oldName": "polymorph-neoforge-1.1.0+1.21.1.jar",
+    "oldSha256": "bec8118978adeb052de9c4eaf9a595830621d82515a764f32f9c8a4dd52ab94b",
+    "name": "polymorph-neoforge-1.2.0+1.21.1.jar",
+    "url": "https://cdn.modrinth.com/data/tagwiZkJ/versions/9yWvrF5o/polymorph-neoforge-1.2.0%2B1.21.1.jar",
+    "sha256": "4a09b7a3c8ea4f5b79acadb405a18140fe20d882e6930403c46cc7ad49c5ec06",
+    "publisherSha512": "dce77fffebae80532fec39d35c9c8b5817ba756bb03569022cc0854a8a6cf1868690f91451b587bd60d813e8403b5de91adbc324796bc423ef28deecfb13c775",
+    "size": 172671
+  },
+  "unchanged": {
+    "jei-1.21.1-neoforge-19.55.0.431.jar": "8af75ec61901de965abd1ebfad7995edb16e7490136c6bd7096572f99e3f13c5",
+    "emi-1.1.24+1.21.1+neoforge.jar": "b68691f94f0727fc517cac2ab55bd6658d1179cc8cc715fe610b60c37469bc4c"
+  },
+  "acceptanceOnlyOverlay": "acceptance-only/",
+  "status": "accepted exact dedicated-server runs #946 (.251) and #947 (.256); JVM transfer listener 10/10; visual client and item transfer not verified; no production installation"
+}
