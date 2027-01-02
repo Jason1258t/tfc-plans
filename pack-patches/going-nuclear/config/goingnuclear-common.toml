@@ -1,0 +1,14 @@
+# Только настройки безопасной игровой тестовой среды. Не копировать в действующий профиль без проверки.
+[reactor]
+meltdownEnabled = false
+accidentsEnabled = false
+resonanceCascade = false
+randomIncidents = false
+
+[radiation]
+radiationEffects = true
+itemRadiation = true
+
+[worldgen]
+oreEnabled = false
+cavernChancePerChunk = 0.0
