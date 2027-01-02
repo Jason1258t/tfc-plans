@@ -10,10 +10,12 @@ attachments from the task record and explicitly reports lookup failures.
   `.mcp.json` as `tfc-plans-dev`. Other agents add it to their config like `tfc-pack` (docs/agents.md).
 - The main checkout is found via `git rev-parse --git-common-dir` (so it works from any worktree); `TFC_PLANS_REPO`
   overrides. New local worktrees use sibling `.worktrees/tfc-plans/<name>`, branches `feat|refactor|fix/<name>`.
-  The pinned Scripts 0.2.2 helper still creates `.claude/worktrees/<name>`; follow `dev-session` and use manual Git
-  for the central path instead, never both. Legacy trees remain registered in place. `commit`, `ship` and
-  `worktree_remove` accept absolute `worktreePath` plus the required `worktree` name; `git_state` and `worktree_preview`
-  are legacy-name-only, so use Git and an explicit free preview port for a central tree.
+  Scripts 0.4.5 `worktree_add` creates this central path using the origin repository slug; an operator may set
+  `TFC_PLANS_WORKTREES_DIR` to an absolute, non-symlink per-repo directory outside the canonical checkout.
+  Legacy trees stay registered in place. `git_state`, `worktree_preview`, `hooks_smoke`, `commit`, `ship`,
+  `worktree_remove` accept exact registered `worktreePath`; the last three also require `worktree` for compatibility.
+  Ambiguous names, unregistered paths and symlink substitutions are rejected. Older helpers: use native Git to
+  create the central path and check installed schemas for path support.
 - Safety: no `--force`; mutating tools refuse when the main checkout is dirty or not on `main` (parallel agents);
   `ship` is a dry-run preview unless `confirm=true`. Both `commit` and `ship` run `node scripts/run.mjs quality-check.mjs`
   before writing: `commit` — the fast static gate, `ship` — the full CI gate (static, infra smokes, build; steps
@@ -22,9 +24,10 @@ attachments from the task record and explicitly reports lookup failures.
 
 Tools: `git_state`, `worktree_add`, `worktree_preview`, `commit`, `ship`, `worktree_remove`, `hooks_smoke`. What their
 descriptions don't say: `worktree_add` writes the Claude app preview entry into the main checkout's
-`.claude/launch.json` (port from 5190; `worktree_preview` — for an existing worktree; entries of removed worktrees
-are pruned); `commit` stages everything (`git add -A`) and refuses on `main`; `ship` merges `--no-ff` into `main`,
-pushes `origin/main`; separate `worktree_remove` removes the tree and its merged branch only after the session moves out;
+`.claude/launch.json` (port from 5190; `worktree_preview` — for an existing worktree; cleanup removes only the
+exact generated entry); `commit` stages everything (`git add -A`) and refuses on `main`; `ship` merges `--no-ff` into `main`,
+pushes `origin/main`; separate `worktree_remove` preserves the branch and refuses ignored data or initialized submodules.
+Before removal, ensure all sessions have moved out and unique evidence is retained;
 `hooks_smoke` runs the git-hooks smoke and returns the path of the protocol file (attach it with `dev_file_put`).
 
 ## Code Mode (прямые вызовы без MCP-обёртки)

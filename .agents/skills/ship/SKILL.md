@@ -5,11 +5,10 @@ description: Finish a task in this repo — merge the worktree branch into main,
 
 # Ship: merge → deploy → push; cleanup separately
 
-The pinned **tfc-plans-dev** helper (Scripts 0.2.2) supports absolute registered `worktreePath=<WT>` for `commit`,
-`ship` and `worktree_remove` (also pass `worktree=<short>`). No deploy needed → authorized `ship ... confirm=true`
-(merge → push), then separate cleanup in §6. `git_state` and `worktree_preview` still resolve legacy short names only;
-use explicit Git and a free preview port for central worktrees. On older helpers use explicit Git steps and the same gates.
-Do not guess a short name if paths could collide.
+The pinned **tfc-plans-dev** helper (Scripts 0.4.5) supports exact registered `worktreePath=<WT>` for state,
+preview, hooks, commit, ship and removal (pass `worktree=<short>` too for commit/ship/remove). No deploy needed →
+authorized `ship ... confirm=true` (merge → push), then separate cleanup in §6. Older helpers may support paths only
+for some calls; check the schema and use explicit Git steps/free preview port where needed. Never guess a short name.
 
 Canonical repository (`MAIN`, always on `main`) is e.g. `~/vscodeProjects/tfc-taskmanager` on Mac or
 `/var/lib/ocworker/projects/tfc-plans` on the worker. On Mac the session's named worktree `WT` is under
@@ -78,10 +77,10 @@ Ship only merges the branch into `main` and pushes `origin/main`; it does not re
 Move the session out of the worktree first (`session.move` or `cd "$MAIN"`); stop your processes and check no active
 handoff, collector or open file depends on the path. Preserve unique evidence and source/unfinished changes; remove
 only verified unused, recoverable temporary artifacts and keep the branch/ref until delivery and recovery are confirmed.
-Use `tfc-plans-dev worktree_remove worktree=<short> worktreePath=<WT>` only after these checks (it also removes
-its merged branch). For a clean manual tree without initialized submodules, `git -C "$MAIN" worktree remove "$WT"`
-(no `--force`), then check disk space. Git refuses a tree with initialized submodules; use the supported helper or
-coordinate a verified clean, pushed submodule release. Never force-deinit or delete a tree to bypass this refusal.
+With Scripts 0.4.5 use `tfc-plans-dev worktree_remove worktree=<short> worktreePath=<WT>` only after these checks.
+It preserves the branch and refuses ignored files, initialized submodules, locked/dirty/unmerged or caller worktrees.
+With older helpers prefer ordinary `git -C "$MAIN" worktree remove "$WT"` after verified cleanup; older helper removal
+may also delete the merged branch. Do not force or deinit to bypass an unsafe removal. Check disk space afterward.
 
 ## 7. Report (in Russian)
 
