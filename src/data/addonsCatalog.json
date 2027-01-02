@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "tag": "catalog-2027.01.02.2",
+  "tag": "catalog-2027.01.02.3",
   "repository": "https://github.com/Jason1258t/tfc-addons",
   "site": "https://tfc-plans-fd2c.web.app",
   "addons": [
@@ -1769,7 +1769,7 @@
       "file": "/addons/ee-extras-2.31.0.jar",
       "dir": "ee-extras-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "ee-extras-mod",
         "icons": "addons/ee-extras-mod/icons",
         "jar": {
@@ -1851,7 +1851,7 @@
       "file": "/addons/small-diesel-1.0.3.jar",
       "dir": "small-diesel-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "small-diesel-mod",
         "icons": "addons/small-diesel-mod/icons",
         "jar": {
@@ -1878,7 +1878,7 @@
       "file": "/addons/ee-overheat-1.0.0.jar",
       "dir": "ee-overheat-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "ee-overheat-mod",
         "icons": null,
         "jar": {
@@ -1907,7 +1907,7 @@
       "file": "/addons/rw-host-fix-1.1.0.jar",
       "dir": "rw-host-fix-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "rw-host-fix-mod",
         "icons": null,
         "jar": {
@@ -1981,7 +1981,7 @@
       "file": "/addons/miner-tools-1.2.0.jar",
       "dir": "miner-tools-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "miner-tools-mod",
         "icons": "addons/miner-tools-mod/icons",
         "jar": {
@@ -2008,7 +2008,7 @@
       "file": "/addons/stress-fix-1.0.0.jar",
       "dir": "stress-fix-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "stress-fix-mod",
         "icons": null,
         "jar": {
@@ -2055,7 +2055,7 @@
       "file": "/addons/ie-extras-1.2.2.jar",
       "dir": "ie-extras-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "ie-extras-mod",
         "icons": "addons/ie-extras-mod/icons",
         "jar": {
@@ -2230,7 +2230,7 @@
       "file": "/addons/create-aeronautics-extra-1.1.2.jar",
       "dir": "create-aeronautics-extra-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "create-aeronautics-extra-mod",
         "icons": "addons/create-aeronautics-extra-mod/icons",
         "jar": {
@@ -2258,7 +2258,7 @@
       "file": "/addons/host-tools-1.0.1.jar",
       "dir": "host-tools-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "host-tools-mod",
         "icons": null,
         "jar": {
@@ -2321,7 +2321,7 @@
       "file": "/addons/pyrofuel-1.0.1.jar",
       "dir": "pyrofuel-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "pyrofuel-mod",
         "icons": "addons/pyrofuel-mod/icons",
         "jar": {
@@ -2365,7 +2365,7 @@
       "file": "/addons/builder-tools-1.0.1.jar",
       "dir": "builder-tools-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "builder-tools-mod",
         "icons": "addons/builder-tools-mod/icons",
         "jar": {
@@ -2463,7 +2463,7 @@
       "file": "/addons/better-fluids-1.5.4.jar",
       "dir": "better-fluids-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "better-fluids-mod",
         "icons": "addons/better-fluids-mod/icons",
         "jar": {
@@ -2490,7 +2490,7 @@
       "file": "/addons/perf-fix-1.0.0.jar",
       "dir": "perf-fix-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "perf-fix-mod",
         "icons": null,
         "jar": {
@@ -2517,7 +2517,7 @@
       "file": "/addons/schematic-fix-1.0.0.jar",
       "dir": "schematic-fix-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "schematic-fix-mod",
         "icons": null,
         "jar": {
@@ -2571,7 +2571,7 @@
       "file": "/addons/incinerator-1.0.2.jar",
       "dir": "incinerator-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "incinerator-mod",
         "icons": "addons/incinerator-mod/icons",
         "jar": {
@@ -2793,7 +2793,7 @@
       "file": "/addons/frontier-0.1.0.jar",
       "dir": "frontier-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "frontier-mod",
         "icons": "addons/frontier-mod/icons",
         "jar": {
@@ -2808,40 +2808,40 @@
     {
       "id": "destroy_bridge",
       "name": "Destroy Bridge — ранний прототип",
-      "version": "0.2.0",
-      "jar": "destroy-bridge-0.2.0.jar",
-      "sha256": "10cca73ce745a1e485915b72dccb553468f066c13c1f3d0fe1945600e8d116e1",
+      "version": "0.2.1",
+      "jar": "destroy-bridge-0.2.1.jar",
+      "sha256": "0b201969c79e7a7531cd8f3691345c1ba440a0546ad8bd7f8ecc4a69083c7de2",
       "order": 800,
       "side": "both",
       "summary": "Техническая зависимость Destroy Extras: адаптеры TFC/Destroy, атомарные операции и настраиваемые режимы питания EE 240/300/600 В.",
-      "needs": "Сервер и все игроки вместе с Destroy Extras 0.5.0, Destroy 0.4.6-eligibbs, Petrolpark 1.5.11 и Electro Energetics 1.1.2+. Самостоятельных блоков и рецептов нет.",
+      "needs": "Сервер и все игроки вместе с Destroy Extras 0.13.2, Destroy 0.4.6-eligibbs, Petrolpark 1.5.11, Create 6.0.10 и Electro Energetics 1.1.2+. Принят интеграционный профиль NeoForge 21.1.251, EE Extras 2.31.0. Самостоятельных блоков и рецептов нет.",
       "blocks": [],
       "source": "tfc-addons/destroy-bridge-mod",
-      "file": "/addons/destroy-bridge-0.2.0.jar",
+      "file": "/addons/destroy-bridge-0.2.1.jar",
       "dir": "destroy-bridge-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "destroy-bridge-mod",
         "icons": null,
         "jar": {
-          "file": "destroy-bridge-0.2.0.jar",
-          "sha256": "10cca73ce745a1e485915b72dccb553468f066c13c1f3d0fe1945600e8d116e1",
-          "size": 9288,
+          "file": "destroy-bridge-0.2.1.jar",
+          "sha256": "0b201969c79e7a7531cd8f3691345c1ba440a0546ad8bd7f8ecc4a69083c7de2",
+          "size": 9324,
           "verified": true,
-          "url": "https://tfc-plans-fd2c.web.app/addons/destroy-bridge-0.2.0.jar"
+          "url": "https://tfc-plans-fd2c.web.app/addons/destroy-bridge-0.2.1.jar"
         }
       }
     },
     {
       "id": "destroy_extras",
       "name": "Destroy Extras — химические машины",
-      "version": "0.13.1",
-      "jar": "destroy-extras-0.13.1.jar",
-      "sha256": "533b3412166dee85b8929949df1f57215c4fd4497b2986ea178a227fb2706f5b",
+      "version": "0.13.2",
+      "jar": "destroy-extras-0.13.2.jar",
+      "sha256": "e32fa9c181eb57324170b35e665f64c36ffb97e829e76639286449cd74485323",
       "order": 801,
       "side": "both",
-      "summary": "Мембранный электролизёр, жидкостный интерфейс для распознавания травильного раствора, травление плат L1–L3 и химическая металлургия Destroy. Газовые баки, универсальные трубки, баллоны, вентили и узел заправки.",
-      "needs": "Сервер и все игроки; ставится обычным tfc pull. NeoForge 21.1.251+, Destroy 0.4.6-eligibbs, Petrolpark 1.5.11, Destroy Bridge 0.2.0, EE Extras 2.9.0+, Create 6.0.10, Electro Energetics 1.1.2+ и Immersive Engineering 12.4.2+. Survival-рецепты также используют TFC. Нержавеющие баки и баллоны используют Firmalife.",
+      "summary": "Мембранный электролизёр, жидкостный интерфейс для распознавания травильного раствора, травление плат L1–L3 и химическая металлургия Destroy. Газовые баки, универсальные трубки, баллоны, вентили и узел заправки. Новые игровые производственные блоки: электрическая центрифуга, ректификационная колонна, модульный реактор, электрический холодильник и УФ-оборудование.",
+      "needs": "Сервер и все игроки. Принята точная пара Destroy Bridge 0.2.1 / Destroy Extras 0.13.2 с EE Extras 2.31.0; NeoForge 21.1.251, Minecraft 1.21.1, Destroy 0.4.6-eligibbs, Petrolpark 1.5.11, Create 6.0.10, Electro Energetics 1.1.2+, TFC 4.2.9 и Immersive Engineering 12.4.2-194. Два KubeJS overlay из принятого Industry manifest ставит хост отдельным согласованным обновлением. Старые миры требуют резервной копии. Совместимость с более новой парой Going/EE не заявляется.",
       "blocks": [
         {
           "id": "destroy_extras:membrane_electrolyzer",
@@ -3160,21 +3160,244 @@
               }
             }
           }
+        },
+        {
+          "id": "destroy_extras:centrifuge",
+          "name": "Электрическая центрифуга",
+          "image": "centrifuge.png",
+          "recipe": {
+            "pattern": [" P ", "IMI", " C "],
+            "key": {
+              "P": {
+                "item": "create:fluid_pipe"
+              },
+              "I": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "M": {
+                "item": "electroenergetics:green_electric_motor"
+              },
+              "C": {
+                "item": "create:copper_casing"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:column_controller",
+          "name": "Контроллер ректификационной колонны",
+          "image": "column_controller.png",
+          "recipe": {
+            "pattern": ["PTP", "CMC", "PEP"],
+            "key": {
+              "P": {
+                "item": "create:fluid_pipe"
+              },
+              "T": {
+                "item": "create:fluid_tank"
+              },
+              "M": {
+                "item": "create:precision_mechanism"
+              },
+              "C": {
+                "item": "create:copper_casing"
+              },
+              "E": {
+                "item": "create:electron_tube"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:reactor_compressor",
+          "name": "Компрессор реактора",
+          "image": "reactor_compressor.png",
+          "recipe": {
+            "pattern": ["IPI", "CMC", " E "],
+            "key": {
+              "I": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "P": {
+                "item": "create:fluid_pipe"
+              },
+              "M": {
+                "item": "create:mechanical_pump"
+              },
+              "C": {
+                "item": "create:copper_sheet",
+                "tag": "c:plates/copper"
+              },
+              "E": {
+                "item": "create:electron_tube"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:reactor_controller",
+          "name": "Контроллер химического реактора",
+          "image": "reactor_controller.png",
+          "recipe": {
+            "pattern": ["PEP", "TMT", "ICI"],
+            "key": {
+              "P": {
+                "item": "create:fluid_pipe"
+              },
+              "E": {
+                "item": "create:electron_tube"
+              },
+              "T": {
+                "item": "create:fluid_tank"
+              },
+              "M": {
+                "item": "create:precision_mechanism"
+              },
+              "I": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "C": {
+                "item": "create:copper_casing"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:reactor_cooler",
+          "name": "Охладитель реактора",
+          "image": "reactor_cooler.png",
+          "recipe": {
+            "pattern": ["IPI", "CMC", " E "],
+            "key": {
+              "I": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "P": {
+                "item": "create:fluid_pipe"
+              },
+              "M": {
+                "item": "create:encased_fan"
+              },
+              "C": {
+                "item": "create:copper_sheet",
+                "tag": "c:plates/copper"
+              },
+              "E": {
+                "item": "create:electron_tube"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:reactor_heater",
+          "name": "Нагреватель реактора",
+          "image": "reactor_heater.png",
+          "recipe": {
+            "pattern": ["IPI", "CMC", " E "],
+            "key": {
+              "I": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "P": {
+                "item": "create:fluid_pipe"
+              },
+              "M": {
+                "item": "create:blaze_burner"
+              },
+              "C": {
+                "item": "create:copper_sheet",
+                "tag": "c:plates/copper"
+              },
+              "E": {
+                "item": "create:electron_tube"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:reactor_vacuum",
+          "name": "Вакуумный модуль реактора",
+          "image": "reactor_vacuum.png",
+          "recipe": {
+            "pattern": ["IPI", "CMC", " E "],
+            "key": {
+              "I": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "P": {
+                "item": "create:fluid_pipe"
+              },
+              "M": {
+                "item": "create:fluid_valve"
+              },
+              "C": {
+                "item": "create:copper_sheet",
+                "tag": "c:plates/copper"
+              },
+              "E": {
+                "item": "create:electron_tube"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:refrigerator",
+          "name": "Электрический холодильник",
+          "image": "refrigerator.png",
+          "recipe": {
+            "pattern": ["ICI", "IBI", "PEP"],
+            "key": {
+              "I": {
+                "item": "create:iron_sheet",
+                "tag": "c:plates/iron"
+              },
+              "C": {
+                "item": "destroy_extras:reactor_cooler",
+                "image": "reactor_cooler.png",
+                "name": "Охладитель реактора"
+              },
+              "B": {
+                "item": "create:copper_casing"
+              },
+              "P": {
+                "item": "create:fluid_pipe"
+              },
+              "E": {
+                "item": "electroenergetics:green_electric_motor"
+              }
+            }
+          }
+        },
+        {
+          "id": "destroy_extras:uv_reactor_controller",
+          "name": "Контроллер УФ-реактора",
+          "image": "uv_reactor_controller.png"
+        },
+        {
+          "id": "destroy_extras:vat_uv_lamp",
+          "name": "Накладная УФ-лампа для чана",
+          "image": "vat_uv_lamp.png"
         }
       ],
       "source": "tfc-addons/destroy-extras-mod",
-      "file": "/addons/destroy-extras-0.13.1.jar",
+      "file": "/addons/destroy-extras-0.13.2.jar",
       "dir": "destroy-extras-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "destroy-extras-mod",
         "icons": "addons/destroy-extras-mod/icons",
         "jar": {
-          "file": "destroy-extras-0.13.1.jar",
-          "sha256": "533b3412166dee85b8929949df1f57215c4fd4497b2986ea178a227fb2706f5b",
-          "size": 422929,
+          "file": "destroy-extras-0.13.2.jar",
+          "sha256": "e32fa9c181eb57324170b35e665f64c36ffb97e829e76639286449cd74485323",
+          "size": 899430,
           "verified": true,
-          "url": "https://tfc-plans-fd2c.web.app/addons/destroy-extras-0.13.1.jar"
+          "url": "https://tfc-plans-fd2c.web.app/addons/destroy-extras-0.13.2.jar"
         }
       }
     },
@@ -3194,7 +3417,7 @@
       "file": "/addons/tp-trace-1.0.0.jar",
       "dir": "tp-trace-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "tp-trace-mod",
         "icons": null,
         "jar": {
@@ -3222,7 +3445,7 @@
       "file": "/addons/debug-tools-1.0.0.jar",
       "dir": "debug-tools-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02.2",
+        "tag": "catalog-2027.01.02.3",
         "dir": "debug-tools-mod",
         "icons": null,
         "jar": {
