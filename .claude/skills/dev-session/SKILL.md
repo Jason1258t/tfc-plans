@@ -38,12 +38,12 @@ Finish/deploy — skill `ship`; this skill only hands it off. Players' tasks and
   ```
 
   Use the corresponding canonical repo and `.worktrees/<repo>/<short>` for addons or other explicitly named repos.
-  Keep existing remote/legacy helper-managed trees where they are: `tfc-plans-dev worktree_add` currently creates
-  `.claude/worktrees/<short>` on its own host and reports the port (Claude Code app: `preview_start name=wt-<short>`;
-  its `dev-alt` shows `main`, not your worktree). Do not start it as well as a manual worktree or
-  assume its name-based `commit`/`ship`/`worktree_remove` sees a central manual path. Work only in your actual tree;
-  for a manual tree choose an unused port (`npm run dev -- --port <port> --strictPort`). Never share a stale workspace
-  dependency directory. Read-only inspection needs no new worktree.
+  Reuse remote/legacy registered trees in place. Check the installed helper's schema before choosing a creation method:
+  the pinned Scripts 0.2.2 `worktree_add` still creates `.claude/worktrees/<short>` (Claude Code app: `preview_start
+name=wt-<short>`; `dev-alt` shows `main`). For a new central worktree use the manual Git path above, not both methods.
+  Scripts 0.2.2 `git_state` and `worktree_preview` still accept only a legacy short name; for a central worktree use
+  `git -C "$WT" status` and a free preview port (`npm run dev -- --port <port> --strictPort`). Never share a stale
+  workspace dependency directory. Read-only inspection needs no new worktree.
 
 ## 2. Work
 
@@ -121,10 +121,11 @@ checklist item — field `item`.
 
 - Stop the dev server you started from the worktree (Claude Code app: `preview_stop`; otherwise kill the `vite`
   process whose cwd is the worktree) — a running Vite breaks the worktree removal in `ship`.
-- For a helper-managed tree, `tfc-plans-dev commit worktree=<short> message="Раздел: что сделано"` (one line, Russian).
-  For a manual tree, use `git -C "$WT"` to commit after the same checks; do not address it by an unsupported helper name.
-- Skill `ship` — preview and confirm the authorized merge; legacy helper trees use `tfc-plans-dev ship`, manual trees
-  use the skill's explicit Git steps. After each task clean your obsolete reproducible builds, test copies, temporary
+- For a registered worktree the pinned helper supports `tfc-plans-dev commit worktree=<short> worktreePath=<WT>
+message="Раздел: что сделано"` (one line, Russian). Verify the absolute path and intended staged contents first; the
+  tool stages all changes. For an older helper without that argument use `git -C "$WT"` after the same checks.
+- Skill `ship` — preview and confirm the authorized merge; use exact `worktreePath` when supported or the skill's
+  explicit Git steps. After each task clean your obsolete reproducible builds, test copies, temporary
   files and caches; preserve source, unfinished changes and unique evidence. Verify retained refs/artifacts and no live
   process or handoff before normal Git worktree removal; never force. Prefer remote stand metadata, bounded logs or
   compact results, never automatic full report/world downloads. If the installed tool cannot do this, coordinate before
