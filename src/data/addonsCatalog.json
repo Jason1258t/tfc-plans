@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "tag": "catalog-2027.01.02",
+  "tag": "catalog-2027.01.02.2",
   "repository": "https://github.com/Jason1258t/tfc-addons",
   "site": "https://tfc-plans-fd2c.web.app",
   "addons": [
@@ -1769,7 +1769,7 @@
       "file": "/addons/ee-extras-2.31.0.jar",
       "dir": "ee-extras-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "ee-extras-mod",
         "icons": "addons/ee-extras-mod/icons",
         "jar": {
@@ -1851,7 +1851,7 @@
       "file": "/addons/small-diesel-1.0.3.jar",
       "dir": "small-diesel-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "small-diesel-mod",
         "icons": "addons/small-diesel-mod/icons",
         "jar": {
@@ -1878,7 +1878,7 @@
       "file": "/addons/ee-overheat-1.0.0.jar",
       "dir": "ee-overheat-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "ee-overheat-mod",
         "icons": null,
         "jar": {
@@ -1907,7 +1907,7 @@
       "file": "/addons/rw-host-fix-1.1.0.jar",
       "dir": "rw-host-fix-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "rw-host-fix-mod",
         "icons": null,
         "jar": {
@@ -1981,7 +1981,7 @@
       "file": "/addons/miner-tools-1.2.0.jar",
       "dir": "miner-tools-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "miner-tools-mod",
         "icons": "addons/miner-tools-mod/icons",
         "jar": {
@@ -2008,7 +2008,7 @@
       "file": "/addons/stress-fix-1.0.0.jar",
       "dir": "stress-fix-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "stress-fix-mod",
         "icons": null,
         "jar": {
@@ -2023,12 +2023,12 @@
     {
       "id": "ie_extras",
       "name": "IE Extras — блоки к Immersive Engineering",
-      "version": "1.2.1",
-      "jar": "ie-extras-1.2.1.jar",
-      "sha256": "6caad8f30f6d35cb5731e5672d78fd308797c4eade45c78aa57e04826cdf511e",
+      "version": "1.2.2",
+      "jar": "ie-extras-1.2.2.jar",
+      "sha256": "5f24f99b2168b079ad804e907f77b399cd2ca28544ed3a9eea1fe8e5395745c5",
       "order": 70,
       "side": "both",
-      "summary": "Блоки и функции к Immersive Engineering для TFC. Первый — аналоговый нагреватель: электрический (FE) нагреватель для тигля и других тепловых устройств TFC, температура которого задаётся силой сигнала красного камня — аналоговым рычагом Create или компаратором: 0–15 → 0–1600 °C, шаг около 107 °C. С 1.1.0 чаша Create (WoodenCog) греется от внешнего нагревателя IE (2000 °C, перегрев), нагревателя Electro Energetics и аналогового нагревателя. Защитные наушники IE можно соединить с очками инженера Create на верстаке. В кожевенном барабане Advanced TFC Tech 3.3 обозначен предметный вход и убран ложный отвод.",
+      "summary": "Блоки и функции к Immersive Engineering для TFC. Первый — аналоговый нагреватель: электрический (FE) нагреватель для тигля и других тепловых устройств TFC, температура которого задаётся силой сигнала красного камня — аналоговым рычагом Create или компаратором: 0–15 → 0–1600 °C, шаг около 107 °C. С 1.1.0 чаша Create (WoodenCog) греется от внешнего нагревателя IE (2000 °C, перегрев), нагревателя Electro Energetics и аналогового нагревателя. Защитные наушники IE можно соединить с очками инженера Create на верстаке. В кожевенном барабане Advanced TFC Tech 3.3 обозначен предметный вход и убран ложный отвод. С 1.2.2 жидкостные топки Create Liquid Fuel 3.0.0 корректно передают WoodenCog и TFC температуру обычного нагрева и перегрева, не меняя расход топлива.",
       "needs": "Сервер и все игроки (новый блок). NeoForge 21.1.234+, TerraFirmaCraft 4.2.9, Immersive Engineering 12.4.2; нагрев чаши — при Create 6.0.10 и WoodenCog 1.2.18.",
       "blocks": [
         {
@@ -2052,18 +2052,18 @@
         }
       ],
       "source": "tfc-addons/ie-extras-mod",
-      "file": "/addons/ie-extras-1.2.1.jar",
+      "file": "/addons/ie-extras-1.2.2.jar",
       "dir": "ie-extras-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "ie-extras-mod",
         "icons": "addons/ie-extras-mod/icons",
         "jar": {
-          "file": "ie-extras-1.2.1.jar",
-          "sha256": "6caad8f30f6d35cb5731e5672d78fd308797c4eade45c78aa57e04826cdf511e",
-          "size": 38882,
+          "file": "ie-extras-1.2.2.jar",
+          "sha256": "5f24f99b2168b079ad804e907f77b399cd2ca28544ed3a9eea1fe8e5395745c5",
+          "size": 50182,
           "verified": true,
-          "url": "https://tfc-plans-fd2c.web.app/addons/ie-extras-1.2.1.jar"
+          "url": "https://tfc-plans-fd2c.web.app/addons/ie-extras-1.2.2.jar"
         }
       }
     },
@@ -2230,7 +2230,7 @@
       "file": "/addons/create-aeronautics-extra-1.1.2.jar",
       "dir": "create-aeronautics-extra-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "create-aeronautics-extra-mod",
         "icons": "addons/create-aeronautics-extra-mod/icons",
         "jar": {
@@ -2258,7 +2258,7 @@
       "file": "/addons/host-tools-1.0.1.jar",
       "dir": "host-tools-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "host-tools-mod",
         "icons": null,
         "jar": {
@@ -2321,7 +2321,7 @@
       "file": "/addons/pyrofuel-1.0.1.jar",
       "dir": "pyrofuel-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "pyrofuel-mod",
         "icons": "addons/pyrofuel-mod/icons",
         "jar": {
@@ -2365,7 +2365,7 @@
       "file": "/addons/builder-tools-1.0.1.jar",
       "dir": "builder-tools-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "builder-tools-mod",
         "icons": "addons/builder-tools-mod/icons",
         "jar": {
@@ -2463,7 +2463,7 @@
       "file": "/addons/better-fluids-1.5.4.jar",
       "dir": "better-fluids-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "better-fluids-mod",
         "icons": "addons/better-fluids-mod/icons",
         "jar": {
@@ -2490,7 +2490,7 @@
       "file": "/addons/perf-fix-1.0.0.jar",
       "dir": "perf-fix-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "perf-fix-mod",
         "icons": null,
         "jar": {
@@ -2517,7 +2517,7 @@
       "file": "/addons/schematic-fix-1.0.0.jar",
       "dir": "schematic-fix-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "schematic-fix-mod",
         "icons": null,
         "jar": {
@@ -2571,7 +2571,7 @@
       "file": "/addons/incinerator-1.0.2.jar",
       "dir": "incinerator-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "incinerator-mod",
         "icons": "addons/incinerator-mod/icons",
         "jar": {
@@ -2793,7 +2793,7 @@
       "file": "/addons/frontier-0.1.0.jar",
       "dir": "frontier-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "frontier-mod",
         "icons": "addons/frontier-mod/icons",
         "jar": {
@@ -2820,7 +2820,7 @@
       "file": "/addons/destroy-bridge-0.2.0.jar",
       "dir": "destroy-bridge-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "destroy-bridge-mod",
         "icons": null,
         "jar": {
@@ -3166,7 +3166,7 @@
       "file": "/addons/destroy-extras-0.13.1.jar",
       "dir": "destroy-extras-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "destroy-extras-mod",
         "icons": "addons/destroy-extras-mod/icons",
         "jar": {
@@ -3194,7 +3194,7 @@
       "file": "/addons/tp-trace-1.0.0.jar",
       "dir": "tp-trace-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "tp-trace-mod",
         "icons": null,
         "jar": {
@@ -3222,7 +3222,7 @@
       "file": "/addons/debug-tools-1.0.0.jar",
       "dir": "debug-tools-mod",
       "catalog": {
-        "tag": "catalog-2027.01.02",
+        "tag": "catalog-2027.01.02.2",
         "dir": "debug-tools-mod",
         "icons": null,
         "jar": {

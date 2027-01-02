@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "tag": "catalog-2027.01.02",
+  "tag": "catalog-2027.01.02.2",
   "repository": "https://github.com/Jason1258t/tfc-addons",
   "site": "https://tfc-plans-fd2c.web.app",
-  "archive": "https://github.com/Jason1258t/tfc-addons/releases/download/catalog-2027.01.02/addons-catalog.tar.gz",
-  "sha256": "54dbbe2cf97e58557a599829e64f963e8d9ccc7160be2c79b976e96b1d1ee759",
-  "size": 1218781
+  "archive": "https://github.com/Jason1258t/tfc-addons/releases/download/catalog-2027.01.02.2/addons-catalog.tar.gz",
+  "sha256": "00b8c7390ff13cb526812f90e6424983fe874260f77f707655fcff7cf4ef61a9",
+  "size": 1218857
 }
