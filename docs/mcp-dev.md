@@ -1,17 +1,21 @@
 # MCP `tfc-plans-dev` (git/workflow)
 
-A second stdio MCP server, next to `tfc-pack-read` / `tfc-pack-write` (`scripts/mcp/`) — but only for operations on the
+A second stdio MCP server, next to `tfc-pack-read` / `tfc-pack-write` — but only for operations on the
 **project repository** itself: worktrees, branches, commit, ship. Dev tasks, their log and their attachments live on the pack server, not in
 Firestore: tasks and attachment metadata in SQLite `<DATA_DIR>/dev.db`, attachment content as files
 `<DATA_DIR>/dev-files/<sha256>` (`server/pack-server/lib/dev.mjs`, `dev-files.mjs`). `dev_get` lists a task's
 attachments from the task record and explicitly reports lookup failures.
 
-- Server — `scripts/mcp-dev/server.mjs` (Node, no deps, the same minimal JSON-RPC as `tfc-pack`); registered in
+- Server — `node scripts/run.mjs mcp-dev/server.mjs` (the pinned `@tfc/scripts` package); registered in
   `.mcp.json` as `tfc-plans-dev`. Other agents add it to their config like `tfc-pack` (docs/agents.md).
 - The main checkout is found via `git rev-parse --git-common-dir` (so it works from any worktree); `TFC_PLANS_REPO`
-  overrides. Worktrees — `.claude/worktrees/<name>`, branches `feat|refactor|fix/<name>`.
+  overrides. New local worktrees use sibling `.worktrees/tfc-plans/<name>`, branches `feat|refactor|fix/<name>`.
+  The pinned Scripts 0.2.2 helper still creates `.claude/worktrees/<name>`; follow `dev-session` and use manual Git
+  for the central path instead, never both. Legacy trees remain registered in place. `commit`, `ship` and
+  `worktree_remove` accept absolute `worktreePath` plus the required `worktree` name; `git_state` and `worktree_preview`
+  are legacy-name-only, so use Git and an explicit free preview port for a central tree.
 - Safety: no `--force`; mutating tools refuse when the main checkout is dirty or not on `main` (parallel agents);
-  `ship` is a dry-run preview unless `confirm=true`. Both `commit` and `ship` run `scripts/quality-check.mjs`
+  `ship` is a dry-run preview unless `confirm=true`. Both `commit` and `ship` run `node scripts/run.mjs quality-check.mjs`
   before writing: `commit` — the fast static gate, `ship` — the full CI gate (static, infra smokes, build; steps
   outside the gate or outside the changed paths are skipped). A missing runner or an invalid base is a
   failure; stale branches must merge main before shipping.
@@ -20,7 +24,7 @@ Tools: `git_state`, `worktree_add`, `worktree_preview`, `commit`, `ship`, `workt
 descriptions don't say: `worktree_add` writes the Claude app preview entry into the main checkout's
 `.claude/launch.json` (port from 5190; `worktree_preview` — for an existing worktree; entries of removed worktrees
 are pruned); `commit` stages everything (`git add -A`) and refuses on `main`; `ship` merges `--no-ff` into `main`,
-pushes `origin/main`, removes the worktree and the branch; `worktree_remove` deletes the branch only if merged;
+pushes `origin/main`; separate `worktree_remove` removes the tree and its merged branch only after the session moves out;
 `hooks_smoke` runs the git-hooks smoke and returns the path of the protocol file (attach it with `dev_file_put`).
 
 ## Code Mode (прямые вызовы без MCP-обёртки)
@@ -116,4 +120,4 @@ a linked worktree and a temporary bare remote it runs the real `pre-commit`/`pre
 refusal on an unknown `--only` step, refusal of a push whose early commit has a format error, successful commit and
 push, the shared `core.hooksPath` and the cleanup of `GIT_DIR`/`GIT_INDEX_FILE`. No live origin, no network, no
 Firestore; the protocol is written to `~/.cache/tfc-plans/git-hooks-smoke/`. In the clone the check runs only the fast
-steps (`--only lint,format` of `scripts/quality-check.mjs`) — the stand, media and type checks are CI's job.
+steps (`--only lint,format` of `node scripts/run.mjs quality-check.mjs`) — the stand, media and type checks are CI's job.

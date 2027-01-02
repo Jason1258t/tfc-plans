@@ -133,8 +133,9 @@ root**, so a worktree inside the repo finds the main checkout's file too, and ch
 forces it). A name like `.opencode.local.json` is **not** a config file: OpenCode never reads it — the setup must go into
 one of the names above (checked: a hand-made local file stayed invisible while `opencode.json` was picked up).
 
-`opencode.json` in the repo root (committed, no machine paths) is enough — it also covers sessions in
-`.claude/worktrees/*`:
+`opencode.json` in the repo root (committed, no machine paths) is enough — Git checks it out in every linked
+worktree, including external `.worktrees/tfc-plans/<short>`. An untracked config in the canonical checkout is not
+inherited by external worktrees; use the global config for machine-specific settings. Legacy nested trees stay in place:
 
 ```json
 {
